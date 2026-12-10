@@ -47,7 +47,7 @@ export const ACTS = {
   // 斧
   ax1: { dur: 1.05, hit: .52, dmg: 52, rng: 88, arc: 2.0, lg: 30, anim: 'axSlam' },
   axC: { dur: 99, anim: 'axCharge', hold: 1, stam: 8 },
-  axR: { dur: 1, hit: .42, dmg: [45, 70, 100, 140, 190, 300], rng: [88, 112, 142, 182, 232, 340], arc: [2.0, 2.6, 3.4, 4.6, 6.3, 6.3], anim: 'axSlam' },
+  axR: { dur: 1, hit: .42, dmg: [45, 70, 100, 140, 190, 300], rng: [86, 100, 116, 134, 156, 190], arc: [2.0, 2.2, 2.6, 3.2, 6.3, 6.3], anim: 'axSlam' }, // 溜めた段階が高いほど高く跳んで叩きつける
   axO: { dur: .9, hit: .44, dmg: 60, rng: 90, arc: 2.3, lg: 20, anim: 'parry', parry: [0, .36] },
   // ガード(大剣・斧)。押した瞬間から .25 秒はジャストガード
   jg: { dur: 99, anim: 'guard', hold: 1 },
