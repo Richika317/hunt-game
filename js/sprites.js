@@ -243,13 +243,13 @@ export function drawHunter(x, y, h, look) {
   drawCape(lb, B, sway);
   drawHairBack(ap, p.head);
   if (p.w == null && look.w) { ctx.save(); ctx.translate(4, SHOULDER + 4); ctx.rotate(-1.05); drawWeapon(look.w, wl, .95); ctx.restore(); }
+  drawHead(ap, p.head); // 顔と髪は防具より奥(襟や肩が前に重なる)
   drawTorso(lb, B);
   drawWaist(lk, Kw);
   ctx.restore();
   // 手前の脚
   ctx.save(); ctx.translate(-3, HIP); drawLimb(true, p.nT, p.nS, 0, false, lf, F); ctx.restore();
   ctx.save(); upper();
-  drawHead(ap, p.head);
   // 手に持った武器(手の位置を計算)
   if (p.w != null && look.w) {
     const ex = -2 - Math.sin(p.nU) * LEN.upper, ey = SHOULDER + 2 + Math.cos(p.nU) * LEN.upper;
