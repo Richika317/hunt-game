@@ -3,8 +3,8 @@
 // 自分のハンターの当たり判定は各自のブラウザで行う。
 import { $, ctx, TAU, YS, V, cl, ad, ell, fmt, seeded, inp, running, K, say, clearLog, FX, resetFX, burst, num, stepFX,
   drawFXGround, drawFXAir, follow, beginWorld, view, nameTag } from './core.js';
-import { drawHunter, drawGolem, golemHitParts, GOLEM_PARTS, loadFrames } from './sprites.js';
-import { avatar, gear, MAT } from './data.js';
+import { drawHunter, drawGolem, golemHitParts, GOLEM_PARTS } from './sprites.js';
+import { gear, MAT, atkOf, totalDef, lookOf, gearOf } from './data.js';
 
 const W = 2400, H = 1600, CAMP = { x: 210, y: 300 };
 const SL = {
@@ -34,12 +34,11 @@ export function startHunt(o) {
   trees = [];
   for (let x = -20; x <= W + 20; x += 70) trees.push({ x: x + rnd() * 20, y: -20 + rnd() * 30, r: 46 + rnd() * 20 }, { x: x + rnd() * 20, y: H + 20 - rnd() * 30, r: 46 + rnd() * 20 });
   for (let y = 50; y <= H - 50; y += 70) trees.push({ x: -20 + rnd() * 30, y: y + rnd() * 20, r: 46 + rnd() * 20 }, { x: W + 20 - rnd() * 30, y: y + rnd() * 20, r: 46 + rnd() * 20 });
-  const s = o.save.stats, wpn = gear(s.equip.w), arm = gear(s.equip.a);
+  const s = o.save.stats, wpn = gear(s.equip.w);
   const slot = o.slot || 0;
   P = { x: CAMP.x + (slot % 4) * 30, y: CAMP.y + Math.floor(slot / 4) * 30, r: 15, a: 0, face: 1, hp: 100, red: 0, st: 100, sh: 100,
     pot: 10, potG: s.potG, act: null, inv: 0, buf: null, walk: 0, moving: false,
-    atk: wpn.atk, def: arm.def, name: o.name, av: avatar(s.avatar) };
-  loadFrames(P.av.id);
+    atk: atkOf(wpn, s.lv[wpn.id]), def: totalDef(s), name: o.name, look: lookOf(s.avatar, gearOf(s)) };
   M = { x: 1400, y: 850, r: 52, a: Math.PI, face: -1, hp: 3600 * (net ? 1 + .35 * (o.party - 1) : 1), max: 0, mode: 'idle', t: 1, atk: null, atkId: 0,
     fl: 0, stun: 0, enr: 0, calm: 0, limp: 0, seen: 0, legT: 0, wa: Math.PI, moving: false, hitT: 0, deadT: 0,
     dmg: { head: 0, arm: 0, crystal: 0 }, broken: { head: 0, arm: 0, crystal: 0 } };
@@ -295,7 +294,7 @@ function rushContact() {
 function myState() { const A = P.act; return { x: Math.round(P.x), y: Math.round(P.y), a: +P.a.toFixed(2), f: P.face, k: A ? A.k : '', at: A ? +A.t.toFixed(2) : 0, lv: A && A.lv || 0, hp: Math.round(P.hp), mv: P.moving ? 1 : 0 }; }
 function upRemote(id, m) {
   let r = remotes.get(id);
-  if (!r) { const pl = net.players.get(id) || {}; r = { id, x: m.x, y: m.y, walk: 0, name: pl.name || 'ハンター', av: avatar(pl.av) }; remotes.set(id, r); loadFrames(r.av.id); }
+  if (!r) { const pl = net.players.get(id) || {}; r = { id, x: m.x, y: m.y, walk: 0, name: pl.name || 'ハンター', look: lookOf(pl.av, pl.gear) }; remotes.set(id, r); }
   Object.assign(r, { tx: m.x, ty: m.y, a: m.a, face: m.f, hp: m.hp, moving: !!m.mv, act: m.k ? { k: m.k, t: m.at, lv: m.lv, dur: 1, hit: (SL[m.k] || {}).hit || 0 } : null });
 }
 function snapshot() {
@@ -434,8 +433,8 @@ export function drawHunt() {
     list.push({ y, d: () => { const z = Math.sin(p * Math.PI) * 220 + 20 * (1 - p), r = 14 + Math.sin(p * Math.PI) * 6; ctx.fillStyle = '#8a7d68'; ctx.strokeStyle = '#3c342b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y * YS - z, r, 0, TAU); ctx.fill(); ctx.stroke(); } });
   }
   list.push({ y: M.y, d: () => drawGolem(M.x, M.y * YS, M, now) });
-  for (const r of remotes.values()) list.push({ y: r.y, d: () => { drawHunter(r.x, r.y * YS, { ...r, alpha: r.hp <= 0 ? .5 : 1 }, r.av); nameTag(r.x, r.y * YS - 104, r.name); } });
-  list.push({ y: P.y, d: () => { drawHunter(P.x, P.y * YS, { ...P, alpha: P.inv > 0 && P.act?.k !== 'dead' && Math.floor(P.inv * 16) % 2 ? .6 : 1 }, P.av); if (net) nameTag(P.x, P.y * YS - 104, P.name, '#ffd98a'); } });
+  for (const r of remotes.values()) list.push({ y: r.y, d: () => { drawHunter(r.x, r.y * YS, { ...r, alpha: r.hp <= 0 ? .5 : 1 }, r.look); nameTag(r.x, r.y * YS - 104, r.name); } });
+  list.push({ y: P.y, d: () => { drawHunter(P.x, P.y * YS, { ...P, alpha: P.inv > 0 && P.act?.k !== 'dead' && Math.floor(P.inv * 16) % 2 ? .6 : 1 }, P.look); if (net) nameTag(P.x, P.y * YS - 104, P.name, '#ffd98a'); } });
   list.sort((a, b) => a.y - b.y); for (const o of list) o.d();
   drawFXAir();
   ctx.restore();

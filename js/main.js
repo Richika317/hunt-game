@@ -2,11 +2,11 @@
 import * as S from './save.js';
 import { $, stage, input, keys, vdown, vup, joy, say, tickLog, clearLog, esc, fmt } from './core.js';
 import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease } from './hunt.js';
-import { enterTown, leaveTown, stepTown, drawTown, townPress, town, nearSpot, sendChat, setTownAvatar, showBubble } from './town.js';
+import { enterTown, leaveTown, stepTown, drawTown, townPress, town, nearSpot, sendChat, setTownLook, showBubble } from './town.js';
 import { Net, MAX_PLAYERS } from './net.js';
-import { AVATARS, WEAPONS, ARMORS, SHOP, QUESTS, quest, gear } from './data.js';
+import { AVATARS, WEAPONS, ARMORS, SLOTS, SHOP, QUESTS, MAX_LV, quest, gear, upgradeCost, atkOf, defOf, totalDef, gearOf } from './data.js';
 
-let scene = 'title', net = null, paused = false, last = performance.now(), result = null;
+let scene = 'title', net = null, paused = false, last = performance.now(), result = null, smithTab = 'w';
 const ov = $('ov'), ovc = $('ovc');
 const data = () => S.state().data;
 const hname = () => data().stats.hname || (S.state().user ? S.state().user.name.split(/\s/)[0].slice(0, 12) : '') || 'ハンター';
@@ -37,7 +37,7 @@ function renderTitle() {
 }
 function goVillage(from) {
   leaveTown(); setScene('village');
-  enterTown('village', { av: data().stats.avatar, name: hname(), from });
+  enterTown('village', { av: data().stats.avatar, gear: gearOf(data().stats), name: hname(), from });
   $('place').textContent = 'ナギの村'; hide(); clearLog();
 }
 
@@ -48,17 +48,30 @@ function costHTML(it) {
   parts.push('<span class="' + (data().stats.zenny >= it.z ? 'ok' : 'ng') + '">' + it.z + ' z</span>');
   return parts.join('');
 }
-const canMake = it => Object.entries(it.cost).every(([k, n]) => have(k) >= n) && data().stats.zenny >= it.z;
+const canPay = c => Object.entries(c.cost).every(([k, n]) => have(k) >= n) && data().stats.zenny >= c.z;
+const canMake = canPay;
+const refreshLook = () => setTownLook(data().stats.avatar, gearOf(data().stats), hname());
+const isW = it => WEAPONS.includes(it);
 function smithPanel() {
-  const st = data().stats;
-  const row = (it, kind) => {
-    const own = st.owned.includes(it.id), eq = st.equip.w === it.id || st.equip.a === it.id;
-    const stat = kind === 'w' ? '攻撃 ×' + it.atk.toFixed(2) : '防御 ' + Math.round(it.def * 100) + '%';
-    const btn = eq ? '<span class="tag">装備中</span>' : own ? '<button class="sbtn" data-equip="' + it.id + '">装備する</button>'
-      : '<button class="sbtn" data-craft="' + it.id + '"' + (canMake(it) ? '' : ' disabled') + '>作る</button>';
-    return '<li class="gear"><div><b>' + esc(it.name) + '</b> <small>' + stat + '</small>' + (own ? '' : '<div class="cost">' + costHTML(it) + '</div>') + '</div>' + btn + '</li>';
+  const st = data().stats, tabs = [{ k: 'w', name: '武器' }, ...SLOTS];
+  const list = smithTab === 'w' ? WEAPONS : ARMORS.filter(a => a.slot === smithTab);
+  const row = it => {
+    const own = st.owned.includes(it.id), lv = st.lv[it.id] || 0, eq = Object.values(st.equip).includes(it.id);
+    const stat = isW(it) ? '攻撃 ×' + atkOf(it, lv).toFixed(2) : '防御 +' + (defOf(it, lv) * 100).toFixed(1) + '%';
+    let body = '', btn;
+    if (!own) { body = '<div class="cost">' + costHTML(it) + '</div>'; btn = '<button class="sbtn" data-craft="' + it.id + '"' + (canPay(it) ? '' : ' disabled') + '>作る</button>'; }
+    else {
+      const up = lv < MAX_LV ? upgradeCost(it, lv) : null;
+      body = up ? '<div class="cost"><span>強化 +' + (lv + 1) + ':</span>' + costHTML(up) + '</div>' : '<div class="cost"><span>最大まで強化済み</span></div>';
+      btn = '<div class="bcol">' + (eq ? '<span class="tag">装備中</span>' : '<button class="sbtn" data-equip="' + it.id + '">装備</button>') +
+        (up ? '<button class="sbtn up" data-up="' + it.id + '"' + (canPay(up) ? '' : ' disabled') + '>強化</button>' : '') + '</div>';
+    }
+    return '<li class="gear"><div><b>' + esc(it.name) + (lv ? ' <span class="lv">+' + lv + '</span>' : '') + '</b> <small>' + stat + '</small>' + body + '</div>' + btn + '</li>';
   };
-  show('<h2>加工屋</h2><p class="sub">「素材を持ってきな。いい武具を打ってやる」 所持金 ' + st.zenny + ' z</p><h3>大剣</h3><ul class="list">' + WEAPONS.map(w => row(w, 'w')).join('') + '</ul><h3>防具</h3><ul class="list">' + ARMORS.map(a => row(a, 'a')).join('') + '</ul><button class="btn sub2" data-act="close">閉じる</button>');
+  show('<h2>加工屋</h2><p class="sub">「素材を持ってきな。作るのも鍛えるのも任せとけ」 所持金 ' + st.zenny + ' z</p>' +
+    '<div class="tabs">' + tabs.map(t => '<button class="tab' + (t.k === smithTab ? ' on' : '') + '" data-tab="' + t.k + '">' + t.name + '</button>').join('') + '</div>' +
+    '<ul class="list">' + list.map(row).join('') + '</ul>' +
+    '<p class="note">攻撃 ×' + atkOf(gear(st.equip.w), st.lv[st.equip.w]).toFixed(2) + ' / 防御 ' + Math.round(totalDef(st) * 100) + '%(4部位の合計)</p><button class="btn sub2" data-act="close">閉じる</button>');
 }
 function shopPanel() {
   const st = data().stats;
@@ -69,7 +82,7 @@ function homePanel() {
   show('<h2>自宅</h2><h3>ハンターの名前</h3><div class="cin"><input id="hn" maxlength="12" value="' + esc(hname()) + '" aria-label="名前"><button class="sbtn" data-act="savename">変更</button></div>' +
     '<h3>見た目</h3><div class="avs">' + AVATARS.map(a => '<button class="av' + (st.avatar === a.id ? ' on' : '') + '" data-av="' + a.id + '" style="--c:' + a.cape + ';--p:' + a.plume + '" aria-label="' + a.name + '">' + a.name + '</button>').join('') + '</div>' +
     '<p class="note">キャラ画像が届いたら、ここで選べるようになります</p>' +
-    '<h3>装備</h3><p class="note">' + esc(gear(st.equip.w).name) + ' / ' + esc(gear(st.equip.a).name) + '(変更は加工屋で)</p>' +
+    '<h3>装備</h3><ul class="chips">' + ['w', 'g', 'b', 'k', 'f'].map(k => { const it = gear(st.equip[k]), lv = st.lv[it.id] || 0; return '<li>' + (k === 'w' ? '武器' : SLOTS.find(x => x.k === k).name) + ':' + esc(it.name) + (lv ? ' +' + lv : '') + '</li>'; }).join('') + '</ul><p class="note">作成・変更・強化は加工屋で</p>' +
     '<h3>アイテムボックス</h3>' + (it.length ? '<ul class="chips">' + it.map(([k, v]) => '<li>' + esc(k) + ' ×' + (v | 0) + '</li>').join('') + '</ul>' : '<p class="note">素材はまだありません</p>') +
     '<p class="note">ハイポーション ×' + st.potG + ' / 所持金 ' + st.zenny + ' z</p><button class="btn sub2" data-act="close">閉じる</button>');
 }
@@ -113,19 +126,19 @@ function setupNet(n) {
 }
 async function hostRoom() {
   show('<h2>部屋を作成中…</h2><p class="note">通信サーバーに接続しています</p>');
-  try { setupNet(await Net.host({ name: hname(), av: data().stats.avatar })); enterHall(); }
+  try { setupNet(await Net.host({ name: hname(), av: data().stats.avatar, gear: gearOf(data().stats) })); enterHall(); }
   catch (e) { console.error(e); show('<h2>部屋を作れませんでした</h2><p class="sub">' + esc(e.message || '通信エラー') + '</p><button class="btn" data-act="hallmenu">もどる</button>'); }
 }
 async function joinRoom(code) {
   code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (code.length !== 4) { say('部屋番号は4文字です'); return; }
   show('<h2>部屋に参加中…</h2><p class="note">部屋番号 ' + esc(code) + '</p>');
-  try { setupNet(await Net.join(code, { name: hname(), av: data().stats.avatar })); enterHall(); say('部屋 ' + code + ' に参加しました'); }
+  try { setupNet(await Net.join(code, { name: hname(), av: data().stats.avatar, gear: gearOf(data().stats) })); enterHall(); say('部屋 ' + code + ' に参加しました'); }
   catch (e) { console.error(e); show('<h2>参加できませんでした</h2><p class="sub">' + esc(e.message || '通信エラー') + '</p><button class="btn" data-act="hallmenu">もどる</button>'); }
 }
 function enterHall() {
   leaveTown(); setScene('hall');
-  enterTown('hall', { net, av: data().stats.avatar, name: hname() });
+  enterTown('hall', { net, av: data().stats.avatar, gear: gearOf(data().stats), name: hname() });
   hide(); clearLog(); renderMembers();
   say(net.isHost ? '部屋番号 ' + net.code + ' — 仲間に伝えよう' : '集会所に入りました');
 }
@@ -174,6 +187,7 @@ function togglePause() {
 }
 
 // ---------- ボタン ----------
+function pay(d, c) { for (const [k, n] of Object.entries(c.cost)) { d.items[k] -= n; if (d.items[k] <= 0) delete d.items[k]; } d.stats.zenny -= c.z; }
 ov.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   const a = b.dataset.act;
@@ -188,14 +202,20 @@ ov.addEventListener('click', async e => {
   else if (a === 'resume') togglePause();
   else if (a === 'retire') { paused = false; S.recordHunt({ clear: false, time: 0, items: [], potG: data().stats.potG }); goVillage(); }
   else if (a === 'back') backFromHunt();
-  else if (a === 'savename') { const v = $('hn').value.trim().slice(0, 12); await S.update(d => { d.stats.hname = v; }); setTownAvatar(data().stats.avatar, hname()); homePanel(); }
-  else if (b.dataset.av) { const id = b.dataset.av; await S.update(d => { d.stats.avatar = id; }); setTownAvatar(id, hname()); homePanel(); }
+  else if (a === 'savename') { const v = $('hn').value.trim().slice(0, 12); await S.update(d => { d.stats.hname = v; }); refreshLook(); homePanel(); }
+  else if (b.dataset.av) { const id = b.dataset.av; await S.update(d => { d.stats.avatar = id; }); refreshLook(); homePanel(); }
+  else if (b.dataset.tab) { smithTab = b.dataset.tab; smithPanel(); }
   else if (b.dataset.craft) {
-    const it = gear(b.dataset.craft); if (!it || !canMake(it)) return;
-    await S.update(d => { for (const [k, n] of Object.entries(it.cost)) { d.items[k] -= n; if (d.items[k] <= 0) delete d.items[k]; } d.stats.zenny -= it.z; d.stats.owned.push(it.id); if (WEAPONS.includes(it)) d.stats.equip.w = it.id; else d.stats.equip.a = it.id; });
-    say(it.name + ' を作った!'); smithPanel();
+    const it = gear(b.dataset.craft); if (!it || !canPay(it)) return;
+    await S.update(d => { pay(d, it); d.stats.owned.push(it.id); d.stats.equip[isW(it) ? 'w' : it.slot] = it.id; });
+    say(it.name + ' を作った!'); refreshLook(); smithPanel();
   } else if (b.dataset.equip) {
-    const it = gear(b.dataset.equip); await S.update(d => { if (WEAPONS.includes(it)) d.stats.equip.w = it.id; else d.stats.equip.a = it.id; }); smithPanel();
+    const it = gear(b.dataset.equip); await S.update(d => { d.stats.equip[isW(it) ? 'w' : it.slot] = it.id; }); refreshLook(); smithPanel();
+  } else if (b.dataset.up) {
+    const it = gear(b.dataset.up), lv = data().stats.lv[it.id] || 0; if (lv >= MAX_LV) return;
+    const c = upgradeCost(it, lv); if (!canPay(c)) return;
+    await S.update(d => { pay(d, c); d.stats.lv[it.id] = lv + 1; });
+    say(it.name + ' を +' + (lv + 1) + ' に強化した!'); refreshLook(); smithPanel();
   } else if (b.dataset.buy) {
     const it = SHOP.find(s => s.id === b.dataset.buy);
     await S.update(d => { if (d.stats.zenny < it.z || d.stats.potG >= it.max) return false; d.stats.zenny -= it.z; d.stats.potG++; }); shopPanel();
@@ -260,7 +280,7 @@ function frame(now) {
   tickLog();
   requestAnimationFrame(frame);
 }
-enterTown('village', { av: 'red', name: '' });
+enterTown('village', { av: 'red', gear: null, name: '' });
 setScene('title'); renderTitle(); S.init();
 requestAnimationFrame(frame);
 // 試験用(?local のときだけ)

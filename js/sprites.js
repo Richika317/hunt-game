@@ -3,114 +3,183 @@
 // 敵: パーツごとに関節で動かす。部位破壊したパーツは壊れた絵に差し替える。
 import { ctx, TAU, ell, cl } from './core.js';
 
-// ---------- プレイヤーのポーズ画像 ----------
-export const POSES = ['idle', 'walk1', 'walk2', 'walk3', 'walk4', 'atk1', 'atk2', 'atk3', 'roll1', 'roll2', 'hit',
-  'charge', 'chop', 'down', 'faint', 'drink', 'whet', 'ears', 'win'];
-const frames = {}; // frames[avId][pose] = Image | null(無い)
-export function loadFrames(avId) {
-  if (frames[avId]) return;
-  frames[avId] = {};
-  for (const p of POSES) {
-    const im = new Image();
-    im.onload = () => { frames[avId][p] = im; };
-    im.onerror = () => { frames[avId][p] = null; };
-    im.src = 'assets/hunters/' + avId + '/' + p + '.png';
+// ---------- プレイヤー: パーツ組み立て式 ----------
+// 頭(キャラ)・鎧のパーツ・武器を別々に描き、関節の角度で動かす。
+// 画像を置けば自動で差し替わる(無いものは仮の絵):
+//   頭     assets/head/<見た目ID>.png
+//   防具   assets/armor/<部位ID>/<パーツ>.png
+//          手(g0〜) upper, fore / 体(b0〜) torso, cape / 腰(k0〜) waist / 足(f0〜) thigh, shin
+//   武器   assets/gear/<武器ID>.png(刃を右、柄を左に向けた横長の画像)
+import { WEAPONS, ARMORS } from './data.js';
+const imgs = {};
+function img(path) {
+  if (!(path in imgs)) { imgs[path] = null; const im = new Image(); im.onload = () => { imgs[path] = im; }; im.src = path; }
+  return imgs[path];
+}
+export function loadFrames() { /* 互換のため残す(画像は必要になったときに読む) */ }
+const LEN = { thigh: 17, shin: 17, upper: 13, fore: 13 };
+const HIP = -34, SHOULDER = -58;
+const lookW = id => (WEAPONS.find(w => w.id === id) || WEAPONS[0]);
+const lookA = id => (ARMORS.find(a => a.id === id) || ARMORS[0]).look;
+// 刃の向き w(キャンバスの角度)から、腕の角度(下向きが0、前が正)を出す
+const armTo = w => Math.atan2(-Math.cos(w), Math.sin(w));
+
+// 行動から関節の角度を決める
+function hunterPose(h) {
+  const A = h.act, k = A && A.k, t = performance.now();
+  const p = { rot: 0, hip: 0, lean: 0, head: 0, nT: 0, nS: -.08, fT: .05, fS: -.08, nU: .12, nF: .35, fU: .02, fF: .3, w: null };
+  if (!A) {
+    if (h.moving) {
+      const c = h.walk * 14, s = Math.sin(c);
+      p.nT = .55 * s; p.fT = -.55 * s; p.nS = -.15 - .7 * Math.max(0, -s); p.fS = -.15 - .7 * Math.max(0, s);
+      p.nU = -.45 * s; p.fU = .45 * s; p.nF = .45; p.fF = .45; p.hip = -Math.abs(Math.cos(c)) * 2.5; p.lean = .08;
+    } else { p.hip = Math.sin(t / 400) * .8; p.nU += Math.sin(t / 400) * .03; }
+    return p;
   }
+  if (k === 's1' || k === 's2' || k === 's3' || k === 'chop' || k === 'charge') {
+    const q = k === 'charge' ? 0 : cl((A.t - A.hit * .3) / (A.hit * .9), 0, 1);
+    p.w = k === 'charge' ? -1.75 : k === 's2' ? -3.5 + q * 1.9 : -1.7 - q * (k === 's3' ? 2.2 : 1.9);
+    p.nU = p.fU = armTo(p.w); p.nF = p.fF = -.25;
+    p.nT = .5; p.fT = -.45; p.nS = -.3; p.fS = -.25; p.hip = 3; p.lean = k === 'charge' ? -.1 : .05 + .15 * q;
+    if (k === 'charge') { p.hip = 5; p.nS = -.6; p.fS = -.5; }
+    return p;
+  }
+  if (k === 'roll') { const q = A.t / A.dur; p.rot = -q * TAU; p.nT = p.fT = 1.7; p.nS = p.fS = -2.3; p.nU = p.fU = 1.3; p.nF = p.fF = 1.4; p.hip = 10; return p; }
+  if (k === 'down') { p.rot = cl(A.t / .3, 0, 1) * 1.25; p.nT = .4; p.fT = -.2; p.nU = -1.2; p.fU = -.9; return p; }
+  if (k === 'dead') { p.rot = 1.35; p.nU = -1; p.fU = -.7; return p; }
+  if (k === 'drink') { p.nU = 2.3; p.nF = 1.4; p.head = -.25; return p; }
+  if (k === 'whet') { p.hip = 12; p.nT = p.fT = 1.3; p.nS = p.fS = -2; p.w = Math.PI; p.nU = .9; p.nF = .6; p.fU = .7; p.fF = .9; p.lean = .25; return p; }
+  if (k === 'ears') { p.nU = 2.7; p.nF = 1.9; p.fU = 2.5; p.fF = 1.9; p.head = .15; return p; }
+  if (k === 'win') { p.w = -1.57; p.nU = p.fU = armTo(-1.57); p.nF = p.fF = -.1; return p; }
+  return p;
 }
-const frame = (avId, p) => frames[avId] && frames[avId][p];
 
-// 行動から、使うポーズと動きの量を決める
-function poseOf(h) {
-  const A = h.act, k = A && A.k;
-  if (!A) return h.moving ? 'walk' + (1 + (Math.floor(h.walk * 7) % 4)) : 'idle';
-  if (k === 's1' || k === 's2' || k === 's3') return A.t < A.hit ? 'atk1' : k === 's3' ? 'atk3' : 'atk2';
-  if (k === 'charge') return 'charge';
-  if (k === 'chop') return A.t < A.hit ? 'charge' : 'chop';
-  if (k === 'roll') return A.t < A.dur * .3 ? 'roll1' : 'roll2';
-  if (k === 'down') return A.t < .25 ? 'hit' : 'down';
-  if (k === 'dead') return 'faint';
-  return { drink: 'drink', whet: 'whet', ears: 'ears', win: 'win' }[k] || 'idle';
+// ---- 仮の絵の各パーツ(関節の位置が原点、下向きに伸びる) ----
+function segPart(part, aid, len, wid, col) {
+  const im = img('assets/armor/' + aid + '/' + part + '.png');
+  if (im) { const H = len * 1.3, W = im.width * H / im.height; ctx.drawImage(im, -W / 2, -len * .12, W, H); return; }
+  ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(-wid / 2, -2, wid, len + 4, wid / 2); ctx.fill(); ctx.stroke();
+}
+function drawLimb(near, upper, fore, a, isArm, look, aid) {
+  const dark = near ? 1 : .78;
+  ctx.save(); if (!near) ctx.filter = 'brightness(' + dark + ')';
+  ctx.rotate(upper);
+  segPart(isArm ? 'upper' : 'thigh', aid, isArm ? LEN.upper : LEN.thigh, isArm ? 7 : 9.5, isArm ? look.main : look.sub);
+  if (look.style === 'heavy' && isArm) { ctx.fillStyle = look.main; ell(0, 1, 7, 6); ctx.stroke(); }
+  if (look.style === 'ornate' && !isArm) { ctx.fillStyle = look.trim; ctx.fillRect(-4.5, 6, 9, 2); }
+  ctx.translate(0, isArm ? LEN.upper : LEN.thigh); ctx.rotate(fore);
+  segPart(isArm ? 'fore' : 'shin', aid, isArm ? LEN.fore : LEN.shin, isArm ? 6.5 : 8.5, look.main);
+  if (isArm) {
+    if (look.style === 'heavy') { ctx.fillStyle = look.sub; ctx.beginPath(); ctx.roundRect(-7, 4, 14, 12, 3); ctx.fill(); ctx.stroke(); }
+    if (look.style === 'stone' || look.style === 'ornate') { ctx.fillStyle = look.trim; ctx.fillRect(-3.5, 8, 7, 2); }
+    ctx.fillStyle = '#f2d6b8'; ell(0, LEN.fore + 2, 3.6, 3.6);
+  } else {
+    ctx.fillStyle = look.boot; ctx.beginPath(); ctx.roundRect(-8, LEN.shin - 3, 13, 8, 3); ctx.fill(); ctx.stroke();
+    if (look.style === 'stone' || look.style === 'ornate') { ctx.fillStyle = look.trim; ctx.fillRect(-4, 4, 8, 2); }
+  }
+  ctx.restore();
+}
+function drawTorso(look, aid) {
+  const im = img('assets/armor/' + aid + '/torso.png');
+  if (im) { const H = 34, W = im.width * H / im.height; ctx.drawImage(im, -W / 2, SHOULDER - 4, W, H); return; }
+  ctx.fillStyle = look.main; ctx.beginPath(); ctx.roundRect(-10, SHOULDER - 2, 20, HIP - SHOULDER + 2, 7); ctx.fill(); ctx.stroke();
+  if (look.style === 'stone') { ctx.fillStyle = '#a09888'; ctx.beginPath(); ctx.moveTo(-7, -54); ctx.lineTo(4, -55); ctx.lineTo(6, -45); ctx.lineTo(-6, -43); ctx.closePath(); ctx.fill(); ctx.strokeStyle = look.trim; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-8, -40); ctx.lineTo(0, -37); ctx.lineTo(8, -41); ctx.stroke(); ctx.strokeStyle = '#2a1c10'; ctx.lineWidth = 2; }
+  if (look.style === 'heavy') { ctx.fillStyle = look.sub; ell(2, SHOULDER + 2, 10, 7); ctx.stroke(); ctx.fillStyle = look.trim; ctx.fillRect(-3, -48, 6, 3); }
+  if (look.style === 'ornate') { ctx.strokeStyle = look.trim; ctx.lineWidth = 2; ctx.strokeRect(-7, -54, 14, 16); ctx.fillStyle = '#5aff8a'; ell(0, -47, 3, 3); ctx.strokeStyle = '#2a1c10'; }
+}
+function drawWaist(look, aid) {
+  const im = img('assets/armor/' + aid + '/waist.png');
+  if (im) { const H = 16, W = im.width * H / im.height; ctx.drawImage(im, -W / 2, HIP - 6, W, H); return; }
+  ctx.fillStyle = look.trim; ctx.fillRect(-10.5, HIP - 6, 21, 4.5); ctx.strokeRect(-10.5, HIP - 6, 21, 4.5);
+  ctx.fillStyle = look.main;
+  if (look.style === 'leather') { ctx.beginPath(); ctx.moveTo(-10, HIP - 2); ctx.lineTo(10, HIP - 2); ctx.lineTo(8, HIP + 7); ctx.lineTo(-9, HIP + 7); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  else { for (const x of [-9, -1, 7]) { ctx.beginPath(); ctx.roundRect(x - 1, HIP - 2, 8, look.style === 'heavy' ? 12 : 10, 2); ctx.fill(); ctx.stroke(); } }
+  if (look.style === 'ornate') { ctx.fillStyle = '#5aff8a'; ell(0, HIP - 4, 2.2, 2.2); }
+}
+function drawCape(look, aid, sway) {
+  const im = img('assets/armor/' + aid + '/cape.png');
+  if (im) { const H = 34, W = im.width * H / im.height; ctx.drawImage(im, 0, SHOULDER, W, H); return; }
+  ctx.fillStyle = look.cape; ctx.beginPath(); ctx.moveTo(3, SHOULDER + 1); ctx.quadraticCurveTo(20 + sway, -40, 15 + sway, HIP + 8); ctx.lineTo(4, HIP + 6); ctx.closePath(); ctx.fill();
+}
+function drawHead(av, tilt) {
+  ctx.save(); ctx.translate(0, SHOULDER - 2); ctx.rotate(tilt);
+  const im = img('assets/head/' + av.id + '.png');
+  if (im) { const H = 30, W = im.width * H / im.height; ctx.drawImage(im, -W / 2, -H + 4, W, H); ctx.restore(); return; }
+  ctx.fillStyle = av.hair; ctx.beginPath(); ctx.moveTo(4, -14); ctx.quadraticCurveTo(16, -6, 13, 8); ctx.lineTo(6, 0); ctx.fill();
+  ctx.beginPath(); ctx.arc(1, -12, 11, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#f2d6b8'; ctx.beginPath(); ctx.arc(-4, -11, 7, 0, TAU); ctx.fill();
+  ctx.fillStyle = av.hair; ctx.beginPath(); ctx.arc(-1, -16, 8, Math.PI, TAU); ctx.fill();
+  ctx.fillStyle = '#2a1c10'; ell(-7, -11, 1.6, 2);
+  ctx.fillStyle = av.plume; ctx.beginPath(); ctx.moveTo(4, -22); ctx.quadraticCurveTo(14, -28, 16, -18); ctx.quadraticCurveTo(9, -21, 4, -19); ctx.fill();
+  ctx.restore();
+}
+// 武器(柄が原点、刃は +x 方向)。lv は強化段階で、光り方が変わる
+export function drawWeapon(wid, lv, scale = 1) {
+  const L = lookW(wid).look, im = img('assets/gear/' + wid + '.png');
+  ctx.save(); ctx.scale(scale, scale);
+  if (lv > 0) { ctx.shadowColor = L.glow; ctx.shadowBlur = 3 + lv * 3.5; }
+  if (im) {
+    const Wd = L.len + 26, H = im.height * Wd / im.width; ctx.drawImage(im, -Wd * .14, -H / 2, Wd, H);
+  } else {
+    const len = L.len, w = L.wid / 2;
+    ctx.fillStyle = L.grip; ctx.fillRect(-4, -2.5, 18, 5);
+    ctx.fillStyle = L.guard; ctx.fillRect(13, -w - 3, 5, w * 2 + 6);
+    ctx.fillStyle = L.blade; ctx.strokeStyle = L.edge; ctx.lineWidth = 1.5; ctx.beginPath();
+    if (L.shape === 'rock') { ctx.moveTo(18, -w); ctx.lineTo(18 + len * .3, -w - 2); ctx.lineTo(18 + len * .5, -w + 1); ctx.lineTo(18 + len * .8, -w - 1); ctx.lineTo(18 + len + 6, 0); ctx.lineTo(18 + len * .75, w + 1); ctx.lineTo(18 + len * .45, w - 1); ctx.lineTo(18, w); }
+    else { ctx.moveTo(18, -w); ctx.lineTo(18 + len, -w + 1); ctx.lineTo(18 + len + 7, 0); ctx.lineTo(18 + len, w - 1); ctx.lineTo(18, w); }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (L.shape === 'magma') { ctx.strokeStyle = '#ff9a3a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(22, 1); ctx.lineTo(18 + len * .4, -2); ctx.lineTo(18 + len * .7, 2); ctx.lineTo(18 + len, 0); ctx.stroke(); }
+    if (L.shape === 'gold') { ctx.strokeStyle = L.edge; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(18, -w); ctx.lineTo(18 + len, -w + 1); ctx.stroke(); ctx.fillStyle = L.gem; ell(15.5, 0, 3.5, 3.5); }
+    if (L.shape === 'plain') { ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(20, -1, len - 6, 1.5); }
+  }
+  if (lv >= 5) { ctx.shadowBlur = 0; ctx.fillStyle = L.glow; const t = performance.now() / 120; for (let i = 0; i < 3; i++) { const x = 18 + ((t * 9 + i * 23) % L.len); ell(x, Math.sin(t + i) * 4, 1.6, 1.6); } }
+  ctx.restore();
 }
 
-// ハンターを描く。x,y は足元(投影後の座標)。h はプレイヤーの状態
-export function drawHunter(x, y, h, av) {
-  const A = h.act, k = A && A.k, pose = poseOf(h);
+// ハンターを描く。x,y は足元(投影後の座標)。h は状態、look は { av, w, wl, g, b, k, f }
+export function drawHunter(x, y, h, look) {
+  const A = h.act, k = A && A.k, p = hunterPose(h);
+  const av = look.av, wl = look.wl || 0;
+  const G = look.g || 'g0', B = look.b || 'b0', Kw = look.k || 'k0', F = look.f || 'f0';
+  const lg = lookA(G), lb = lookA(B), lk = lookA(Kw), lf = lookA(F);
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ell(x, y, 18, 7);
   ctx.translate(x, y);
-  if (h.face > 0) ctx.scale(-1, 1); // 画像も仮の絵も左向きが基準
+  if (h.face > 0) ctx.scale(-1, 1); // 左向きが基準
   if (h.alpha != null) ctx.globalAlpha = h.alpha;
-  // コードで付ける動き(揺れ・回転・倒れ)
-  if (k === 'roll') { const p = A.t / A.dur; ctx.translate(0, -30); ctx.rotate(-p * TAU); ctx.scale(.85, .85); ctx.translate(0, 30); }
-  else if (k === 'down') { const p = cl(A.t / .3, 0, 1); ctx.rotate(p * 1.25); }
-  else if (k === 'dead') ctx.rotate(1.35);
-  else if (!A && h.moving) ctx.translate(0, -Math.abs(Math.sin(h.walk * 14)) * 3);
-  else if (!A) ctx.scale(1, 1 + Math.sin(performance.now() / 400) * .012);
-  if (A && (k === 's1' || k === 's2' || k === 's3' || k === 'chop') && A.t >= A.hit) ctx.rotate(-.08);
-  const im = frame(av.id, pose) || (pose.startsWith('walk') ? frame(av.id, 'idle') : null) || frame(av.id, 'idle');
-  if (im) {
-    const H = 96, W = im.width * H / im.height;
-    ctx.drawImage(im, -W / 2, -H, W, H);
-  } else {
-    drawPlaceholder(h, av);
+  if (p.rot) { ctx.translate(0, HIP); ctx.rotate(p.rot); ctx.translate(0, -HIP); }
+  ctx.translate(0, p.hip);
+  ctx.strokeStyle = '#2a1c10'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
+  const sway = Math.sin(performance.now() / 160 + (h.walk || 0) * 14) * 3;
+  const upper = () => { ctx.translate(0, HIP); ctx.rotate(-p.lean); ctx.translate(0, -HIP); };
+  // 奥の脚
+  ctx.save(); ctx.translate(3, HIP); drawLimb(false, p.fT, p.fS, 0, false, lf, F); ctx.restore();
+  // 上半身(傾き込み)
+  ctx.save(); upper();
+  ctx.save(); ctx.translate(4, SHOULDER + 2); drawLimb(false, p.fU, p.fF, 0, true, lg, G); ctx.restore();
+  drawCape(lb, B, sway);
+  if (p.w == null && look.w) { ctx.save(); ctx.translate(4, SHOULDER + 4); ctx.rotate(-1.05); drawWeapon(look.w, wl, .95); ctx.restore(); }
+  drawTorso(lb, B);
+  drawWaist(lk, Kw);
+  ctx.restore();
+  // 手前の脚
+  ctx.save(); ctx.translate(-3, HIP); drawLimb(true, p.nT, p.nS, 0, false, lf, F); ctx.restore();
+  ctx.save(); upper();
+  drawHead(av, p.head);
+  // 手に持った武器(手の位置を計算)
+  if (p.w != null && look.w) {
+    const ex = -2 - Math.sin(p.nU) * LEN.upper, ey = SHOULDER + 2 + Math.cos(p.nU) * LEN.upper;
+    const hx = ex - Math.sin(p.nU + p.nF) * (LEN.fore + 2), hy = ey + Math.cos(p.nU + p.nF) * (LEN.fore + 2);
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate(p.w); drawWeapon(look.w, wl); ctx.restore();
   }
+  ctx.save(); ctx.translate(-2, SHOULDER + 2); drawLimb(true, p.nU, p.nF, 0, true, lg, G); ctx.restore();
+  if (k === 'drink') { const ex = -2 - Math.sin(p.nU) * LEN.upper, ey = SHOULDER + 2 + Math.cos(p.nU) * LEN.upper; ctx.fillStyle = '#6fd36a'; ell(ex - Math.sin(p.nU + p.nF) * 15, ey + Math.cos(p.nU + p.nF) * 15, 3.5, 5); }
+  ctx.restore();
   if (k === 'charge' && A.lv > 0) {
     ctx.strokeStyle = ['', '#fff6', '#fff', '#ffb030'][A.lv]; ctx.lineWidth = 2 + A.lv;
     ctx.beginPath(); ctx.ellipse(0, -36, 30 + Math.sin(performance.now() / 50) * 2, 42, 0, 0, TAU); ctx.stroke();
   }
   ctx.restore();
-}
-
-// 仮の絵(左向き)。ポーズ画像が届くまでこれで動く
-function drawPlaceholder(h, av) {
-  const A = h.act, k = A && A.k, w = h.walk * 14;
-  const sw = !A && h.moving ? Math.sin(w) * .6 : 0;
-  const crouch = k === 'whet' || k === 'charge' ? 6 : 0;
-  ctx.translate(0, crouch);
-  // 剣の角度(0=右、左向きなので前は π)
-  let sa = -1.0, front = false, glow = 0;
-  if (k === 's1' || k === 's2' || k === 's3' || k === 'chop') {
-    const p = cl((A.t - A.hit * .3) / (A.hit * .9), 0, 1);
-    if (k === 's2') sa = -3.5 + p * 1.9; else sa = -1.7 - p * (k === 's3' ? 2.2 : 1.9);
-    front = A.t >= A.hit * .6;
-  } else if (k === 'charge') { sa = -1.75; glow = A.lv; }
-  else if (k === 'whet') { sa = Math.PI; front = true; }
-  const leg = (dx, a, c) => {
-    ctx.save(); ctx.translate(dx, -30); ctx.rotate(a);
-    ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(-4, 0, 8, 26, 3); ctx.fill();
-    ctx.fillStyle = '#3a2a1a'; ctx.beginPath(); ctx.roundRect(-7, 22, 12, 8, 3); ctx.fill(); ctx.restore();
-  };
-  const sword = () => {
-    ctx.save(); ctx.translate(-2, -50); ctx.rotate(sa);
-    ctx.fillStyle = '#5a3a1e'; ctx.fillRect(0, -2.5, 12, 5);
-    ctx.fillStyle = '#c9a24a'; ctx.fillRect(11, -7, 4, 14);
-    ctx.fillStyle = '#e4e8ec'; ctx.strokeStyle = '#5b6670'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(15, -5); ctx.lineTo(62, -4); ctx.lineTo(68, 0); ctx.lineTo(62, 4); ctx.lineTo(15, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
-    if (glow) { ctx.fillStyle = ['', '#fff7', '#fffb', '#ffd35a'][glow]; ctx.fillRect(15, -5, 50, 10); }
-    ctx.restore();
-  };
-  // 奥の脚、マント
-  leg(4, -sw, '#3b3026');
-  const cf = Math.sin(performance.now() / 160 + w) * 3;
-  ctx.fillStyle = av.cape; ctx.beginPath(); ctx.moveTo(2, -58); ctx.quadraticCurveTo(18 + cf, -40, 14 + cf, -24); ctx.lineTo(4, -26); ctx.closePath(); ctx.fill();
-  if (!front) sword();
-  // 胴体
-  ctx.fillStyle = av.armor; ctx.strokeStyle = '#2a1c10'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.roundRect(-9, -60, 18, 32, 6); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#5a4630'; ctx.fillRect(-9, -36, 18, 4);
-  leg(-4, sw, '#4a3c30');
-  // 頭
-  ctx.fillStyle = av.hair; ctx.beginPath(); ctx.arc(1, -70, 11, 0, TAU); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#f2d6b8'; ctx.beginPath(); ctx.arc(-4, -69, 7, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#2a1c10'; ell(-7, -70, 1.6, 2);
-  ctx.fillStyle = av.plume; ctx.beginPath(); ctx.moveTo(4, -80); ctx.quadraticCurveTo(16, -86, 18, -74); ctx.quadraticCurveTo(10, -78, 4, -76); ctx.fill();
-  // 腕
-  ctx.strokeStyle = av.armor; ctx.lineWidth = 6; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-2, -54);
-  if (k === 'drink') ctx.lineTo(-8, -66); else if (k === 'ears') ctx.lineTo(-2, -70); else ctx.lineTo(-2 + Math.cos(sa) * 10, -50 + Math.sin(sa) * 10);
-  ctx.stroke();
-  if (k === 'drink') { ctx.fillStyle = '#6fd36a'; ell(-10, -68, 3.5, 5); }
-  if (front) sword();
 }
 
 // ---------- 敵: 岩巨人ゴーレム(パーツと関節) ----------

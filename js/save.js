@@ -11,10 +11,11 @@ import cfg from './firebase-config.js';
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const KEY = 'hunt-save-v1';
 
+const BASE = ['w0', 'g0', 'b0', 'k0', 'f0']; // 最初から持っている装備
 // stats には記録のほかに、所持金・装備・見た目なども入れる(保護ルールを変えずに済むように)
 const blank = () => ({ items: {}, stats: {
   clears: 0, fails: 0, best: null, rev: 0, savedAt: 0,
-  zenny: 500, owned: ['w0', 'a0'], equip: { w: 'w0', a: 'a0' }, avatar: 'red', potG: 0, hname: '',
+  zenny: 500, owned: [...BASE], equip: { w: 'w0', g: 'g0', b: 'b0', k: 'k0', f: 'f0' }, lv: {}, avatar: 'red', potG: 0, hname: '',
 } });
 
 // 読み込んだデータを安全な形にそろえる
@@ -31,9 +32,13 @@ function norm(d) {
   b.stats.rev = Math.max(0, s.rev | 0);
   b.stats.savedAt = Number.isFinite(s.savedAt) ? s.savedAt : 0;
   if (Number.isFinite(s.zenny)) b.stats.zenny = Math.max(0, Math.floor(s.zenny));
-  if (Array.isArray(s.owned)) b.stats.owned = [...new Set(['w0', 'a0', ...s.owned.filter(x => typeof x === 'string' && x.length < 8)])].slice(0, 40);
-  const e = s.equip || {};
-  b.stats.equip = { w: b.stats.owned.includes(e.w) ? e.w : 'w0', a: b.stats.owned.includes(e.a) ? e.a : 'a0' };
+  // 装備(古いセーブの防具一式 a0〜a3 は、4部位それぞれに置き換える)
+  const conv = id => /^a[0-3]$/.test(id) ? ['g', 'b', 'k', 'f'].map(k => k + id[1]) : [id];
+  if (Array.isArray(s.owned)) b.stats.owned = [...new Set([...BASE, ...s.owned.filter(x => typeof x === 'string' && x.length < 8).flatMap(conv)])].slice(0, 60);
+  const e = s.equip || {}, eq = b.stats.equip, own = id => b.stats.owned.includes(id);
+  if (own(e.w)) eq.w = e.w;
+  for (const k of ['g', 'b', 'k', 'f']) { const id = e[k] || (typeof e.a === 'string' && /^a[0-3]$/.test(e.a) ? k + e.a[1] : null); if (id && id[0] === k && own(id)) eq[k] = id; }
+  if (s.lv && typeof s.lv === 'object') for (const [k, v] of Object.entries(s.lv)) if (own(k) && Number.isFinite(v)) b.stats.lv[k] = Math.max(0, Math.min(5, v | 0));
   if (typeof s.avatar === 'string' && s.avatar.length < 12) b.stats.avatar = s.avatar;
   b.stats.potG = Math.max(0, Math.min(5, s.potG | 0));
   if (typeof s.hname === 'string') b.stats.hname = s.hname.slice(0, 12);

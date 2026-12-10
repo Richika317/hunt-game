@@ -1,3 +1,4 @@
+import { cleanGear } from './data.js';
 // マルチプレイの通信。プレイヤー同士のブラウザを直接つなぐ(P2P / WebRTC)。
 // 部屋主(ホスト)が中心になり、参加者(最大7人)はホストとだけつながる。
 // 最初の接続の仲介だけ PeerJS の無料サーバーを使う。狩りの通信はブラウザ同士で直接行う。
@@ -72,7 +73,7 @@ export class Net {
       try {
         n.peer = await openPeer(Peer, PREFIX + code);
         n.code = code; n.isHost = true; n.myId = n.peer.id;
-        n.players.set(n.myId, { name: clean(me.name, 12), av: clean(me.av, 12) });
+        n.players.set(n.myId, { name: clean(me.name, 12), av: clean(me.av, 12), gear: cleanGear(me.gear) });
         n.peer.on('connection', c => n.accept(c));
         n.peer.on('disconnected', () => { try { n.peer.reconnect(); } catch { /* 無視 */ } });
         return n;
@@ -87,7 +88,7 @@ export class Net {
       if (d.t === 'hello') {
         if (this.players.size >= MAX) { c.send({ t: 'full' }); setTimeout(() => c.close(), 300); return; }
         this.conns.set(c.peer, c);
-        this.players.set(c.peer, { name: clean(d.name, 12) || 'ハンター', av: clean(d.av, 12) });
+        this.players.set(c.peer, { name: clean(d.name, 12) || 'ハンター', av: clean(d.av, 12), gear: cleanGear(d.gear) });
         c.send({ t: 'welcome', you: c.peer });
         this.roster();
         this.emit('joined', { id: c.peer }, c.peer);
@@ -113,13 +114,13 @@ export class Net {
       const c = n.peer.connect(PREFIX + code, { reliable: true });
       const to = setTimeout(() => rej(new Error('部屋が見つかりませんでした')), 12000);
       n.peer.on('error', e => { clearTimeout(to); rej(new Error(e.type === 'peer-unavailable' ? '部屋が見つかりませんでした' : '接続できませんでした')); });
-      c.on('open', () => c.send({ t: 'hello', name: me.name, av: me.av }));
+      c.on('open', () => c.send({ t: 'hello', name: me.name, av: me.av, gear: me.gear }));
       c.on('data', d => {
         if (!d || typeof d.t !== 'string') return;
         if (d.t === 'welcome') { clearTimeout(to); n.hostConn = c; n.hostId = c.peer; res(); return; }
         if (d.t === 'full') { clearTimeout(to); rej(new Error('部屋が満員です(最大8人)')); return; }
         if (d.t === 'closed') { n.closed = true; n.emit('hostlost', null); return; }
-        if (d.t === 'roster') { n.players = new Map(d.players.map(p => [p.id, { name: clean(p.name, 12), av: clean(p.av, 12) }])); n.emit('roster', null); return; }
+        if (d.t === 'roster') { n.players = new Map(d.players.map(p => [p.id, { name: clean(p.name, 12), av: clean(p.av, 12), gear: cleanGear(p.gear) }])); n.emit('roster', null); return; }
         n.emit(d.t, d, c.peer);
       });
       c.on('close', () => { if (!n.closed) n.emit('hostlost', null); });

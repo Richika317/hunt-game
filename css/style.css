@@ -113,3 +113,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Goth
 .card .chips{display:flex}
 .card{max-width:520px}
 .ov{z-index:10}
+.tabs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:0 0 10px}
+.tab{min-height:40px;min-width:56px;border-radius:999px;border:1px solid #6b5533;background:#2a2318;color:#e8d6ae;font:700 14px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.tab.on{background:#e0892a;color:#1a1209;border-color:#e0892a}
+.bcol{display:grid;gap:6px;flex:none}
+.sbtn.up{background:#5a8a3a;color:#fff}
+.lv{color:#ffd98a}

@@ -1,7 +1,7 @@
 // 村と集会所。歩き回って施設や人に話しかける。集会所では他のハンターと同じ部屋にいる。
 import { ctx, TAU, YS, cl, ell, seeded, inp, running, follow, beginWorld, view, nameTag, bubble, stepFX, drawFXAir } from './core.js';
-import { drawHunter, loadFrames } from './sprites.js';
-import { avatar } from './data.js';
+import { drawHunter } from './sprites.js';
+import { lookOf } from './data.js';
 
 let map = null, T = null, net = null, remotes = new Map(), bubbles = new Map(), sendT = 0, near = null;
 export const town = { onInteract: () => {} };
@@ -52,8 +52,7 @@ export function enterTown(which, o) {
   map = which === 'hall' ? HALL : VILLAGE;
   net = o.net || null; remotes = new Map(); bubbles = new Map();
   const sp = o.from === 'hall' ? { x: 800, y: 340 } : map.spawn;
-  T = { x: sp.x + (Math.random() - .5) * 40, y: sp.y, a: Math.PI / 2, face: -1, walk: 0, moving: false, act: null, av: avatar(o.av), name: o.name, r: 15 };
-  loadFrames(T.av.id);
+  T = { x: sp.x + (Math.random() - .5) * 40, y: sp.y, a: Math.PI / 2, face: -1, walk: 0, moving: false, act: null, look: lookOf(o.av, o.gear), name: o.name, r: 15 };
   follow(T.x, T.y, map.W, map.H, true);
   if (net && map === HALL) {
     net.on('lp', (m, from) => { if (net.isHost) upRemote(from, m); }, 'lobby');
@@ -74,7 +73,7 @@ function upRemote(id, m) {
   let r = remotes.get(id);
   const pl = net.players.get(id) || {};
   if (!r) { r = { id, x: m.x, y: m.y, walk: 0, act: null }; remotes.set(id, r); }
-  r.name = pl.name || 'ハンター'; r.av = avatar(pl.av); loadFrames(r.av.id);
+  r.name = pl.name || 'ハンター'; r.look = lookOf(pl.av, pl.gear);
   Object.assign(r, { tx: m.x, ty: m.y, face: m.f, moving: !!m.mv });
 }
 export function showBubble(id, text) { bubbles.set(id, { text, until: performance.now() + 4000 }); }
@@ -181,7 +180,7 @@ function drawNPC(s) {
     ctx.fillStyle = '#8a5c30'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2; ctx.fillRect(s.x - 60, y - 110, 120, 60); ctx.strokeRect(s.x - 60, y - 110, 120, 60);
     ctx.fillStyle = '#f0e4c8'; for (let i = 0; i < 5; i++) ctx.fillRect(s.x - 50 + i * 21, y - 102 + (i % 2) * 8, 16, 22);
   }
-  if (s.npc) drawHunter(s.x + (s.board ? 80 : 0), y, { face: s.x > 800 ? -1 : 1, act: null, moving: false, walk: 0 }, { id: 'npc', ...s.npc });
+  if (s.npc) drawHunter(s.x + (s.board ? 80 : 0), y, { face: s.x > 800 ? -1 : 1, act: null, moving: false, walk: 0 }, { av: { id: 'npc', ...s.npc }, w: null, g: 'g0', b: 'b0', k: 'k0', f: 'f0' });
 }
 export function drawTown() {
   const now = performance.now();
@@ -210,11 +209,11 @@ export function drawTown() {
   for (const b of map.buildings) list.push({ y: b.y, d: () => drawBuilding(b) });
   for (const p of map.props) if (p.x > vw.x - 100 && p.x < vw.x + vw.w + 100) list.push({ y: p.y, d: () => drawProp(p) });
   for (const s of map.spots) if (s.npc || s.board) list.push({ y: s.y, d: () => drawNPC(s) });
-  for (const r of remotes.values()) list.push({ y: r.y, d: () => { drawHunter(r.x, r.y * YS, r, r.av); nameTag(r.x, r.y * YS - 104, r.name); const b = bubbles.get(r.id); if (b && b.until > now) bubble(r.x, r.y * YS - 122, b.text); } });
-  list.push({ y: T.y, d: () => { drawHunter(T.x, T.y * YS, T, T.av); if (net) nameTag(T.x, T.y * YS - 104, T.name, '#ffd98a'); const b = net && bubbles.get(net.myId); if (b && b.until > now) bubble(T.x, T.y * YS - 122, b.text); } });
+  for (const r of remotes.values()) list.push({ y: r.y, d: () => { drawHunter(r.x, r.y * YS, r, r.look); nameTag(r.x, r.y * YS - 104, r.name); const b = bubbles.get(r.id); if (b && b.until > now) bubble(r.x, r.y * YS - 122, b.text); } });
+  list.push({ y: T.y, d: () => { drawHunter(T.x, T.y * YS, T, T.look); if (net) nameTag(T.x, T.y * YS - 104, T.name, '#ffd98a'); const b = net && bubbles.get(net.myId); if (b && b.until > now) bubble(T.x, T.y * YS - 122, b.text); } });
   list.sort((a, b) => a.y - b.y); for (const o of list) o.d();
   if (near) { const y = (near.y + 30) * YS; ctx.strokeStyle = 'rgba(255,220,140,' + (.5 + .3 * Math.sin(now / 200)) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(near.x + (near.npc && near.board ? 80 : 0), near.y * YS + 4, 40, 14, 0, 0, TAU); ctx.stroke(); }
   drawFXAir();
   ctx.restore();
 }
-export function setTownAvatar(av, name) { if (T) { T.av = avatar(av); T.name = name; loadFrames(T.av.id); } }
+export function setTownLook(av, gear, name) { if (T) { T.look = lookOf(av, gear); T.name = name; } }

@@ -23,20 +23,53 @@ export const MAT = {
   gem: '地脈の宝玉',
 };
 
-// 武器(大剣)。atk は攻撃力の倍率
+// 武器(大剣)。atk は攻撃力の倍率。look は仮の絵の見た目(画像 assets/gear/<id>.png があればそちらを使う)
 export const WEAPONS = [
-  { id: 'w0', name: '鉄の大剣', atk: 1.0, cost: {}, z: 0 },
-  { id: 'w1', name: '岩砕きの大剣', atk: 1.15, cost: { [MAT.shard]: 4, [MAT.shell]: 2 }, z: 300 },
-  { id: 'w2', name: 'ゴーレムブレイカー', atk: 1.3, cost: { [MAT.shell]: 4, [MAT.core]: 2, [MAT.head]: 1 }, z: 800 },
-  { id: 'w3', name: '地脈大剣グランガイア', atk: 1.5, cost: { [MAT.core]: 3, [MAT.crystal]: 2, [MAT.gem]: 1 }, z: 2000 },
+  { id: 'w0', name: '鉄の大剣', atk: 1.0, cost: {}, z: 0,
+    look: { blade: '#dfe4e8', edge: '#5b6670', guard: '#8a7a5a', grip: '#5a3a1e', len: 58, wid: 10, shape: 'plain', glow: '#ffffff' } },
+  { id: 'w1', name: '岩砕きの大剣', atk: 1.15, cost: { [MAT.shard]: 4, [MAT.shell]: 2 }, z: 300,
+    look: { blade: '#9a9284', edge: '#4a4438', guard: '#6a6254', grip: '#4a3420', len: 62, wid: 14, shape: 'rock', glow: '#ffd9a0' } },
+  { id: 'w2', name: 'ゴーレムブレイカー', atk: 1.3, cost: { [MAT.shell]: 4, [MAT.core]: 2, [MAT.head]: 1 }, z: 800,
+    look: { blade: '#4a443c', edge: '#ff8a2a', guard: '#2e2a24', grip: '#3a2a1a', len: 66, wid: 16, shape: 'magma', glow: '#ff8a2a' } },
+  { id: 'w3', name: '地脈大剣グランガイア', atk: 1.5, cost: { [MAT.core]: 3, [MAT.crystal]: 2, [MAT.gem]: 1 }, z: 2000,
+    look: { blade: '#b8b0a0', edge: '#e0c060', guard: '#e0c060', grip: '#5a3a1e', len: 70, wid: 15, shape: 'gold', glow: '#7aff9a', gem: '#5aff8a' } },
 ];
-// 防具。def は受けるダメージを減らす割合
-export const ARMORS = [
-  { id: 'a0', name: 'ハンター装備', def: 0, cost: {}, z: 0 },
-  { id: 'a1', name: '岩殻の鎧', def: .15, cost: { [MAT.shard]: 5, [MAT.shell]: 3 }, z: 400 },
-  { id: 'a2', name: '剛腕の鎧', def: .25, cost: { [MAT.shell]: 4, [MAT.arm]: 2, [MAT.core]: 1 }, z: 1000 },
-  { id: 'a3', name: '地脈の鎧', def: .35, cost: { [MAT.crystal]: 2, [MAT.gem]: 1, [MAT.core]: 2 }, z: 2500 },
+// 防具は「手・体・腰・足」の4部位。シリーズ(見た目と素材)ごとに4部位そろっている。
+// 部位ごとに別々に作成・装備・強化できる。頭は防具なし(キャラの顔と髪を見せる)。
+export const SLOTS = [
+  { k: 'g', name: '手' }, { k: 'b', name: '体' }, { k: 'k', name: '腰' }, { k: 'f', name: '足' },
 ];
+// look は仮の絵の色と形。画像 assets/armor/<部位ID>/<パーツ>.png があればそちらを使う
+const SERIES = [
+  { n: 'ハンター', def: 0, cost: {}, z: 0,
+    look: { main: '#b8894a', sub: '#8a6a40', boot: '#3a2a1a', trim: '#5a4630', cape: '#9a2a24', style: 'leather' } },
+  { n: '岩殻', def: .15, cost: { [MAT.shard]: 2, [MAT.shell]: 1 }, z: 100,
+    look: { main: '#8d8473', sub: '#6e665a', boot: '#3e3a32', trim: '#ff9a3a', cape: '#4a4438', style: 'stone' } },
+  { n: '剛腕', def: .25, cost: { [MAT.shell]: 1, [MAT.arm]: 1, [MAT.shard]: 2 }, z: 250,
+    look: { main: '#6a6254', sub: '#8d8473', boot: '#2e2a24', trim: '#ff7a2a', cape: '#2e2a24', style: 'heavy' } },
+  { n: '地脈', def: .35, cost: { [MAT.crystal]: 1, [MAT.core]: 1, [MAT.shell]: 1 }, z: 600,
+    look: { main: '#c8c0b0', sub: '#a09886', boot: '#5a4a30', trim: '#e0c060', cape: '#2a6a4a', style: 'ornate' } },
+];
+const PIECE = { g: ['アーム', '籠手'], b: ['メイル', '鎧'], k: ['フォールド', '腰当て'], f: ['グリーヴ', '具足'] };
+export const ARMORS = [];
+SERIES.forEach((s, i) => SLOTS.forEach(sl => {
+  const cost = { ...s.cost };
+  if (i === 3 && sl.k === 'b') cost[MAT.gem] = 1; // 地脈の鎧(体)だけ宝玉が必要
+  ARMORS.push({ id: sl.k + i, slot: sl.k, series: i, name: s.n + (i ? 'の' + PIECE[sl.k][1] : PIECE[sl.k][0]), def: s.def / 4, cost, z: s.z, look: s.look });
+}));
+export const armorsOf = slot => ARMORS.filter(a => a.slot === slot);
+// 強化(+1〜+5)。武器は攻撃 +4%/段、防具は防御 +2%/段
+export const MAX_LV = 5;
+export function upgradeCost(it, lv) { // lv: 今の段階(0〜4)
+  const c = { [MAT.shard]: 2 + lv };
+  if (lv >= 2) c[MAT.shell] = lv - 1;
+  if (lv >= 4) c[MAT.core] = 1;
+  return { cost: c, z: 150 * (lv + 1) };
+}
+export const atkOf = (w, lv) => w.atk * (1 + .04 * (lv || 0));
+export const defOf = (a, lv) => a.def + .005 * (lv || 0);
+// 4部位の防御の合計(最大60%)
+export const totalDef = st => Math.min(.6, SLOTS.reduce((n, sl) => { const a = ARMORS.find(x => x.id === st.equip[sl.k]); return n + (a ? defOf(a, st.lv[a.id]) : 0); }, 0));
 export const gear = id => WEAPONS.find(w => w.id === id) || ARMORS.find(a => a.id === id);
 
 // アイテム屋
@@ -53,3 +86,15 @@ export const QUESTS = [
   { id: 'q_knight', name: '堕ちた騎士討伐', stars: 6, monster: null, desc: '画像の準備中' },
 ];
 export const quest = id => QUESTS.find(q => q.id === id);
+
+// 見た目に関わる装備だけを取り出す(マルチで他の人に送る)
+export const gearOf = st => ({ w: st.equip.w, wl: st.lv[st.equip.w] || 0, g: st.equip.g, b: st.equip.b, k: st.equip.k, f: st.equip.f });
+export const cleanGear = g => {
+  const o = { w: 'w0', wl: 0, g: 'g0', b: 'b0', k: 'k0', f: 'f0' };
+  if (!g || typeof g !== 'object') return o;
+  if (WEAPONS.some(w => w.id === g.w)) o.w = g.w;
+  for (const k of ['g', 'b', 'k', 'f']) if (ARMORS.some(a => a.id === g[k] && a.slot === k)) o[k] = g[k];
+  o.wl = Math.max(0, Math.min(MAX_LV, g.wl | 0));
+  return o;
+};
+export const lookOf = (avId, g) => ({ av: avatar(avId), ...cleanGear(g) });
