@@ -2,7 +2,7 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ひと狩りプロトタイプ</title>
-<meta name="claude:search" content="ブラウザで遊べる斜め見下ろし型のハンティングアクションRPGの試作版。村で装備を作り、集会所で最大8人の仲間と集まって、岩巨人ゴーレムなどの大型モンスターを協力して討伐する。部位破壊、溜め斬り、回避、回復薬、Googleログインでのクラウドセーブ付き。モンスターハンター風のゲーム。">
+<meta name="claude:search" content="ブラウザで遊べる斜め見下ろし型のハンティングアクションRPGの試作版。村で装備を作り、集会所で最大8人の仲間と集まって、岩巨人ゴーレムなどの大型モンスターを協力して討伐する。部位破壊、溜め斬り、回避、ポーション、Googleログインでのクラウドセーブ付き。モンスターハンター風のゲーム。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
@@ -21,7 +21,7 @@
  <div class="bar"><i id="hp"></i><i id="red"></i></div>
  <div class="bar s"><i id="st"></i></div>
  <div class="shw"><span>切れ味</span><div class="bar"><i id="sh"></i></div></div>
- <div class="items"><span id="pot">回復薬 ×10</span><span>砥石 ∞</span></div>
+ <div class="items"><span id="pot">ポーション ×10</span><span>砥石 ∞</span></div>
  <div id="party"></div>
 </div>
 <div class="tr hunt-only"><span id="tm">15:00</span><span id="ct">力尽き 0/3</span></div>
@@ -38,8 +38,8 @@
 <div id="tc">
  <div id="joy"></div><div id="knob"><b></b></div>
  <div class="pad">
-  <button class="tb hunt-only" data-c="KeyE">薬</button><button class="tb hunt-only" data-c="KeyK">溜め</button><button class="tb big" data-c="KeyJ" id="bigbtn">攻撃</button>
-  <button class="tb hunt-only" data-c="KeyR">砥石</button><button class="tb hunt-only" data-c="Space">回避</button><button class="tb hunt-only" data-c="KeyQ">G薬</button>
+  <button class="tb hunt-only" data-c="KeyE" style="font-size:11px">ポーション</button><button class="tb hunt-only" data-c="KeyK">溜め</button><button class="tb big" data-c="KeyJ" id="bigbtn">攻撃</button>
+  <button class="tb hunt-only" data-c="KeyR">砥石</button><button class="tb hunt-only" data-c="Space">回避</button><button class="tb hunt-only" data-c="KeyQ" style="font-size:11px">ハイポ</button>
  </div>
  <button class="tb hunt-only" id="pzb" style="position:absolute;right:12px;top:58px">II</button>
 </div>
@@ -52,7 +52,7 @@
 </div></main>
 
 <section class="band" style="padding-top:0"><div class="wrap tips">
- <div class="tip"><h3>村で準備</h3><p>加工屋で素材から武器と防具を作り、アイテム屋で回復薬グレートを買い、自宅で見た目と名前を変えられる。</p></div>
+ <div class="tip"><h3>村で準備</h3><p>加工屋で素材から武器と防具を作り、アイテム屋でハイポーションを買い、自宅で見た目と名前を変えられる。</p></div>
  <div class="tip"><h3>集会所で仲間と</h3><p>部屋を作ると4文字の部屋番号が出る。仲間はその番号で参加でき、最大8人で同じクエストに出発できる。</p></div>
  <div class="tip"><h3>部位破壊</h3><p>ゴーレムの頭・剛腕・背中の魔晶石は壊せる。壊した部位は見た目が変わり、落ちた素材に触れると剥ぎ取れる。</p></div>
  <div class="tip"><h3>回避と赤ゲージ</h3><p>転がり始めの一瞬は無敵。被弾した体力の一部は赤く残って少しずつ戻る。突進は岩に誘導すると激突して隙ができる。</p></div>

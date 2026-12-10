@@ -83,8 +83,8 @@ export function huntPress(k) {
   }
   if (A) return;
   if (k === 'charge') { faceInput(); act('charge', { dur: 99, lv: 0 }); }
-  else if (k === 'drink') { if (P.pot <= 0) { say('回復薬がない!'); return; } P.pot--; act('drink', { dur: 1.1, heal: 40 }); }
-  else if (k === 'drinkG') { if (P.potG <= 0) { say('回復薬グレートがない!'); return; } P.potG--; act('drink', { dur: 1.1, heal: 75 }); }
+  else if (k === 'drink') { if (P.pot <= 0) { say('ポーションがない!'); return; } P.pot--; act('drink', { dur: 1.1, heal: 40 }); }
+  else if (k === 'drinkG') { if (P.potG <= 0) { say('ハイポーションがない!'); return; } P.potG--; act('drink', { dur: 1.1, heal: 75 }); }
   else if (k === 'whet') act('whet', { dur: 1.8 });
 }
 export function huntRelease(k) { if (k === 'charge' && P.act && P.act.k === 'charge') act('chop', { lv: P.act.lv }); }
@@ -457,7 +457,7 @@ export function huntHud() {
   el.hp.style.width = P.hp + '%'; el.red.style.left = P.hp + '%'; el.red.style.width = P.red + '%'; el.st.style.width = Math.max(0, P.st) + '%';
   el.sh.style.width = P.sh + '%'; el.sh.style.background = P.sh > 70 ? '#f4f4f4' : P.sh > 40 ? '#5ad05a' : P.sh > 15 ? '#f0d040' : '#e04030';
   el.tm.textContent = fmt(G.limit - G.time); el.ct.textContent = '力尽き ' + G.carts + '/3';
-  el.pot.textContent = '回復薬 ×' + P.pot + '  グレート ×' + P.potG;
+  el.pot.textContent = 'ポーション ×' + P.pot + '  ハイポーション ×' + P.potG;
   const party = net ? [...remotes.values()].map(r => '<div><span>' + escName(r.name) + '</span><i style="width:' + Math.max(0, r.hp) + '%"></i></div>').join('') : '';
   if (el.party.dataset.v !== party) { el.party.innerHTML = party; el.party.dataset.v = party; }
 }

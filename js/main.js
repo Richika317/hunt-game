@@ -23,7 +23,7 @@ function hide() { ov.hidden = true; }
 keys.block = () => !ov.hidden;
 
 // ---------- タイトル ----------
-const HELP = '<details class="help"><summary>操作方法</summary><dl><dt>移動</dt><dd>WASD・矢印 (Shiftでダッシュ)</dd><dt>話す・調べる</dt><dd>F / Enter</dd><dt>攻撃コンボ</dt><dd>J 連打</dd><dt>溜め斬り</dt><dd>K 長押し→離す</dd><dt>回避</dt><dd>Space</dd><dt>回復薬 / グレート</dt><dd>E / Q</dd><dt>砥石</dt><dd>R</dd><dt>一時停止</dt><dd>P・Esc(ソロのみ)</dd></dl></details>';
+const HELP = '<details class="help"><summary>操作方法</summary><dl><dt>移動</dt><dd>WASD・矢印 (Shiftでダッシュ)</dd><dt>話す・調べる</dt><dd>F / Enter</dd><dt>攻撃コンボ</dt><dd>J 連打</dd><dt>溜め斬り</dt><dd>K 長押し→離す</dd><dt>回避</dt><dd>Space</dd><dt>ポーション / ハイポーション</dt><dd>E / Q</dd><dt>砥石</dt><dd>R</dd><dt>一時停止</dt><dd>P・Esc(ソロのみ)</dd></dl></details>';
 function renderTitle() {
   const s = S.state();
   if (!s.ready) { show('<h2>ひと狩りプロトタイプ</h2><p class="note">セーブデータを読み込み中…</p>'); return; }
@@ -62,7 +62,7 @@ function smithPanel() {
 }
 function shopPanel() {
   const st = data().stats;
-  show('<h2>アイテム屋</h2><p class="sub">「いらっしゃい!」 所持金 ' + st.zenny + ' z</p><ul class="list">' + SHOP.map(it => '<li class="gear"><div><b>' + esc(it.name) + '</b> <small>' + it.z + ' z</small><div class="cost"><span>' + esc(it.desc) + '</span><span>所持 ' + st.potG + '/' + it.max + '</span></div></div><button class="sbtn" data-buy="' + it.id + '"' + (st.zenny >= it.z && st.potG < it.max ? '' : ' disabled') + '>買う</button></li>').join('') + '</ul><p class="note">回復薬(10個)は毎回支給されます</p><button class="btn sub2" data-act="close">閉じる</button>');
+  show('<h2>アイテム屋</h2><p class="sub">「いらっしゃい!」 所持金 ' + st.zenny + ' z</p><ul class="list">' + SHOP.map(it => '<li class="gear"><div><b>' + esc(it.name) + '</b> <small>' + it.z + ' z</small><div class="cost"><span>' + esc(it.desc) + '</span><span>所持 ' + st.potG + '/' + it.max + '</span></div></div><button class="sbtn" data-buy="' + it.id + '"' + (st.zenny >= it.z && st.potG < it.max ? '' : ' disabled') + '>買う</button></li>').join('') + '</ul><p class="note">ポーション(10個)は毎回支給されます</p><button class="btn sub2" data-act="close">閉じる</button>');
 }
 function homePanel() {
   const st = data().stats, it = Object.entries(data().items);
@@ -71,7 +71,7 @@ function homePanel() {
     '<p class="note">キャラ画像が届いたら、ここで選べるようになります</p>' +
     '<h3>装備</h3><p class="note">' + esc(gear(st.equip.w).name) + ' / ' + esc(gear(st.equip.a).name) + '(変更は加工屋で)</p>' +
     '<h3>アイテムボックス</h3>' + (it.length ? '<ul class="chips">' + it.map(([k, v]) => '<li>' + esc(k) + ' ×' + (v | 0) + '</li>').join('') + '</ul>' : '<p class="note">素材はまだありません</p>') +
-    '<p class="note">回復薬グレート ×' + st.potG + ' / 所持金 ' + st.zenny + ' z</p><button class="btn sub2" data-act="close">閉じる</button>');
+    '<p class="note">ハイポーション ×' + st.potG + ' / 所持金 ' + st.zenny + ' z</p><button class="btn sub2" data-act="close">閉じる</button>');
 }
 function questPanel(multi) {
   show('<h2>' + (multi ? 'クエストボード' : 'クエスト受付') + '</h2><p class="sub">' + (multi ? '部屋の全員で出発します(' + net.players.size + '人)' : '「どのクエストに行きますか?」') + '</p><ul class="list">' +

@@ -41,7 +41,7 @@ export const gear = id => WEAPONS.find(w => w.id === id) || ARMORS.find(a => a.i
 
 // アイテム屋
 export const SHOP = [
-  { id: 'potG', name: '回復薬グレート', desc: '体力を大きく回復(狩りに5個まで持てる)', z: 60, max: 5 },
+  { id: 'potG', name: 'ハイポーション', desc: '体力を大きく回復(狩りに5個まで持てる)', z: 60, max: 5 },
 ];
 
 // クエスト。monster が null のものは画像待ちで受注できない

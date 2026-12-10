@@ -77,7 +77,7 @@ python3 -m http.server 8000
 | `walk1`〜`walk4` | 歩き | `chop` | 溜め斬り |
 | `atk1` | 振り上げ | `down` | ダウン |
 | `atk2` | 振り下ろし | `faint` | 力尽き |
-| `atk3` | 横なぎ | `drink` | 回復薬 |
+| `atk3` | 横なぎ | `drink` | ポーション |
 | `roll1` `roll2` | 回避 | `whet` | 研ぐ |
 | `hit` | 被弾 | `ears` / `win` | 耳ふさぎ / 勝利 |
 
