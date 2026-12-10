@@ -90,6 +90,13 @@ function drawLimb(near, upper, fore, a, isArm, look, aid) {
   }
   ctx.restore();
 }
+// 体防具の画像があれば、腕は鎧の穴(袖ぐり)の位置から生やす。穴は画像の横 74%・縦 27% あたり
+function shoulderOf(aid) {
+  const im = img('assets/armor/' + aid + '/torso.png');
+  if (!im) return { nx: -2, ny: SHOULDER + 2, fx: 4, fy: SHOULDER + 2 };
+  const W = im.width * 34 / im.height, x = -W / 2 + W * .74, y = SHOULDER - 4 + 34 * .27;
+  return { nx: x, ny: y, fx: x + 2.5, fy: y - 1 };
+}
 function drawTorso(look, aid) {
   const im = img('assets/armor/' + aid + '/torso.png');
   if (im) { const H = 34, W = im.width * H / im.height; ctx.drawImage(im, -W / 2, SHOULDER - 4, W, H); return; }
@@ -222,7 +229,7 @@ export function drawHunter(x, y, h, look) {
   const A = h.act, k = A && A.k, p = hunterPose(h);
   const ap = look.ap, wl = look.wl || 0;
   const G = look.g || 'g0', B = look.b || 'b0', Kw = look.k || 'k0', F = look.f || 'f0';
-  const lg = lookA(G), lb = lookA(B), lk = lookA(Kw), lf = lookA(F);
+  const lg = lookA(G), lb = lookA(B), lk = lookA(Kw), lf = lookA(F), sh = shoulderOf(B);
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ell(x, y, 18, 7);
   ctx.translate(x, y);
@@ -239,26 +246,26 @@ export function drawHunter(x, y, h, look) {
   ctx.save(); ctx.translate(3, HIP); drawLimb(false, p.fT, p.fS, 0, false, lf, F); ctx.restore();
   // 上半身(傾き込み)
   ctx.save(); upper();
-  ctx.save(); ctx.translate(4, SHOULDER + 2); drawLimb(false, p.fU, p.fF, 0, true, lg, G); ctx.restore();
+  ctx.save(); ctx.translate(sh.fx, sh.fy); drawLimb(false, p.fU, p.fF, 0, true, lg, G); ctx.restore();
   drawCape(lb, B, sway);
   drawHairBack(ap, p.head);
   if (p.w == null && look.w) { ctx.save(); ctx.translate(4, SHOULDER + 4); ctx.rotate(-1.05); drawWeapon(look.w, wl, .95); ctx.restore(); }
   drawHead(ap, p.head); // 顔と髪は防具より奥(襟や肩が前に重なる)
   drawTorso(lb, B);
-  drawWaist(lk, Kw);
   ctx.restore();
   // 手前の脚
   ctx.save(); ctx.translate(-3, HIP); drawLimb(true, p.nT, p.nS, 0, false, lf, F); ctx.restore();
   ctx.save(); upper();
+  drawWaist(lk, Kw); // 腰は脚と体より手前
   // 手に持った武器(手の位置を計算)
   if (p.w != null && look.w) {
-    const ex = -2 - Math.sin(p.nU) * LEN.upper, ey = SHOULDER + 2 + Math.cos(p.nU) * LEN.upper;
+    const ex = sh.nx - Math.sin(p.nU) * LEN.upper, ey = sh.ny + Math.cos(p.nU) * LEN.upper;
     const hx = ex - Math.sin(p.nU + p.nF) * (LEN.fore + 2), hy = ey + Math.cos(p.nU + p.nF) * (LEN.fore + 2);
     ctx.save(); ctx.translate(hx, hy); ctx.rotate(p.w); drawWeapon(look.w, wl); ctx.restore();
     if ((look.w || '').startsWith('db')) { ctx.save(); ctx.translate(hx + 8, hy + 4); ctx.rotate(p.w + .5); ctx.globalAlpha *= .85; drawWeapon(look.w, wl); ctx.restore(); } // 短剣は二刀
   }
-  ctx.save(); ctx.translate(-2, SHOULDER + 2); drawLimb(true, p.nU, p.nF, 0, true, lg, G); ctx.restore();
-  if (k === 'drink') { const ex = -2 - Math.sin(p.nU) * LEN.upper, ey = SHOULDER + 2 + Math.cos(p.nU) * LEN.upper; ctx.fillStyle = '#6fd36a'; ell(ex - Math.sin(p.nU + p.nF) * 15, ey + Math.cos(p.nU + p.nF) * 15, 3.5, 5); }
+  ctx.save(); ctx.translate(sh.nx, sh.ny); drawLimb(true, p.nU, p.nF, 0, true, lg, G); ctx.restore();
+  if (k === 'drink') { const ex = sh.nx - Math.sin(p.nU) * LEN.upper, ey = sh.ny + Math.cos(p.nU) * LEN.upper; ctx.fillStyle = '#6fd36a'; ell(ex - Math.sin(p.nU + p.nF) * 15, ey + Math.cos(p.nU + p.nF) * 15, 3.5, 5); }
   ctx.restore();
   if (k === 'barrier') { ctx.strokeStyle = 'rgba(200,160,255,' + (1 - A.t / A.dur) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, -36, 34, 46, 0, 0, TAU); ctx.stroke(); }
   if (k === 'jg' && A.t < .25) { ctx.strokeStyle = 'rgba(255,230,140,.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(-16, -40, 10, 30, 0, 0, TAU); ctx.stroke(); }

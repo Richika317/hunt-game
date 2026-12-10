@@ -923,3 +923,4 @@ export const debugAtk = k => { M.seen = 1; M.enr = 1; matk(k); };
 // テスト用: モンスターの正面に立たせ、モンスターを少しの間止める
 export const debugStage = () => { if (!P || !M) return; P.x = M.x - 190; P.y = M.y; P.a = 0; P.face = 1; P.act = null; M.mode = 'idle'; M.t = 99; M.atk = null; };
 export const debugBot = () => P && M && { px: P.x, py: P.y, mx: M.x, my: M.y, atk: M.atk && M.atk.k, at: M.atk && M.atk.t, act: P.act && P.act.k, hp: M.hp, ph: P.hp };
+export const debugFill = () => { if (P) { P.mp = 100; P.sp = 100; P.skillCD = 0; P.st = 100; P.hp = P.maxHp || 100; } if (M) { M.hp = M.max; M.enr = 0; } };
