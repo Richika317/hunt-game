@@ -1,0 +1,220 @@
+// 村と集会所。歩き回って施設や人に話しかける。集会所では他のハンターと同じ部屋にいる。
+import { ctx, TAU, YS, cl, ell, seeded, inp, running, follow, beginWorld, view, nameTag, bubble, stepFX, drawFXAir } from './core.js';
+import { drawHunter, loadFrames } from './sprites.js';
+import { avatar } from './data.js';
+
+let map = null, T = null, net = null, remotes = new Map(), bubbles = new Map(), sendT = 0, near = null;
+export const town = { onInteract: () => {} };
+
+// ---------- 地図 ----------
+const rnd = seeded(5);
+const VILLAGE = {
+  id: 'village', name: 'ナギの村', W: 1600, H: 1100, spawn: { x: 800, y: 700 }, ground: '#6f8f3e',
+  buildings: [
+    { x: 800, y: 250, w: 380, d: 120, h: 150, roof: '#7a3a24', wall: '#c8a878', label: '集会所', big: 1 },
+    { x: 400, y: 360, w: 260, d: 100, h: 110, roof: '#3e4652', wall: '#9a8f80', label: '加工屋', chimney: 1 },
+    { x: 1200, y: 360, w: 220, d: 90, h: 90, roof: '#b8452e', wall: '#d8c09a', label: 'アイテム屋', stall: 1 },
+    { x: 380, y: 860, w: 220, d: 100, h: 100, roof: '#8a6a3a', wall: '#e0cfa8', label: '自宅' },
+  ],
+  spots: [
+    { id: 'hall', x: 800, y: 270, r: 60, label: '集会所に入る' },
+    { id: 'smith', x: 400, y: 420, r: 60, label: '加工屋の親方', npc: { cape: '#5a3a20', armor: '#8a6a4a', hair: '#9a9a9a', plume: '#9a9a9a' } },
+    { id: 'shop', x: 1200, y: 410, r: 60, label: 'アイテム屋', npc: { cape: '#3a6a4a', armor: '#e0c8a0', hair: '#c45a2a', plume: '#c45a2a' } },
+    { id: 'home', x: 380, y: 880, r: 60, label: '自宅' },
+    { id: 'quest', x: 1200, y: 850, r: 60, label: 'クエスト受付', npc: { cape: '#2a4a8a', armor: '#f0e8d8', hair: '#3a2a20', plume: '#5ab4ff' }, board: 1 },
+  ],
+  props: [],
+};
+const HALL = {
+  id: 'hall', name: '集会所', W: 1100, H: 760, spawn: { x: 550, y: 600 }, ground: '#7a5a3a', indoor: 1,
+  buildings: [],
+  spots: [
+    { id: 'hallquest', x: 550, y: 200, r: 70, label: 'クエストボード', board: 1 },
+    { id: 'hallnpc', x: 850, y: 210, r: 60, label: '受付嬢', npc: { cape: '#2a4a8a', armor: '#f0e8d8', hair: '#3a2a20', plume: '#5ab4ff' } },
+    { id: 'exit', x: 550, y: 730, r: 60, label: '村へ出る' },
+  ],
+  props: [],
+};
+// 小物と木を並べる
+for (let i = 0; i < 60; i++) {
+  const x = rnd() * 1600, y = rnd() * 1100;
+  const edge = x < 120 || x > 1480 || y < 120 || y > 980;
+  if (edge) VILLAGE.props.push({ k: 'tree', x, y, r: 40 + rnd() * 20, solid: 30 });
+}
+for (const [x, y] of [[560, 440], [600, 450], [1060, 430], [1340, 440], [520, 900], [1080, 880]]) VILLAGE.props.push({ k: 'barrel', x, y, solid: 14 });
+for (const [x, y] of [[660, 560], [940, 560], [660, 840], [940, 840]]) VILLAGE.props.push({ k: 'lamp', x, y, solid: 8 });
+VILLAGE.props.push({ k: 'well', x: 800, y: 700 - 90, solid: 34 });
+for (const [x, y] of [[300, 420], [800, 420], [300, 600], [800, 600]]) HALL.props.push({ k: 'table', x: x + 0, y, solid: 50 });
+HALL.props.push({ k: 'table', x: 1000, y: 420, solid: 50 });
+
+// ---------- 入る ----------
+export function enterTown(which, o) {
+  map = which === 'hall' ? HALL : VILLAGE;
+  net = o.net || null; remotes = new Map(); bubbles = new Map();
+  const sp = o.from === 'hall' ? { x: 800, y: 340 } : map.spawn;
+  T = { x: sp.x + (Math.random() - .5) * 40, y: sp.y, a: Math.PI / 2, face: -1, walk: 0, moving: false, act: null, av: avatar(o.av), name: o.name, r: 15 };
+  loadFrames(T.av.id);
+  follow(T.x, T.y, map.W, map.H, true);
+  if (net && map === HALL) {
+    net.on('lp', (m, from) => { if (net.isHost) upRemote(from, m); }, 'lobby');
+    net.on('lsnap', m => { if (!net.isHost) { const seen = new Set(); for (const p of m.ps) { if (p.id === net.myId) continue; seen.add(p.id); upRemote(p.id, p); } for (const id of [...remotes.keys()]) if (!seen.has(id)) remotes.delete(id); } }, 'lobby');
+    net.on('chat', (m, from) => {
+      const msg = String(m.msg || '').slice(0, 40); if (!msg) return;
+      const id = net.isHost ? from : m.id;
+      if (net.isHost) net.broadcast({ t: 'chat', id: from, msg }, from);
+      showBubble(id, msg);
+    }, 'lobby');
+    net.on('peerleft', id => remotes.delete(id), 'lobby');
+  }
+}
+export function leaveTown() { if (net) net.clear('lobby'); }
+export const townMap = () => map && map.id;
+
+function upRemote(id, m) {
+  let r = remotes.get(id);
+  const pl = net.players.get(id) || {};
+  if (!r) { r = { id, x: m.x, y: m.y, walk: 0, act: null }; remotes.set(id, r); }
+  r.name = pl.name || 'ハンター'; r.av = avatar(pl.av); loadFrames(r.av.id);
+  Object.assign(r, { tx: m.x, ty: m.y, face: m.f, moving: !!m.mv });
+}
+export function showBubble(id, text) { bubbles.set(id, { text, until: performance.now() + 4000 }); }
+export function sendChat(msg) {
+  msg = String(msg).trim().slice(0, 40); if (!msg || !net) return;
+  showBubble(net.myId, msg);
+  if (net.isHost) net.broadcast({ t: 'chat', id: net.myId, msg }); else net.send({ t: 'chat', msg });
+}
+
+// ---------- 当たり ----------
+function solids() {
+  const s = [];
+  for (const b of map.buildings) s.push({ x1: b.x - b.w / 2, x2: b.x + b.w / 2, y1: b.y - b.d, y2: b.y });
+  return s;
+}
+function collide(e) {
+  for (const r of solids()) {
+    if (e.x > r.x1 - e.r && e.x < r.x2 + e.r && e.y > r.y1 - e.r && e.y < r.y2 + e.r) {
+      const dl = e.x - (r.x1 - e.r), dr = r.x2 + e.r - e.x, du = e.y - (r.y1 - e.r), dd = r.y2 + e.r - e.y, m = Math.min(dl, dr, du, dd);
+      if (m === dl) e.x = r.x1 - e.r; else if (m === dr) e.x = r.x2 + e.r; else if (m === du) e.y = r.y1 - e.r; else e.y = r.y2 + e.r;
+    }
+  }
+  for (const p of map.props) if (p.solid) { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy), m = p.solid + e.r; if (d < m && d > 0) { e.x = p.x + dx / d * m; e.y = p.y + dy / d * m; } }
+  const top = map.indoor ? 150 : 40;
+  e.x = cl(e.x, 40, map.W - 40); e.y = cl(e.y, top, map.H - 20);
+}
+
+// ---------- 更新 ----------
+export function townPress(k) { if (k === 'act' && near) town.onInteract(near.id); }
+export function stepTown(dt) {
+  const v = inp(), run = running();
+  T.moving = v.l > .1;
+  if (T.moving) { const sp = run ? 260 : 180; T.x += v.x * sp * dt; T.y += v.y * sp * dt; T.walk += dt * (run ? 1.5 : 1); if (Math.abs(v.x) > .2) T.face = v.x > 0 ? 1 : -1; }
+  collide(T);
+  near = null; let bd = 1e9;
+  for (const s of map.spots) { const d = Math.hypot(T.x - s.x, T.y - (s.y + 30)); if (d < s.r + 30 && d < bd) { bd = d; near = s; } }
+  if (net && map === HALL) {
+    sendT -= dt;
+    if (sendT <= 0) {
+      sendT = 1 / 8;
+      const me = { x: Math.round(T.x), y: Math.round(T.y), f: T.face, mv: T.moving ? 1 : 0 };
+      if (net.isHost) net.broadcast({ t: 'lsnap', ps: [{ id: net.myId, ...me }, ...[...remotes.values()].map(r => ({ id: r.id, x: Math.round(r.tx), y: Math.round(r.ty), f: r.face, mv: r.moving ? 1 : 0 }))] });
+      else net.send({ t: 'lp', ...me });
+    }
+    for (const r of remotes.values()) { r.x += (r.tx - r.x) * Math.min(1, dt * 10); r.y += (r.ty - r.y) * Math.min(1, dt * 10); if (r.moving) r.walk += dt; }
+  }
+  stepFX(dt);
+  follow(T.x, T.y, map.W, map.H);
+}
+export const nearSpot = () => near;
+
+// ---------- 描画 ----------
+function drawBuilding(b) {
+  const x0 = b.x - b.w / 2, yb = b.y * YS, yt = (b.y - b.d) * YS;
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(x0 + 8, yb - 4, b.w, 10);
+  // 壁(正面)
+  ctx.fillStyle = b.wall; ctx.strokeStyle = '#3a2a16'; ctx.lineWidth = 2;
+  ctx.fillRect(x0, yb - b.h, b.w, b.h); ctx.strokeRect(x0, yb - b.h, b.w, b.h);
+  // 木の柱
+  ctx.fillStyle = '#5a3e22'; for (let i = 0; i <= 4; i++) ctx.fillRect(x0 + i * (b.w - 10) / 4, yb - b.h, 10, b.h);
+  // 屋根
+  const ry = yb - b.h, rh = (b.d * YS) + 40;
+  ctx.fillStyle = b.roof; ctx.beginPath(); ctx.moveTo(x0 - 18, ry + 6); ctx.lineTo(x0 + 20, ry - rh); ctx.lineTo(x0 + b.w - 20, ry - rh); ctx.lineTo(x0 + b.w + 18, ry + 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 2;
+  for (let i = 1; i < 5; i++) { const y = ry + 6 - (rh + 6) * i / 5; ctx.beginPath(); ctx.moveTo(x0 - 18 + 38 * i / 5, y); ctx.lineTo(x0 + b.w + 18 - 38 * i / 5, y); ctx.stroke(); }
+  if (b.chimney) { ctx.fillStyle = '#5a5248'; ctx.fillRect(x0 + b.w - 70, ry - rh - 20, 24, 50); const t = performance.now() / 600; ctx.fillStyle = 'rgba(200,200,200,.35)'; for (let i = 0; i < 3; i++) ell(x0 + b.w - 58 + Math.sin(t + i) * 6, ry - rh - 30 - ((t * 20 + i * 18) % 54), 10 + i * 3, 8 + i * 2); }
+  if (b.stall) { for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? '#f0e0c0' : '#c84a32'; ctx.fillRect(x0 + i * b.w / 6, ry - 4, b.w / 6, 16); } }
+  // 扉
+  ctx.fillStyle = '#3a2814'; const dw = b.big ? 70 : 40; ctx.beginPath(); ctx.roundRect(b.x - dw / 2, yb - (b.big ? 80 : 54), dw, b.big ? 80 : 54, [dw / 2, dw / 2, 0, 0]); ctx.fill();
+  if (b.big) { ctx.fillStyle = '#a02a20'; ctx.fillRect(b.x - 120, ry - 10, 34, 60); ctx.fillRect(b.x + 86, ry - 10, 34, 60); ctx.fillStyle = '#f0c060'; ell(b.x - 103, ry + 18, 8, 8); ell(b.x + 103, ry + 18, 8, 8); }
+  // 看板
+  ctx.font = '700 15px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center';
+  const tw = ctx.measureText(b.label).width + 20;
+  ctx.fillStyle = '#3a2814'; ctx.beginPath(); ctx.roundRect(b.x - tw / 2, ry - rh - 6, tw, 24, 6); ctx.fill();
+  ctx.fillStyle = '#ffe2a8'; ctx.fillText(b.label, b.x, ry - rh + 11);
+}
+function drawProp(p) {
+  const y = p.y * YS, t = performance.now();
+  if (p.k === 'tree') {
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(p.x + 5, y + 2, p.r * .8, p.r * .28);
+    ctx.fillStyle = '#4a3420'; ctx.fillRect(p.x - 6, y - 30, 12, 30);
+    ctx.fillStyle = '#2c4a1e'; ell(p.x, y - 40 - p.r * .5, p.r, p.r * .85); ctx.fillStyle = '#3f6626'; ell(p.x - 4, y - 46 - p.r * .5, p.r * .82, p.r * .66); ctx.fillStyle = '#5a8a32'; ell(p.x - p.r * .3, y - 54 - p.r * .55, p.r * .42, p.r * .32);
+  } else if (p.k === 'barrel') {
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(p.x + 3, y + 2, 16, 6);
+    ctx.fillStyle = '#8a5a2a'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(p.x - 13, y - 34, 26, 34, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#5a5a5a'; ctx.fillRect(p.x - 13, y - 26, 26, 3); ctx.fillRect(p.x - 13, y - 10, 26, 3);
+  } else if (p.k === 'lamp') {
+    ctx.fillStyle = '#2a2420'; ctx.fillRect(p.x - 3, y - 70, 6, 70); const f = .7 + .3 * Math.sin(t / 200 + p.x);
+    ctx.fillStyle = 'rgba(255,190,80,' + .25 * f + ')'; ell(p.x, y - 74, 26, 22); ctx.fillStyle = '#ffd27a'; ctx.fillRect(p.x - 7, y - 84, 14, 16);
+  } else if (p.k === 'well') {
+    ctx.fillStyle = '#7a7266'; ctx.strokeStyle = '#3a342c'; ctx.lineWidth = 2; ell(p.x, y - 10, 38, 18); ctx.stroke(); ctx.fillStyle = '#26323a'; ell(p.x, y - 14, 28, 11);
+    ctx.fillStyle = '#5a3e22'; ctx.fillRect(p.x - 34, y - 70, 6, 60); ctx.fillRect(p.x + 28, y - 70, 6, 60); ctx.fillStyle = '#7a3a24'; ctx.fillRect(p.x - 42, y - 80, 84, 12);
+  } else if (p.k === 'table') {
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(p.x + 4, y + 4, 60, 16);
+    ctx.fillStyle = '#6a4424'; ctx.fillRect(p.x - 50, y - 26, 8, 26); ctx.fillRect(p.x + 42, y - 26, 8, 26);
+    ctx.fillStyle = '#8a5c30'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2; ell(p.x, y - 28, 62, 22); ctx.stroke();
+    ctx.fillStyle = '#d8c080'; ell(p.x - 18, y - 32, 8, 5); ctx.fillStyle = '#c8a060'; ell(p.x + 16, y - 30, 7, 4);
+  }
+}
+function drawNPC(s) {
+  const y = s.y * YS;
+  if (s.board) {
+    ctx.fillStyle = '#5a3e22'; ctx.fillRect(s.x - 56, y - 70, 8, 70); ctx.fillRect(s.x + 48, y - 70, 8, 70);
+    ctx.fillStyle = '#8a5c30'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2; ctx.fillRect(s.x - 60, y - 110, 120, 60); ctx.strokeRect(s.x - 60, y - 110, 120, 60);
+    ctx.fillStyle = '#f0e4c8'; for (let i = 0; i < 5; i++) ctx.fillRect(s.x - 50 + i * 21, y - 102 + (i % 2) * 8, 16, 22);
+  }
+  if (s.npc) drawHunter(s.x + (s.board ? 80 : 0), y, { face: s.x > 800 ? -1 : 1, act: null, moving: false, walk: 0 }, { id: 'npc', ...s.npc });
+}
+export function drawTown() {
+  const now = performance.now();
+  beginWorld(map.indoor ? '#2a1c10' : '#2a3a1e');
+  const vw = view();
+  ctx.save(); ctx.scale(1, YS);
+  ctx.fillStyle = map.ground; ctx.fillRect(0, 0, map.W, map.H);
+  if (map === VILLAGE) {
+    ctx.fillStyle = '#a89070'; ell(800, 640, 260, 220);
+    ctx.strokeStyle = 'rgba(80,60,40,.25)'; ctx.lineWidth = 2; for (let r = 40; r < 260; r += 36) { ctx.beginPath(); ctx.ellipse(800, 640, r, r * .85, 0, 0, TAU); ctx.stroke(); }
+    ctx.strokeStyle = '#9a8060'; ctx.lineWidth = 60; ctx.lineCap = 'round';
+    for (const [x, y] of [[400, 440], [1200, 440], [380, 900], [1200, 900], [800, 300]]) { ctx.beginPath(); ctx.moveTo(800, 640); ctx.lineTo(x, y); ctx.stroke(); }
+  } else {
+    ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 2; for (let y = 0; y < map.H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(map.W, y); ctx.stroke(); }
+    ctx.fillStyle = '#8a2a22'; ctx.fillRect(470, 250, 160, 470);
+  }
+  ctx.restore();
+  if (map.indoor) {
+    ctx.fillStyle = '#5a3e26'; ctx.fillRect(0, 150 * YS - 160, map.W, 160);
+    ctx.fillStyle = '#3a2814'; for (let x = 0; x < map.W; x += 120) ctx.fillRect(x, 150 * YS - 160, 14, 160);
+    ctx.fillStyle = '#a02a20'; for (const x of [200, 900]) { ctx.fillRect(x, 150 * YS - 140, 60, 90); ctx.fillStyle = '#f0c060'; ell(x + 30, 150 * YS - 100, 12, 12); ctx.fillStyle = '#a02a20'; }
+    ctx.fillStyle = '#ffd27a'; for (const x of [120, 400, 700, 980]) { const f = .7 + .3 * Math.sin(now / 220 + x); ctx.globalAlpha = .25 * f; ell(x, 150 * YS - 120, 40, 30); ctx.globalAlpha = 1; ctx.fillRect(x - 6, 150 * YS - 130, 12, 18); }
+    ctx.fillStyle = '#3a2814'; ctx.fillRect(500, map.H * YS - 10, 100, 10);
+  }
+  const list = [];
+  for (const b of map.buildings) list.push({ y: b.y, d: () => drawBuilding(b) });
+  for (const p of map.props) if (p.x > vw.x - 100 && p.x < vw.x + vw.w + 100) list.push({ y: p.y, d: () => drawProp(p) });
+  for (const s of map.spots) if (s.npc || s.board) list.push({ y: s.y, d: () => drawNPC(s) });
+  for (const r of remotes.values()) list.push({ y: r.y, d: () => { drawHunter(r.x, r.y * YS, r, r.av); nameTag(r.x, r.y * YS - 104, r.name); const b = bubbles.get(r.id); if (b && b.until > now) bubble(r.x, r.y * YS - 122, b.text); } });
+  list.push({ y: T.y, d: () => { drawHunter(T.x, T.y * YS, T, T.av); if (net) nameTag(T.x, T.y * YS - 104, T.name, '#ffd98a'); const b = net && bubbles.get(net.myId); if (b && b.until > now) bubble(T.x, T.y * YS - 122, b.text); } });
+  list.sort((a, b) => a.y - b.y); for (const o of list) o.d();
+  if (near) { const y = (near.y + 30) * YS; ctx.strokeStyle = 'rgba(255,220,140,' + (.5 + .3 * Math.sin(now / 200)) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(near.x + (near.npc && near.board ? 80 : 0), near.y * YS + 4, 40, 14, 0, 0, TAU); ctx.stroke(); }
+  drawFXAir();
+  ctx.restore();
+}
+export function setTownAvatar(av, name) { if (T) { T.av = avatar(av); T.name = name; loadFrames(T.av.id); } }

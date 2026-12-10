@@ -72,3 +72,44 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Goth
 .svs.busy::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#ffcf7a;animation:svp 1s infinite alternate}
 .svs.ok{color:#bfe8a8}.svs.err{color:#ffb0a0}
 @keyframes svp{to{opacity:.2}}
+/* 場面ごとの表示切り替え */
+.hunt-only,.town-only,.hall-only{display:none!important}
+[data-scene~=hunt] .hunt-only{display:block!important}
+[data-scene~=town] .town-only{display:block!important}
+[data-scene~=hall] .hall-only{display:flex!important}
+.touch [data-scene~=hunt] .pad .hunt-only,.touch[data-scene~=hunt] .pad .hunt-only{display:block!important}
+[data-scene=title] #tc{display:none!important}
+/* 村のHUD */
+.thud{position:absolute;left:12px;top:10px;color:#f3ead6;text-shadow:0 1px 2px #000;pointer-events:none;font-size:13px}
+.thud b{display:block;font:400 18px/1.2 "Dela Gothic One",sans-serif}
+#zen{font-weight:700;color:#ffd98a}
+#members{margin-top:6px;font-size:12px;line-height:1.5;opacity:.9}
+.tb.menu{position:absolute;right:12px;top:10px;padding:0 14px;z-index:3}
+#prompt{position:absolute;left:50%;bottom:20%;transform:translateX(-50%);background:#000a;color:#ffe2a8;font-weight:700;padding:8px 16px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .2s;white-space:nowrap}
+#prompt.on{opacity:1}
+#chatbar{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;width:min(520px,94%);flex-direction:column;gap:6px;z-index:2}
+.stamps{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.stamps button{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #ffd9a080;background:#0009;color:#ffe2a8;font:700 13px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.cin{display:flex;gap:6px}
+.cin input{flex:1;min-height:44px;border-radius:10px;border:1px solid #6b5533;background:#1a1610;color:#f3ead6;font:16px "Zen Kaku Gothic New",sans-serif;padding:0 12px}
+.cin button{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:#e0892a;color:#1a1209;font-weight:700;cursor:pointer}
+.touch #chatbar{bottom:auto;top:110px;left:auto;right:10px;transform:none;width:min(300px,60%)}
+#party{margin-top:8px;display:grid;gap:3px}
+#party div{display:grid;grid-template-columns:5.5em 1fr;align-items:center;gap:6px;font-size:12px}
+#party span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#party i{display:block;height:6px;background:#7ee06a;border-radius:3px;justify-self:start}
+/* メニューの中身 */
+.card .list{display:grid;gap:8px;text-align:left;margin:0 0 12px}
+.card .list li.gear{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#2a2318;border:1px solid #5a4630;border-radius:10px;padding:10px 12px;font-size:15px}
+.card .list small{color:#cbbd9f;margin-left:6px}
+.cost{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;margin-top:4px;color:#cbbd9f}
+.cost .ok{color:#a8e090}.cost .ng{color:#ff9a8a}
+.sbtn{flex:none;min-height:44px;min-width:76px;border-radius:10px;border:0;background:#e0892a;color:#1a1209;font:700 14px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.sbtn:disabled{background:#4a3f30;color:#8a7d66;cursor:not-allowed}
+.tag{flex:none;font-size:12px;font-weight:700;color:#ffd98a;border:1px solid #ffd98a80;border-radius:999px;padding:4px 10px}
+.avs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.av{width:56px;height:56px;border-radius:12px;border:2px solid #5a4630;background:linear-gradient(135deg,var(--c) 55%,var(--p) 55%);color:#fff;font:700 15px "Zen Kaku Gothic New",sans-serif;text-shadow:0 1px 2px #000;cursor:pointer}
+.av.on{border-color:#ffd98a;box-shadow:0 0 0 3px #ffd98a55}
+.card .chips{display:flex}
+.card{max-width:520px}
+.ov{z-index:10}

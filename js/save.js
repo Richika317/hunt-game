@@ -11,7 +11,11 @@ import cfg from './firebase-config.js';
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const KEY = 'hunt-save-v1';
 
-const blank = () => ({ items: {}, stats: { clears: 0, fails: 0, best: null, rev: 0, savedAt: 0 } });
+// stats には記録のほかに、所持金・装備・見た目なども入れる(保護ルールを変えずに済むように)
+const blank = () => ({ items: {}, stats: {
+  clears: 0, fails: 0, best: null, rev: 0, savedAt: 0,
+  zenny: 500, owned: ['w0', 'a0'], equip: { w: 'w0', a: 'a0' }, avatar: 'red', potG: 0, hname: '',
+} });
 
 // 読み込んだデータを安全な形にそろえる
 function norm(d) {
@@ -26,6 +30,13 @@ function norm(d) {
   b.stats.best = Number.isFinite(s.best) ? s.best : null;
   b.stats.rev = Math.max(0, s.rev | 0);
   b.stats.savedAt = Number.isFinite(s.savedAt) ? s.savedAt : 0;
+  if (Number.isFinite(s.zenny)) b.stats.zenny = Math.max(0, Math.floor(s.zenny));
+  if (Array.isArray(s.owned)) b.stats.owned = [...new Set(['w0', 'a0', ...s.owned.filter(x => typeof x === 'string' && x.length < 8)])].slice(0, 40);
+  const e = s.equip || {};
+  b.stats.equip = { w: b.stats.owned.includes(e.w) ? e.w : 'w0', a: b.stats.owned.includes(e.a) ? e.a : 'a0' };
+  if (typeof s.avatar === 'string' && s.avatar.length < 12) b.stats.avatar = s.avatar;
+  b.stats.potG = Math.max(0, Math.min(5, s.potG | 0));
+  if (typeof s.hname === 'string') b.stats.hname = s.hname.slice(0, 12);
   return b;
 }
 
@@ -175,9 +186,18 @@ export async function logout() {
   if (fb) await fb.A.signOut(fb.auth);
 }
 
+// データを書き換えてセーブする。fn が false を返したら何もしない
+export async function update(fn) {
+  if (fn(data) === false) return false;
+  emit();
+  return save();
+}
+
 // 狩りの結果を記録してセーブする。保存できたら true
-export async function recordHunt({ clear, time, items }) {
+export async function recordHunt({ clear, time, items, zenny, potG }) {
+  if (Number.isFinite(potG)) data.stats.potG = Math.max(0, potG);
   if (clear) {
+    data.stats.zenny += zenny || 0;
     data.stats.clears++;
     const t = Math.round(time * 10) / 10;
     if (data.stats.best == null || t < data.stats.best) data.stats.best = t;

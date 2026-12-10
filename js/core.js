@@ -1,0 +1,139 @@
+// 共通の土台: キャンバス、入力、数学、ログ、エフェクト、斜め見下ろしの投影
+export const $ = id => document.getElementById(id);
+export const cv = $('cv'), ctx = cv.getContext('2d'), stage = $('stage');
+export const TAU = Math.PI * 2;
+export const YS = 0.62; // 斜め見下ろし: 地面の奥行きをこの比率で縮める
+
+// 画面サイズ
+export const V = { w: 800, h: 450, dpr: 1, zoom: 1 };
+function resize() {
+  const r = cv.getBoundingClientRect();
+  V.dpr = Math.min(window.devicePixelRatio || 1, 2);
+  V.w = Math.max(1, r.width); V.h = Math.max(1, r.height);
+  cv.width = Math.round(V.w * V.dpr); cv.height = Math.round(V.h * V.dpr);
+  V.zoom = Math.max(.55, Math.min(1.2, Math.min(V.w / 940, V.h / 560)));
+}
+const ro = new ResizeObserver(resize); ro.observe(cv); resize();
+
+// 数学
+export const cl = (v, a, b) => v < a ? a : v > b ? b : v;
+export const ad = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+export const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const fmt = t => { t = Math.max(0, t); return Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'); };
+export function seeded(s) { return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+export function ell(x, y, rx, ry) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.fill(); }
+
+// ---- 入力 ----
+export const K = new Set();
+export const joy = { x: 0, y: 0, run: false };
+export const input = { onDown: () => {}, onUp: () => {} };
+export function inp() {
+  let x = joy.x, y = joy.y;
+  if (K.has('KeyA') || K.has('ArrowLeft')) x--;
+  if (K.has('KeyD') || K.has('ArrowRight')) x++;
+  if (K.has('KeyW') || K.has('ArrowUp')) y--;
+  if (K.has('KeyS') || K.has('ArrowDown')) y++;
+  const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
+  return { x, y, l: Math.min(l, 1) };
+}
+export const running = () => K.has('ShiftLeft') || K.has('ShiftRight') || joy.run;
+const GAMEKEYS = ['KeyJ', 'KeyK', 'Space', 'KeyE', 'KeyQ', 'KeyR', 'KeyF', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+export const keys = { block: () => false };
+function down(c) { if (K.has(c)) return; K.add(c); input.onDown(c); }
+function up(c) { if (!K.has(c)) return; K.delete(c); input.onUp(c); }
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input,textarea')) return; // チャット入力中はゲーム操作しない
+  if (!keys.block() && GAMEKEYS.includes(e.code)) e.preventDefault();
+  if (e.repeat) return; down(e.code);
+});
+addEventListener('keyup', e => up(e.code));
+addEventListener('blur', () => { for (const c of [...K]) up(c); });
+export const vdown = down, vup = up; // タッチボタン用
+
+// ---- メッセージログ ----
+const logs = [];
+export function say(t) {
+  logs.unshift({ t, at: performance.now() }); if (logs.length > 4) logs.pop(); renderLog();
+}
+function renderLog() { $('log').innerHTML = logs.map(l => '<div>' + esc(l.t) + '</div>').join(''); }
+export function tickLog() { if (logs.length && performance.now() - logs[logs.length - 1].at > 4000) { logs.pop(); renderLog(); } }
+export function clearLog() { logs.length = 0; renderLog(); }
+
+// ---- エフェクト(ワールド座標 x,y と高さ z) ----
+export const FX = { p: [], arcs: [], rings: [], nums: [], shake: 0, flash: 0, hitstop: 0 };
+export function resetFX() { FX.p = []; FX.arcs = []; FX.rings = []; FX.nums = []; FX.shake = 0; FX.flash = 0; FX.hitstop = 0; }
+export function burst(x, y, z, n, c, s) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * TAU, v = s * (.3 + Math.random() * .7);
+    FX.p.push({ x, y, z, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .5, vz: 60 + Math.random() * s * .6, t: 0, l: .3 + Math.random() * .4, c });
+  }
+}
+export function num(x, y, z, v, weak) { FX.nums.push({ x: x + (Math.random() - .5) * 24, y, z, v, t: 0, w: weak }); }
+export function stepFX(dt) {
+  for (const p of FX.p) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z = Math.max(0, p.z + p.vz * dt); p.vz -= 500 * dt; p.vx *= .94; p.vy *= .94; }
+  FX.p = FX.p.filter(p => p.t < p.l);
+  for (const a of FX.arcs) a.t += dt; FX.arcs = FX.arcs.filter(a => a.t < .2);
+  for (const r of FX.rings) r.t += dt; FX.rings = FX.rings.filter(r => r.t < .9);
+  for (const n of FX.nums) n.t += dt; FX.nums = FX.nums.filter(n => n.t < .9);
+  FX.shake = Math.max(0, FX.shake - 40 * dt); FX.flash = Math.max(0, FX.flash - dt);
+}
+// 地面に貼り付くエフェクト(斬撃の弧、咆哮の輪)
+export function drawFXGround() {
+  for (const a of FX.arcs) {
+    const f = 1 - a.t / .2;
+    ctx.strokeStyle = a.gold ? 'rgba(255,200,80,' + f + ')' : 'rgba(255,255,255,' + (f * .85) + ')';
+    ctx.lineWidth = (a.big ? 14 : 9) * f + 1;
+    ctx.beginPath(); ctx.ellipse(a.x, a.y * YS, a.r * .85, a.r * .85 * YS, 0, a.a - a.arc / 2, a.a + a.arc / 2); ctx.stroke();
+  }
+  for (const r of FX.rings) {
+    ctx.strokeStyle = 'rgba(255,240,210,' + (1 - r.t / .9) * .7 + ')'; ctx.lineWidth = 6;
+    const R = 60 + r.t * 520; ctx.beginPath(); ctx.ellipse(r.x, r.y * YS, R, R * YS, 0, 0, TAU); ctx.stroke();
+  }
+}
+// 空中のエフェクト(火花、ダメージ数値)
+export function drawFXAir() {
+  for (const p of FX.p) { ctx.globalAlpha = 1 - p.t / p.l; ctx.fillStyle = p.c; ctx.fillRect(p.x - 2, p.y * YS - p.z - 2, 4, 4); }
+  ctx.globalAlpha = 1;
+  ctx.font = '700 19px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#1a120a';
+  for (const n of FX.nums) {
+    ctx.globalAlpha = 1 - Math.max(0, n.t - .5) / .4; ctx.fillStyle = n.w ? '#ffb347' : '#fff';
+    const y = n.y * YS - n.z - n.t * 40; ctx.strokeText(n.v, n.x, y); ctx.fillText(n.v, n.x, y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---- カメラ(投影後の座標で持つ) ----
+export const cam = { x: 0, y: 0 };
+export function follow(x, y, W, H, snap) {
+  const tw = V.w / V.zoom, th = V.h / V.zoom, H2 = H * YS;
+  const tx = W < tw ? (W - tw) / 2 : cl(x - tw / 2, -60, W - tw + 60);
+  const ty = H2 < th ? (H2 - th) / 2 - 40 : cl(y * YS - th / 2 - 40, -140, H2 - th + 60);
+  if (snap) { cam.x = tx; cam.y = ty; } else { cam.x += (tx - cam.x) * .15; cam.y += (ty - cam.y) * .15; }
+}
+// ワールド描画を始める(呼んだら最後に ctx.restore())
+export function beginWorld(bg) {
+  ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, V.w, V.h);
+  ctx.save();
+  const s = FX.shake; ctx.translate((Math.random() - .5) * s, (Math.random() - .5) * s);
+  ctx.scale(V.zoom, V.zoom); ctx.translate(-cam.x, -cam.y);
+}
+export const view = () => ({ x: cam.x, y: cam.y, w: V.w / V.zoom, h: V.h / V.zoom });
+
+// 名前の札と吹き出し
+export function nameTag(x, y, text, color) {
+  ctx.font = '700 12px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center';
+  const w = ctx.measureText(text).width + 12;
+  ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 15, w, 18, 9); ctx.fill();
+  ctx.fillStyle = color || '#fff'; ctx.fillText(text, x, y - 2);
+}
+export function bubble(x, y, text) {
+  ctx.font = '700 13px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center';
+  const w = Math.min(220, ctx.measureText(text).width + 18);
+  ctx.fillStyle = '#fffaf0'; ctx.strokeStyle = '#3a2a16'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(x - w / 2, y - 30, w, 24, 10); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 5, y - 6); ctx.lineTo(x, y + 2); ctx.lineTo(x + 5, y - 6); ctx.fill();
+  ctx.fillStyle = '#2a1c0c'; ctx.fillText(text, x, y - 13, 200);
+}
