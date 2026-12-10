@@ -1,7 +1,7 @@
 // キャラと敵の描画。
 // プレイヤー: ポーズ画像(assets/hunters/<見た目ID>/<ポーズ>.png)があればそれを使い、無ければ仮の絵で描く。
 // 敵: パーツごとに関節で動かす。部位破壊したパーツは壊れた絵に差し替える。
-import { ctx, TAU, ell, cl, gfx } from './core.js';
+import { ctx, TAU, ell, cl, gfx, spr } from './core.js';
 
 // ---------- プレイヤー: パーツ組み立て式 ----------
 // 頭(キャラ)・鎧のパーツ・武器を別々に描き、関節の角度で動かす。
@@ -458,6 +458,7 @@ export function drawWeapon(wid, lv, scale = 1, onBack = false) {
 // 足元の小さな魔法陣(地面に貼り付く楕円。外の輪・内の輪・回る六芒星・まわりの点)
 function magicCircle(x, y, c, t) {
   const R = 30 * Math.min(1, t / .15), a = performance.now() / 900;
+  if (spr({ '#7aff9a': 'circle_g', '#ffe46a': 'circle_y', '#8ad8ff': 'circle_b' }[c] || 'circle_p', x, y, R * 2.9, { rot: a * .6, sy: .38, a: .95, add: 1 })) return; // 持ち主の魔法陣の絵
   ctx.save(); ctx.translate(x, y); ctx.scale(1, .38); ctx.strokeStyle = c; ctx.shadowColor = c; ctx.shadowBlur = gfx.q === 'low' ? 0 : 10; ctx.globalAlpha = .85;
   ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.stroke(); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, R * .78, 0, TAU); ctx.stroke();
   for (const o of [0, Math.PI / 3]) { ctx.beginPath(); for (let i = 0; i <= 3; i++) { const q = a + o + i * TAU / 3; i ? ctx.lineTo(Math.cos(q) * R * .78, Math.sin(q) * R * .78) : ctx.moveTo(Math.cos(q) * R * .78, Math.sin(q) * R * .78); } ctx.stroke(); }
@@ -776,13 +777,12 @@ export function drawGolem(x, y, m, now) {
   ctx.translate(0, -62); GOLEM.arm(true, p.nArm, m.broken.arm, glow);
   ctx.restore();
   }
-  if (m.mode === 'para') { ctx.strokeStyle = '#ffe04a'; ctx.lineWidth = 2; for (let i = 0; i < 4; i++) { const x = (Math.random() - .5) * 120, y = -40 - Math.random() * 130; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 8, y + 10); ctx.lineTo(x - 2, y + 14); ctx.lineTo(x + 6, y + 26); ctx.stroke(); } }
-  if (m.mode === 'sleep') { ctx.save(); ctx.scale(m.face > 0 ? -1 : 1, 1); ctx.fillStyle = '#e8f0ff'; ctx.font = '700 22px "Dela Gothic One",sans-serif'; const z = (now / 900) % 1; ctx.globalAlpha = 1 - z; ctx.fillText('Z', -40, -190 - z * 40); ctx.font = '700 15px "Dela Gothic One",sans-serif'; ctx.fillText('z', -20, -170 - z * 30); ctx.restore(); }
-  if (m.pz) { ctx.fillStyle = 'rgba(180,90,255,.6)'; for (let i = 0; i < 3; i++) { const t = (now / 700 + i / 3) % 1; ell(-20 + i * 20, -150 - t * 60, 4 + t * 3, 4 + t * 3); } }
-  if (m.mode === 'stun') {
-    ctx.fillStyle = '#ffe066';
-    for (let i = 0; i < 3; i++) { const a = now / 250 + i * TAU / 3; ell(-46 + Math.cos(a) * 30, -190 + Math.sin(a) * 9, 5, 5); }
-  }
+  // 状態異常の印(持ち主の絵)。頭の上あたりに出す
+  const st = (n, x, y, w, o) => { ctx.save(); ctx.scale(m.face > 0 ? -1 : 1, 1); spr(n, x, y, w, o); ctx.restore(); };
+  if (m.mode === 'para') { for (let i = 0; i < 2; i++) st('st_para', (Math.random() - .5) * 90, -60 - Math.random() * 120, 70 + Math.random() * 30, { a: .9, add: 1, rot: (Math.random() - .5) * .6 }); }
+  if (m.mode === 'sleep') { const z = (now / 1100) % 1; st('st_sleep', -50 + z * 10, -200 - z * 50, 46 + z * 14, { a: 1 - z }); st('st_sleep', -30, -180 - ((z + .5) % 1) * 50, 30, { a: 1 - (z + .5) % 1 }); }
+  if (m.pz) { for (let i = 0; i < 2; i++) { const t = (now / 900 + i / 2) % 1; st('st_poison', -20 + i * 30, -150 - t * 70, 34 + t * 10, { a: 1 - t * t }); } }
+  if (m.mode === 'stun') st('st_stun', -50, -196, 110, { rot: Math.sin(now / 200) * .15 });
   ctx.restore();
   if (enr && !dead) { const im = img('assets/fx/rage.png'); if (im) { const pu = 1 + .12 * Math.abs(Math.sin(now / 160)), S = 46 * pu; ctx.save(); ctx.globalAlpha = .95; ctx.drawImage(im, x + (m.face > 0 ? 40 : -40) - S / 2, y - 300 - S / 2, S, S); ctx.restore(); } } // 激昂の印
   if (dead) drawRubble(x, y, m.deadT || 0);

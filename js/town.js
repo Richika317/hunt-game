@@ -1,6 +1,12 @@
 // 村とギルド酒場。歩き回って施設や人に話しかける。ギルド酒場では他のハンターと同じ部屋にいる。
 import { ctx, TAU, YS, cl, ell, seeded, inp, running, follow, beginWorld, view, nameTag, bubble, stepFX, drawFXAir } from './core.js';
 import { drawHunter } from './sprites.js';
+// 村の建物と人の絵(assets/town, assets/npc。持ち主が描いた絵)
+const TIMG = {}; function tImg(p) { if (!(p in TIMG)) { TIMG[p] = null; const im = new Image(); im.onload = () => { TIMG[p] = im; }; im.src = 'assets/' + p + '.png'; } return TIMG[p]; }
+for (const n of ['smith', 'shop', 'tavern', 'home', 'board', 'gem_tent', 'alchemy', 'farm', 'well', 'fence', 'tree', 'camp']) tImg('town/' + n);
+for (const n of ['npc_smith', 'npc_guild', 'npc_shop', 'npc_gem', 'npc_farm']) tImg('npc/' + n);
+// 絵を足元(下の真ん中)を基準に描く。w は横幅
+function foot(p, x, y, w, flip) { const im = tImg(p); if (!im) return false; const h = w * im.height / im.width; ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); return true; }
 import { lookOf, CROPS, PLOTS } from './data.js';
 
 let map = null, T = null, net = null, remotes = new Map(), bubbles = new Map(), sendT = 0, near = null;
@@ -11,26 +17,26 @@ const rnd = seeded(5);
 const VILLAGE = {
   id: 'village', name: 'ナギの村', W: 1600, H: 1100, spawn: { x: 800, y: 700 }, ground: '#6f8f3e',
   buildings: [
-    { x: 800, y: 250, w: 380, d: 120, h: 150, roof: '#7a3a24', wall: '#c8a878', label: 'ギルド酒場', big: 1 },
-    { x: 400, y: 360, w: 260, d: 100, h: 110, roof: '#3e4652', wall: '#9a8f80', label: '鍛冶屋', chimney: 1 },
-    { x: 1200, y: 360, w: 220, d: 90, h: 90, roof: '#b8452e', wall: '#d8c09a', label: 'アイテム屋', stall: 1 },
-    { x: 380, y: 860, w: 220, d: 100, h: 100, roof: '#8a6a3a', wall: '#e0cfa8', label: '自宅' },
+    { x: 800, y: 250, w: 380, d: 120, h: 150, roof: '#7a3a24', wall: '#c8a878', label: 'ギルド酒場', big: 1, img: 'tavern', iw: 520 },
+    { x: 400, y: 360, w: 260, d: 100, h: 110, roof: '#3e4652', wall: '#9a8f80', label: '鍛冶屋', chimney: 1, img: 'smith', iw: 360 },
+    { x: 1200, y: 360, w: 220, d: 90, h: 90, roof: '#b8452e', wall: '#d8c09a', label: 'アイテム屋', stall: 1, img: 'shop', iw: 300 },
+    { x: 380, y: 860, w: 220, d: 100, h: 100, roof: '#8a6a3a', wall: '#e0cfa8', label: '自宅', img: 'home', iw: 290 },
   ],
   spots: [
     { id: 'hall', x: 800, y: 270, r: 60, label: 'ギルド酒場に入る' },
-    { id: 'smith', x: 400, y: 420, r: 60, label: '鍛冶屋の親方', npc: { ap: { s: 'm', h: 'short', c: '#e8e8f0' }, g: 'g2', b: 'b0', k: 'k0', f: 'f2' } },
-    { id: 'shop', x: 1200, y: 410, r: 60, label: 'アイテム屋', npc: { ap: { s: 'f', h: 'bob', c: '#c8742a' }, g: 'g0', b: 'b0', k: 'k0', f: 'f0' } },
+    { id: 'smith', x: 400, y: 420, r: 60, label: '鍛冶屋の親方', pic: 'npc_smith', npc: { ap: { s: 'm', h: 'short', c: '#e8e8f0' }, g: 'g2', b: 'b0', k: 'k0', f: 'f2' } },
+    { id: 'shop', x: 1200, y: 410, r: 60, label: 'アイテム屋', pic: 'npc_shop', npc: { ap: { s: 'f', h: 'bob', c: '#c8742a' }, g: 'g0', b: 'b0', k: 'k0', f: 'f0' } },
     { id: 'home', x: 380, y: 880, r: 60, label: '自宅' },
     { id: 'chest', x: 520, y: 900, r: 50, label: 'アイテムチェスト', chest: 1 },
     { id: 'tofarm', x: 1555, y: 640, r: 60, label: '農場へ行く', sign: 1 },
-    { id: 'gem', x: 1010, y: 700, r: 60, label: '宝石鑑定士', npc: { ap: { s: 'm', h: 'long', c: '#9a6ae0' }, g: 'g3', b: 'b3', k: 'k0', f: 'f0' } },
-    { id: 'quest', x: 1200, y: 850, r: 60, label: '依頼受付', npc: { ap: { s: 'f', h: 'pony', c: '#2a2420' }, g: 'g3', b: 'b3', k: 'k3', f: 'f3' }, board: 1 },
+    { id: 'gem', x: 1010, y: 700, r: 60, label: '宝石鑑定士', pic: 'npc_gem', npc: { ap: { s: 'm', h: 'long', c: '#9a6ae0' }, g: 'g3', b: 'b3', k: 'k0', f: 'f0' } },
+    { id: 'quest', x: 1200, y: 850, r: 60, label: '依頼受付', pic: 'npc_guild', npc: { ap: { s: 'f', h: 'pony', c: '#2a2420' }, g: 'g3', b: 'b3', k: 'k3', f: 'f3' }, board: 1 },
   ],
   props: [],
 };
 const FARM = {
   id: 'farm', name: '農場', W: 1200, H: 820, spawn: { x: 120, y: 560 }, ground: '#7a9a46',
-  buildings: [{ x: 960, y: 260, w: 240, d: 90, h: 100, roof: '#6a4a2a', wall: '#d8c09a', label: '納屋' }],
+  buildings: [{ x: 960, y: 260, w: 240, d: 90, h: 100, roof: '#6a4a2a', wall: '#d8c09a', label: '納屋', img: 'home', iw: 300 }],
   spots: [
     ...Array.from({ length: PLOTS }, (_, i) => ({ id: 'plot' + i, i, x: 300 + (i % 3) * 170, y: 380 + Math.floor(i / 3) * 190, r: 60, label: '畑 ' + (i + 1), plot: 1 })),
     { id: 'craft', x: 960, y: 330, r: 60, label: '錬金台', table: 1 },
@@ -46,14 +52,15 @@ const HALL = {
   buildings: [],
   spots: [
     { id: 'hallquest', x: 550, y: 200, r: 70, label: '依頼掲示板', board: 1 },
-    { id: 'hallnpc', x: 850, y: 210, r: 60, label: '依頼係', npc: { ap: { s: 'f', h: 'pony', c: '#2a2420' }, g: 'g3', b: 'b3', k: 'k3', f: 'f3' } },
+    { id: 'hallnpc', x: 850, y: 210, r: 60, label: '依頼係', pic: 'npc_guild', npc: { ap: { s: 'f', h: 'pony', c: '#2a2420' }, g: 'g3', b: 'b3', k: 'k3', f: 'f3' } },
     { id: 'exit', x: 550, y: 730, r: 60, label: '村へ出る' },
     { id: 'chest', x: 220, y: 230, r: 50, label: 'アイテムチェスト', chest: 1 },
-    { id: 'smith', x: 110, y: 420, r: 55, label: '鍛冶屋(出張)', npc: { ap: { s: 'm', h: 'spiky', c: '#3a2a20' }, g: 'g2', b: 'b2', k: 'k0', f: 'f2' } },
-    { id: 'gem', x: 110, y: 610, r: 55, label: '宝石鑑定士', npc: { ap: { s: 'm', h: 'long', c: '#9a6ae0' }, g: 'g3', b: 'b3', k: 'k0', f: 'f0' } },
-    { id: 'shop', x: 1000, y: 610, r: 55, label: 'アイテム屋(出張)', npc: { ap: { s: 'f', h: 'bob', c: '#c8742a' }, g: 'g0', b: 'b0', k: 'k0', f: 'f0' } },
+    { id: 'smith', x: 110, y: 420, r: 55, label: '鍛冶屋(出張)', pic: 'npc_smith', npc: { ap: { s: 'm', h: 'spiky', c: '#3a2a20' }, g: 'g2', b: 'b2', k: 'k0', f: 'f2' } },
+    { id: 'gem', x: 110, y: 610, r: 55, label: '宝石鑑定士', pic: 'npc_gem', npc: { ap: { s: 'm', h: 'long', c: '#9a6ae0' }, g: 'g3', b: 'b3', k: 'k0', f: 'f0' } },
+    { id: 'shop', x: 1000, y: 610, r: 55, label: 'アイテム屋(出張)', pic: 'npc_shop', npc: { ap: { s: 'f', h: 'bob', c: '#c8742a' }, g: 'g0', b: 'b0', k: 'k0', f: 'f0' } },
     { id: 'craft', x: 1010, y: 250, r: 55, label: '錬金台', table: 1 },
     { id: 'farmmgr', x: 300, y: 720, r: 55, label: '農場の管理', sign: 1 },
+    { id: 'farmboy', x: 340, y: 690, r: -999, label: '', pic: 'npc_farm', deco: 1 }, // 農場の管理人(飾り。話しかけるのは隣の札)
   ],
   props: [],
 };
@@ -66,6 +73,8 @@ for (let i = 0; i < 60; i++) {
 for (const [x, y] of [[560, 440], [600, 450], [1060, 430], [1340, 440], [520, 900], [1080, 880]]) VILLAGE.props.push({ k: 'barrel', x, y, solid: 14 });
 for (const [x, y] of [[660, 560], [940, 560], [660, 840], [940, 840]]) VILLAGE.props.push({ k: 'lamp', x, y, solid: 8 });
 VILLAGE.props.push({ k: 'well', x: 800, y: 700 - 90, solid: 34 });
+VILLAGE.props.push({ k: 'pic', p: 'gem_tent', x: 1090, y: 650, w: 200 });
+for (let i = 0; i < 7; i++) FARM.props.push({ k: 'pic', p: 'fence', x: 230 + i * 92, y: 770, w: 100 });
 for (const [x, y] of [[300, 420], [800, 420], [300, 600], [800, 600]]) HALL.props.push({ k: 'table', x: x + 0, y, solid: 50 });
 HALL.props.push({ k: 'table', x: 1000, y: 420, solid: 50 });
 
@@ -174,6 +183,11 @@ export const nearSpot = () => near;
 // ---------- 描画 ----------
 function drawBuilding(b) {
   const x0 = b.x - b.w / 2, yb = b.y * YS, yt = (b.y - b.d) * YS;
+  if (b.img && tImg('town/' + b.img)) { // 持ち主の建物の絵。名前の札は屋根の上に
+    ctx.fillStyle = 'rgba(0,0,0,.22)'; ell(b.x + 10, yb - 4, b.iw * .45, 18);
+    const im = tImg('town/' + b.img), h = b.iw * im.height / im.width; foot('town/' + b.img, b.x, yb + 14, b.iw);
+    ctx.font = '700 15px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center'; const tw = ctx.measureText(b.label).width + 34, ty = yb + 14 - h - 10;
+    nameTag(b.x, ty + 8, b.label, '#ffe2a8'); return; }
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(x0 + 8, yb - 4, b.w, 10);
   // 壁(正面)
   ctx.fillStyle = b.wall; ctx.strokeStyle = '#3a2a16'; ctx.lineWidth = 2;
@@ -198,6 +212,9 @@ function drawBuilding(b) {
 }
 function drawProp(p) {
   const y = p.y * YS, t = performance.now();
+  if (p.k === 'pic') { if (p.w) foot('town/' + p.p, p.x, y + 6, p.w); return; }
+  if (p.k === 'tree' && foot('town/tree', p.x, y + 8, p.r * 3.2)) return;
+  if (p.k === 'well' && foot('town/well', p.x, y + 8, 110)) return;
   if (p.k === 'tree') {
     ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(p.x + 5, y + 2, p.r * .8, p.r * .28);
     ctx.fillStyle = '#4a3420'; ctx.fillRect(p.x - 6, y - 30, 12, 30);
@@ -223,8 +240,9 @@ function drawNPC(s) {
   const y = s.y * YS;
   if (s.plot) { // 畑: 植えた物の育ち具合を描く
     const f = town.farm()[s.i], c = f && CROPS[f.s];
+    if (!foot('town/farm', s.x, y + 26, 150)) {
     ctx.fillStyle = '#5a3e22'; ctx.strokeStyle = '#3a2814'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(s.x - 62, y - 34, 124, 50, 8); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = '#4a3218'; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(s.x - 54, y - 22 + k * 14); ctx.lineTo(s.x + 54, y - 22 + k * 14); ctx.stroke(); }
+    ctx.strokeStyle = '#4a3218'; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(s.x - 54, y - 22 + k * 14); ctx.lineTo(s.x + 54, y - 22 + k * 14); ctx.stroke(); } }
     if (c) {
       const p = Math.min(1, (Date.now() - f.at) / (c.min * 60000));
       for (let k = 0; k < 6; k++) { const px = s.x - 45 + (k % 3) * 45, py = y - 20 + Math.floor(k / 3) * 22, h = 4 + p * 18;
@@ -235,6 +253,7 @@ function drawNPC(s) {
     }
     return;
   }
+  if (s.table && foot('town/alchemy', s.x, y + 10, 130)) return;
   if (s.table) { ctx.fillStyle = '#6a4424'; ctx.fillRect(s.x - 40, y - 26, 8, 26); ctx.fillRect(s.x + 32, y - 26, 8, 26); ctx.fillStyle = '#8a5c30'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2; ctx.fillRect(s.x - 46, y - 34, 92, 12); ctx.strokeRect(s.x - 46, y - 34, 92, 12);
     ctx.fillStyle = '#6fd36a'; ell(s.x - 22, y - 42, 6, 8); ctx.fillStyle = '#5a8ae0'; ell(s.x, y - 44, 5, 10); ctx.fillStyle = '#d8c8a8'; ell(s.x + 22, y - 40, 9, 5); return; }
   if (s.sign) { ctx.fillStyle = '#5a3e22'; ctx.fillRect(s.x - 3, y - 50, 6, 50); ctx.fillStyle = '#8a5c30'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2; ctx.fillRect(s.x - 34, y - 62, 68, 22); ctx.strokeRect(s.x - 34, y - 62, 68, 22);
@@ -246,11 +265,13 @@ function drawNPC(s) {
     ctx.fillStyle = '#e0c060'; ctx.fillRect(s.x - 32, y - 32, 64, 4); ctx.fillRect(s.x - 4, y - 34, 8, 12); ctx.fillRect(s.x - 30, y - 12, 60, 3);
     return;
   }
-  if (s.board) {
+  if (s.board && foot('town/board', s.x, y + 6, 140)) { /* 掲示板の絵 */ }
+  else if (s.board) {
     ctx.fillStyle = '#5a3e22'; ctx.fillRect(s.x - 56, y - 70, 8, 70); ctx.fillRect(s.x + 48, y - 70, 8, 70);
     ctx.fillStyle = '#8a5c30'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2; ctx.fillRect(s.x - 60, y - 110, 120, 60); ctx.strokeRect(s.x - 60, y - 110, 120, 60);
     ctx.fillStyle = '#f0e4c8'; for (let i = 0; i < 5; i++) ctx.fillRect(s.x - 50 + i * 21, y - 102 + (i % 2) * 8, 16, 22);
   }
+  if (s.pic && tImg('npc/' + s.pic)) { const fc = s.x > 800 ? -1 : 1, H = s.pic === 'npc_farm' ? 92 : s.pic === 'npc_smith' ? 116 : 108, im = tImg('npc/' + s.pic); foot('npc/' + s.pic, s.x + (s.board ? 80 : 0), y + 4, H * im.width / im.height, fc > 0); return; } // 村の人の絵(左向きの絵なので、右を向くときは反転)
   if (s.npc) drawHunter(s.x + (s.board ? 80 : 0), y, { face: s.x > 800 ? -1 : 1, act: null, moving: false, walk: 0 }, { ap: s.npc.ap, w: null, g: s.npc.g, b: s.npc.b, k: s.npc.k, f: s.npc.f });
 }
 export function drawTown() {
@@ -280,7 +301,7 @@ export function drawTown() {
   const list = [];
   for (const b of map.buildings) list.push({ y: b.y, d: () => drawBuilding(b) });
   for (const p of map.props) if (p.x > vw.x - 100 && p.x < vw.x + vw.w + 100) list.push({ y: p.y, d: () => drawProp(p) });
-  for (const s of map.spots) if (s.npc || s.board || s.chest || s.plot || s.table || s.sign) list.push({ y: s.y, d: () => drawNPC(s) });
+  for (const s of map.spots) if (s.npc || s.deco || s.board || s.chest || s.plot || s.table || s.sign) list.push({ y: s.y, d: () => drawNPC(s) });
   for (const r of remotes.values()) list.push({ y: r.y, d: () => { drawHunter(r.x, r.y * YS, r, r.look); nameTag(r.x, r.y * YS - 104, r.name); const b = bubbles.get(r.id); if (b && b.until > now) bubble(r.x, r.y * YS - 122, b.text); } });
   list.push({ y: T.y, d: () => { drawHunter(T.x, T.y * YS, T, T.look); if (net) nameTag(T.x, T.y * YS - 104, T.name, '#ffd98a'); const b = net && bubbles.get(net.myId); if (b && b.until > now) bubble(T.x, T.y * YS - 122, b.text); } });
   list.sort((a, b) => a.y - b.y); for (const o of list) o.d();

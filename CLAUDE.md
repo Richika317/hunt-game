@@ -44,7 +44,7 @@
 - js/town.js: 村とギルド酒場。js/data.js: 装備・アイテム・クエストのデータ。js/save.js: セーブ(端末+Firebase)。norm() で読み込みを整える(新しい項目はここにも足す)。
 - js/net.js: マルチ(PeerJS)。部屋主がモンスターを計算する。部屋主が抜けても同じ部屋コードで引き継ぐ。
 - js/audio.js: assets/audio の se_*.mp3 / bgm_*.mp3 を使い、無い音は合成する。
-- assets/: armor(防具の部品)、gear(武器)、head・hair(顔と髪)、golem(ゴーレムの部品)、items、ui(体力バーなど)、fx(エフェクト)、audio。
+- assets/: armor(防具の部品)、gear(武器)、head・hair(顔と髪)、golem(ゴーレムの部品)、items、ui(体力バー・枠・ボタン)、fx(エフェクトと状態アイコン)、town(村の建物・木)、npc(村の人)、audio。
 
 ## 確認の道具(tools/)
 ローカルで `python3 -m http.server 8765` をゲームのフォルダで動かしてから使う(Playwright が必要)。出力は /tmp/sh、/tmp/mv2、/tmp/gif。
@@ -57,4 +57,5 @@
 
 ## 残っている作業
 - ほかのモンスター(紅蓮竜・オーク族長・影狼・堕ちた騎士)と体の型の仕組み、モンスター図鑑の中身。1体ごとに docs/new_monster_checklist.md の全部(素材・武器・防具も)。画像は発注リストに入れてある(届いたら部品を切り分けて組み立てる)。
-- エフェクト画像(攻撃・魔法・弓と奥義・状態)、画面の部品、村の建物と人の画像が届いたら、仮の描画と入れ替える。
+- 届いた画像は入れ替え済み: エフェクト(assets/fx、core.js の spr/fxs で描く)、画面の部品(assets/ui)、村の建物と人(assets/town, assets/npc)。
+  まだコードで描いている物: 小さな火花の粒、投げる岩・岩場・倒した後の岩の山(golem_rocks 発注済み)、奥義の巨大な剣と岩のトゲ、宝箱・樽・街灯・机。slot_frame.png はまだ使っていない。

@@ -339,3 +339,17 @@ main{height:100%;display:grid;place-items:center}
 .ipslot small{opacity:.8;min-height:2.4em;overflow:hidden}
 .ipslot .row{flex-wrap:wrap;gap:4px}
 .ipslot .sbtn{padding:2px 8px;font-size:12px}
+/* ---- 持ち主の画面の部品(assets/ui)。届いた絵に入れ替え ---- */
+.ugw .bar{height:11px;overflow:visible;background:#1a0e06;border:0;border-radius:6px;margin:6px 14px}
+.ugw .bar::after{content:"";position:absolute;inset:-15px -24px -14px;background:url(../assets/ui/gauge_frame.png) center/100% 100% no-repeat;pointer-events:none}
+.ugw .bar i{background:url(../assets/ui/gauge_fill.png) left center/100% 100% no-repeat;border-radius:6px}
+#tm{background:url(../assets/ui/time_frame.png) center/100% 100% no-repeat;padding:10px 22px 9px;color:#ffe7b0;text-shadow:0 2px 2px #000;margin-bottom:2px}
+.orbs{display:inline-flex;gap:2px;vertical-align:middle;margin-left:4px}.orbs img{width:16px;height:16px}
+.bf{display:inline-flex;gap:3px;vertical-align:middle}.bf img{width:22px;height:22px;filter:drop-shadow(0 1px 2px #000)}
+.tab{background:url(../assets/ui/tab.png) center/100% 100% no-repeat;border:0;border-radius:0;padding:0 18px;color:#f0e0bc;text-shadow:0 1px 2px #000}
+.tab.on{background-image:url(../assets/ui/tab_on.png);color:#fff3d0}
+.cell{background:url(../assets/ui/item_frame.png) center/100% 100% no-repeat;border:0;border-radius:0;padding:12%}
+.cell.on{box-shadow:none;filter:drop-shadow(0 0 5px #ffcf7a)}
+.pad .tb{background:url(../assets/ui/btn_round.png) center/100% 100% no-repeat;border:0;text-shadow:0 1px 3px #000}
+.pad .tb:active{background-image:url(../assets/ui/btn_round_on.png)}
+.pad .big{background:url(../assets/ui/btn_round.png) center/100% 100% no-repeat;border:0;border-radius:999px}

@@ -72,9 +72,32 @@ function renderLog() { $('log').innerHTML = logs.map(l => '<div>' + esc(l.t) + '
 export function tickLog() { if (logs.length && performance.now() - logs[logs.length - 1].at > 4000) { logs.pop(); renderLog(); } }
 export function clearLog() { logs.length = 0; renderLog(); }
 
+// ---- エフェクトの画像(assets/fx/<名前>.png。持ち主が描いた絵) ----
+const FXIMG = {};
+export function fxImg(n) { if (!(n in FXIMG)) { FXIMG[n] = null; const im = new Image(); im.onload = () => { FXIMG[n] = im; }; im.src = 'assets/fx/' + n + '.png'; } return FXIMG[n]; }
+for (const n of ['slash_w', 'slash_g', 'slash_r', 'thrust', 'hit', 'clang', 'star', 'crack', 'dust1', 'dust2', 'debris', 'ring', 'circle_p', 'circle_y', 'circle_b', 'circle_g', 'fireball', 'ice', 'frost', 'beam', 'bolt', 'heal', 'explode', 'orb_p',
+  'arrow', 'arrow_c', 'issen', 'arrow_rain', 'pillar', 'flash', 'aura_y', 'aura_b', 'aura_r', 'charge', 'slash_line', 'pierce', 'st_stun', 'st_sleep', 'st_poison', 'st_para', 'st_tired', 'st_dodge', 'st_atk', 'st_def', 'st_stam', 'stock_ev', 'stock_ct', 'stock_empty']) fxImg(n);
+// 画像を1枚描く。x,y が中心。w は横幅(高さは絵の比率)。o: rot 回転, a 透明度, add 光らせる(加算), sy 縦のつぶし, h 高さを指定, ax/ay 中心の位置(0〜1)
+export function spr(n, x, y, w, o = {}) {
+  const im = fxImg(n); if (!im || w <= 0) return false;
+  const h = o.h || w * im.height / im.width;
+  ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); if (o.sy) ctx.scale(1, o.sy); if (o.flip) ctx.scale(-1, 1);
+  ctx.globalAlpha *= o.a ?? 1; if (o.add) ctx.globalCompositeOperation = 'lighter';
+  ctx.drawImage(im, -w * (o.ax ?? .5), -h * (o.ay ?? .5), w, h); ctx.restore(); return true;
+}
+// 少しの間だけ出る画像のエフェクト。g: 地面に貼る(縦につぶす)。grow: 大きくなりながら消える
+export function fxs(n, x, y, z, w, l, o = {}) { FX.spr.push({ n, x, y, z, w, l, t: 0, ...o }); }
+function drawSpr(ground) {
+  for (const s of FX.spr) {
+    if (!!s.g !== ground || s.t < 0) continue;
+    const p = s.t / s.l, a = (s.fadeIn && p < .15 ? p / .15 : 1) * (p > (s.hold ?? .4) ? 1 - (p - (s.hold ?? .4)) / (1 - (s.hold ?? .4)) : 1), w = s.w * (s.grow ? 1 + s.grow * Math.sqrt(p) : 1) * (s.pop && p < .12 ? .6 + p / .12 * .4 : 1);
+    spr(s.n, s.x, s.y * YS - (s.z || 0), w, { rot: s.rot, a: Math.max(0, a) * (s.alpha ?? 1), add: s.add ?? 1, sy: ground ? YS : s.sy, flip: s.flip });
+  }
+}
+
 // ---- エフェクト(ワールド座標 x,y と高さ z) ----
-export const FX = { p: [], arcs: [], rings: [], nums: [], lines: [], shake: 0, flash: 0, hitstop: 0, zoom: 1 };
-export function resetFX() { FX.p = []; FX.arcs = []; FX.rings = []; FX.nums = []; FX.lines = []; FX.shake = 0; FX.flash = 0; FX.hitstop = 0; FX.zoom = 1; }
+export const FX = { p: [], arcs: [], rings: [], nums: [], lines: [], spr: [], shake: 0, flash: 0, hitstop: 0, zoom: 1 };
+export function resetFX() { FX.p = []; FX.arcs = []; FX.rings = []; FX.nums = []; FX.lines = []; FX.spr = []; FX.shake = 0; FX.flash = 0; FX.hitstop = 0; FX.zoom = 1; }
 export function burst(x, y, z, n, c, s) {
   for (let i = 0; i < n; i++) {
     const a = Math.random() * TAU, v = s * (.3 + Math.random() * .7);
@@ -89,20 +112,28 @@ export function stepFX(dt) {
   for (const r of FX.rings) r.t += dt; FX.rings = FX.rings.filter(r => r.t < (r.l || .9));
   for (const l of FX.lines) l.t += dt; FX.lines = FX.lines.filter(l => l.t < l.l);
   for (const n of FX.nums) n.t += dt; FX.nums = FX.nums.filter(n => n.t < (n.big ? 1.6 : .9));
+  for (const s of FX.spr) s.t += dt; FX.spr = FX.spr.filter(s => s.t < s.l);
   FX.shake = Math.max(0, FX.shake - 40 * dt); FX.flash = Math.max(0, FX.flash - dt);
 }
-// 地面に貼り付くエフェクト(斬撃の弧、咆哮の輪)
+// 地面に貼り付くエフェクト(衝撃波の輪・地割れ・砂ぼこりなど)
 export function drawFXGround() {
-  for (const a of FX.arcs) {
-    const f = 1 - a.t / .2;
-    ctx.strokeStyle = a.gold ? 'rgba(255,200,80,' + f + ')' : 'rgba(255,255,255,' + (f * .85) + ')';
-    ctx.lineWidth = (a.big ? 14 : 9) * f + 1;
-    ctx.beginPath(); ctx.ellipse(a.x, a.y * YS, a.r * .85, a.r * .85 * YS, 0, a.a - a.arc / 2, a.a + a.arc / 2); ctx.stroke();
-  }
   for (const r of FX.rings) {
-    const L = r.l || .9, f = r.t / L; ctx.globalAlpha = (1 - f) * .75; ctx.strokeStyle = r.c || 'rgb(255,240,210)'; ctx.lineWidth = r.w || 6;
-    const R = r.R ? r.R * (.35 + .65 * Math.sqrt(f)) : Math.max(1, 60 + r.t * 520);
-    if (r.fill) { ctx.fillStyle = r.fill; ctx.beginPath(); ctx.ellipse(r.x, r.y * YS, R, R * YS, 0, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1 - f; ctx.beginPath(); ctx.ellipse(r.x, r.y * YS, R, R * YS, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
+    const L = r.l || .9, f = r.t / L, R = r.R ? r.R * (.35 + .65 * Math.sqrt(f)) : Math.max(1, 60 + r.t * 520);
+    if (r.fill) { ctx.globalAlpha = (1 - f) * .75; ctx.fillStyle = r.fill; ctx.beginPath(); ctx.ellipse(r.x, r.y * YS, R, R * YS, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
+    if (!spr(r.img || 'ring', r.x, r.y * YS, R * 2.7, { sy: YS, a: (1 - f) * (1 - f) * (r.a ?? .55), add: 1 })) { ctx.globalAlpha = 1 - f; ctx.strokeStyle = r.c || 'rgb(255,240,210)'; ctx.lineWidth = r.w || 6; ctx.beginPath(); ctx.ellipse(r.x, r.y * YS, R, R * YS, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
+  }
+  drawSpr(true);
+}
+// 斬撃の弧(体の高さ、振った向きに三日月の絵)
+function drawArcs() {
+  for (const a of FX.arcs) {
+    const f = 1 - a.t / .2, im = a.gold ? 'slash_g' : a.red ? 'slash_r' : 'slash_w', ca = Math.cos(a.a), sa = Math.sin(a.a), d = a.r * .45;
+    // 絵の三日月はふくらみが右(+x)。振った向き a へふくらむように回す(奥行きは縦につぶす)
+    const an = Math.atan2(sa * YS, ca), w = a.r * (a.big ? 1.6 : 1.35) * (Math.min(1, a.arc / 2.4) * .5 + .5);
+    if (!spr(im, a.x + ca * d, a.y * YS + sa * d * YS - 40, w, { rot: an, a: Math.min(1, f * 1.6), add: 1, sy: .8 })) {
+      ctx.strokeStyle = a.gold ? 'rgba(255,200,80,' + f + ')' : 'rgba(255,255,255,' + (f * .85) + ')'; ctx.lineWidth = (a.big ? 14 : 9) * f + 1;
+      ctx.beginPath(); ctx.ellipse(a.x, a.y * YS, a.r * .85, a.r * .85 * YS, 0, a.a - a.arc / 2, a.a + a.arc / 2); ctx.stroke();
+    }
   }
 }
 // 線のエフェクト(雷・光線・切り抜けの軌跡)。z は高さ
@@ -110,6 +141,9 @@ export function drawFXLines() {
   ctx.lineCap = 'round';
   for (const l of FX.lines) {
     const f = 1 - l.t / l.l, z = l.z ?? 40, y1 = l.y1 * YS - z, y2 = l.y2 * YS - (l.z2 ?? z);
+    if (l.img && fxImg(l.img)) { // 光線の絵を、始点から終点まで引きのばす(絵は左が根元)
+      const L = Math.hypot(l.x2 - l.x1, y2 - y1); spr(l.img, l.x1, y1, L * 1.05, { rot: Math.atan2(y2 - y1, l.x2 - l.x1), ax: .02, h: (l.w || 6) * 3.2 * (.5 + .5 * f), a: Math.min(1, f * 1.5), add: 1 }); continue;
+    }
     ctx.globalAlpha = f; ctx.strokeStyle = l.c; ctx.lineWidth = (l.w || 6) * (l.grow ? 1 : .4 + .6 * f);
     if (l.zig) { ctx.beginPath(); ctx.moveTo(l.x1, y1); const n = 9; for (let i = 1; i <= n; i++) { const u = i / n, j = i < n ? (Math.random() - .5) * l.zig : 0; ctx.lineTo(l.x1 + (l.x2 - l.x1) * u - (y2 - y1) / Math.hypot(l.x2 - l.x1, y2 - y1 || 1) * j, y1 + (y2 - y1) * u + (l.x2 - l.x1) / Math.hypot(l.x2 - l.x1, y2 - y1 || 1) * j); } ctx.stroke(); }
     else { ctx.beginPath(); ctx.moveTo(l.x1, y1); ctx.lineTo(l.x2, y2); ctx.stroke(); }
@@ -119,6 +153,7 @@ export function drawFXLines() {
 }
 // 空中のエフェクト(火花、ダメージ数値)
 export function drawFXAir() {
+  drawArcs(); drawSpr(false);
   for (const p of FX.p) { ctx.globalAlpha = 1 - p.t / p.l; ctx.fillStyle = p.c; ctx.fillRect(p.x - 2, p.y * YS - p.z - 2, 4, 4); }
   ctx.globalAlpha = 1;
   ctx.font = '700 19px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#1a120a';
@@ -157,18 +192,19 @@ export function beginWorld(bg) {
 }
 export const view = () => ({ x: cam.x, y: cam.y, w: V.w / V.zoom, h: V.h / V.zoom });
 
-// 名前の札と吹き出し
+// 名前の札と吹き出し(持ち主の絵の枠。横に伸ばして使う)
+const UIM = {}; function uiI(n) { if (!(n in UIM)) { UIM[n] = null; const im = new Image(); im.onload = () => { UIM[n] = im; }; im.src = 'assets/ui/' + n + '.png'; } return UIM[n]; }
+uiI('nametag'); uiI('bubble');
 export function nameTag(x, y, text, color) {
   ctx.font = '700 12px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center';
-  const w = ctx.measureText(text).width + 12;
-  ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 15, w, 18, 9); ctx.fill();
-  ctx.fillStyle = color || '#fff'; ctx.fillText(text, x, y - 2);
+  const w = ctx.measureText(text).width + 34, im = uiI('nametag');
+  if (im) ctx.drawImage(im, x - w / 2, y - 19, w, 24); else { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.roundRect(x - w / 2 + 11, y - 15, w - 22, 18, 9); ctx.fill(); }
+  ctx.fillStyle = color || '#fff'; ctx.fillText(text, x, y - 3);
 }
 export function bubble(x, y, text) {
   ctx.font = '700 13px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center';
-  const w = Math.min(220, ctx.measureText(text).width + 18);
-  ctx.fillStyle = '#fffaf0'; ctx.strokeStyle = '#3a2a16'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.roundRect(x - w / 2, y - 30, w, 24, 10); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x - 5, y - 6); ctx.lineTo(x, y + 2); ctx.lineTo(x + 5, y - 6); ctx.fill();
-  ctx.fillStyle = '#2a1c0c'; ctx.fillText(text, x, y - 13, 200);
+  const w = Math.min(240, ctx.measureText(text).width + 40), im = uiI('bubble');
+  if (im) ctx.drawImage(im, x - w / 2, y - 44, w, 46);
+  else { ctx.fillStyle = '#fffaf0'; ctx.strokeStyle = '#3a2a16'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 30, w, 24, 10); ctx.fill(); ctx.stroke(); }
+  ctx.fillStyle = '#2a1c0c'; ctx.fillText(text, x, y - 20, w - 30);
 }
