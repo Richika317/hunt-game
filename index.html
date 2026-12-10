@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ひと狩りプロトタイプ</title>
+<meta name="claude:search" content="ブラウザで遊べる見下ろし型のハンティングアクションゲームの試作版。大剣を持ったハンターを操作し、岩の鎧をまとった大型モンスターを15分以内に討伐する。コンボ攻撃、溜め斬り、回避、回復薬、砥石、部位破壊、尻尾切断、怒り状態などを備えたモンスターハンター風のゲーム。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head><body>
+
+<header class="band top"><div class="wrap">
+<h1>ひと狩りプロトタイプ</h1>
+<p>岩鎧獣ゴルドラムを15分以内に討伐せよ。頭を狙い、尻尾を斬り、攻撃は転がって避ける。</p>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap">
+<div class="frame"><div class="stage" id="stage">
+<canvas id="cv"></canvas>
+<div class="hud">
+ <div class="bar"><i id="hp"></i><i id="red"></i></div>
+ <div class="bar s"><i id="st"></i></div>
+ <div class="shw"><span>切れ味</span><div class="bar"><i id="sh"></i></div></div>
+ <div class="items"><span id="pot">回復薬 ×10</span><span>砥石 ∞</span></div>
+</div>
+<div class="tr"><span id="tm">15:00</span><span id="ct">力尽き 0/3</span></div>
+<div id="log"></div>
+<div id="tc">
+ <div id="joy"></div><div id="knob"><b></b></div>
+ <div class="pad">
+  <button class="tb" data-c="KeyE">薬</button><button class="tb" data-c="KeyK">溜め</button><button class="tb big" data-c="KeyJ">攻撃</button>
+  <button class="tb" data-c="KeyR">砥石</button><button class="tb" data-c="Space">回避</button>
+ </div>
+ <button class="tb" id="pzb" style="position:absolute;right:12px;top:58px">II</button>
+</div>
+<div class="ov" id="ov"><div class="card" id="ovc">
+ <h2>岩鎧獣ゴルドラム討伐</h2>
+ <p class="sub">制限時間 15分 / 3回力尽きると失敗</p>
+ <p class="note">読み込み中…</p>
+</div></div>
+</div></div>
+<p style="color:var(--mut);font-size:14px;margin:10px 4px 0">スマホ・タブレットでは画面左をドラッグで移動、右のボタンで行動します。</p>
+</div></main>
+
+<section class="band" style="padding-top:0"><div class="wrap tips">
+ <div class="tip"><h3>頭は弱点</h3><p>頭への攻撃はダメージ1.45倍。蓄積で頭部破壊、溜め斬り最大段階を当て続けるとめまいを起こす。</p></div>
+ <div class="tip"><h3>尻尾は斬れる</h3><p>尻尾にダメージを重ねると切断。落ちた尻尾に触れると剥ぎ取れて、なぎ払いの範囲も縮む。</p></div>
+ <div class="tip"><h3>回避は無敵</h3><p>転がり始めの一瞬は攻撃をすり抜ける。突進は岩に誘導するとぶつかって大きな隙を見せる。</p></div>
+ <div class="tip"><h3>赤ゲージと怒り</h3><p>被弾した体力の一部は赤く残り、少しずつ回復する。ダメージを与え続けるとモンスターは怒り、速く強くなる。</p></div>
+</div></section>
+
+<script type="module" src="js/main.js"></script>
+</body></html>
