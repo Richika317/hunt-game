@@ -335,6 +335,8 @@ function golemPose(m, now) {
   if (m.moving) { const s = Math.sin(m.legT * .5); p.nLeg = s * .45; p.fLeg = -s * .45; p.nArm = -s * .35; p.fArm = s * .35; p.dy = -Math.abs(s) * 5; }
   if (m.mode === 'flinch') { p.torso = .2; p.head = .3; p.dx = 8; }
   if (m.mode === 'stun') { p.head = Math.sin(now / 150) * .25; p.torso = Math.sin(now / 300) * .08; }
+  if (m.mode === 'para') { p.dx = (Math.random() - .5) * 3; p.nArm = .6; p.fArm = -.4; p.head = .15; }
+  if (m.mode === 'sleep') { p.torso = .25; p.head = .55; p.nArm = .3; p.fArm = .2; p.dy = 8 + Math.sin(now / 700) * 2; }
   if (m.mode === 'dead') { p.rot = cl(m.deadT / 1, 0, 1) * 1.45; p.head = .4; p.nArm = .8; }
   if (A) {
     const t = A.t;
@@ -387,6 +389,9 @@ export function drawGolem(x, y, m, now) {
   ctx.translate(0, -62); GOLEM.arm(true, p.nArm, m.broken.arm, glow);
   ctx.restore();
   ctx.filter = 'none';
+  if (m.mode === 'para') { ctx.strokeStyle = '#ffe04a'; ctx.lineWidth = 2; for (let i = 0; i < 4; i++) { const x = (Math.random() - .5) * 120, y = -40 - Math.random() * 130; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 8, y + 10); ctx.lineTo(x - 2, y + 14); ctx.lineTo(x + 6, y + 26); ctx.stroke(); } }
+  if (m.mode === 'sleep') { ctx.save(); ctx.scale(m.face > 0 ? -1 : 1, 1); ctx.fillStyle = '#e8f0ff'; ctx.font = '700 22px "Dela Gothic One",sans-serif'; const z = (now / 900) % 1; ctx.globalAlpha = 1 - z; ctx.fillText('Z', -40, -190 - z * 40); ctx.font = '700 15px "Dela Gothic One",sans-serif'; ctx.fillText('z', -20, -170 - z * 30); ctx.restore(); }
+  if (m.pz) { ctx.fillStyle = 'rgba(180,90,255,.6)'; for (let i = 0; i < 3; i++) { const t = (now / 700 + i / 3) % 1; ell(-20 + i * 20, -150 - t * 60, 4 + t * 3, 4 + t * 3); } }
   if (m.mode === 'stun') {
     ctx.fillStyle = '#ffe066';
     for (let i = 0; i < 3; i++) { const a = now / 250 + i * TAU / 3; ell(-46 + Math.cos(a) * 30, -190 + Math.sin(a) * 9, 5, 5); }

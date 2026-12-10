@@ -48,7 +48,10 @@ const WNAMES = {
   sp: ['鉄の槍', '岩穿ちの槍', 'ゴーレムランス', '地脈槍ガイアスパイア'],
 };
 export const WEAPONS = [];
-for (const t of TYPES) TIER.forEach((tr, i) => WEAPONS.push({ id: t.id + i, type: t.id, tier: i, name: WNAMES[t.id][i], atk: tr.atk, cost: tr.cost, z: tr.z, look: { ...tr.look, type: t.id } }));
+// 属性と状態異常: 2段階目は状態異常、3段階目(マグマ)は火、4段階目(地脈)は雷
+const ST1 = { gs: null, db: ['poison', 14], kt: ['poison', 10], ax: null, mg: ['sleep', 14], bw: ['sleep', 12], rp: ['para', 12], sp: ['para', 12] };
+for (const t of TYPES) TIER.forEach((tr, i) => WEAPONS.push({ id: t.id + i, type: t.id, tier: i, name: WNAMES[t.id][i], atk: tr.atk, cost: tr.cost, z: tr.z, look: { ...tr.look, type: t.id },
+  elem: i === 2 ? ['fire', 16] : i === 3 ? ['thunder', 18] : null, stat: i === 1 ? ST1[t.id] : null }));
 export const weaponsOf = type => WEAPONS.filter(w => w.type === type);
 
 // 防具は「手・体・腰・足」の4部位。シリーズ(見た目と素材)ごとに4部位そろっている。
@@ -89,9 +92,27 @@ export const defOf = (a, lv) => a.def + .005 * (lv || 0);
 export const totalDef = st => Math.min(.6, SLOTS.reduce((n, sl) => { const a = ARMORS.find(x => x.id === st.equip[sl.k]); return n + (a ? defOf(a, st.lv[a.id]) : 0); }, 0));
 export const gear = id => WEAPONS.find(w => w.id === id) || ARMORS.find(a => a.id === id);
 
-// アイテム屋
+// アイテムの一覧(チェストのマス目に出す情報)。cat: use 使う物(手持ちに入れられる) / mat 素材 / gem 宝石
+// 画像 assets/items/<key>.png があればアイコンに使う
+export const ITEMS = {
+  'ポーション': { key: 'potion', cat: 'use', max: 10, heal: 40, desc: '体力を回復する(手持ちに10個まで)', icon: ['bottle', '#5ad05a'] },
+  'ハイポーション': { key: 'hipotion', cat: 'use', max: 5, heal: 75, desc: '体力を大きく回復する(手持ちに5個まで)', icon: ['bottle', '#2a9a4a', '#e0c060'] },
+  [MAT.shard]: { key: 'shard', cat: 'mat', desc: 'ゴーレムの体から剥がれた岩のかけら。武具の基本素材', icon: ['rock', '#8d8473', '#ff9a3a'] },
+  [MAT.shell]: { key: 'shell', cat: 'mat', desc: '分厚く硬い岩の甲殻', icon: ['plate', '#9a917f'] },
+  [MAT.core]: { key: 'core', cat: 'mat', desc: 'ゴーレムを動かす魔力の核。脈打つように光る', icon: ['orb', '#ff8a2a'] },
+  [MAT.head]: { key: 'head', cat: 'mat', desc: '頭部を破壊すると手に入る頑丈な殻', icon: ['rock', '#7d7262', '#ffd35a'] },
+  [MAT.arm]: { key: 'arm', cat: 'mat', desc: '剛腕を破壊すると手に入る巨大な拳', icon: ['rock', '#6e665a'] },
+  [MAT.crystal]: { key: 'crystal', cat: 'mat', desc: '背中の魔晶石を破壊すると手に入る結晶', icon: ['gem', '#b98cff'] },
+  [MAT.gem]: { key: 'gem_earth', cat: 'mat', desc: 'まれに手に入る宝玉。中で炎が揺らめく', icon: ['orb', '#e03a2a', '#ffcf4a'] },
+  '未鑑定の宝石': { key: 'gem_raw', cat: 'gem', desc: '宝石鑑定士に見せるとスキル付きの宝石になる', icon: ['rock', '#8a7a6a', '#d8c8a8'] },
+};
+export const itemInfo = n => ITEMS[n] || { key: '', cat: 'mat', desc: '', icon: ['rock', '#8a8070'] };
+export const POUCH_SLOTS = 24; // 手持ちのマス数
+
+// アイテム屋(買った物はチェストへ)
 export const SHOP = [
-  { id: 'potG', name: 'ハイポーション', desc: '体力を大きく回復(狩りに5個まで持てる)', z: 60, max: 5 },
+  { id: 'ポーション', name: 'ポーション', desc: '体力を回復する', z: 30 },
+  { id: 'ハイポーション', name: 'ハイポーション', desc: '体力を大きく回復する', z: 80 },
 ];
 
 // クエスト。monster が null のものは画像待ちで受注できない

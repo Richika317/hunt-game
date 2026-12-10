@@ -186,3 +186,30 @@ div.slots{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;letter-spacing:0}
 .glist{display:grid;gap:6px;margin:0 0 12px;max-height:46vh;overflow:auto}
 .gpick{display:grid;text-align:left;gap:2px;min-height:48px;padding:6px 12px;border-radius:10px;border:2px solid var(--c);background:#1e1912;color:#f3ead6;font:700 14px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
 .gpick small{font-weight:500;color:#cbbd9f;font-size:12px}
+/* 図鑑 */
+.book{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 12px}
+.bk{display:grid;gap:2px;text-align:left;min-height:56px;padding:8px 12px;border-radius:10px;border:1px solid #6b5533;background:#2a2318;color:#f3ead6;font:700 15px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.bk small{font-weight:500;color:#cbbd9f;font-size:12px}
+.bk:disabled{opacity:.5;cursor:default}
+.bkpv{display:block;margin:0 auto 6px;width:min(320px,100%);aspect-ratio:36/26;background:radial-gradient(#4a5a30,#1e2614);border-radius:12px;border:1px solid #5a4630}
+.bdesc{text-align:left;font-size:14px;line-height:1.7;color:#e8dcc0;margin:0 0 10px}
+.weak{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:6px;margin:0 0 6px}
+.weak div{display:grid;justify-items:center;gap:2px;background:#2a2318;border-radius:8px;padding:6px}
+.st{color:#ffcf4a}.st0{color:#4a3f30}.x{color:#8a7d66;font-weight:700}
+table.hz,table.rw{border-collapse:collapse;width:100%;font-size:13px;margin:0 0 6px}
+.hz th,.hz td,.rw td{border:1px solid #4a3f30;padding:5px 6px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hz th:first-child,.rw td:first-child{text-align:left}
+.hz thead th{background:#2a2318;text-align:center}
+.hz td.hi{color:#ffcf4a;font-weight:700}.hz td.lo{color:#8a7d66}
+/* チェストと手持ち(マス目) */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:5px;margin:0 0 8px}
+.cell{position:relative;aspect-ratio:1;border-radius:8px;border:1px solid #5a4630;background:linear-gradient(#2e261a,#1e1912);padding:4px;cursor:pointer;display:grid;place-items:center}
+.cell.on{border-color:#ffcf7a;box-shadow:0 0 0 2px #ffcf7a66}
+.cell.empty{cursor:default;opacity:.45}
+.cell b{position:absolute;right:3px;bottom:1px;font-size:11px;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}
+.ico{width:34px;height:34px;object-fit:contain}
+.irow{display:flex;gap:10px;align-items:center;text-align:left}
+.irow .ico{width:40px;height:40px;flex:none}
+.iinfo{background:#2a2318;border:1px solid #5a4630;border-radius:10px;padding:10px 12px;margin:4px 0 10px;text-align:left;min-height:64px}
+.iinfo .row{margin-top:8px;justify-content:flex-start}
+.code{font-family:ui-monospace,Menlo,monospace;letter-spacing:.15em;font-size:17px}

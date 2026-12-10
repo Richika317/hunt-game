@@ -66,10 +66,10 @@ export class Net {
   emit(type, m, from) { const hs = this.h.get(type); if (hs) for (const f of hs.values()) { try { f(m, from); } catch (e) { console.error(e); } } }
 
   // 部屋を作る
-  static async host(me) {
+  static async host(me, want) {
     const Peer = await loadPeerJS(), n = new Net();
     for (let i = 0; i < 4; i++) {
-      const code = newCode();
+      const code = i === 0 && /^[A-Z0-9]{4}$/.test(want || '') ? want : newCode(); // 前と同じ番号で作れれば作る
       try {
         n.peer = await openPeer(Peer, PREFIX + code);
         n.code = code; n.isHost = true; n.myId = n.peer.id;

@@ -17,7 +17,7 @@ const BASE = ['gs0', 'db0', 'kt0', 'ax0', 'mg0', 'bw0', 'rp0', 'sp0', 'g0', 'b0'
 // stats には記録のほかに、所持金・装備・見た目なども入れる(保護ルールを変えずに済むように)
 const blank = () => ({ items: {}, stats: {
   clears: 0, fails: 0, best: null, rev: 0, savedAt: 0,
-  zenny: 500, owned: [...BASE], equip: { w: 'gs0', g: 'g0', b: 'b0', k: 'k0', f: 'f0' }, lv: {}, ap: { s: 'f', h: 'long', c: '#e8e8f0' }, potG: 0, hname: '', gems: [], sock: {},
+  zenny: 500, owned: [...BASE], equip: { w: 'gs0', g: 'g0', b: 'b0', k: 'k0', f: 'f0' }, lv: {}, ap: { s: 'f', h: 'long', c: '#e8e8f0' }, potG: 0, hname: '', gems: [], sock: {}, book: {}, rooms: [], pouch: { 'ポーション': 10 },
 } });
 
 // 読み込んだデータを安全な形にそろえる
@@ -44,9 +44,21 @@ function norm(d) {
   for (const k of ['g', 'b', 'k', 'f']) { const id = e[k] || (typeof e.a === 'string' && /^a[0-3]$/.test(e.a) ? k + e.a[1] : null); if (id && id[0] === k && own(id)) eq[k] = id; }
   if (s.lv && typeof s.lv === 'object') for (let [k, v] of Object.entries(s.lv)) if ((k = conv(k)[0]) && own(k) && Number.isFinite(v)) b.stats.lv[k] = Math.max(0, Math.min(5, v | 0));
   b.stats.ap = cleanAp(s.ap);
-  b.stats.potG = Math.max(0, Math.min(5, s.potG | 0));
+  // 手持ち(ポーチ)。古いセーブのハイポーション(potG)は手持ちに移す
+  b.stats.pouch = {};
+  if (s.pouch && typeof s.pouch === 'object') for (const [k, v] of Object.entries(s.pouch)) if (k.length < 40 && (v | 0) > 0) b.stats.pouch[k] = v | 0;
+  if (!s.pouch) { b.stats.pouch['ポーション'] = 10; if ((s.potG | 0) > 0) b.stats.pouch['ハイポーション'] = Math.min(5, s.potG | 0); } // はじめは手持ちにポーション10個
+  b.stats.potG = 0;
   if (typeof s.hname === 'string') b.stats.hname = s.hname.slice(0, 12);
   Object.assign(b.stats, cleanGems({ gems: s.gems, sock: s.sock }));
+  // 図鑑の記録: モンスターごとに 見た / 討伐数 / 失敗数 / 部位破壊の回数 / 最速
+  if (s.book && typeof s.book === 'object') for (const [id, r] of Object.entries(s.book)) {
+    if (typeof id !== 'string' || id.length > 20 || !r || typeof r !== 'object') continue;
+    const br = {}; if (r.br && typeof r.br === 'object') for (const [k, v] of Object.entries(r.br)) if (k.length < 20) br[k] = Math.max(0, v | 0);
+    b.stats.book[id] = { seen: r.seen ? 1 : 0, hunts: Math.max(0, r.hunts | 0), fails: Math.max(0, r.fails | 0), br, best: Number.isFinite(r.best) ? r.best : null };
+  }
+  // 集会所の入室履歴(新しい順に最大8件)
+  if (Array.isArray(s.rooms)) b.stats.rooms = s.rooms.filter(r => r && /^[A-Z0-9]{4}$/.test(r.code)).slice(0, 8).map(r => ({ code: r.code, at: Number.isFinite(r.at) ? r.at : 0, host: typeof r.host === 'string' ? r.host.slice(0, 12) : '' }));
   return b;
 }
 
@@ -204,8 +216,12 @@ export async function update(fn) {
 }
 
 // 狩りの結果を記録してセーブする。保存できたら true
-export async function recordHunt({ clear, time, items, zenny, potG }) {
-  if (Number.isFinite(potG)) data.stats.potG = Math.max(0, potG);
+export async function recordHunt({ clear, time, items, zenny, pouch, mon, broken }) {
+  if (mon) { const b = data.stats.book[mon] = data.stats.book[mon] || { seen: 1, hunts: 0, fails: 0, br: {}, best: null }; b.seen = 1;
+    if (clear) { b.hunts++; if (b.best == null || time < b.best) b.best = Math.round(time * 10) / 10; } else b.fails++;
+    for (const [k, v] of Object.entries(broken || {})) if (v) b.br[k] = (b.br[k] || 0) + 1; }
+  // 手持ちを、狩りから戻った時の数にする(使った分が減る)
+  if (pouch && typeof pouch === 'object') { for (const k of Object.keys(data.stats.pouch)) if (!((pouch[k] | 0) > 0)) delete data.stats.pouch[k]; for (const [k, v] of Object.entries(pouch)) if ((v | 0) > 0) data.stats.pouch[k] = v | 0; }
   if (clear) {
     data.stats.zenny += zenny || 0;
     data.stats.clears++;

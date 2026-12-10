@@ -21,6 +21,7 @@ const VILLAGE = {
     { id: 'smith', x: 400, y: 420, r: 60, label: '加工屋の親方', npc: { ap: { s: 'm', h: 'short', c: '#e8e8f0' }, g: 'g2', b: 'b0', k: 'k0', f: 'f2' } },
     { id: 'shop', x: 1200, y: 410, r: 60, label: 'アイテム屋', npc: { ap: { s: 'f', h: 'bob', c: '#c8742a' }, g: 'g0', b: 'b0', k: 'k0', f: 'f0' } },
     { id: 'home', x: 380, y: 880, r: 60, label: '自宅' },
+    { id: 'chest', x: 520, y: 900, r: 50, label: 'アイテムチェスト', chest: 1 },
     { id: 'gem', x: 1010, y: 700, r: 60, label: '宝石鑑定士', npc: { ap: { s: 'm', h: 'long', c: '#9a6ae0' }, g: 'g3', b: 'b3', k: 'k0', f: 'f0' } },
     { id: 'quest', x: 1200, y: 850, r: 60, label: 'クエスト受付', npc: { ap: { s: 'f', h: 'pony', c: '#2a2420' }, g: 'g3', b: 'b3', k: 'k3', f: 'f3' }, board: 1 },
   ],
@@ -33,6 +34,7 @@ const HALL = {
     { id: 'hallquest', x: 550, y: 200, r: 70, label: 'クエストボード', board: 1 },
     { id: 'hallnpc', x: 850, y: 210, r: 60, label: '受付嬢', npc: { ap: { s: 'f', h: 'pony', c: '#2a2420' }, g: 'g3', b: 'b3', k: 'k3', f: 'f3' } },
     { id: 'exit', x: 550, y: 730, r: 60, label: '村へ出る' },
+    { id: 'chest', x: 220, y: 230, r: 50, label: 'アイテムチェスト', chest: 1 },
   ],
   props: [],
 };
@@ -199,6 +201,13 @@ function drawProp(p) {
 }
 function drawNPC(s) {
   const y = s.y * YS;
+  if (s.chest) { // 宝箱
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(s.x + 4, y + 2, 34, 9);
+    ctx.fillStyle = '#7a4a22'; ctx.strokeStyle = '#2a1608'; ctx.lineWidth = 2; ctx.fillRect(s.x - 30, y - 30, 60, 30); ctx.strokeRect(s.x - 30, y - 30, 60, 30);
+    ctx.fillStyle = '#9a5e2a'; ctx.beginPath(); ctx.moveTo(s.x - 32, y - 30); ctx.quadraticCurveTo(s.x, y - 54, s.x + 32, y - 30); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e0c060'; ctx.fillRect(s.x - 32, y - 32, 64, 4); ctx.fillRect(s.x - 4, y - 34, 8, 12); ctx.fillRect(s.x - 30, y - 12, 60, 3);
+    return;
+  }
   if (s.board) {
     ctx.fillStyle = '#5a3e22'; ctx.fillRect(s.x - 56, y - 70, 8, 70); ctx.fillRect(s.x + 48, y - 70, 8, 70);
     ctx.fillStyle = '#8a5c30'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2; ctx.fillRect(s.x - 60, y - 110, 120, 60); ctx.strokeRect(s.x - 60, y - 110, 120, 60);
@@ -232,7 +241,7 @@ export function drawTown() {
   const list = [];
   for (const b of map.buildings) list.push({ y: b.y, d: () => drawBuilding(b) });
   for (const p of map.props) if (p.x > vw.x - 100 && p.x < vw.x + vw.w + 100) list.push({ y: p.y, d: () => drawProp(p) });
-  for (const s of map.spots) if (s.npc || s.board) list.push({ y: s.y, d: () => drawNPC(s) });
+  for (const s of map.spots) if (s.npc || s.board || s.chest) list.push({ y: s.y, d: () => drawNPC(s) });
   for (const r of remotes.values()) list.push({ y: r.y, d: () => { drawHunter(r.x, r.y * YS, r, r.look); nameTag(r.x, r.y * YS - 104, r.name); const b = bubbles.get(r.id); if (b && b.until > now) bubble(r.x, r.y * YS - 122, b.text); } });
   list.push({ y: T.y, d: () => { drawHunter(T.x, T.y * YS, T, T.look); if (net) nameTag(T.x, T.y * YS - 104, T.name, '#ffd98a'); const b = net && bubbles.get(net.myId); if (b && b.until > now) bubble(T.x, T.y * YS - 122, b.text); } });
   list.sort((a, b) => a.y - b.y); for (const o of list) o.d();

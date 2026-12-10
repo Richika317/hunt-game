@@ -9,11 +9,14 @@ import { sfx } from './audio.js';
 import { gear, MAT, atkOf, totalDef, lookOf, gearOf } from './data.js';
 import { ACTS, MOVES, isHold, typeOf } from './weapons.js';
 import { skillsOf, UNKNOWN } from './gems.js';
+import { MONSTERS, DMG_OF, STATUS_THR, rollRewards, rollOne } from './monsters.js';
+// 属性と状態異常の、1回あたりの効き方(手数の多い武器は1回が小さい)
+const EMOT = { gs: 1.6, ax: 1.4, kt: 1, sp: 1, rp: .8, db: .55, bw: .8, mg: 1.2 };
 
 const W = 2400, H = 1600, CAMP = { x: 210, y: 300 };
 const ATK = k => !!(ACTS[k] && ACTS[k].hit != null); // 当たる瞬間がある技
 
-let P, M, G, net = null, rocks = [], tufts = [], patches = [], trees = [], remotes = new Map();
+let P, M, G, MON, net = null, rocks = [], tufts = [], patches = [], trees = [], remotes = new Map();
 let onEnd = () => {};
 const auth = () => !net || net.isHost; // モンスターを計算する側か
 
@@ -33,15 +36,17 @@ export function startHunt(o) {
   trees = [];
   for (let x = -20; x <= W + 20; x += 70) trees.push({ x: x + rnd() * 20, y: -20 + rnd() * 30, r: 46 + rnd() * 20 }, { x: x + rnd() * 20, y: H + 20 - rnd() * 30, r: 46 + rnd() * 20 });
   for (let y = 50; y <= H - 50; y += 70) trees.push({ x: -20 + rnd() * 30, y: y + rnd() * 20, r: 46 + rnd() * 20 }, { x: W + 20 - rnd() * 30, y: y + rnd() * 20, r: 46 + rnd() * 20 });
+  MON = MONSTERS[o.quest.monster];
   const s = o.save.stats, wpn = gear(s.equip.w), sk = skillsOf(s), L = id => sk[id] || 0;
   const slot = o.slot || 0;
   P = { x: CAMP.x + (slot % 4) * 30, y: CAMP.y + Math.floor(slot / 4) * 30, r: 15, a: 0, face: 1, hp: 100, red: 0, st: 100, sh: 100,
-    pot: 10, potG: s.potG, act: null, inv: 0, buf: null, walk: 0, moving: false,
+    pot: s.pouch['ポーション'] || 0, potG: s.pouch['ハイポーション'] || 0, pouch: { ...s.pouch }, act: null, inv: 0, buf: null, walk: 0, moving: false,
     atk: atkOf(wpn, s.lv[wpn.id]) * (1 + .05 * L('atk')), def: Math.min(.75, totalDef(s) + .03 * L('def')), sk, maxHp: 100 + 10 * L('hp'), name: o.name, look: lookOf(s.ap, gearOf(s)),
-    wt: typeOf(wpn.id), mp: 100, sp: 0, spl: 0, splT: 0, jbuf: 0 };
-  M = { x: 1400, y: 850, r: 52, a: Math.PI, face: -1, hp: 3600 * (o.quest.hpMul || 1) * (net ? 1 + .35 * (o.party - 1) : 1), max: 0, mode: 'idle', t: 1, atk: null, atkId: 0,
+    wt: typeOf(wpn.id), elem: wpn.elem, stat: wpn.stat, mp: 100, sp: 0, spl: 0, splT: 0, jbuf: 0 };
+  M = { x: 1400, y: 850, r: 52, a: Math.PI, face: -1, hp: MON.hp * (o.quest.hpMul || 1) * (net ? 1 + .35 * (o.party - 1) : 1), max: 0, mode: 'idle', t: 1, atk: null, atkId: 0,
     fl: 0, stun: 0, enr: 0, calm: 0, limp: 0, seen: 0, legT: 0, wa: Math.PI, moving: false, hitT: 0, deadT: 0,
-    dmg: { head: 0, arm: 0, crystal: 0 }, broken: { head: 0, arm: 0, crystal: 0 } };
+    dmg: { head: 0, arm: 0, crystal: 0 }, broken: { head: 0, arm: 0, crystal: 0 },
+    sb: {}, sthr: Object.fromEntries(Object.entries(MON.status).map(([k, v]) => [k, v ? STATUS_THR[v] : 0])), poisonT: 0 };
   M.max = M.hp; P.hp = P.maxHp;
   G = { proj: [], state: 'play', time: 0, limit: o.quest.limit, quest: o.quest, carts: 0, stones: [], drops: [], dodge: 0, carved: [],
     endT: 0, warnSh: 0, sendT: 0, mTarget: null, struck: -1, result: null };
@@ -51,7 +56,7 @@ export function startHunt(o) {
   if (net) {
     net.on('pst', (m, from) => { if (net.isHost) upRemote(from, m); });
     net.on('snap', m => { if (!net.isHost) applySnap(m); });
-    net.on('hit', (m, from) => { if (net.isHost) applyHit(m.k, m.d, m.lv, m.sk, from, m.pd); });
+    net.on('hit', (m, from) => { if (net.isHost) applyHit(m.k, m.d, m.lv, m.sk, from, m.pd, m.sv); });
     net.on('strike', m => { if (!net.isHost) checkStrike(m); });
     net.on('stones', m => { if (!net.isHost) addStones(m); });
     net.on('say', m => { if (!net.isHost) { const t = String(m.msg).slice(0, 60); say(t); if (/破壊/.test(t)) sfx('break'); } });
@@ -144,21 +149,25 @@ function swing(A) {
 // 部位にダメージを与える(近接も弾も共通)
 function hitPart(best, dmg, lv, k, weak, melee) {
   const sm = !melee ? 1 : P.sh > 70 ? 1.2 : P.sh > 40 ? 1.05 : P.sh > 15 ? .9 : .6;
-  let mul = GOLEM_PARTS[best.k].mult * (M.mode === 'stun' ? 1.15 : 1);
+  const part = MON.parts[best.k];
+  let mul = part.hz[DMG_OF[P.wt]] / 50 * (M.mode === 'stun' || M.mode === 'para' ? 1.15 : 1); // 肉質(50が基準)
   if (best.k === 'head') mul += weak + .1 * (P.sk.weak || 0);
   if (!melee) mul *= 1 + .08 * (P.sk.range || 0);
   if (P.wt === 'kt') mul *= 1 + .1 * P.spl;
   if (P.jbuf > 0) mul *= 1.25; // ジャスト成功のあとの強化
-  const d = Math.round(dmg * P.atk * sm * mul * (.92 + Math.random() * .16));
-  num(best.x, best.y, 90, d, best.k === 'head');
+  const sharpEl = !melee ? 1 : P.sh > 40 ? 1 : .75;
+  const el = P.elem ? Math.round(P.elem[1] * (1 + .1 * (P.atk - 1) * 2) * (part.el[P.elem[0]] || 0) / 100 * EMOT[P.wt] * 5 * sharpEl) : 0; // 属性ダメージ
+  const d = Math.round(dmg * P.atk * sm * mul * (.92 + Math.random() * .16)) + el;
+  num(best.x, best.y, 90, d, best.k === 'head' || el > 6);
   FX.hitstop = melee ? .045 + lv * .03 : .02; FX.shake = Math.max(FX.shake, (melee ? 3 : 1) + lv * 3);
-  burst(best.x, best.y, 90, 6 + lv * 3, best.k === 'head' ? '#ffb347' : '#f4ead6', 220);
+  burst(best.x, best.y, 90, 6 + lv * 3, el > 0 ? (P.elem[0] === 'fire' ? '#ff7a3a' : '#ffe04a') : best.k === 'head' ? '#ffb347' : '#f4ead6', 220);
   M.hitT = .08; sfx(lv >= 2 || k === 'gsChop' || k === 'ax2' ? 'heavy' : 'hit');
   if (melee && P.sh <= 15 && !G.warnSh) { G.warnSh = 1; say('切れ味が落ちている — 砥石で研ごう'); }
   const sk = k === 'gsChop' || k === 'mgF' || k === 'bwS' ? 'chop' : k === 'gs3' || k === 'ax2' || k === 'ktS' ? 's3' : k;
   const pd = Math.round(d * (1 + .15 * (P.sk.break || 0))); // 部位へのダメージ
-  if (auth()) applyHit(best.k, d, lv, sk, null, pd);
-  else net.send({ t: 'hit', k: best.k, d, lv, sk, pd });
+  const sv = P.stat && Math.random() < .5 ? { [P.stat[0]]: Math.round(P.stat[1] * EMOT[P.wt] * (lv ? 1.5 : 1)) } : null; // 状態異常の蓄積
+  if (auth()) applyHit(best.k, d, lv, sk, null, pd, sv);
+  else net.send({ t: 'hit', k: best.k, d, lv, sk, pd, sv });
 }
 // 弓矢と魔弾
 function shoot(A) {
@@ -189,22 +198,34 @@ function explode(p) {
 }
 function announce(msg) { say(msg); if (/破壊/.test(msg)) sfx('break'); if (net && net.isHost) net.broadcast({ t: 'say', msg }); }
 // モンスターにダメージを与える(ホストのみ)
-function applyHit(k, d, lv, sk, from, pd) {
-  if (M.mode === 'dead' || !GOLEM_PARTS[k]) return;
-  d = cl(d | 0, 0, 2000);
+function applyHit(k, d, lv, sk, from, pd, sv) {
+  if (M.mode === 'dead' || !MON.parts[k]) return;
+  d = cl(d | 0, 0, 3000);
+  if (M.mode === 'sleep') { d *= 2; M.mode = 'idle'; M.t = .5; announce('ゴーレムが目を覚ました!(睡眠中の一撃は2倍)'); }
   M.hp -= d; M.hitT = .08;
   if (!M.seen) { M.seen = 1; matk('roar'); }
-  const part = GOLEM_PARTS[k];
+  const part = MON.parts[k], pl = GOLEM_PARTS[k];
   if (part.brk && !M.broken[k]) {
     M.dmg[k] += cl((pd || d) | 0, 0, 3000);
     if (M.dmg[k] >= part.brk) {
-      M.broken[k] = 1; announce(part.label + 'を破壊した!'); stagger(1.5);
-      if (part.drop) { const dr = { x: M.x + (Math.random() - .5) * 120, y: M.y + 60 + Math.random() * 40, item: part.drop }; G.drops.push(dr); if (net) net.broadcast({ t: 'drop', ...dr }); }
+      M.broken[k] = 1; announce(part.name + 'を破壊した!'); stagger(1.5);
+      const dr = { x: M.x + (Math.random() - .5) * 120, y: M.y + 60 + Math.random() * 40, item: rollOne(part.reward) }; G.drops.push(dr); if (net) net.broadcast({ t: 'drop', ...dr });
     }
   }
-  if (k === 'head') { M.stun += sk === 'chop' ? lv * 12 : sk === 's3' ? 6 : 2; if (M.stun >= 100 && M.mode !== 'stun') { M.stun = 0; M.mode = 'stun'; M.t = 5; M.atk = null; announce('ゴーレムがめまいを起こした!'); } }
-  M.fl += d; if (M.fl >= 300) { M.fl = 0; if (M.mode !== 'stun') stagger(1); }
-  if (M.enr <= 0) { M.calm += d; if (M.calm >= 750 && M.mode !== 'stun') { M.calm = 0; M.enr = 28; matk('roar'); announce('ゴーレムが怒り状態になった!'); } }
+  // 状態異常の蓄積
+  if (sv && typeof sv === 'object') for (const [id, v0] of Object.entries(sv)) {
+    if (!(id in M.sthr) || !M.sthr[id] || id === 'stun') continue;
+    M.sb[id] = (M.sb[id] || 0) + cl(+v0 || 0, 0, 60);
+    if (M.sb[id] >= M.sthr[id]) {
+      M.sb[id] = 0; M.sthr[id] = Math.round(M.sthr[id] * 1.4);
+      if (id === 'poison') { M.poisonT = 12; announce('ゴーレムが毒状態になった!'); }
+      else if (id === 'para' && M.mode !== 'dead') { M.mode = 'para'; M.t = 5; M.atk = null; announce('ゴーレムが麻痺した!'); }
+      else if (id === 'sleep' && M.mode !== 'dead') { M.mode = 'sleep'; M.t = 25; M.atk = null; announce('ゴーレムが眠った!'); }
+    }
+  }
+  if (k === 'head' && M.sthr.stun) { M.stun += sk === 'chop' ? lv * 12 : sk === 's3' ? 6 : 2; if (M.stun >= M.sthr.stun && M.mode !== 'stun') { M.stun = 0; M.sthr.stun = Math.round(M.sthr.stun * 1.4); M.mode = 'stun'; M.t = 5; M.atk = null; announce('ゴーレムが気絶した!'); } }
+  if (M.mode !== 'sleep') { M.fl += d; if (M.fl >= 300) { M.fl = 0; if (M.mode !== 'stun' && M.mode !== 'para') stagger(1); } }
+  if (M.enr <= 0) { M.calm += d; if (M.calm >= 750 && M.mode !== 'stun' && M.mode !== 'para') { M.calm = 0; M.enr = 28; matk('roar'); announce('ゴーレムが怒り状態になった!'); } }
   if (M.hp <= 0) { M.hp = 0; M.mode = 'dead'; M.atk = null; announce('ゴーレムを討伐した!'); G.endT = 3.2; FX.shake = 12; G.stones = []; }
   else if (!M.limp && M.hp < M.max * .2) { M.limp = 1; announce('ゴーレムが足を引きずっている…'); }
 }
@@ -357,7 +378,9 @@ function upM(dt) {
   const turn = (t, r) => { M.a += cl(ad(t, M.a), -r * dt, r * dt); };
   const fwd = s => { M.x += Math.cos(M.a) * s * dt; M.y += Math.sin(M.a) * s * dt; M.legT += dt * s / 40; M.moving = true; };
   M.moving = false;
-  if (M.mode === 'flinch' || M.mode === 'stun') { M.t -= dt; if (M.t <= 0) { M.mode = 'idle'; M.t = .3; } }
+  M.pz = M.poisonT > 0 ? 1 : 0;
+  if (M.poisonT > 0 && M.mode !== 'dead') { M.poisonT -= dt; M.hp -= 15 * dt; if (Math.random() < dt * 6) FX.p.push({ x: M.x + (Math.random() - .5) * 80, y: M.y, z: 150 + Math.random() * 40, vx: 0, vy: 0, vz: 40, t: 0, l: .8, c: '#b45aff' }); if (M.hp <= 0) applyHit('body', 1, 0, ''); }
+  if (M.mode === 'flinch' || M.mode === 'stun' || M.mode === 'para' || M.mode === 'sleep') { M.t -= dt; if (M.t <= 0) { if (M.mode === 'sleep') announce('ゴーレムが目を覚ました'); M.mode = 'idle'; M.t = .3; } }
   else if (M.mode === 'idle') {
     if (!M.seen || !T) { M.t -= dt; if (M.t <= 0) { M.wa = Math.random() * TAU; M.t = 2 + Math.random() * 2; } turn(M.wa, 1); fwd(45); if (!M.seen && T && d < 460) { M.seen = 1; matk('roar'); } }
     else { turn(toP, 2 * f); M.t -= dt; if (M.t <= 0) choose(d, toP); }
@@ -419,12 +442,12 @@ function snapshot() {
   for (const r of remotes.values()) ps.push({ id: r.id, x: Math.round(r.tx), y: Math.round(r.ty), a: r.a, f: r.face, k: r.act ? r.act.k : '', at: r.act ? r.act.t : 0, lv: r.act ? r.act.lv : 0, hp: r.hp, mv: r.moving ? 1 : 0 });
   return { t: 'snap', time: +G.time.toFixed(1), carts: G.carts, ps,
     m: { x: Math.round(M.x), y: Math.round(M.y), a: +M.a.toFixed(2), f: M.face, mode: M.mode, ak: A ? A.k : '', at: A ? +A.t.toFixed(2) : 0, id: M.atkId,
-      enr: +M.enr.toFixed(1), br: M.broken, mv: M.moving ? 1 : 0, hp: M.hp > 0 ? 1 : 0, dt: +M.deadT.toFixed(1) } };
+      enr: +M.enr.toFixed(1), br: M.broken, pz: M.poisonT > 0 ? 1 : 0, mv: M.moving ? 1 : 0, hp: M.hp > 0 ? 1 : 0, dt: +M.deadT.toFixed(1) } };
 }
 function applySnap(s) {
   G.time = s.time; G.carts = s.carts;
   const m = s.m;
-  M.tx = m.x; M.ty = m.y; M.ta = m.a; M.face = m.f; M.mode = m.mode; M.enr = m.enr; M.broken = m.br; M.moving = !!m.mv; M.deadT = m.dt;
+  M.tx = m.x; M.ty = m.y; M.ta = m.a; M.face = m.f; M.mode = m.mode; M.enr = m.enr; M.broken = m.br; M.pz = m.pz; M.moving = !!m.mv; M.deadT = m.dt;
   if (m.ak) { if (!M.atk || M.atkId !== m.id) M.atk = { k: m.ak, t: m.at }; else M.atk.t = Math.max(M.atk.t, m.at); M.atkId = m.id; } else M.atk = null;
   if (!m.hp && M.mode !== 'dead') M.mode = 'dead';
   const seen = new Set();
@@ -465,14 +488,12 @@ function finish(m) {
   G.state = 'over'; P.act = P.hp > 0 && m.clear ? { k: 'win', t: 0, dur: 99 } : P.act; sfx(m.clear ? 'clear' : 'fail');
   const rw = [];
   if (m.clear) {
-    rw.push([MAT.shard, 2 + Math.floor(Math.random() * 3)], [MAT.shell, 1 + Math.floor(Math.random() * 2)], [MAT.core, Math.random() < .5 ? 1 : 0]);
-    if (m.br.head) rw.push([MAT.head, 1]);
-    if (Math.random() < .08) rw.push([MAT.gem, 1]);
+    rw.push(...rollRewards(MON.rewards));
     for (const it of G.carved) rw.push([it, 1]);
     const q = G.quest; if (q.gems && Math.random() < (q.gemP || 0)) rw.push([UNKNOWN, q.gems[0] + Math.floor(Math.random() * (q.gems[1] - q.gems[0] + 1))]);
   }
-  G.result = { clear: m.clear, why: m.why, time: m.time, broken: m.br, carts: m.carts, dodge: G.dodge,
-    items: rw.filter(r => r[1] > 0), zenny: m.clear ? G.quest.reward : 0, potG: P.potG };
+  G.result = { mon: MON.id, clear: m.clear, why: m.why, time: m.time, broken: m.br, carts: m.carts, dodge: G.dodge,
+    items: rw.filter(r => r[1] > 0), zenny: m.clear ? G.quest.reward : 0, pouch: { ...P.pouch, 'ポーション': P.pot, 'ハイポーション': P.potG } };
   setTimeout(() => onEnd(G.result), m.clear ? 1500 : 600);
 }
 
@@ -600,3 +621,6 @@ const escName = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) +
 export const huntState = () => G && G.state;
 // 試験用: 状態の確認
 export const debugHunt = () => ({ hp: M && Math.round(M.hp), mx: M && Math.round(M.x), my: M && Math.round(M.y), br: M && M.broken, mode: M && M.mode, remotes: remotes.size, state: G && G.state, me: P && { x: Math.round(P.x), y: Math.round(P.y) } });
+// 今の手持ち(リタイアしたときに、使った分を記録する)
+export const pouchNow = () => P && { ...P.pouch, 'ポーション': P.pot, 'ハイポーション': P.potG };
+export const debugP = () => P && { pot: P.pot, potG: P.potG, act: P.act && P.act.k, wt: P.wt };

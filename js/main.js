@@ -1,16 +1,17 @@
 // 全体の進行: タイトル → 村 ⇄ 集会所 → 狩り → 結果
 import * as S from './save.js';
 import { $, stage, cv, useCtx, input, keys, vdown, vup, joy, say, tickLog, clearLog, esc, fmt } from './core.js';
-import { drawHunter } from './sprites.js';
+import { drawHunter, drawGolem } from './sprites.js';
+import { MONSTERS, ELEMS, STATUS, DMG, elemStars } from './monsters.js';
 import { drawTitle } from './title.js';
 import { TYPES, typeOf } from './weapons.js';
 import { UNKNOWN, APPRAISE_COST, SKILLS, RARITY, appraise, gemName, gemLv, skill, slotsOf, skillsOf } from './gems.js';
 import { ACTIONS, settings, saveSettings, resetBinds, actionsOf, codeName, waitInput, isWaiting, mouse, mouseWorld, pollPad, pad } from './controls.js';
 import { sfx, playBgm, applyVolume } from './audio.js';
-import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease } from './hunt.js';
+import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease, pouchNow } from './hunt.js';
 import { enterTown, leaveTown, stepTown, drawTown, townPress, townClick, spotAt, town, nearSpot, sendChat, setTownLook, showBubble } from './town.js';
 import { Net, MAX_PLAYERS } from './net.js';
-import { SEXES, HAIRS, HAIR_COLORS, WEAPONS, ARMORS, SLOTS, SHOP, QUESTS, MAX_LV, quest, gear, upgradeCost, atkOf, defOf, totalDef, gearOf, lookOf } from './data.js';
+import { ITEMS, itemInfo, POUCH_SLOTS, SEXES, HAIRS, HAIR_COLORS, WEAPONS, ARMORS, SLOTS, SHOP, QUESTS, MAX_LV, quest, gear, upgradeCost, atkOf, defOf, totalDef, gearOf, lookOf } from './data.js';
 
 let scene = 'title', net = null, paused = false, last = performance.now(), result = null, smithTab = 'w', smithType = 'gs';
 const ov = $('ov'), ovc = $('ovc');
@@ -52,7 +53,7 @@ function recordsPanel() {
 function goVillage(from) {
   leaveTown(); setScene('village');
   enterTown('village', { ap: data().stats.ap, gear: gearOf(data().stats), name: hname(), from });
-  $('place').textContent = 'ナギの村'; hide(); clearLog();
+  $('place').textContent = 'ナギの村'; hide(); clearLog(); renderMembers();
 }
 
 // ---------- 村の施設 ----------
@@ -72,7 +73,8 @@ function smithPanel() {
   const ty = TYPES.find(x => x.id === smithType);
   const row = it => {
     const own = st.owned.includes(it.id), lv = st.lv[it.id] || 0, eq = Object.values(st.equip).includes(it.id);
-    const stat = isW(it) ? '攻撃 ×' + atkOf(it, lv).toFixed(2) : '防御 +' + (defOf(it, lv) * 100).toFixed(1) + '%';
+    const ELN = { fire: '火', water: '水', thunder: '雷', ice: '氷', dragon: '龍', poison: '毒', para: '麻痺', sleep: '睡眠' };
+    const stat = isW(it) ? '攻撃 ×' + atkOf(it, lv).toFixed(2) + (it.elem ? ' / ' + ELN[it.elem[0]] + ' ' + it.elem[1] : '') + (it.stat ? ' / ' + ELN[it.stat[0]] + ' ' + it.stat[1] : '') : '防御 +' + (defOf(it, lv) * 100).toFixed(1) + '%';
     let body = '', btn;
     if (!own) { body = '<div class="cost">' + costHTML(it) + '</div>'; btn = '<button class="sbtn" data-craft="' + it.id + '"' + (canPay(it) ? '' : ' disabled') + '>作る</button>'; }
     else {
@@ -92,7 +94,44 @@ function smithPanel() {
 }
 function shopPanel() {
   const st = data().stats;
-  show('<h2>アイテム屋</h2><p class="sub">「いらっしゃい!」 所持金 ' + st.zenny + ' z</p><ul class="list">' + SHOP.map(it => '<li class="gear"><div><b>' + esc(it.name) + '</b> <small>' + it.z + ' z</small><div class="cost"><span>' + esc(it.desc) + '</span><span>所持 ' + st.potG + '/' + it.max + '</span></div></div><button class="sbtn" data-buy="' + it.id + '"' + (st.zenny >= it.z && st.potG < it.max ? '' : ' disabled') + '>買う</button></li>').join('') + '</ul><p class="note">ポーション(10個)は毎回支給されます</p><button class="btn sub2" data-act="close">閉じる</button>');
+  show('<h2>アイテム屋</h2><p class="sub">「いらっしゃい! 買った物はチェストに届けておくよ」 所持金 ' + st.zenny + ' z</p><ul class="list">' +
+    SHOP.map(it => '<li class="gear"><div class="irow">' + iconHTML(it.id) + '<div><b>' + esc(it.name) + '</b> <small>' + it.z + ' z</small><div class="cost"><span>' + esc(it.desc) + '</span><span>チェスト ' + have(it.id) + ' / 手持ち ' + (st.pouch[it.id] || 0) + '</span></div></div></div>' +
+      '<div class="bcol"><button class="sbtn" data-buy="' + it.id + '" data-n="1"' + (st.zenny >= it.z ? '' : ' disabled') + '>1個</button><button class="sbtn" data-buy="' + it.id + '" data-n="5"' + (st.zenny >= it.z * 5 ? '' : ' disabled') + '>5個</button></div></li>').join('') +
+    '</ul><p class="note">狩りに持っていくには、チェストから手持ちに移してください</p><div class="row"><button class="btn sub2" data-act="chest">チェストを開く</button><button class="btn sub2" data-act="close">閉じる</button></div>');
+}
+// ---------- アイテムチェストと手持ち ----------
+const iconOK = {}; // 画像があるアイコン
+for (const [n, it] of Object.entries(ITEMS)) { const im = new Image(); im.onload = () => { iconOK[n] = im.src; }; im.src = 'assets/items/' + it.key + '.png'; }
+function iconHTML(name) {
+  if (iconOK[name]) return '<img class="ico" src="' + iconOK[name] + '" alt="">';
+  const [sh, c1, c2] = itemInfo(name).icon, c = c2 || '#fff';
+  const g = { bottle: '<rect x="13" y="4" width="6" height="5" fill="#8a5a2a"/><path d="M12 9h8v4l4 5v8a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3v-8l4-5z" fill="' + c1 + '" stroke="#1a120a" stroke-width="1.5"/><rect x="11" y="17" width="3" height="7" rx="1.5" fill="#fff8"/>' + (c2 ? '<rect x="12" y="8" width="8" height="2" fill="' + c2 + '"/>' : ''),
+    rock: '<path d="M7 12l7-6 10 3 4 9-5 9H11l-6-6z" fill="' + c1 + '" stroke="#1a120a" stroke-width="1.5"/><path d="M12 14l5 3 2 6" stroke="' + c + '" stroke-width="1.6" fill="none"/>',
+    plate: '<path d="M6 10l10-5 10 5v12l-10 5-10-5z" fill="' + c1 + '" stroke="#1a120a" stroke-width="1.5"/><path d="M6 10l10 5 10-5M16 15v12" stroke="#0004" fill="none"/>',
+    orb: '<circle cx="16" cy="16" r="10" fill="' + c1 + '" stroke="#1a120a" stroke-width="1.5"/><circle cx="16" cy="16" r="5" fill="' + c + '" opacity=".7"/><circle cx="12" cy="12" r="3" fill="#fff8"/>',
+    gem: '<path d="M16 4l9 8-9 16-9-16z" fill="' + c1 + '" stroke="#1a120a" stroke-width="1.5"/><path d="M7 12h18M16 4l-4 8 4 16 4-16z" stroke="#fff6" fill="none"/>' }[sh] || '';
+  return '<svg class="ico" viewBox="0 0 32 32" aria-hidden="true">' + g + '</svg>';
+}
+let chestSel = null, chestTab = 'all';
+function chestPanel() {
+  const st = data().stats, items = data().items, pk = Object.keys(st.pouch).filter(k => st.pouch[k] > 0);
+  const cell = (n, c, where) => '<button class="cell' + (chestSel && chestSel.n === n && chestSel.w === where ? ' on' : '') + '" data-cell="' + esc(n) + '" data-w="' + where + '" title="' + esc(n) + '">' + iconHTML(n) + '<b>' + c + '</b></button>';
+  const pouch = pk.map(n => cell(n, st.pouch[n], 'pouch')).join('') + '<span class="cell empty"></span>'.repeat(Math.max(0, POUCH_SLOTS - pk.length));
+  const order = n => ({ use: 0, gem: 1, mat: 2 }[itemInfo(n).cat] ?? 3);
+  const ck = Object.keys(items).filter(n => items[n] > 0 && (chestTab === 'all' || itemInfo(n).cat === chestTab)).sort((a, b) => order(a) - order(b));
+  let info = '<p class="note">マスを選ぶと、くわしく見たり移したりできます</p>';
+  if (chestSel) {
+    const n = chestSel.n, it = itemInfo(n), inC = items[n] || 0, inP = st.pouch[n] || 0, room = it.cat === 'use' ? Math.max(0, it.max - inP) : 0;
+    const full = !inP && pk.length >= POUCH_SLOTS;
+    info = '<div class="irow">' + iconHTML(n) + '<div><b>' + esc(n) + '</b><br><small>' + esc(it.desc || '') + '</small><br><small>チェスト ' + inC + ' / 手持ち ' + inP + (it.cat === 'use' ? '(上限 ' + it.max + ')' : '') + '</small></div></div>' +
+      (it.cat !== 'use' ? '<p class="note">素材は手持ちに入れられません(チェストから直接使います)</p>' :
+        chestSel.w === 'chest' ? '<div class="row"><button class="sbtn" data-mv="in" data-n="1"' + (inC && room && !full ? '' : ' disabled') + '>手持ちへ1個</button><button class="sbtn" data-mv="in" data-n="99"' + (inC && room && !full ? '' : ' disabled') + '>上限まで</button></div>'
+          : '<div class="row"><button class="sbtn" data-mv="out" data-n="1">チェストへ1個</button><button class="sbtn" data-mv="out" data-n="99">全部チェストへ</button></div>');
+  }
+  show('<h2>アイテムチェスト</h2><h3>手持ち(' + pk.length + '/' + POUCH_SLOTS + 'マス)</h3><div class="grid">' + pouch + '</div>' +
+    '<h3>チェスト</h3><div class="tabs sub">' + [['all', 'すべて'], ['use', '使う物'], ['mat', '素材'], ['gem', '宝石']].map(([k, n]) => '<button class="tab' + (chestTab === k ? ' on' : '') + '" data-ctab="' + k + '">' + n + '</button>').join('') + '</div>' +
+    '<div class="grid">' + (ck.length ? ck.map(n => cell(n, items[n], 'chest')).join('') : '<p class="note">空っぽです</p>') + '</div>' +
+    '<div class="iinfo">' + info + '</div><div class="row"><button class="btn sub2" data-act="close">閉じる</button></div>');
 }
 function homePanel() {
   const st = data().stats, it = Object.entries(data().items);
@@ -102,9 +141,9 @@ function homePanel() {
     '<div class="seg">' + HAIRS.map(x => '<button class="tab' + (st.ap.h === x.id ? ' on' : '') + '" data-hair="' + x.id + '">' + x.name + '</button>').join('') + '</div>' +
     '<div class="seg">' + HAIR_COLORS.map(c => '<button class="sw' + (st.ap.c === c ? ' on' : '') + '" data-hc="' + c + '" style="--c:' + c + '" aria-label="髪の色 ' + c + '"></button>').join('') + '</div>' +
     '<h3>装備</h3><ul class="chips">' + ['w', 'g', 'b', 'k', 'f'].map(k => { const it = gear(st.equip[k]), lv = st.lv[it.id] || 0; return '<li>' + (k === 'w' ? '武器' : SLOTS.find(x => x.k === k).name) + ':' + esc(it.name) + (lv ? ' +' + lv : '') + '</li>'; }).join('') + '</ul><p class="note">作成・変更・強化は加工屋で</p>' +
-    '<div class="row" style="margin:8px 0"><button class="sbtn" data-act="jewels">宝石をはめる</button></div>' +
+    '<div class="row" style="margin:8px 0"><button class="sbtn" data-act="chest">アイテムチェスト</button><button class="sbtn" data-act="jewels">宝石をはめる</button><button class="sbtn" data-act="book">モンスター図鑑</button></div>' +
     '<h3>アイテムボックス</h3>' + (it.length ? '<ul class="chips">' + it.map(([k, v]) => '<li>' + esc(k) + ' ×' + (v | 0) + '</li>').join('') + '</ul>' : '<p class="note">素材はまだありません</p>') +
-    '<p class="note">ハイポーション ×' + st.potG + ' / 所持金 ' + st.zenny + ' z</p><button class="btn sub2" data-act="close">閉じる</button>');
+    '<p class="note">手持ち: ' + (Object.entries(st.pouch).map(([k, v]) => esc(k) + ' ×' + v).join('、') || 'なし') + ' / 所持金 ' + st.zenny + ' z</p><button class="btn sub2" data-act="close">閉じる</button>');
   drawPreview();
 }
 // 自宅のプレビュー(本物と同じ描き方で、少し大きく)
@@ -128,11 +167,18 @@ function hallMenu() {
   show('<h2>集会所</h2><p class="sub">仲間と集まって一緒に狩りへ(最大' + MAX_PLAYERS + '人)</p>' +
     '<button class="btn" data-act="host">部屋を作る</button>' +
     '<h3>部屋番号で参加</h3><div class="cin"><input id="code" maxlength="4" placeholder="例: K7QX" autocapitalize="characters" aria-label="部屋番号"><button class="sbtn" data-act="join">参加</button></div>' +
+    roomsHTML() +
     '<p class="note">プレイヤー同士のブラウザを直接つなぎます。一部のネット環境(会社・学校など)ではつながらないことがあります。</p>' +
     '<button class="btn sub2" data-act="close">やめる</button>');
 }
+function roomsHTML() {
+  const rs = data().stats.rooms; if (!rs.length) return '';
+  const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'さっき' : m < 60 ? m + '分前' : m < 1440 ? Math.round(m / 60) + '時間前' : Math.round(m / 1440) + '日前'; };
+  return '<h3>最近の部屋</h3><ul class="list">' + rs.map(r => '<li class="gear"><div><b class="code">' + esc(r.code) + '</b> <small>' + ago(r.at) + (r.host ? '・自分が作った部屋' : '・参加した部屋') + '</small></div>' +
+    '<div class="bcol"><button class="sbtn" data-rejoin="' + esc(r.code) + '">' + (r.host ? 'この番号で作る' : '入る') + '</button>' + (r.host ? '<button class="sbtn key" data-rejoin="' + esc(r.code) + '" data-asguest="1">入る</button>' : '') + '</div></li>').join('') + '</ul>';
+}
 function menuPanel() {
-  show('<h2>メニュー</h2><button class="btn" data-act="close">村にもどる</button><div class="row" style="margin-top:12px"><button class="btn sub2" data-act="settings">設定</button><button class="btn sub2" data-act="title">タイトルへ</button></div>');
+  show('<h2>メニュー</h2><button class="btn" data-act="close">村にもどる</button><div class="row" style="margin-top:12px"><button class="btn sub2" data-act="book">モンスター図鑑</button><button class="btn sub2" data-act="settings">設定</button><button class="btn sub2" data-act="title">タイトルへ</button></div>');
 }
 
 // 施設に話しかけた
@@ -141,6 +187,7 @@ town.onInteract = id => {
   else if (id === 'shop') shopPanel();
   else if (id === 'home') homePanel();
   else if (id === 'gem') gemShop();
+  else if (id === 'chest') { chestSel = null; chestPanel(); }
   else if (id === 'quest') questPanel(false);
   else if (id === 'hall') hallMenu();
   else if (id === 'hallquest') { if (net.isHost) questPanel(true); else say('部屋主がクエストを選びます'); }
@@ -157,16 +204,18 @@ function setupNet(n) {
   net.on('hostlost', () => { const inHunt = scene === 'hunt'; net = null; goVillage('hall'); show('<h2>部屋が閉じられました</h2><p class="sub">部屋主との接続が切れました' + (inHunt ? '。狩りの報酬は受け取れませんでした' : '') + '</p><button class="btn" data-act="close">OK</button>'); }, 'main');
   net.on('go', m => { if (!net.isHost) depart(m.q, m.seed, m.slots); }, 'main');
 }
-async function hostRoom() {
+// 入室履歴に残す(新しい順に8件)
+function rememberRoom(code, host) { S.update(d => { d.stats.rooms = [{ code, at: Date.now(), host: host ? 'self' : '' }, ...d.stats.rooms.filter(r => r.code !== code)].slice(0, 8); }); }
+async function hostRoom(want) {
   show('<h2>部屋を作成中…</h2><p class="note">通信サーバーに接続しています</p>');
-  try { setupNet(await Net.host({ name: hname(), ap: data().stats.ap, gear: gearOf(data().stats) })); enterHall(); }
+  try { setupNet(await Net.host({ name: hname(), ap: data().stats.ap, gear: gearOf(data().stats) }, want)); rememberRoom(net.code, true); if (want && net.code !== want) say('部屋 ' + want + ' は使われていたので、別の番号で作りました'); enterHall(); }
   catch (e) { console.error(e); show('<h2>部屋を作れませんでした</h2><p class="sub">' + esc(e.message || '通信エラー') + '</p><button class="btn" data-act="hallmenu">もどる</button>'); }
 }
 async function joinRoom(code) {
   code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (code.length !== 4) { say('部屋番号は4文字です'); return; }
   show('<h2>部屋に参加中…</h2><p class="note">部屋番号 ' + esc(code) + '</p>');
-  try { setupNet(await Net.join(code, { name: hname(), ap: data().stats.ap, gear: gearOf(data().stats) })); enterHall(); say('部屋 ' + code + ' に参加しました'); }
+  try { setupNet(await Net.join(code, { name: hname(), ap: data().stats.ap, gear: gearOf(data().stats) })); rememberRoom(code, false); enterHall(); say('部屋 ' + code + ' に参加しました'); }
   catch (e) { console.error(e); show('<h2>参加できませんでした</h2><p class="sub">' + esc(e.message || '通信エラー') + '</p><button class="btn" data-act="hallmenu">もどる</button>'); }
 }
 function enterHall() {
@@ -188,6 +237,7 @@ function leaveRoom() {
 // ---------- 狩り ----------
 function depart(qid, seed, slots) {
   const q = quest(qid); if (!q || !q.monster) return;
+  { const bk = data().stats.book; bk[q.monster] = bk[q.monster] || { seen: 1, hunts: 0, fails: 0, br: {}, best: null }; bk[q.monster].seen = 1; }
   S.save(); // 出発前に自動セーブ
   leaveTown(); if (net) net.clear('hunt');
   setScene('hunt'); hide(); paused = false;
@@ -208,7 +258,7 @@ function showResult(r) {
   const back = '<button class="btn" data-act="back">' + (net ? '集会所へ戻る' : '村へ戻る') + '</button>';
   if (r.clear) show('<h2>クエストクリア!</h2><p class="sub">討伐タイム ' + fmt(r.time) + ' / 報酬 ' + r.zenny + ' z</p>' + stats + '<ul class="chips">' + r.items.map(([k, n]) => '<li' + (k === '地脈の宝玉' ? ' class="rare"' : '') + '>' + esc(k) + ' ×' + n + '</li>').join('') + '</ul><p class="sv" id="sv">セーブ中…</p>' + back);
   else show('<h2>クエスト失敗</h2><p class="sub">' + esc(r.why) + '</p>' + stats + '<p class="sv" id="sv">セーブ中…</p>' + back);
-  S.recordHunt(r).then(() => { const e = $('sv'); if (e) e.textContent = S.state().status.text; }); // 帰還後に自動セーブ
+  S.recordHunt({ ...r, broken: r.broken }).then(() => { const e = $('sv'); if (e) e.textContent = S.state().status.text; }); // 帰還後に自動セーブ
 }
 function backFromHunt() {
   if (net) { net.clear('hunt'); enterHall(); } else goVillage();
@@ -217,6 +267,39 @@ function togglePause() {
   if (net) { say('マルチプレイ中は一時停止できません'); return; }
   if (!paused) { paused = true; show('<h2>一時停止</h2><button class="btn" data-act="resume">狩りに戻る</button><div class="row" style="margin-top:12px"><button class="btn sub2" data-act="settings">設定</button><button class="btn sub2" data-act="retire">リタイアして村へ</button></div>'); }
   else { paused = false; hide(); last = performance.now(); }
+}
+
+// ---------- モンスター図鑑 ----------
+const stars = n => n ? '<span class="st">' + '★'.repeat(n) + '</span><span class="st0">' + '★'.repeat(3 - n) + '</span>' : '<span class="x">×</span>';
+function bookPanel() {
+  const bk = data().stats.book;
+  const known = Object.values(MONSTERS), unknown = QUESTS.filter(q => !q.monster);
+  show('<h2>モンスター図鑑</h2><p class="sub">狩ったモンスターの情報がここにたまっていく</p><div class="book">' +
+    known.map(m => { const r = bk[m.id]; return '<button class="bk" data-book="' + m.id + '"' + (r && r.seen ? '' : ' disabled') + '><b>' + (r && r.seen ? esc(m.name) : '???') + '</b><small>' + (r && r.seen ? esc(m.kind) + ' / 討伐 ' + r.hunts : '未発見') + '</small></button>'; }).join('') +
+    unknown.map(q => '<button class="bk" disabled><b>???</b><small>準備中</small></button>').join('') +
+    '</div><button class="btn sub2" data-act="close">閉じる</button>');
+}
+function bookDetail(id) {
+  const m = MONSTERS[id], r = data().stats.book[id] || { hunts: 0, fails: 0, br: {} }, full = r.hunts > 0;
+  const parts = Object.entries(m.parts);
+  const hzCell = (v, el) => '<td class="' + (el ? (v >= 20 ? 'hi' : v <= 5 ? 'lo' : '') : (v >= 45 ? 'hi' : v <= 30 ? 'lo' : '')) + '">' + v + '</td>';
+  let body = '<canvas id="bkpv" class="bkpv" width="360" height="260" aria-label="' + esc(m.name) + 'の姿"></canvas>' +
+    '<p class="note">' + esc(m.kind) + ' / ' + esc(m.size) + ' / 生息地: ' + esc(m.habitat) + '</p><p class="bdesc">' + esc(m.desc) + '</p>' +
+    '<dl><dt>討伐数</dt><dd>' + r.hunts + '</dd><dt>失敗</dt><dd>' + r.fails + '</dd><dt>最速タイム</dt><dd>' + (r.best != null ? fmt(r.best) : '—') + '</dd></dl>';
+  if (!full) body += '<p class="note">1回討伐すると、弱点や肉質などの詳しい情報が見られるようになります</p>';
+  else {
+    body += '<h3>弱点属性</h3><div class="weak">' + ELEMS.map(e => '<div><b style="color:' + e.color + '">' + e.name + '</b>' + stars(elemStars(m, e.id)) + '</div>').join('') + '</div>' +
+      '<h3>状態異常</h3><div class="weak">' + STATUS.map(st => '<div title="' + esc(st.desc) + '"><b style="color:' + st.color + '">' + st.name + '</b>' + stars(m.status[st.id] || 0) + '</div>').join('') + '</div>' +
+      '<h3>肉質</h3><div class="scroll"><table class="hz"><thead><tr><th>部位</th>' + DMG.map(d => '<th>' + d.name + '</th>').join('') + ELEMS.map(e => '<th style="color:' + e.color + '">' + e.name + '</th>').join('') + '</tr></thead><tbody>' +
+      parts.map(([k, p]) => '<tr><th>' + esc(p.name) + '</th>' + DMG.map(d => hzCell(p.hz[d.id])).join('') + ELEMS.map(e => hzCell(p.el[e.id] || 0, 1)).join('') + '</tr>').join('') + '</tbody></table></div>' +
+      '<p class="note">数字が大きいほどダメージが通る。斬=大剣・短剣・刀・斧 / 突=レイピア・槍 / 弾=弓 / 魔=魔法</p>' +
+      '<h3>部位破壊</h3><ul class="list">' + parts.filter(([, p]) => p.brk).map(([k, p]) => '<li class="gear"><div><b>' + esc(p.name) + '</b> <small>破壊 ' + (r.br[k] || 0) + '回</small><div class="cost"><span>' + esc(p.breakFx || '') + '</span></div><div class="cost">' + p.reward.map(x => '<span>' + esc(x.item) + ' ' + x.p + '%</span>').join('') + '</div></div></li>').join('') + '</ul>' +
+      '<h3>討伐報酬</h3><table class="rw"><tbody>' + m.rewards.map(x => '<tr><td>' + esc(x.item) + '</td><td>' + (x.n[0] === x.n[1] ? x.n[0] : x.n[0] + '〜' + x.n[1]) + '個</td><td>' + x.p + '%</td></tr>').join('') + '</tbody></table>' +
+      '<p class="note">【上位】では、未鑑定の宝石が1〜2個必ず追加されます</p>' +
+      '<h3>攻撃</h3><ul class="chips">' + m.attacks.map(a => '<li>' + esc(a) + '</li>').join('') + '</ul><h3>狩りのヒント</h3><p class="bdesc">' + esc(m.tips) + '</p>';
+  }
+  show('<h2>' + esc(m.name) + '</h2>' + body + '<div class="row"><button class="btn sub2" data-act="book">一覧へ</button><button class="btn sub2" data-act="close">閉じる</button></div>');
+  const c = $('bkpv'); if (c) { const g = c.getContext('2d'), back = useCtx(g); try { g.save(); g.translate(180, 245); g.scale(1.1, 1.1); drawGolem(0, 0, { mode: 'idle', atk: null, enr: 0, face: -1, broken: {}, moving: false, legT: 0, hitT: 0, deadT: 0 }, performance.now()); g.restore(); } finally { back(); } }
 }
 
 // ---------- 宝石 ----------
@@ -301,6 +384,21 @@ async function onButton(e) {
   else if (a === 'logout') S.logout();
   else if (a === 'title') { if (net) { net.leave(); net = null; } hide(); setScene('title'); renderTitle(); openMenu(); }
   else if (a === 'records') recordsPanel();
+  else if (a === 'book') bookPanel();
+  else if (a === 'chest') { chestSel = null; chestPanel(); }
+  else if (b.dataset.ctab) { chestTab = b.dataset.ctab; chestPanel(); }
+  else if (b.dataset.cell) { chestSel = { n: b.dataset.cell, w: b.dataset.w }; chestPanel(); }
+  else if (b.dataset.mv) {
+    const n = chestSel.n, it = itemInfo(n), want = +b.dataset.n;
+    await S.update(d => {
+      const P = d.stats.pouch, inC = d.items[n] || 0, inP = P[n] || 0;
+      if (b.dataset.mv === 'in') { const k = Math.min(want, inC, it.max - inP); if (k <= 0) return false; d.items[n] = inC - k; if (!d.items[n]) delete d.items[n]; P[n] = inP + k; }
+      else { const k = Math.min(want, inP); if (k <= 0) return false; P[n] = inP - k; if (!P[n]) delete P[n]; d.items[n] = inC + k; }
+    });
+    if (!((data().items[n] || 0) + (data().stats.pouch[n] || 0))) chestSel = null; else if (b.dataset.mv === 'in' && !data().items[n]) chestSel = { n, w: 'pouch' }; else if (b.dataset.mv === 'out' && !data().stats.pouch[n]) chestSel = { n, w: 'chest' };
+    chestPanel();
+  }
+  else if (b.dataset.book) bookDetail(b.dataset.book);
   else if (a === 'appraise') doAppraise(+b.dataset.n || 1);
   else if (a === 'gemshop') gemShop();
   else if (a === 'jewels') { jewelPick = null; jewelPanel(); }
@@ -318,10 +416,11 @@ async function onButton(e) {
   else if (a === 'mouseaim') { settings.mouseAim = !settings.mouseAim; saveSettings(); settingsPanel(); }
   else if (a === 'account') { if (S.state().user) S.logout(); else S.login().catch(err => { console.error(err); say('ログインに失敗しました'); }); }
   else if (a === 'host') hostRoom();
+  else if (b.dataset.rejoin) { const r = data().stats.rooms.find(x => x.code === b.dataset.rejoin); if (r && r.host && !b.dataset.asguest) hostRoom(r.code); else joinRoom(b.dataset.rejoin); }
   else if (a === 'join') joinRoom($('code').value);
   else if (a === 'hallmenu') hallMenu();
   else if (a === 'resume') togglePause();
-  else if (a === 'retire') { paused = false; S.recordHunt({ clear: false, time: 0, items: [], potG: data().stats.potG }); goVillage(); }
+  else if (a === 'retire') { paused = false; S.recordHunt({ clear: false, time: 0, items: [], pouch: pouchNow() }); goVillage(); }
   else if (a === 'back') backFromHunt();
   else if (a === 'savename') { const v = $('hn').value.trim().slice(0, 12); await S.update(d => { d.stats.hname = v; }); refreshLook(); homePanel(); }
   else if (b.dataset.sex || b.dataset.hair || b.dataset.hc) {
@@ -342,8 +441,8 @@ async function onButton(e) {
     await S.update(d => { pay(d, c); d.stats.lv[it.id] = lv + 1; });
     say(it.name + ' を +' + (lv + 1) + ' に強化した!'); sfx('craft'); refreshLook(); smithPanel();
   } else if (b.dataset.buy) {
-    const it = SHOP.find(s => s.id === b.dataset.buy);
-    await S.update(d => { if (d.stats.zenny < it.z || d.stats.potG >= it.max) return false; d.stats.zenny -= it.z; d.stats.potG++; }); shopPanel();
+    const it = SHOP.find(x => x.id === b.dataset.buy), n = +b.dataset.n || 1;
+    await S.update(d => { if (d.stats.zenny < it.z * n) return false; d.stats.zenny -= it.z * n; d.items[it.id] = (d.items[it.id] || 0) + n; }); sfx('ui'); shopPanel();
   } else if (b.dataset.quest) { hide(); departFromBoard(b.dataset.quest); }
 }
 ov.addEventListener('click', onButton);
@@ -382,7 +481,7 @@ input.onDown = c => {
   } else if (scene === 'village' || scene === 'hall') {
     if (!ov.hidden) { if (acts.includes('menu')) hide(); return; }
     if (c === 'Mouse0') { const m = mouseWorld(); townClick(m.x, m.y); return; }
-    if (acts.includes('menu')) { if (scene === 'village') menuPanel(); else show('<h2>メニュー</h2><button class="btn" data-act="close">もどる</button><div class="row" style="margin-top:12px"><button class="btn sub2" data-act="settings">設定</button></div>'); return; }
+    if (acts.includes('menu')) { if (scene === 'village') menuPanel(); else show('<h2>メニュー</h2><button class="btn" data-act="close">もどる</button><div class="row" style="margin-top:12px"><button class="btn sub2" data-act="book">モンスター図鑑</button><button class="btn sub2" data-act="settings">設定</button></div>'); return; }
     if (acts.includes('interact') || c === 'T:attack') townPress('act');
   } else if (scene === 'title' && ov.hidden && !$('press').hidden && S.state().ready && (acts.length || c === 'Space' || c.startsWith('Pad'))) openMenu();
 };

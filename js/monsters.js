@@ -1,0 +1,67 @@
+// モンスターのデータ: 部位ごとの肉質、属性、状態異常の効きやすさ、部位破壊と討伐報酬の確率。
+// 図鑑にもこのデータがそのまま表示される。
+import { MAT } from './data.js';
+
+// ダメージの種類(武器ごと)
+export const DMG = [
+  { id: 'cut', name: '斬' }, { id: 'pierce', name: '突' }, { id: 'shot', name: '弾' }, { id: 'magic', name: '魔' },
+];
+export const DMG_OF = { gs: 'cut', db: 'cut', kt: 'cut', ax: 'cut', rp: 'pierce', sp: 'pierce', bw: 'shot', mg: 'magic' };
+// 属性
+export const ELEMS = [
+  { id: 'fire', name: '火', color: '#ff6a3a' }, { id: 'water', name: '水', color: '#4aa8ff' }, { id: 'thunder', name: '雷', color: '#ffe04a' },
+  { id: 'ice', name: '氷', color: '#9ae8ff' }, { id: 'dragon', name: '龍', color: '#c05aff' },
+];
+// 状態異常
+export const STATUS = [
+  { id: 'poison', name: '毒', color: '#b45aff', desc: 'しばらくの間、体力が減り続ける' },
+  { id: 'para', name: '麻痺', color: '#ffe04a', desc: '数秒間まったく動けなくなる' },
+  { id: 'sleep', name: '睡眠', color: '#9ad0ff', desc: '眠る。最初の一撃は威力2倍で目を覚ます' },
+  { id: 'stun', name: '気絶', color: '#ffd35a', desc: '頭への攻撃でたまる。数秒間めまいを起こす' },
+];
+// 状態異常のたまりやすさ(★の数)→ 必要な蓄積値
+export const STATUS_THR = [0, 260, 190, 140]; // ★の数ごとの必要な蓄積値(★0は効かない、★3が一番効きやすい)
+
+export const MONSTERS = {
+  golem: {
+    id: 'golem', name: '岩巨人ゴーレム', kind: '巨人型', size: '大型', habitat: '岩場',
+    desc: '古代の魔力で動く岩の巨人。背中の魔晶石から力を得ており、怒ると割れ目のマグマが赤く燃える。動きは鈍いが一撃が重く、岩を投げてくる。',
+    hp: 3000,
+    // 肉質: 数値が大きいほどダメージが通る(物理は 0〜100、属性は 0〜30 くらい)
+    parts: {
+      head: { name: '頭部', hz: { cut: 72, pierce: 75, shot: 60, magic: 58 }, el: { fire: 0, water: 25, thunder: 12, ice: 18, dragon: 10 }, brk: 320,
+        reward: [{ item: MAT.head, p: 100 }], breakFx: '片目の光が消える' },
+      arm: { name: '剛腕', hz: { cut: 45, pierce: 40, shot: 38, magic: 45 }, el: { fire: 0, water: 15, thunder: 8, ice: 12, dragon: 5 }, brk: 300,
+        reward: [{ item: MAT.arm, p: 100 }], breakFx: '拳が折れ、ぶん回しの範囲が狭くなる' },
+      crystal: { name: '背中の魔晶石', hz: { cut: 55, pierce: 62, shot: 68, magic: 50 }, el: { fire: 5, water: 20, thunder: 25, ice: 10, dragon: 15 }, brk: 260,
+        reward: [{ item: MAT.crystal, p: 85 }, { item: MAT.gem, p: 15 }], breakFx: '結晶が根元から折れる' },
+      body: { name: '胴体', hz: { cut: 35, pierce: 35, shot: 30, magic: 40 }, el: { fire: 0, water: 15, thunder: 5, ice: 10, dragon: 5 } },
+    },
+    status: { poison: 2, para: 1, sleep: 2, stun: 3 },
+    // 討伐報酬: 項目ごとに p% の確率で n[0]〜n[1] 個
+    rewards: [
+      { item: MAT.shard, n: [2, 4], p: 100 }, { item: MAT.shell, n: [1, 2], p: 80 }, { item: MAT.core, n: [1, 1], p: 45 },
+      { item: MAT.head, n: [1, 1], p: 10 }, { item: MAT.gem, n: [1, 1], p: 5 },
+    ],
+    attacks: ['殴りつけ', 'ぶん回し', '体当たり', '岩投げ', '咆哮'],
+    tips: '頭は斬・突がよく通り、背中の魔晶石は弓が効く。水属性が弱点。突進を岩に誘導すると激突して大きな隙ができる。',
+  },
+};
+export const monster = id => MONSTERS[id];
+
+// 弱点の★: 全部位の属性肉質の最大値から
+export function elemStars(m, el) {
+  const v = Math.max(...Object.values(m.parts).map(p => p.el[el] || 0));
+  return v >= 25 ? 3 : v >= 18 ? 2 : v >= 10 ? 1 : 0;
+}
+// 報酬を引く
+export function rollRewards(table) {
+  const out = [];
+  for (const r of table) if (Math.random() * 100 < r.p) out.push([r.item, r.n[0] + Math.floor(Math.random() * (r.n[1] - r.n[0] + 1))]);
+  return out;
+}
+export function rollOne(table) {
+  let x = Math.random() * 100;
+  for (const r of table) { if (x < r.p) return r.item; x -= r.p; }
+  return table[0].item;
+}
