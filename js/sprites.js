@@ -37,7 +37,7 @@ function hunterPose(h) {
       p.nS = -.35 - 2.0 * sw(co); p.fS = -.35 - 2.0 * sw(-co); // 前へ振り出している脚(cos>0)ほどひざを曲げ、地面を蹴る脚は伸ばす
       p.nU = -1.15 * s + .1; p.fU = 1.15 * s + .1; p.nF = 1.6 + .2 * s; p.fF = 1.6 - .2 * s;
       p.hip = 2.6 + 1.7 * Math.cos(2 * c - .5); // 足が真下に来たとき沈み、蹴り出した直後に浮く(ばね)
-      p.lean = .52 + .015 * Math.sin(2 * c); p.head = -.85; p.run = 1; p.pelvis = .12 * s; p.chest = -.05 * s; // 上体を前に倒し、顔は前を向く
+      p.lean = .52 + .015 * Math.sin(2 * c); p.head = .45; p.run = 1; p.pelvis = .12 * s; p.chest = -.05 * s; // 上体を前に倒し、顔は前を向く
     } else if (h.moving) { // 歩き
       const c = h.walk * 12, s = Math.sin(c), co = Math.cos(c);
       p.nT = .5 * s + .05; p.fT = -.5 * s + .05; p.nS = -.1 - .7 * Math.max(0, co); p.fS = -.1 - .7 * Math.max(0, -co);
