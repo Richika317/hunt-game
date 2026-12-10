@@ -282,7 +282,7 @@ function cracks(lines, a) {
 }
 // ゴーレムの画像パーツ(assets/golem/*.png)。[画像の中の関節の位置(割合), 横幅(ゲーム内の大きさ)]
 const GIMG = { head: [.74, .82, 78], head_b: [.74, .82, 78], torso: [.5, .5, 128], crystal: [.5, .92, 92], crystal_b: [.5, .92, 120],
-  arm_n: [.8, .14, 112], arm_f: [.8, .14, 104], arm_b: [.82, .16, 100], leg_n: [.68, .08, 58], leg_f: [.66, .08, 54] };
+  crystal_x: [.5, .62, 140], arm_n: [.8, .14, 112], arm_f: [.8, .14, 104], arm_b: [.82, .16, 100], leg_n: [.68, .08, 58], leg_f: [.66, .08, 54] };
 const dimCache = {};
 function dim(im, key) { // 奥のパーツは少し暗く(1回だけ作って使い回す)
   if (!dimCache[key]) { const t = document.createElement('canvas'); t.width = im.width; t.height = im.height; const g = t.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#8a8a96'; g.fillRect(0, 0, t.width, t.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); dimCache[key] = t; }
@@ -324,7 +324,7 @@ const GOLEM = {
     cracks([[[-44, -30], [-24, -44], [-8, -30], [16, -46], [40, -34]], [[-30, -10], [-10, -18], [14, -8]], [[24, -80], [38, -66], [46, -48]]], glow);
   },
   crystal(broken, enr) {
-    if (golemImg()) { ctx.save(); ctx.translate(22, -104); ctx.rotate(.15); if (enr) { ctx.shadowColor = '#ff4a2a'; ctx.shadowBlur = 18; } gpart(broken ? 'crystal' : 'crystal_b'); ctx.restore(); return; }
+    if (golemImg()) { ctx.save(); if (broken) { ctx.translate(26, -90); ctx.rotate(.04); } else { ctx.translate(22, -104); ctx.rotate(.15); } if (enr) { ctx.shadowColor = '#ff4a2a'; ctx.shadowBlur = 18; } gpart(broken ? 'crystal_x' : 'crystal_b'); ctx.restore(); return; }
     ctx.save(); ctx.translate(30, -110);
     const c = enr ? '#ff6a4a' : '#b98cff';
     if (!broken) {
