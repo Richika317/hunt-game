@@ -361,7 +361,6 @@ function beam(len, w, dmg, k, col, zig) {
   const off = P.wt === 'bw' ? 34 : 58, z = P.wt === 'bw' ? 48 : 58; // 弓の先・杖の先から出す
   const x1 = P.x + Math.cos(P.a) * off, y1 = P.y + Math.sin(P.a) * off, x2 = P.x + Math.cos(P.a) * len, y2 = P.y + Math.sin(P.a) * len;
   FX.lines.push({ x1, y1, x2, y2, t: 0, l: .35, c: col, w, z, zig, core: 1, grow: 1 });
-  FX.rings.push({ x: x1, y: y1, t: 0, R: w * 1.2, l: .25, c: col, w: 4 });
   FX.shake = Math.max(FX.shake, 7);
   if (M.mode === 'dead') return; const best = lineBest(P.x, P.y, x2, y2, w * .5);
   if (best) { burst(best.x, best.y, 80, 14, col, 260); hitPart(best, dmg, 2, k, 0, false); }
