@@ -125,7 +125,7 @@ const HK = .045, HS = 560 * HK;
 const headRect = im => ctx.drawImage(im, -275 * HK, 4 - 404 * HK, HS, HS);
 // 髪は頭のてっぺん付近を中心に少し大きく、ほんの少し前へ(地肌が見えないように)
 const HAIR_S = 1.03, HAIR_DX = -.15, HPX = (178 - 275) * HK, HPY = 4 + (195 - 404) * HK; // 額の前を中心に広げる(顔の形に合わせた切り抜きはそのまま、後ろだけ広がる)
-const hairRect = im => { ctx.save(); ctx.translate(HPX + HAIR_DX, HPY); ctx.scale(HAIR_S, HAIR_S); ctx.translate(-HPX, -HPY); headRect(im); ctx.restore(); };
+const hairRect = im => { ctx.save(); ctx.translate(HPX + HAIR_DX, HPY); ctx.scale(HAIR_S * 1.07, HAIR_S); /* 横幅を少し広げる */ ctx.translate(-HPX, -HPY); headRect(im); ctx.restore(); };
 // 髪の画像に色を付ける(明るい灰色で描いた髪に、選んだ色を掛け合わせる)
 const tinted = {};
 // 髪は4枚: <髪型>_back(後ろ髪・体の奥) / _far(奥のもみあげ・顔の奥) / _side(手前のもみあげ) / <髪型>(前髪)。
