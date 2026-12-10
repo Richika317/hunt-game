@@ -3,6 +3,7 @@ import * as S from './save.js';
 import { $, stage, cv, useCtx, input, keys, vdown, vup, joy, say, tickLog, clearLog, esc, fmt } from './core.js';
 import { drawHunter } from './sprites.js';
 import { drawTitle } from './title.js';
+import { TYPES, typeOf } from './weapons.js';
 import { ACTIONS, settings, saveSettings, resetBinds, actionsOf, codeName, waitInput, isWaiting, mouse, mouseWorld, pollPad, pad } from './controls.js';
 import { sfx, playBgm, applyVolume } from './audio.js';
 import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease } from './hunt.js';
@@ -10,7 +11,7 @@ import { enterTown, leaveTown, stepTown, drawTown, townPress, townClick, spotAt,
 import { Net, MAX_PLAYERS } from './net.js';
 import { SEXES, HAIRS, HAIR_COLORS, WEAPONS, ARMORS, SLOTS, SHOP, QUESTS, MAX_LV, quest, gear, upgradeCost, atkOf, defOf, totalDef, gearOf, lookOf } from './data.js';
 
-let scene = 'title', net = null, paused = false, last = performance.now(), result = null, smithTab = 'w';
+let scene = 'title', net = null, paused = false, last = performance.now(), result = null, smithTab = 'w', smithType = 'gs';
 const ov = $('ov'), ovc = $('ovc');
 const data = () => S.state().data;
 const hname = () => data().stats.hname || (S.state().user ? S.state().user.name.split(/\s/)[0].slice(0, 12) : '') || 'ハンター';
@@ -31,7 +32,7 @@ keys.block = () => !ov.hidden;
 // 操作方法(今の割り当てから作る)
 function helpHTML() {
   const row = (name, ids) => '<dt>' + name + '</dt><dd>' + ids.map(id => { const b = settings.bind[id]; return [b.key, b.alt].filter(Boolean).map(codeName).join(' / '); }).join(' ') + '</dd>';
-  return '<dl class="keys">' + row('移動', ['up', 'left', 'down', 'right']) + row('ダッシュ', ['run']) + row('攻撃', ['attack']) + row('溜め斬り', ['charge']) + row('回避', ['roll']) +
+  return '<dl class="keys">' + row('移動', ['up', 'left', 'down', 'right']) + row('ダッシュ', ['run']) + row('攻撃', ['attack']) + row('溜め斬り', ['charge']) + row('回避', ['roll']) + row('ガード・ジャスト', ['guard']) +
     row('ポーション', ['potion']) + row('ハイポーション', ['hipotion']) + row('砥石', ['whet']) + row('話す・調べる', ['interact']) + row('メニュー', ['menu']) +
     '<dt>マウス</dt><dd>' + (settings.mouseAim ? 'キャラがマウスの方を向く' : '向きは移動の方向') + '</dd><dt>村・集会所</dt><dd>クリックした場所へ歩く/人や建物をクリックで話しかける</dd></dl>' +
     '<p class="note">割り当ては「設定」で変えられます。コントローラーも使えます</p>';
@@ -66,7 +67,8 @@ const refreshLook = () => setTownLook(data().stats.ap, gearOf(data().stats), hna
 const isW = it => WEAPONS.includes(it);
 function smithPanel() {
   const st = data().stats, tabs = [{ k: 'w', name: '武器' }, ...SLOTS];
-  const list = smithTab === 'w' ? WEAPONS : ARMORS.filter(a => a.slot === smithTab);
+  const list = smithTab === 'w' ? WEAPONS.filter(w => w.type === smithType) : ARMORS.filter(a => a.slot === smithTab);
+  const ty = TYPES.find(x => x.id === smithType);
   const row = it => {
     const own = st.owned.includes(it.id), lv = st.lv[it.id] || 0, eq = Object.values(st.equip).includes(it.id);
     const stat = isW(it) ? '攻撃 ×' + atkOf(it, lv).toFixed(2) : '防御 +' + (defOf(it, lv) * 100).toFixed(1) + '%';
@@ -82,6 +84,7 @@ function smithPanel() {
   };
   show('<h2>加工屋</h2><p class="sub">「素材を持ってきな。作るのも鍛えるのも任せとけ」 所持金 ' + st.zenny + ' z</p>' +
     '<div class="tabs">' + tabs.map(t => '<button class="tab' + (t.k === smithTab ? ' on' : '') + '" data-tab="' + t.k + '">' + t.name + '</button>').join('') + '</div>' +
+    (smithTab === 'w' ? '<div class="tabs sub">' + TYPES.map(t => '<button class="tab' + (t.id === smithType ? ' on' : '') + '" data-wtype="' + t.id + '">' + t.name + '</button>').join('') + '</div><p class="note">' + esc(ty.tip) + ' / 特殊操作: ' + esc(ty.spec) + '</p>' : '') +
     '<ul class="list">' + list.map(row).join('') + '</ul>' +
     '<p class="note">攻撃 ×' + atkOf(gear(st.equip.w), st.lv[st.equip.w]).toFixed(2) + ' / 防御 ' + Math.round(totalDef(st) * 100) + '%(4部位の合計)</p><button class="btn sub2" data-act="close">閉じる</button>');
 }
@@ -131,7 +134,7 @@ function menuPanel() {
 
 // 施設に話しかけた
 town.onInteract = id => {
-  if (id === 'smith') smithPanel();
+  if (id === 'smith') { smithType = typeOf(data().stats.equip.w); smithPanel(); }
   else if (id === 'shop') shopPanel();
   else if (id === 'home') homePanel();
   else if (id === 'quest') questPanel(false);
@@ -268,7 +271,8 @@ async function onButton(e) {
     await S.update(d => { const a = d.stats.ap; if (b.dataset.sex) a.s = b.dataset.sex; if (b.dataset.hair) a.h = b.dataset.hair; if (b.dataset.hc) a.c = b.dataset.hc; });
     refreshLook(); homePanel();
   }
-  else if (b.dataset.tab) { smithTab = b.dataset.tab; smithPanel(); }
+  else if (b.dataset.tab) { smithTab = b.dataset.tab; if (smithTab === 'w') smithType = typeOf(data().stats.equip.w); smithPanel(); }
+  else if (b.dataset.wtype) { smithType = b.dataset.wtype; smithPanel(); }
   else if (b.dataset.craft) {
     const it = gear(b.dataset.craft); if (!it || !canPay(it)) return;
     await S.update(d => { pay(d, it); d.stats.owned.push(it.id); d.stats.equip[isW(it) ? 'w' : it.slot] = it.id; });
@@ -317,7 +321,7 @@ input.onDown = c => {
   if (scene === 'hunt') {
     if (acts.includes('menu')) { togglePause(); return; }
     if (paused || !ov.hidden) return;
-    for (const a of acts) { const m = { attack: 'atk', charge: 'charge', roll: 'roll', potion: 'drink', hipotion: 'drinkG', whet: 'whet' }[a]; if (m) huntPress(m); }
+    for (const a of acts) { const m = { attack: 'atk', charge: 'charge', roll: 'roll', guard: 'guard', potion: 'drink', hipotion: 'drinkG', whet: 'whet' }[a]; if (m) huntPress(m); }
   } else if (scene === 'village' || scene === 'hall') {
     if (!ov.hidden) { if (acts.includes('menu')) hide(); return; }
     if (c === 'Mouse0') { const m = mouseWorld(); townClick(m.x, m.y); return; }
@@ -325,7 +329,7 @@ input.onDown = c => {
     if (acts.includes('interact') || c === 'T:attack') townPress('act');
   } else if (scene === 'title' && ov.hidden && !$('press').hidden && S.state().ready && (acts.length || c === 'Space' || c.startsWith('Pad'))) openMenu();
 };
-input.onUp = c => { if (scene === 'hunt' && actionsOf(c).includes('charge')) huntRelease('charge'); };
+input.onUp = c => { if (scene !== 'hunt') return; const a = actionsOf(c); if (a.includes('charge')) huntRelease('charge'); if (a.includes('guard')) huntRelease('guard'); };
 
 // ---------- タッチ ----------
 if (matchMedia('(pointer:coarse)').matches) stage.classList.add('touch');

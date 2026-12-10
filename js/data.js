@@ -28,17 +28,29 @@ export const MAT = {
   gem: '地脈の宝玉',
 };
 
-// 武器(大剣)。atk は攻撃力の倍率。look は仮の絵の見た目(画像 assets/gear/<id>.png があればそちらを使う)
-export const WEAPONS = [
-  { id: 'w0', name: '鉄の大剣', atk: 1.0, cost: {}, z: 0,
-    look: { blade: '#dfe4e8', edge: '#5b6670', guard: '#8a7a5a', grip: '#5a3a1e', len: 58, wid: 10, shape: 'plain', glow: '#ffffff' } },
-  { id: 'w1', name: '岩砕きの大剣', atk: 1.15, cost: { [MAT.shard]: 4, [MAT.shell]: 2 }, z: 300,
-    look: { blade: '#9a9284', edge: '#4a4438', guard: '#6a6254', grip: '#4a3420', len: 62, wid: 14, shape: 'rock', glow: '#ffd9a0' } },
-  { id: 'w2', name: 'ゴーレムブレイカー', atk: 1.3, cost: { [MAT.shell]: 4, [MAT.core]: 2, [MAT.head]: 1 }, z: 800,
-    look: { blade: '#4a443c', edge: '#ff8a2a', guard: '#2e2a24', grip: '#3a2a1a', len: 66, wid: 16, shape: 'magma', glow: '#ff8a2a' } },
-  { id: 'w3', name: '地脈大剣グランガイア', atk: 1.5, cost: { [MAT.core]: 3, [MAT.crystal]: 2, [MAT.gem]: 1 }, z: 2000,
-    look: { blade: '#b8b0a0', edge: '#e0c060', guard: '#e0c060', grip: '#5a3a1e', len: 70, wid: 15, shape: 'gold', glow: '#7aff9a', gem: '#5aff8a' } },
+// 武器: 8種類 × 4段階(鉄・岩砕き・ゴーレム・地脈)。atk は攻撃力の倍率。
+// look は仮の絵の色(形は種類ごと)。画像 assets/gear/<武器ID>.png があればそちらを使う
+import { TYPES } from './weapons.js';
+const TIER = [
+  { atk: 1.0, cost: {}, z: 0, look: { blade: '#dfe4e8', edge: '#5b6670', guard: '#8a7a5a', grip: '#5a3a1e', shape: 'plain', glow: '#ffffff' } },
+  { atk: 1.15, cost: { [MAT.shard]: 4, [MAT.shell]: 2 }, z: 300, look: { blade: '#9a9284', edge: '#4a4438', guard: '#6a6254', grip: '#4a3420', shape: 'rock', glow: '#ffd9a0' } },
+  { atk: 1.3, cost: { [MAT.shell]: 4, [MAT.core]: 2, [MAT.head]: 1 }, z: 800, look: { blade: '#4a443c', edge: '#ff8a2a', guard: '#2e2a24', grip: '#3a2a1a', shape: 'magma', glow: '#ff8a2a' } },
+  { atk: 1.5, cost: { [MAT.core]: 3, [MAT.crystal]: 2, [MAT.gem]: 1 }, z: 2000, look: { blade: '#b8b0a0', edge: '#e0c060', guard: '#e0c060', grip: '#5a3a1e', shape: 'gold', glow: '#7aff9a', gem: '#5aff8a' } },
 ];
+const WNAMES = {
+  gs: ['鉄の大剣', '岩砕きの大剣', 'ゴーレムブレイカー', '地脈大剣グランガイア'],
+  db: ['鉄の双短剣', '岩刃の双短剣', 'ゴーレムファング', '地脈双刃ガイアエッジ'],
+  kt: ['鉄の刀', '岩斬りの刀', '岩巨人斬・灼', '地脈刀・天昇'],
+  ax: ['鉄の斧', '岩砕きの斧', 'ゴーレムクラッシャー', '地脈大斧ガイアロード'],
+  mg: ['見習いの杖', '魔晶の杖', 'ゴーレムロッド', '地脈杖ガイアノヴァ'],
+  bw: ['狩人の弓', '岩殻の弓', 'ゴーレムボウ', '地脈弓アセンドアロー'],
+  rp: ['鉄のレイピア', '岩針のレイピア', 'ゴーレムスティング', '地脈細剣グランフェイト'],
+  sp: ['鉄の槍', '岩穿ちの槍', 'ゴーレムランス', '地脈槍ガイアスパイア'],
+};
+export const WEAPONS = [];
+for (const t of TYPES) TIER.forEach((tr, i) => WEAPONS.push({ id: t.id + i, type: t.id, tier: i, name: WNAMES[t.id][i], atk: tr.atk, cost: tr.cost, z: tr.z, look: { ...tr.look, type: t.id } }));
+export const weaponsOf = type => WEAPONS.filter(w => w.type === type);
+
 // 防具は「手・体・腰・足」の4部位。シリーズ(見た目と素材)ごとに4部位そろっている。
 // 部位ごとに別々に作成・装備・強化できる。頭は防具なし(キャラの顔と髪を見せる)。
 export const SLOTS = [
@@ -95,9 +107,9 @@ export const quest = id => QUESTS.find(q => q.id === id);
 // 見た目に関わる装備だけを取り出す(マルチで他の人に送る)
 export const gearOf = st => ({ w: st.equip.w, wl: st.lv[st.equip.w] || 0, g: st.equip.g, b: st.equip.b, k: st.equip.k, f: st.equip.f });
 export const cleanGear = g => {
-  const o = { w: 'w0', wl: 0, g: 'g0', b: 'b0', k: 'k0', f: 'f0' };
+  const o = { w: 'gs0', wl: 0, g: 'g0', b: 'b0', k: 'k0', f: 'f0' };
   if (!g || typeof g !== 'object') return o;
-  if (WEAPONS.some(w => w.id === g.w)) o.w = g.w;
+  if (WEAPONS.some(w => w.id === g.w)) o.w = g.w; else if (/^w[0-3]$/.test(g.w || '')) o.w = 'gs' + g.w[1];
   for (const k of ['g', 'b', 'k', 'f']) if (ARMORS.some(a => a.id === g[k] && a.slot === k)) o[k] = g[k];
   o.wl = Math.max(0, Math.min(MAX_LV, g.wl | 0));
   return o;

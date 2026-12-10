@@ -4,7 +4,7 @@ import { K, vdown, vup, hooks, padv, cv, cam, V, YS } from './core.js';
 
 export const ACTIONS = [
   { id: 'up', name: '上へ移動' }, { id: 'down', name: '下へ移動' }, { id: 'left', name: '左へ移動' }, { id: 'right', name: '右へ移動' },
-  { id: 'run', name: 'ダッシュ' }, { id: 'attack', name: '攻撃' }, { id: 'charge', name: '溜め斬り(長押し)' }, { id: 'roll', name: '回避' },
+  { id: 'run', name: 'ダッシュ' }, { id: 'attack', name: '攻撃' }, { id: 'charge', name: '溜め斬り(長押し)' }, { id: 'roll', name: '回避' }, { id: 'guard', name: 'ガード・ジャスト行動' },
   { id: 'potion', name: 'ポーション' }, { id: 'hipotion', name: 'ハイポーション' }, { id: 'whet', name: '砥石' },
   { id: 'interact', name: '話す・調べる' }, { id: 'menu', name: 'メニュー・一時停止' },
 ];
@@ -14,7 +14,7 @@ const DEF = {
   left: { key: 'KeyA', alt: 'ArrowLeft', pad: 'Pad14' }, right: { key: 'KeyD', alt: 'ArrowRight', pad: 'Pad15' },
   run: { key: 'ShiftLeft', alt: 'ShiftRight', pad: 'Pad7' },
   attack: { key: 'Mouse0', alt: 'KeyJ', pad: 'Pad2' }, charge: { key: 'Mouse2', alt: 'KeyK', pad: 'Pad3' },
-  roll: { key: 'Space', alt: '', pad: 'Pad0' }, potion: { key: 'KeyE', alt: '', pad: 'Pad5' }, hipotion: { key: 'KeyQ', alt: '', pad: 'Pad4' },
+  roll: { key: 'Space', alt: '', pad: 'Pad0' }, guard: { key: 'KeyG', alt: 'Mouse1', pad: 'Pad1' }, potion: { key: 'KeyE', alt: '', pad: 'Pad5' }, hipotion: { key: 'KeyQ', alt: '', pad: 'Pad4' },
   whet: { key: 'KeyR', alt: '', pad: 'Pad6' }, interact: { key: 'KeyF', alt: 'Enter', pad: 'Pad0' }, menu: { key: 'Escape', alt: 'KeyP', pad: 'Pad9' },
 };
 const KEY = 'hta-settings-v1';

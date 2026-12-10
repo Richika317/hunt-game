@@ -157,3 +157,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Goth
 .binds li.gear{padding:6px 10px}
 dl.keys{grid-template-columns:auto auto;gap:6px 14px}
 .stage:has(#ov:not([hidden])) #titlebox{visibility:hidden}
+.jbuf{margin-top:6px;display:inline-block;background:#e0892acc;color:#1a0c04;font-weight:700;font-size:12px;padding:2px 10px;border-radius:999px;animation:blink 1s infinite}
+.jbuf[hidden],.shw[hidden]{display:none!important}
+.pad{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,52px)}
+.pad .big{grid-row:1/4}
+.tabs.sub .tab{min-height:34px;font-size:13px;min-width:0;padding:0 10px}
