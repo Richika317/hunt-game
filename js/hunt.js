@@ -276,7 +276,7 @@ function begin(A) {
   } else if (k === 'ktU') { // 納刀乱斬: 切り抜けを繰り返してから納刀し、遅れて斬撃がまとめて入る
     const n = P.stock; P.stock = 0; A.n = n; let t = .08, s = -1; push(t, c.x - cx * 120, c.y - cy * 120);
     for (let i = 0; i < 4; i++) { t += .1; s = -s; push(t, c.x + cx * 130 * s + (i % 2 ? 20 : -20) * cy, c.y + cy * 130 * s - (i % 2 ? 20 : -20) * cx); }
-    A.pose = t + .05; A.burstT = t + .5; A.cx = c.x; A.cy = c.y; A.dur = A.burstT + n * 5 * .05 + .35; A.end = s; sfx('roll');
+    A.pose = t + .05; A.burstT = t + .05 + .92; A.cx = c.x; A.cy = c.y; A.dur = A.burstT + n * 5 * .05 + .35; A.end = s; sfx('roll');
   } else if (k === 'rpU') { // 四方切り抜け: ストック1つにつき1往復、向きを変えながら
     const n = P.stock; P.stock = 0; let t = .06; const D = [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4, Math.PI / 8];
     for (let i = 0; i < n; i++) { const d = ca + D[i], dx = Math.cos(d), dy = Math.sin(d); push(t + .04, c.x - dx * 125, c.y - dy * 125, 0, { jump: i > 0 }); t += .14; push(t, c.x + dx * 125, c.y + dy * 125, 22); t += .12; push(t, c.x - dx * 125, c.y - dy * 125, 22); t += .02; }
@@ -711,7 +711,8 @@ function stepSeq(A) {
   else if (A.moving && !b.jump) trail(px, py, P.x, P.y, P.wt === 'rp' ? 'rgba(255,170,220,.85)' : P.wt === 'kt' ? 'rgba(255,90,100,.8)' : 'rgba(210,170,255,.85)');
   while (A.hi < A.hitList.length && t >= A.hitList[A.hi].t) { const h = A.hitList[A.hi++]; if (!hitAt(P.x, P.y, 150, h.dmg, A.k, 1)) sfx('swing'); }
   if (A.k === 'ktU') { // 納刀: 刀を収めてから、まとめて斬撃が入る
-    if (A.pose && t >= A.pose && !A.posed) { A.posed = 1; P.a = Math.atan2(A.cy - P.y, A.cx - P.x); sfx('tick'); }
+    if (A.pose && t >= A.pose && !A.posed) { A.posed = 1; } // 切り抜けた向きのまま止まる(残心)
+    if (A.burstT && t >= A.burstT - .02 && !A.flick) { A.flick = 1; sfx('swing'); } // 血振り
     if (A.burstT && t >= A.burstT) { A.bn = A.bn || 0; const want = Math.min(A.n * 5, Math.floor((t - A.burstT) / .05) + 1);
       while (A.bn < want) { A.bn++; const last = A.bn === A.n * 5; FX.lines.push({ x1: A.cx + (Math.random() - .5) * 220, y1: A.cy + (Math.random() - .5) * 140, x2: A.cx + (Math.random() - .5) * 220, y2: A.cy + (Math.random() - .5) * 140, t: 0, l: .18, c: last ? '#ff3a4a' : '#fff', w: last ? 16 : 6, z: 50 });
         if (!hitAt(A.cx, A.cy, 200, last ? 40 : 14, 'ktU', last ? 3 : 1)) sfx('swing'); if (last) { FX.shake = 16; FX.rings.push({ x: A.cx, y: A.cy, t: 0, R: 180, l: .4, c: '#ff5a5a', w: 8 }); } } }

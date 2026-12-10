@@ -104,6 +104,12 @@ defKF('stanceCt', [[0, { w: .32, nU: .35, nF: 1.55, fU: .15, fF: 1.3, lean: .32,
   [.3, { w: -1.35, nU: 1.6, nF: .9, fU: 1.3, fF: 1.0, lean: .15, hip: 7 }], [1, { w: -1.4, nU: 1.55, nF: .9, fU: 1.25, fF: 1.0 }]], { one: 1 });
 defKF('iai', [[0, { w: .32, nU: .35, nF: 1.55, fU: .15, fF: 1.3, lean: .32, hip: 9, nT: .75, nS: -1.05, fT: -.65, fS: -.55, head: .3 }],
   [.5, { w: -3.25, nU: 1.75, nF: -.05, fU: -1.1, fF: -.4, lean: .55, hip: 8, nT: 1.0, nS: -.7, fT: -.75, fS: 0, wx: 8, head: .35 }], [1, { w: -2.5, nU: 2.3, nF: -.1, fU: -.9, fF: -.3, lean: .35, hip: 5, wx: 4 }]], { one: 1 });
+// 残心と血振り: 切り抜けた低い姿勢のまま止まり、ゆっくり立ち上がり、刀を振って血を払う(この瞬間に斬撃が入る)
+defKF('zanshin', [[0, { w: .55, nU: -.85, nF: .2, fU: .6, fF: 1.0, lean: .5, chest: -.08, hip: 9, nT: 1.0, nS: -1.05, fT: -.85, fS: -.2, head: .3 }], [.3, { lean: .48, hip: 9.5 }],
+  [.7, { w: -2.25, nU: 1.55, nF: -.05, fU: .3, fF: 1.3, lean: .08, chest: .06, hip: 2, nT: .3, nS: -.2, fT: -.3, fS: -.15, head: .05 }],
+  [.8, { w: 2.15, nU: .95, nF: .1, lean: .14, chest: -.06, hip: 3, head: -.08 }], [1, { w: 2.0, nU: .85, nF: .15, lean: .06, chest: 0, hip: 1, head: -.12, nT: .2, nS: -.1, fT: -.2, fS: -.08 }]], { one: 1 });
+// 残心の進み具合: d は切り抜けてからの秒数、f は血振りの瞬間
+const zU = (d, f) => d < .35 ? .3 * d / .35 : d < f - .1 ? .3 + .4 * (d - .35) / (f - .45) : d < f ? .7 + .1 * (d - f + .1) / .1 : .8 + .2 * Math.min(1, (d - f) / .3);
 defKF('sheathe', [[0, { w: .55, nU: .6, nF: 1.2, fU: -.4, fF: .3, lean: .25, hip: 6, nT: .6, nS: -.7, fT: -.5, fS: -.4, head: .2 }],
   [1, { w: .3, nU: .3, nF: 1.6, fU: .1, fF: 1.35, lean: -.04, hip: 1, nT: .15, nS: -.08, fT: -.15, fS: -.05, head: .05 }]], { one: 1 });
 // 杖: 両手で振る3連撃(最後は突き)
@@ -177,7 +183,7 @@ function ultPose(p, A, wt, h) {
   if (t < .8) { const c = ULT_CH[wt] || ULT_CH.gs; Object.assign(p, sampleKF(c[0], c[1] * Math.min(1, t / .4))); p.nU += tr; p.hip += 1; return; }
   if (wt === 'kt') { // 居合で駆け抜け、刀を収めると斬撃が入る
     if (t < .95) { Object.assign(p, sampleKF('iai', .3 + .7 * (t - .8) / .15)); return; }
-    Object.assign(p, sampleKF('sheathe', Math.min(1, (t - .95) / .7))); if (t > 1.7) p.head = -.05; return;
+    Object.assign(p, sampleKF('zanshin', zU(t - .95, .8))); return;
   }
   if (wt === 'gs' && t >= 1.5 && t < 2.05) { // 大剣のとどめ: 跳んで縦に一回転し、真上から叩き割る
     const u = (t - 1.5) / .55; Object.assign(p, sampleKF('gsChop', .3)); p.rot = -u * TAU; p.nT = 1.2; p.nS = -1.9; p.fT = .9; p.fS = -1.8; p.hip = 2; p.lean = .1; return;
@@ -224,7 +230,7 @@ function hunterPose(h, look) {
     else if (A.seq) u = A.moving === false ? .85 : .5;
     else if (A.hits && KFS[an].abs) u = A.t / A.dur;
     else { const hi = A.hits ? A.hits[0] : A.hit; u = hi == null ? Math.min(1, A.t / A.dur) : A.t < hi ? .5 * A.t / hi : .5 + .5 * Math.min(1, (A.t - hi) / Math.max(.05, A.dur - hi)); }
-    if (k === 'ktU' && A.pose != null && A.t >= A.pose) { Object.assign(p, sampleKF('sheathe', Math.min(1, (A.t - A.pose) / .35))); return p; }
+    if (k === 'ktU' && A.pose != null && A.t >= A.pose) { Object.assign(p, sampleKF('zanshin', zU(A.t - A.pose, .92))); return p; }
     if (k === 'rpE') u = A.t < .26 ? .3 * A.t / .26 : A.t < .44 ? .3 + .2 * (A.t - .26) / .18 : .5 + .5 * Math.min(1, (A.t - .44) / .22);
     Object.assign(p, sampleKF(an, u));
     if (A.crouch) { const c = A.crouch; p.hip *= c; p.nS = Math.max(-2.2, p.nS * (.6 + .4 * c)); p.fS = Math.max(-2.2, p.fS * (.6 + .4 * c)); p.nT *= .8 + .2 * c; } // 弓: 弱・中・強の順に深く腰を落とす
