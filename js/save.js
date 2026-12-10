@@ -21,11 +21,14 @@ const blank = () => ({ items: {}, stats: {
 } });
 
 // 読み込んだデータを安全な形にそろえる
+// 名前を変えたアイテム(古いセーブを新しい名前に直す)
+const RENAMED = { '秘薬': 'エクスポーション', '強走薬': 'スタミナポーション', '鬼人薬': 'アタックポーション', '硬化薬': 'ディフェンスポーション', 'アオキノコ': '美味しいキノコ' };
+const rn = k => RENAMED[k] || k;
 function norm(d) {
   const b = blank();
   if (!d || typeof d !== 'object') return b;
   for (const [k, v] of Object.entries(d.items || {})) {
-    if (typeof k === 'string' && k.length < 40 && Number.isFinite(v) && v > 0) b.items[k] = Math.floor(v);
+    if (typeof k === 'string' && k.length < 40 && Number.isFinite(v) && v > 0) b.items[rn(k)] = (b.items[rn(k)] || 0) + Math.floor(v);
   }
   const s = d.stats || {};
   b.stats.clears = Math.max(0, s.clears | 0);
@@ -46,7 +49,7 @@ function norm(d) {
   b.stats.ap = cleanAp(s.ap);
   // 手持ち(ポーチ)。古いセーブのハイポーション(potG)は手持ちに移す
   b.stats.pouch = {};
-  if (s.pouch && typeof s.pouch === 'object') for (const [k, v] of Object.entries(s.pouch)) if (k.length < 40 && (v | 0) > 0) b.stats.pouch[k] = v | 0;
+  if (s.pouch && typeof s.pouch === 'object') for (const [k, v] of Object.entries(s.pouch)) if (k.length < 40 && (v | 0) > 0) b.stats.pouch[rn(k)] = (b.stats.pouch[rn(k)] || 0) + (v | 0);
   if (!s.pouch) { b.stats.pouch['ポーション'] = 10; if ((s.potG | 0) > 0) b.stats.pouch['ハイポーション'] = Math.min(5, s.potG | 0); } // はじめは手持ちにポーション10個
   b.stats.potG = 0;
   if (typeof s.hname === 'string') b.stats.hname = s.hname.slice(0, 12);
@@ -59,7 +62,7 @@ function norm(d) {
   }
   // 農場の畑(植えた種と植えた時刻)
   if (Array.isArray(s.farm)) b.stats.farm = s.farm.slice(0, 12).map(p => p && typeof p.s === 'string' && Number.isFinite(p.at) ? { s: p.s.slice(0, 20), at: p.at } : null);
-  if (typeof s.sel === 'string') b.stats.sel = s.sel.slice(0, 20);
+  if (typeof s.sel === 'string') b.stats.sel = rn(s.sel.slice(0, 20));
   // 集会所の入室履歴(新しい順に最大8件)
   if (Array.isArray(s.rooms)) b.stats.rooms = s.rooms.filter(r => r && /^[A-Z0-9]{4}$/.test(r.code)).slice(0, 8).map(r => ({ code: r.code, at: Number.isFinite(r.at) ? r.at : 0, host: typeof r.host === 'string' ? r.host.slice(0, 12) : '' }));
   return b;

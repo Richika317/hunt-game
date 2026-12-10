@@ -227,7 +227,7 @@ function hitPart(best, dmg, lv, k, weak, melee) {
   if (!melee) mul *= 1 + .08 * (P.sk.range || 0);
   if (P.wt === 'kt') mul *= 1 + .1 * P.spl;
   if (P.jbuf > 0) mul *= 1.25; // ジャスト成功のあとの強化
-  if (P.buffs.atk) mul *= 1.1; // 鬼人薬
+  if (P.buffs.atk) mul *= 1.1; // アタックポーション
   const sharpEl = !melee ? 1 : P.sh > 40 ? 1 : .75;
   const el = P.elem ? Math.round(P.elem[1] * (1 + .1 * (P.atk - 1) * 2) * (part.el[P.elem[0]] || 0) / 100 * EMOT[P.wt] * 5 * sharpEl) : 0; // 属性ダメージ
   const d = Math.round(dmg * P.atk * sm * mul * (.92 + Math.random() * .16)) + el;
@@ -419,7 +419,7 @@ function upP(dt) {
   if (P.inv > 0) P.inv -= dt;
   if (P.jbuf > 0) P.jbuf -= dt;
   for (const k in P.buffs) { P.buffs[k] -= dt; if (P.buffs[k] <= 0) delete P.buffs[k]; }
-  if (P.buffs.stam) P.st = 100; // 強走薬
+  if (P.buffs.stam) P.st = 100; // スタミナポーション
   if (P.red > 0 && P.hp > 0) { const g = Math.min(P.red, 3.5 * dt); P.red -= g; P.hp = Math.min(P.maxHp, P.hp + g); }
   if (P.wt === 'mg') P.mp = Math.min(100, P.mp + 11 * dt);
   if (P.splT > 0) { P.splT -= dt; if (P.splT <= 0 && P.spl > 0) { P.spl--; P.splT = P.spl ? 40 : 0; } }

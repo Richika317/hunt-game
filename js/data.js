@@ -106,36 +106,36 @@ export const ITEMS = {
   [MAT.gem]: { key: 'gem_earth', cat: 'mat', desc: 'まれに手に入る宝玉。中で炎が揺らめく', icon: ['orb', '#e03a2a', '#ffcf4a'] },
   '未鑑定の宝石': { key: 'gem_raw', cat: 'gem', desc: '宝石鑑定士に見せるとスキル付きの宝石になる', icon: ['rock', '#8a7a6a', '#d8c8a8'] },
   // 調合で作る、狩りで使う物(アイテム選択で使う)
-  '秘薬': { key: 'elixir', cat: 'use', max: 2, heal: 999, desc: '体力を全回復する', icon: ['bottle', '#e04a8a', '#ffd98a'] },
-  '強走薬': { key: 'stamina', cat: 'use', max: 3, buff: ['stam', 90], desc: '90秒間スタミナが減らない', icon: ['bottle', '#f0b030'] },
-  '鬼人薬': { key: 'might', cat: 'use', max: 3, buff: ['atk', 120], desc: '120秒間 攻撃力 +10%', icon: ['bottle', '#d83a2a'] },
-  '硬化薬': { key: 'armor', cat: 'use', max: 3, buff: ['def', 120], desc: '120秒間 受けるダメージ -15%', icon: ['bottle', '#5a8ae0'] },
+  'エクスポーション': { key: 'elixir', cat: 'use', max: 2, heal: 999, desc: '体力を全回復する', icon: ['bottle', '#e04a8a', '#ffd98a'] },
+  'スタミナポーション': { key: 'stamina', cat: 'use', max: 3, buff: ['stam', 90], desc: '90秒間スタミナが減らない', icon: ['bottle', '#f0b030'] },
+  'アタックポーション': { key: 'might', cat: 'use', max: 3, buff: ['atk', 120], desc: '120秒間 攻撃力 +10%', icon: ['bottle', '#d83a2a'] },
+  'ディフェンスポーション': { key: 'armor', cat: 'use', max: 3, buff: ['def', 120], desc: '120秒間 受けるダメージ -15%', icon: ['bottle', '#5a8ae0'] },
   // 農場
   '薬草': { key: 'herb', cat: 'farm', desc: 'ポーションの材料', icon: ['leaf', '#5ac44a'] },
-  'アオキノコ': { key: 'mushroom', cat: 'farm', desc: 'ポーションの材料になるキノコ', icon: ['shroom', '#4a8ae0'] },
+  '美味しいキノコ': { key: 'mushroom', cat: 'farm', desc: 'ポーションの材料になるキノコ', icon: ['shroom', '#d8823a'] },
   'ハチミツ': { key: 'honey', cat: 'farm', desc: '薬の効き目を強めるハチミツ', icon: ['orb', '#f0b030', '#fff0a0'] },
   '魔力草': { key: 'manaherb', cat: 'farm', desc: '魔力を帯びた草。強い薬の材料', icon: ['leaf', '#9a6ae0'] },
   '薬草の種': { key: 'seed_herb', cat: 'seed', desc: '農場に植えると10分で薬草が育つ', icon: ['seed', '#7ac44a'] },
-  'キノコの菌床': { key: 'seed_mushroom', cat: 'seed', desc: '農場に植えると20分でアオキノコが育つ', icon: ['seed', '#4a8ae0'] },
+  'キノコの菌床': { key: 'seed_mushroom', cat: 'seed', desc: '農場に植えると20分で美味しいキノコが育つ', icon: ['seed', '#4a8ae0'] },
   '蜜花の種': { key: 'seed_honey', cat: 'seed', desc: '農場に植えると30分でハチミツがとれる', icon: ['seed', '#f0b030'] },
   '魔力草の種': { key: 'seed_mana', cat: 'seed', desc: '農場に植えると40分で魔力草が育つ', icon: ['seed', '#9a6ae0'] },
 };
 // 農場の作物(min: 育つまでの分)
 export const CROPS = {
   '薬草の種': { yield: '薬草', n: [3, 5], min: 10, color: '#5ac44a' },
-  'キノコの菌床': { yield: 'アオキノコ', n: [2, 3], min: 20, color: '#4a8ae0' },
+  'キノコの菌床': { yield: '美味しいキノコ', n: [2, 3], min: 20, color: '#4a8ae0' },
   '蜜花の種': { yield: 'ハチミツ', n: [2, 3], min: 30, color: '#f0b030' },
   '魔力草の種': { yield: '魔力草', n: [2, 3], min: 40, color: '#9a6ae0' },
 };
 export const PLOTS = 6;
 // 調合のレシピ(作った物はチェストへ)
 export const RECIPES = [
-  { out: 'ポーション', n: 1, in: { '薬草': 1, 'アオキノコ': 1 } },
+  { out: 'ポーション', n: 1, in: { '薬草': 1, '美味しいキノコ': 1 } },
   { out: 'ハイポーション', n: 1, in: { 'ポーション': 1, 'ハチミツ': 1 } },
-  { out: '秘薬', n: 1, in: { 'ハイポーション': 1, '魔力草': 1, [MAT.core]: 1 } },
-  { out: '強走薬', n: 1, in: { '魔力草': 1, 'ハチミツ': 1 } },
-  { out: '鬼人薬', n: 1, in: { '魔力草': 1, [MAT.shard]: 2 } },
-  { out: '硬化薬', n: 1, in: { '魔力草': 1, [MAT.shell]: 1 } },
+  { out: 'エクスポーション', n: 1, in: { 'ハイポーション': 1, '魔力草': 1, [MAT.core]: 1 } },
+  { out: 'スタミナポーション', n: 1, in: { '魔力草': 1, 'ハチミツ': 1 } },
+  { out: 'アタックポーション', n: 1, in: { '魔力草': 1, [MAT.shard]: 2 } },
+  { out: 'ディフェンスポーション', n: 1, in: { '魔力草': 1, [MAT.shell]: 1 } },
 ];
 export const itemInfo = n => ITEMS[n] || { key: '', cat: 'mat', desc: '', icon: ['rock', '#8a8070'] };
 export const POUCH_SLOTS = 24; // 手持ちのマス数
@@ -145,7 +145,7 @@ export const SHOP = [
   { id: 'ポーション', name: 'ポーション', desc: '体力を回復する', z: 30 },
   { id: 'ハイポーション', name: 'ハイポーション', desc: '体力を大きく回復する', z: 80 },
   { id: '薬草の種', name: '薬草の種', desc: '農場で薬草が育つ(10分)', z: 20 },
-  { id: 'キノコの菌床', name: 'キノコの菌床', desc: '農場でアオキノコが育つ(20分)', z: 30 },
+  { id: 'キノコの菌床', name: 'キノコの菌床', desc: '農場で美味しいキノコが育つ(20分)', z: 30 },
   { id: '蜜花の種', name: '蜜花の種', desc: '農場でハチミツがとれる(30分)', z: 50 },
   { id: '魔力草の種', name: '魔力草の種', desc: '農場で魔力草が育つ(40分)', z: 80 },
 ];
