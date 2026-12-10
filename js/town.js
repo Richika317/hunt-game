@@ -21,6 +21,7 @@ const VILLAGE = {
     { id: 'smith', x: 400, y: 420, r: 60, label: '加工屋の親方', npc: { ap: { s: 'm', h: 'short', c: '#e8e8f0' }, g: 'g2', b: 'b0', k: 'k0', f: 'f2' } },
     { id: 'shop', x: 1200, y: 410, r: 60, label: 'アイテム屋', npc: { ap: { s: 'f', h: 'bob', c: '#c8742a' }, g: 'g0', b: 'b0', k: 'k0', f: 'f0' } },
     { id: 'home', x: 380, y: 880, r: 60, label: '自宅' },
+    { id: 'gem', x: 1010, y: 700, r: 60, label: '宝石鑑定士', npc: { ap: { s: 'm', h: 'long', c: '#9a6ae0' }, g: 'g3', b: 'b3', k: 'k0', f: 'f0' } },
     { id: 'quest', x: 1200, y: 850, r: 60, label: 'クエスト受付', npc: { ap: { s: 'f', h: 'pony', c: '#2a2420' }, g: 'g3', b: 'b3', k: 'k3', f: 'f3' }, board: 1 },
   ],
   props: [],

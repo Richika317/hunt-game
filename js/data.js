@@ -96,7 +96,8 @@ export const SHOP = [
 
 // クエスト。monster が null のものは画像待ちで受注できない
 export const QUESTS = [
-  { id: 'q_golem', name: '岩巨人ゴーレム討伐', stars: 3, monster: 'golem', limit: 900, reward: 800, desc: '岩場に現れた岩巨人を討伐せよ' },
+  { id: 'q_golem', name: '岩巨人ゴーレム討伐', stars: 3, monster: 'golem', limit: 900, reward: 800, desc: '岩場に現れた岩巨人を討伐せよ', gems: [0, 1], gemP: .25 },
+  { id: 'q_golem_hr', name: '【上位】岩巨人ゴーレム討伐', stars: 6, monster: 'golem', limit: 900, reward: 2000, hpMul: 2.2, dmgMul: 1.4, desc: '強くなった岩巨人。未鑑定の宝石が必ず手に入る', gems: [1, 2], gemP: 1 },
   { id: 'q_dragon', name: '紅蓮竜討伐', stars: 5, monster: null, desc: '画像の準備中' },
   { id: 'q_orc', name: 'オーク族長討伐', stars: 4, monster: null, desc: '画像の準備中' },
   { id: 'q_wolf', name: '影狼討伐', stars: 4, monster: null, desc: '画像の準備中' },

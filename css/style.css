@@ -162,3 +162,27 @@ dl.keys{grid-template-columns:auto auto;gap:6px 14px}
 .pad{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,52px)}
 .pad .big{grid-row:1/4}
 .tabs.sub .tab{min-height:34px;font-size:13px;min-width:0;padding:0 10px}
+/* 宝石 */
+.slots{color:#9ad0ff;letter-spacing:.1em}
+div.slots{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;letter-spacing:0}
+.slot{min-height:38px;min-width:96px;border-radius:10px;border:2px dashed #6b5533;background:#1a1610;color:#cbbd9f;font:700 12px "Zen Kaku Gothic New",sans-serif;cursor:pointer;padding:0 8px}
+.slot[style]{border:2px solid var(--c);color:#fff;background:#2a2318;box-shadow:0 0 10px color-mix(in srgb,var(--c) 40%,transparent)}
+.gemhero{display:flex;gap:14px;align-items:center;justify-content:center;margin:6px 0 12px;text-align:left}
+.gemicon{width:48px;height:48px;flex:none;background:linear-gradient(135deg,#fff,var(--c,#9ad0ff) 45%,#2a2030);clip-path:polygon(50% 0,92% 30%,78% 100%,22% 100%,8% 30%);filter:drop-shadow(0 0 8px var(--c,#9ad0ff))}
+.gemicon.raw{--c:#8a7a6a;clip-path:polygon(30% 0,80% 8%,100% 48%,76% 100%,18% 92%,0 44%);background:linear-gradient(135deg,#b8a890,#5a4a3a)}
+.gacha{display:grid;place-items:center;gap:12px;min-height:220px}
+.gacha .gemicon{width:96px;height:96px}
+.gemicon.spin{animation:gspin .6s linear infinite,gglow 1.3s ease-in forwards}
+@keyframes gspin{from{transform:rotateY(0)}to{transform:rotateY(360deg)}}
+@keyframes gglow{to{filter:drop-shadow(0 0 30px var(--c)) brightness(1.6)}}
+.gacha.r4{background:radial-gradient(#ffcf4a44,transparent 70%)}
+.gres{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:0 0 12px}
+.gcard{display:grid;justify-items:center;gap:3px;padding:10px 6px;border-radius:12px;border:2px solid var(--c);background:#1e1912;animation:gin .4s both}
+.gcard.r3,.gcard.r4{box-shadow:0 0 18px var(--c)}
+.gcard .stars{color:var(--c);font-size:13px}
+.gcard small{font-size:11px;color:#cbbd9f;text-align:center}
+@keyframes gin{from{opacity:0;transform:scale(.6)}}
+.gchip{color:var(--c)}
+.glist{display:grid;gap:6px;margin:0 0 12px;max-height:46vh;overflow:auto}
+.gpick{display:grid;text-align:left;gap:2px;min-height:48px;padding:6px 12px;border-radius:10px;border:2px solid var(--c);background:#1e1912;color:#f3ead6;font:700 14px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.gpick small{font-weight:500;color:#cbbd9f;font-size:12px}

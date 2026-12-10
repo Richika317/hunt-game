@@ -8,6 +8,7 @@
 // - 次にログインしたとき、端末の控えのほうが新しければクラウドへ送り直す。
 import cfg from './firebase-config.js';
 import { cleanAp } from './data.js';
+import { cleanGems } from './gems.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const KEY = 'hunt-save-v1';
@@ -16,7 +17,7 @@ const BASE = ['gs0', 'db0', 'kt0', 'ax0', 'mg0', 'bw0', 'rp0', 'sp0', 'g0', 'b0'
 // stats には記録のほかに、所持金・装備・見た目なども入れる(保護ルールを変えずに済むように)
 const blank = () => ({ items: {}, stats: {
   clears: 0, fails: 0, best: null, rev: 0, savedAt: 0,
-  zenny: 500, owned: [...BASE], equip: { w: 'gs0', g: 'g0', b: 'b0', k: 'k0', f: 'f0' }, lv: {}, ap: { s: 'f', h: 'long', c: '#e8e8f0' }, potG: 0, hname: '',
+  zenny: 500, owned: [...BASE], equip: { w: 'gs0', g: 'g0', b: 'b0', k: 'k0', f: 'f0' }, lv: {}, ap: { s: 'f', h: 'long', c: '#e8e8f0' }, potG: 0, hname: '', gems: [], sock: {},
 } });
 
 // 読み込んだデータを安全な形にそろえる
@@ -45,6 +46,7 @@ function norm(d) {
   b.stats.ap = cleanAp(s.ap);
   b.stats.potG = Math.max(0, Math.min(5, s.potG | 0));
   if (typeof s.hname === 'string') b.stats.hname = s.hname.slice(0, 12);
+  Object.assign(b.stats, cleanGems({ gems: s.gems, sock: s.sock }));
   return b;
 }
 
