@@ -34,15 +34,15 @@ export const ACTS = {
   dbR: { dur: 1.5, anim: 'dbCut', seq: 1, cost: 26, stock: 2 },
   dbT: { dur: .55, anim: 'dbCut', seq: 1, cost: 14, stock: 1 },
   // 刀
-  kt1: { dur: .52, hits: [.12, .3], dmg: 12, rng: 84, arc: 2.1, lg: 30, anim: 'kt2a' },
-  kt2: { dur: .52, hits: [.12, .3], dmg: 13, rng: 84, arc: 2.1, lg: 30, anim: 'kt2b' },
+  kt1: { dur: .8, hits: [.19, .47], dmg: 16, rng: 84, arc: 2.1, lg: 30, anim: 'kt2a' },
+  kt2: { dur: .8, hits: [.19, .47], dmg: 17, rng: 84, arc: 2.1, lg: 30, anim: 'kt2b' },
   kt3: { dur: .46, cut: { d: 210, t0: .06, t1: .24 }, dmg: 22, rng: 50, anim: 'cut' },
   kt4: { dur: .5, cut: { d: 210, t0: .08, t1: .26 }, dmg: 26, rng: 50, anim: 'cut', back: 1 },
   ktD: { dur: .52, cut: { d: 180, t0: .1, t1: .32 }, dmg: 18, rng: 50, anim: 'cut', cost: 14 },
   ktK: { dur: 4, anim: 'stance' },
   ktCt: { dur: .5, anim: 'stanceCt', counter: [0, .3] },
   ktCs: { dur: .6, hit: .1, dmg: 58, rng: 104, arc: 2.6, lg: 70, anim: 'iai' },
-  kt3s: { dur: .66, hits: [.1, .26, .42], dmg: 16, rng: 88, arc: 2.3, lg: 36, anim: 'kt3s' },
+  kt3s: { dur: .9, hits: [.14, .35, .57], dmg: 20, rng: 88, arc: 2.3, lg: 36, anim: 'kt3s' },
   ktU: { dur: 2, anim: 'cut', seq: 1, stock: 1 },
   // 斧
   ax1: { dur: 1.05, hit: .52, dmg: 52, rng: 88, arc: 2.0, lg: 30, anim: 'axSlam' },
