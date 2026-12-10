@@ -4,6 +4,8 @@
 import { $, ctx, TAU, YS, V, cl, ad, ell, fmt, seeded, inp, running, K, say, clearLog, FX, resetFX, burst, num, stepFX,
   drawFXGround, drawFXAir, follow, beginWorld, view, nameTag } from './core.js';
 import { drawHunter, drawGolem, golemHitParts, GOLEM_PARTS } from './sprites.js';
+import { aimFrom } from './controls.js';
+import { sfx } from './audio.js';
 import { gear, MAT, atkOf, totalDef, lookOf, gearOf } from './data.js';
 
 const W = 2400, H = 1600, CAMP = { x: 210, y: 300 };
@@ -54,7 +56,7 @@ export function startHunt(o) {
     net.on('hit', (m, from) => { if (net.isHost) applyHit(m.k, m.d, m.lv, m.sk, from); });
     net.on('strike', m => { if (!net.isHost) checkStrike(m); });
     net.on('stones', m => { if (!net.isHost) addStones(m); });
-    net.on('say', m => { if (!net.isHost) say(String(m.msg).slice(0, 60)); });
+    net.on('say', m => { if (!net.isHost) { const t = String(m.msg).slice(0, 60); say(t); if (/破壊/.test(t)) sfx('break'); } });
     net.on('drop', m => { if (!net.isHost) G.drops.push(m); });
     net.on('faint', () => { if (net.isHost) addCart(); });
     net.on('end', m => { if (!net.isHost) finish(m); });
@@ -65,7 +67,8 @@ export function startHunt(o) {
 
 // ---------- 入力 ----------
 function act(k, o) { P.act = Object.assign({ k, t: 0, dur: 1 }, SL[k] || {}, o || {}); }
-function faceInput() { const v = inp(); if (v.l > .2) P.a = Math.atan2(v.y, v.x); }
+// 攻撃の向き: マウス/右スティックの向き → 無ければ移動の向き
+function faceInput() { const am = aimFrom(P.x, P.y); if (am != null) { P.a = am; return; } const v = inp(); if (v.l > .2) P.a = Math.atan2(v.y, v.x); }
 export function huntPress(k) {
   const A = P.act, v = inp();
   if (G.state !== 'play' || P.hp <= 0) return;
@@ -73,7 +76,7 @@ export function huntPress(k) {
   if (k === 'roll') {
     if (A && !can) { if (SL[A.k]) P.buf = 'roll'; return; }
     if (P.st < 15) return; P.st -= 20;
-    const a = v.l > .2 ? Math.atan2(v.y, v.x) : P.a; P.a = a; act('roll', { dur: .48, a }); P.buf = null; return;
+    const a = v.l > .2 ? Math.atan2(v.y, v.x) : P.a; P.a = a; act('roll', { dur: .48, a }); P.buf = null; sfx('roll'); return;
   }
   if (k === 'atk') {
     if (!A) { faceInput(); act('s1'); }
@@ -92,6 +95,7 @@ export function huntRelease(k) { if (k === 'charge' && P.act && P.act.k === 'cha
 const hitParts = () => golemHitParts(M);
 function swing(rng, arc, dmg, lv, k) {
   FX.arcs.push({ x: P.x, y: P.y, a: P.a, arc, r: rng, t: 0, big: k === 'chop', gold: k === 'chop' && lv === 3 });
+  sfx(k === 'chop' || k === 's3' ? 'bigswing' : 'swing');
   if (M.mode === 'dead') return;
   let best = null;
   for (const q of hitParts()) {
@@ -108,12 +112,12 @@ function swing(rng, arc, dmg, lv, k) {
   num(best.x, best.y, 90, d, best.k === 'head');
   FX.hitstop = .045 + lv * .03; FX.shake = Math.max(FX.shake, 3 + lv * 3);
   burst(best.x, best.y, 90, 6 + lv * 3, best.k === 'head' ? '#ffb347' : '#f4ead6', 220);
-  M.hitT = .08;
+  M.hitT = .08; sfx(lv >= 2 || k === 'chop' ? 'heavy' : 'hit');
   if (P.sh <= 15 && !G.warnSh) { G.warnSh = 1; say('切れ味が落ちている — 砥石で研ごう'); }
   if (auth()) applyHit(best.k, d, lv, k, null);
   else net.send({ t: 'hit', k: best.k, d, lv, sk: k });
 }
-function announce(msg) { say(msg); if (net && net.isHost) net.broadcast({ t: 'say', msg }); }
+function announce(msg) { say(msg); if (/破壊/.test(msg)) sfx('break'); if (net && net.isHost) net.broadcast({ t: 'say', msg }); }
 // モンスターにダメージを与える(ホストのみ)
 function applyHit(k, d, lv, sk) {
   if (M.mode === 'dead' || !GOLEM_PARTS[k]) return;
@@ -143,7 +147,7 @@ function hurt(d, kb, sx, sy) {
   if (P.inv > 0 || P.hp <= 0 || G.state !== 'play' || M.mode === 'dead') return;
   if (A && A.k === 'roll' && A.t > .03 && A.t < .33) { if (!A.ev) { A.ev = 1; G.dodge++; } return; }
   d = Math.round(d * (M.enr > 0 ? 1.15 : 1) * (1 - P.def));
-  P.hp -= d; P.red = Math.min(P.red + d * .5, Math.max(0, 100 - P.hp)); P.inv = .9;
+  P.hp -= d; P.red = Math.min(P.red + d * .5, Math.max(0, 100 - P.hp)); P.inv = .9; sfx('hurt');
   FX.shake = Math.max(FX.shake, 9); FX.flash = .3; P.buf = null;
   const a = Math.atan2(P.y - sy, P.x - sx);
   if (P.hp <= 0) {
@@ -163,7 +167,7 @@ function checkStrike(m) {
   const d = Math.hypot(P.x - m.x, P.y - m.y);
   if (m.kind === 'bite') { if (d < 64) hurt(24, 260, M.x, M.y); }
   else if (m.kind === 'tail') { if (Math.hypot(P.x - M.x, P.y - M.y) < m.r) hurt(26, 320, M.x, M.y); }
-  else if (m.kind === 'roar') { const pa = P.act; if (d < 430 && P.hp > 0 && !(pa && (pa.k === 'roll' || pa.k === 'down' || pa.k === 'dead'))) { P.act = { k: 'ears', t: 0, dur: 1.3 }; P.buf = null; } }
+  else if (m.kind === 'roar') { sfx('roar'); const pa = P.act; if (d < 430 && P.hp > 0 && !(pa && (pa.k === 'roll' || pa.k === 'down' || pa.k === 'dead'))) { P.act = { k: 'ears', t: 0, dur: 1.3 }; P.buf = null; } }
 }
 function strike(kind, x, y, r) {
   const m = { kind, x, y, r }; checkStrike(m);
@@ -193,12 +197,13 @@ function upP(dt) {
       if (A.t >= A.hit && !A.done) { A.done = 1; swing(A.rng, A.arc, k === 'chop' ? A.dmg[A.lv] : A.dmg, k === 'chop' ? A.lv : 0, k); }
     } else if (k === 'charge') {
       const lv = Math.min(3, Math.floor(A.t / .55));
-      if (lv > A.lv) { A.lv = lv; burst(P.x, P.y, 50, 8 + lv * 3, lv === 3 ? '#ffd35a' : '#fff', 130); }
-      if (v.l > .2) P.a += cl(ad(Math.atan2(v.y, v.x), P.a), -3 * dt, 3 * dt);
+      if (lv > A.lv) { A.lv = lv; burst(P.x, P.y, 50, 8 + lv * 3, lv === 3 ? '#ffd35a' : '#fff', 130); sfx('charge', lv); }
+      const am = aimFrom(P.x, P.y), ta = am != null ? am : v.l > .2 ? Math.atan2(v.y, v.x) : null;
+      if (ta != null) P.a += cl(ad(ta, P.a), -3 * dt, 3 * dt);
       if (A.t > 2.4) act('chop', { lv: A.lv });
     } else if (k === 'drink') {
       P.x += v.x * 55 * dt; P.y += v.y * 55 * dt;
-      if (A.t >= A.dur) { P.hp = Math.min(100, P.hp + A.heal); P.red = Math.max(0, P.red - A.heal); burst(P.x, P.y, 40, 14, '#7fe07a', 90); }
+      if (A.t >= A.dur) { P.hp = Math.min(100, P.hp + A.heal); P.red = Math.max(0, P.red - A.heal); burst(P.x, P.y, 40, 14, '#7fe07a', 90); sfx('potion'); }
     } else if (k === 'whet') { if (A.t >= A.dur) { P.sh = 100; G.warnSh = 0; say('切れ味が回復した'); burst(P.x, P.y, 30, 10, '#fff', 90); } }
     else if (k === 'down') { const f = Math.pow(.02, dt); P.x += A.vx * dt; P.y += A.vy * dt; A.vx *= f; A.vy *= f; }
     else if (k === 'dead' && A.t >= A.dur) {
@@ -208,7 +213,9 @@ function upP(dt) {
     if (P.act === A && A.t >= A.dur) { P.act = null; const b = P.buf; P.buf = null; if (b === 'roll') huntPress('roll'); else if (b) { faceInput(); act(b); } }
     else if (P.act === A && P.buf && SL[k] && A.t > A.dur * .72) { const b = P.buf; P.buf = null; P.act = null; if (b === 'roll') huntPress('roll'); else { faceInput(); act(b); } }
   }
-  if (Math.abs(Math.cos(P.a)) > .2) P.face = Math.cos(P.a) > 0 ? 1 : -1;
+  const am = !P.act ? aimFrom(P.x, P.y) : null;
+  if (am != null) { P.aim = am; if (Math.abs(Math.cos(am)) > .15) P.face = Math.cos(am) > 0 ? 1 : -1; }
+  else { P.aim = null; if (Math.abs(Math.cos(P.a)) > .2) P.face = Math.cos(P.a) > 0 ? 1 : -1; }
   pushOut(P, 40);
 }
 function pushOut(e, m) {
@@ -346,7 +353,7 @@ function endQuest(clear, why) {
 }
 function finish(m) {
   if (G.result) return;
-  G.state = 'over'; P.act = P.hp > 0 && m.clear ? { k: 'win', t: 0, dur: 99 } : P.act;
+  G.state = 'over'; P.act = P.hp > 0 && m.clear ? { k: 'win', t: 0, dur: 99 } : P.act; sfx(m.clear ? 'clear' : 'fail');
   const rw = [];
   if (m.clear) {
     rw.push([MAT.shard, 2 + Math.floor(Math.random() * 3)], [MAT.shell, 1 + Math.floor(Math.random() * 2)], [MAT.core, Math.random() < .5 ? 1 : 0]);
@@ -368,7 +375,7 @@ export function stepHunt(dt) {
   if (auth()) rushContact();
   for (const s of G.stones) {
     s.t += dt;
-    if (s.t >= s.land && !s.hit) { s.hit = 1; burst(s.x, s.y, 0, 14, '#a8977c', 200); const d = Math.hypot(P.x - s.x, P.y - s.y); if (d < 54) hurt(26, 300, s.x, s.y); if (d < 320) FX.shake = Math.max(FX.shake, 5); }
+    if (s.t >= s.land && !s.hit) { s.hit = 1; burst(s.x, s.y, 0, 14, '#a8977c', 200); const d = Math.hypot(P.x - s.x, P.y - s.y); if (d < 700) sfx('stone'); if (d < 54) hurt(26, 300, s.x, s.y); if (d < 320) FX.shake = Math.max(FX.shake, 5); }
   }
   G.stones = G.stones.filter(s => s.t < s.land + .35);
   for (const d of G.drops) if (!d.got && P.hp > 0 && Math.hypot(P.x - d.x, P.y - d.y) < 45) { d.got = 1; G.carved.push(d.item); say('剥ぎ取り: ' + d.item + 'を入手した'); burst(d.x, d.y, 10, 12, '#ffd35a', 90); }
@@ -421,6 +428,11 @@ export function drawHunt() {
     ctx.strokeStyle = 'rgba(255,90,40,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(s.x, s.y * YS, 54 * (1 - p) + 6, (54 * (1 - p) + 6) * YS, 0, 0, TAU); ctx.stroke();
   }
   drawFXGround();
+  if (P.aim != null && P.hp > 0) { // 向きの目印
+    const ax = P.x + Math.cos(P.aim) * 46, ay = (P.y + Math.sin(P.aim) * 46) * YS;
+    ctx.save(); ctx.translate(ax, ay); ctx.scale(1, YS); ctx.rotate(P.aim); ctx.fillStyle = 'rgba(255,230,160,.55)';
+    ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -8); ctx.lineTo(-2, 0); ctx.lineTo(-6, 8); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
   // 奥から手前へ並べて描く
   const list = [];
   for (const o of rocks) list.push({ y: o.y, d: () => drawRock(o) });

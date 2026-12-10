@@ -103,8 +103,31 @@ function collide(e) {
 
 // ---------- 更新 ----------
 export function townPress(k) { if (k === 'act' && near) town.onInteract(near.id); }
+// クリック: 施設や人をクリックしたら、そこまで歩いて話しかける。地面ならそこへ歩く
+const spotPos = s => ({ x: s.x + (s.npc && s.board ? 80 : 0), y: s.y });
+export function spotAt(wx, wy) {
+  let best = null, bd = 1e9;
+  // 人や掲示板は足元から上に描かれるので、足元より上(画面で約90px)までをクリック範囲にする
+  for (const s of map.spots) { const p = spotPos(s), dx = Math.abs(wx - p.x), dy = p.y - wy; if (dx < 45 && dy > -40 && dy < 170) { const d = dx + Math.abs(dy - 60) * .3; if (d < bd) { bd = d; best = s; } } }
+  for (const b of map.buildings) { if (wx > b.x - b.w / 2 && wx < b.x + b.w / 2 && wy > b.y - b.d - 260 && wy < b.y + 10) { const s = map.spots.find(q => Math.abs(q.x - b.x) < 60 && Math.abs(q.y - b.y) < 120); if (s && !best) best = s; } }
+  return best;
+}
+export function townClick(wx, wy) {
+  const s = spotAt(wx, wy);
+  if (s) {
+    if (near === s) { town.onInteract(s.id); return; }
+    T.goto = { x: s.x, y: s.y + 34, spot: s, t: 0 };
+  } else T.goto = { x: cl(wx, 40, map.W - 40), y: cl(wy, map.indoor ? 150 : 40, map.H - 20), t: 0 };
+}
 export function stepTown(dt) {
-  const v = inp(), run = running();
+  let v = inp(); const run = running();
+  if (v.l > .1) T.goto = null; // キーやスティックで動いたらクリック移動は取り消し
+  else if (T.goto && T.goto.spot && near === T.goto.spot) { const sp = T.goto.spot; T.goto = null; town.onInteract(sp.id); v = { x: 0, y: 0, l: 0 }; }
+  else if (T.goto) {
+    const dx = T.goto.x - T.x, dy = T.goto.y - T.y, d = Math.hypot(dx, dy); T.goto.t += dt;
+    if (d < 14 || T.goto.t > 6) { const sp = T.goto.spot; T.goto = null; if (sp && d < 90) town.onInteract(sp.id); }
+    else v = { x: dx / d, y: dy / d, l: 1 };
+  }
   T.moving = v.l > .1;
   if (T.moving) { const sp = run ? 260 : 180; T.x += v.x * sp * dt; T.y += v.y * sp * dt; T.walk += dt * (run ? 1.5 : 1); if (Math.abs(v.x) > .2) T.face = v.x > 0 ? 1 : -1; }
   collide(T);
@@ -213,7 +236,9 @@ export function drawTown() {
   list.push({ y: T.y, d: () => { drawHunter(T.x, T.y * YS, T, T.look); if (net) nameTag(T.x, T.y * YS - 104, T.name, '#ffd98a'); const b = net && bubbles.get(net.myId); if (b && b.until > now) bubble(T.x, T.y * YS - 122, b.text); } });
   list.sort((a, b) => a.y - b.y); for (const o of list) o.d();
   if (near) { const y = (near.y + 30) * YS; ctx.strokeStyle = 'rgba(255,220,140,' + (.5 + .3 * Math.sin(now / 200)) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(near.x + (near.npc && near.board ? 80 : 0), near.y * YS + 4, 40, 14, 0, 0, TAU); ctx.stroke(); }
+  if (T.goto && !T.goto.spot) { ctx.strokeStyle = 'rgba(255,230,160,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(T.goto.x, T.goto.y * YS, 14, 6, 0, 0, TAU); ctx.stroke(); }
   drawFXAir();
   ctx.restore();
 }
 export function setTownLook(av, gear, name) { if (T) { T.look = lookOf(av, gear); T.name = name; } }
+export const townDebug = () => T && { x: Math.round(T.x), y: Math.round(T.y), goto: T.goto && { x: T.goto.x, y: T.goto.y, s: T.goto.spot && T.goto.spot.id }, near: near && near.id };

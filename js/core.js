@@ -32,16 +32,18 @@ export function ell(x, y, rx, ry) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0
 export const K = new Set();
 export const joy = { x: 0, y: 0, run: false };
 export const input = { onDown: () => {}, onUp: () => {} };
+export const hooks = { held: () => false }; // 行動の割り当ては controls.js が入れる
+export const padv = { x: 0, y: 0 };          // コントローラーの左スティック
 export function inp() {
-  let x = joy.x, y = joy.y;
-  if (K.has('KeyA') || K.has('ArrowLeft')) x--;
-  if (K.has('KeyD') || K.has('ArrowRight')) x++;
-  if (K.has('KeyW') || K.has('ArrowUp')) y--;
-  if (K.has('KeyS') || K.has('ArrowDown')) y++;
+  let x = joy.x + padv.x, y = joy.y + padv.y;
+  if (hooks.held('left')) x--;
+  if (hooks.held('right')) x++;
+  if (hooks.held('up')) y--;
+  if (hooks.held('down')) y++;
   const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
   return { x, y, l: Math.min(l, 1) };
 }
-export const running = () => K.has('ShiftLeft') || K.has('ShiftRight') || joy.run;
+export const running = () => hooks.held('run') || joy.run;
 const GAMEKEYS = ['KeyJ', 'KeyK', 'Space', 'KeyE', 'KeyQ', 'KeyR', 'KeyF', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 export const keys = { block: () => false };
 function down(c) { if (K.has(c)) return; K.add(c); input.onDown(c); }

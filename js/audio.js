@@ -1,0 +1,108 @@
+// 効果音(SE)とBGM。音量は設定画面のスライダーで変えられる。
+// 音声ファイルを置けば、そちらが優先して使われる:
+//   効果音 assets/audio/se_<名前>.mp3   BGM assets/audio/bgm_<場面>.mp3(title, village, hall, hunt)
+// ファイルが無いものは、ブラウザで音を合成して鳴らす。
+import { settings } from './controls.js';
+
+let ac = null, seG = null, bgmG = null, noise = null;
+const files = {}; // 名前 -> AudioBuffer | null(無い) | 'loading'
+
+export function unlock() {
+  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
+  seG = ac.createGain(); bgmG = ac.createGain(); seG.connect(ac.destination); bgmG.connect(ac.destination);
+  applyVolume();
+  noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+  const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  if (wantBgm) playBgm(wantBgm, true);
+}
+addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
+export function applyVolume() {
+  if (!ac) return;
+  seG.gain.value = settings.se * settings.se;   // 耳の感覚に近づけるため2乗
+  bgmG.gain.value = settings.bgm * settings.bgm * .6;
+  if (bgmEl) bgmEl.volume = Math.min(1, settings.bgm * settings.bgm);
+}
+
+function loadFile(name) {
+  if (name in files) return files[name];
+  files[name] = 'loading';
+  fetch('assets/audio/' + name + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => ac.decodeAudioData(b)).then(buf => { files[name] = buf; }).catch(() => { files[name] = null; });
+  return 'loading';
+}
+
+// ---- 合成の部品 ----
+function env(g, t, a, peak, dur) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
+function tone(type, f0, f1, dur, vol, out = seG, t = ac.currentTime) {
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t);
+  if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
+  env(g, t, .005, vol, dur); o.connect(g).connect(out); o.start(t); o.stop(t + dur + .05);
+}
+function hiss(type, f0, f1, dur, vol, q = 1, out = seG, t = ac.currentTime) {
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = noise; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  env(g, t, .004, vol, dur); s.connect(f).connect(g).connect(out); s.start(t, Math.random() * .5); s.stop(t + dur + .05);
+}
+const SFX = {
+  swing: () => hiss('bandpass', 700, 2400, .16, .5, 1.5),
+  bigswing: () => { hiss('bandpass', 400, 1600, .26, .6, 1.2); },
+  hit: () => { tone('sine', 160, 60, .12, .7); hiss('highpass', 2500, 1200, .05, .35); },
+  heavy: () => { tone('sine', 110, 40, .3, .9); hiss('lowpass', 900, 200, .2, .6); },
+  roll: () => hiss('lowpass', 1200, 300, .22, .35),
+  hurt: () => { tone('square', 320, 110, .2, .25); hiss('lowpass', 1500, 400, .12, .4); },
+  roar: () => { const t = ac.currentTime; for (const [f, v] of [[95, .5], [143, .25], [61, .4]]) tone('sawtooth', f, f * .6, 1.2, v, seG, t); hiss('lowpass', 900, 200, 1.1, .35); },
+  stone: () => { tone('sine', 90, 35, .4, .8); hiss('lowpass', 700, 120, .45, .6); },
+  break: () => { hiss('highpass', 3000, 800, .18, .6); tone('square', 220, 60, .25, .3); hiss('lowpass', 1200, 200, .4, .5); },
+  potion: () => { const t = ac.currentTime; tone('sine', 880, 880, .25, .3, seG, t); tone('sine', 1320, 1320, .35, .25, seG, t + .12); },
+  whet: () => { const t = ac.currentTime; for (let i = 0; i < 3; i++) hiss('highpass', 4000, 2500, .14, .28, 1, seG, t + i * .22); },
+  charge: lv => tone('triangle', 300 + lv * 160, 420 + lv * 200, .18, .3),
+  ui: () => tone('sine', 1100, 1300, .06, .18),
+  craft: () => { const t = ac.currentTime; for (const d of [0, .18]) { tone('triangle', 640, 600, .5, .35, seG, t + d); tone('sine', 1290, 1250, .45, .18, seG, t + d); } },
+  clear: () => { const t = ac.currentTime; [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, .5, .3, seG, t + i * .14)); },
+  fail: () => { const t = ac.currentTime; [392, 330, 262].forEach((f, i) => tone('triangle', f, f * .97, .5, .28, seG, t + i * .22)); },
+  step: () => hiss('lowpass', 500, 200, .05, .08),
+};
+export function sfx(name, arg) {
+  if (!ac || settings.se <= 0) return;
+  const f = loadFile('se_' + name);
+  if (f && f !== 'loading') { const s = ac.createBufferSource(); s.buffer = f; s.connect(seG); s.start(); return; }
+  if (SFX[name]) try { SFX[name](arg); } catch { /* 無視 */ }
+}
+
+// ---- BGM ----
+let wantBgm = '', curBgm = '', bgmEl = null, seqTimer = 0, nextT = 0, step = 0;
+const N = n => 440 * Math.pow(2, (n - 69) / 12); // MIDI番号→周波数
+// 場面ごとの簡単な曲(ファイルが無いとき用)
+const SONGS = {
+  title: { bpm: 66, chords: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], mel: [76, 0, 74, 72, 0, 69, 0, 0, 72, 0, 71, 67, 0, 69, 0, 0], pad: 1 },
+  village: { bpm: 96, chords: [[55, 59, 62], [52, 55, 59], [48, 52, 55], [50, 54, 57]], mel: [79, 0, 81, 79, 76, 0, 74, 0, 76, 79, 0, 81, 83, 0, 81, 0], pluck: 1 },
+  hall: { bpm: 88, chords: [[50, 53, 57], [46, 50, 53], [48, 52, 55], [45, 49, 52]], mel: [74, 0, 77, 0, 76, 74, 0, 72, 74, 0, 69, 0, 72, 0, 74, 0], pluck: 1 },
+  hunt: { bpm: 132, chords: [[50, 53, 57], [46, 50, 53], [43, 46, 50], [45, 49, 52]], mel: [74, 74, 0, 77, 76, 0, 74, 72, 74, 0, 69, 0, 70, 72, 0, 0], drums: 1 },
+};
+function schedule() {
+  const s = SONGS[curBgm]; if (!s || !ac) return;
+  const spb = 60 / s.bpm / 2; // 8分音符
+  while (nextT < ac.currentTime + .25) {
+    const bar = Math.floor(step / 16) % s.chords.length, i = step % 16, ch = s.chords[bar], t = nextT;
+    if (i === 0) for (const n of ch) tone(s.pad ? 'sine' : 'triangle', N(n), N(n), spb * 15, s.pad ? .09 : .05, bgmG, t);
+    if (i % 4 === 0) tone('triangle', N(ch[0] - 12), N(ch[0] - 12), spb * 3, .16, bgmG, t);
+    const m = s.mel[i]; if (m && (!s.pad || i % 2 === 0)) tone(s.pluck ? 'triangle' : 'sine', N(m), N(m), s.pluck ? spb * 1.6 : spb * 3.5, s.pad ? .06 : .07, bgmG, t);
+    if (s.drums) {
+      if (i % 4 === 0) tone('sine', 120, 45, .18, .35, bgmG, t);
+      if (i % 4 === 2) hiss('highpass', 6000, 4000, .04, .08, 1, bgmG, t);
+      if (i === 12 || i === 14) tone('sine', 180, 90, .14, .18, bgmG, t);
+    }
+    nextT += spb; step++;
+  }
+}
+export function playBgm(name, force) {
+  wantBgm = name;
+  if (!ac || (!force && name === curBgm)) return;
+  curBgm = name; clearInterval(seqTimer); seqTimer = 0;
+  if (bgmEl) { bgmEl.pause(); bgmEl = null; }
+  const el = new Audio('assets/audio/bgm_' + name + '.mp3'); el.loop = true; el.volume = Math.min(1, settings.bgm * settings.bgm);
+  el.play().then(() => { if (curBgm === name) bgmEl = el; else el.pause(); }).catch(() => {
+    if (curBgm !== name) return; // ファイルが無い → 合成の曲
+    nextT = ac.currentTime + .1; step = 0; seqTimer = setInterval(schedule, 100);
+  });
+}

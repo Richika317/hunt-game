@@ -1,10 +1,12 @@
 // 全体の進行: タイトル → 村 ⇄ 集会所 → 狩り → 結果
 import * as S from './save.js';
-import { $, stage, useCtx, input, keys, vdown, vup, joy, say, tickLog, clearLog, esc, fmt } from './core.js';
+import { $, stage, cv, useCtx, input, keys, vdown, vup, joy, say, tickLog, clearLog, esc, fmt } from './core.js';
 import { drawHunter } from './sprites.js';
 import { drawTitle } from './title.js';
+import { ACTIONS, settings, saveSettings, resetBinds, actionsOf, codeName, waitInput, isWaiting, mouse, mouseWorld, pollPad, pad } from './controls.js';
+import { sfx, playBgm, applyVolume } from './audio.js';
 import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease } from './hunt.js';
-import { enterTown, leaveTown, stepTown, drawTown, townPress, town, nearSpot, sendChat, setTownLook, showBubble } from './town.js';
+import { enterTown, leaveTown, stepTown, drawTown, townPress, townClick, spotAt, town, nearSpot, sendChat, setTownLook, showBubble } from './town.js';
 import { Net, MAX_PLAYERS } from './net.js';
 import { SEXES, HAIRS, HAIR_COLORS, WEAPONS, ARMORS, SLOTS, SHOP, QUESTS, MAX_LV, quest, gear, upgradeCost, atkOf, defOf, totalDef, gearOf, lookOf } from './data.js';
 
@@ -19,13 +21,21 @@ function setScene(s) {
   $('bigbtn').textContent = s === 'hunt' ? '攻撃' : '調べる';
   $('mapbtn').textContent = s === 'hall' ? '村へ' : 'メニュー';
   last = performance.now();
+  playBgm(s);
 }
 function show(h) { ovc.innerHTML = h; ov.hidden = false; const b = ovc.querySelector('button,input'); if (b) b.focus(); }
 function hide() { ov.hidden = true; }
 keys.block = () => !ov.hidden;
 
 // ---------- タイトル ----------
-const HELP = '<details class="help"><summary>操作方法</summary><dl><dt>移動</dt><dd>WASD・矢印 (Shiftでダッシュ)</dd><dt>話す・調べる</dt><dd>F / Enter</dd><dt>攻撃コンボ</dt><dd>J 連打</dd><dt>溜め斬り</dt><dd>K 長押し→離す</dd><dt>回避</dt><dd>Space</dd><dt>ポーション / ハイポーション</dt><dd>E / Q</dd><dt>砥石</dt><dd>R</dd><dt>一時停止</dt><dd>P・Esc(ソロのみ)</dd></dl></details>';
+// 操作方法(今の割り当てから作る)
+function helpHTML() {
+  const row = (name, ids) => '<dt>' + name + '</dt><dd>' + ids.map(id => { const b = settings.bind[id]; return [b.key, b.alt].filter(Boolean).map(codeName).join(' / '); }).join(' ') + '</dd>';
+  return '<dl class="keys">' + row('移動', ['up', 'left', 'down', 'right']) + row('ダッシュ', ['run']) + row('攻撃', ['attack']) + row('溜め斬り', ['charge']) + row('回避', ['roll']) +
+    row('ポーション', ['potion']) + row('ハイポーション', ['hipotion']) + row('砥石', ['whet']) + row('話す・調べる', ['interact']) + row('メニュー', ['menu']) +
+    '<dt>マウス</dt><dd>' + (settings.mouseAim ? 'キャラがマウスの方を向く' : '向きは移動の方向') + '</dd><dt>村・集会所</dt><dd>クリックした場所へ歩く/人や建物をクリックで話しかける</dd></dl>' +
+    '<p class="note">割り当ては「設定」で変えられます。コントローラーも使えます</p>';
+}
 function renderTitle() {
   const st = S.state(), d = st.data;
   $('tacct').textContent = !st.ready ? '読み込み中…' : !st.cloud ? 'オフラインモード(この端末に保存)' : st.user ? st.user.name + ' でログイン中' : 'ゲストで遊んでいます(ログインでクラウド保存)';
@@ -116,7 +126,7 @@ function hallMenu() {
     '<button class="btn sub2" data-act="close">やめる</button>');
 }
 function menuPanel() {
-  show('<h2>メニュー</h2><button class="btn" data-act="close">村にもどる</button><div class="row" style="margin-top:12px"><button class="btn sub2" data-act="title">タイトルへ</button></div>' + HELP);
+  show('<h2>メニュー</h2><button class="btn" data-act="close">村にもどる</button><div class="row" style="margin-top:12px"><button class="btn sub2" data-act="settings">設定</button><button class="btn sub2" data-act="title">タイトルへ</button></div>');
 }
 
 // 施設に話しかけた
@@ -198,22 +208,54 @@ function backFromHunt() {
 }
 function togglePause() {
   if (net) { say('マルチプレイ中は一時停止できません'); return; }
-  if (!paused) { paused = true; show('<h2>一時停止</h2><button class="btn" data-act="resume">狩りに戻る</button><div class="row" style="margin-top:12px"><button class="btn sub2" data-act="retire">リタイアして村へ</button></div>'); }
+  if (!paused) { paused = true; show('<h2>一時停止</h2><button class="btn" data-act="resume">狩りに戻る</button><div class="row" style="margin-top:12px"><button class="btn sub2" data-act="settings">設定</button><button class="btn sub2" data-act="retire">リタイアして村へ</button></div>'); }
   else { paused = false; hide(); last = performance.now(); }
+}
+
+// ---------- 設定 ----------
+let setTab = 'snd';
+function settingsPanel() {
+  const tabs = [['snd', '音量'], ['key', 'キーボード・マウス'], ['pad', 'コントローラー']];
+  let body = '';
+  if (setTab === 'snd') {
+    body = '<div class="vol"><label for="vse">効果音(SE)</label><input type="range" id="vse" min="0" max="100" value="' + Math.round(settings.se * 100) + '"><output id="ose">' + Math.round(settings.se * 100) + '</output></div>' +
+      '<div class="vol"><label for="vbgm">BGM</label><input type="range" id="vbgm" min="0" max="100" value="' + Math.round(settings.bgm * 100) + '"><output id="obgm">' + Math.round(settings.bgm * 100) + '</output></div>' +
+      '<p class="note">音が出ないときは、画面を一度クリック(タップ)してください</p>';
+  } else {
+    const slot = setTab === 'key' ? 'key' : 'pad';
+    body = (slot === 'key' ? '<div class="row" style="margin-bottom:10px"><button class="sbtn' + (settings.mouseAim ? '' : ' off') + '" data-act="mouseaim">マウスの方向を向く:' + (settings.mouseAim ? 'オン' : 'オフ') + '</button></div>' :
+      '<p class="note">' + (pad.on ? '接続中: ' + esc(pad.name.slice(0, 40)) : 'コントローラーが見つかりません。つないでボタンを押してください') + '</p><p class="note">左スティックで移動、右スティックで向き</p>') +
+      '<ul class="list binds">' + ACTIONS.filter(a => slot === 'key' || !['up', 'down', 'left', 'right'].includes(a.id)).map(a => { const b = settings.bind[a.id];
+        return '<li class="gear"><div><b>' + esc(a.name) + '</b>' + (slot === 'key' && b.alt ? ' <small>予備: ' + esc(codeName(b.alt)) + '</small>' : '') + '</div><button class="sbtn key" data-act="rebind" data-id="' + a.id + '" data-slot="' + slot + '">' + esc(codeName(b[slot])) + '</button></li>'; }).join('') +
+      '</ul><p class="note">ボタンを押してから、割り当てたいキー' + (slot === 'key' ? '・マウスボタン' : '(コントローラーのボタン)') + 'を押します</p><div class="row"><button class="btn sub2" data-act="resetkeys">初期設定に戻す</button></div>';
+  }
+  const back = scene === 'hunt' ? 'resume' : scene === 'title' ? 'close' : 'close';
+  show('<h2>設定</h2><div class="tabs">' + tabs.map(([k, n]) => '<button class="tab' + (k === setTab ? ' on' : '') + '" data-act="stab" data-t="' + k + '">' + n + '</button>').join('') + '</div>' + body +
+    '<div class="row" style="margin-top:12px"><button class="btn" data-act="' + back + '">' + (scene === 'hunt' ? '狩りに戻る' : '閉じる') + '</button></div>');
+  for (const [id, key, out] of [['vse', 'se', 'ose'], ['vbgm', 'bgm', 'obgm']]) {
+    const r = $(id); if (!r) continue;
+    r.addEventListener('input', () => { settings[key] = r.value / 100; $(out).textContent = r.value; applyVolume(); });
+    r.addEventListener('change', () => { saveSettings(); if (key === 'se') sfx('hit'); });
+  }
 }
 
 // ---------- ボタン ----------
 function pay(d, c) { for (const [k, n] of Object.entries(c.cost)) { d.items[k] -= n; if (d.items[k] <= 0) delete d.items[k]; } d.stats.zenny -= c.z; }
 async function onButton(e) {
   const b = e.target.closest('button'); if (!b) return;
-  const a = b.dataset.act;
+  const a = b.dataset.act; sfx('ui');
   if (a === 'village') goVillage();
   else if (a === 'close') hide();
   else if (a === 'login') S.login().catch(err => { console.error(err); say('ログインに失敗しました'); });
   else if (a === 'logout') S.logout();
   else if (a === 'title') { if (net) { net.leave(); net = null; } hide(); setScene('title'); renderTitle(); openMenu(); }
   else if (a === 'records') recordsPanel();
-  else if (a === 'help') show('<h2>操作方法</h2>' + HELP.replace('<details class="help">', '<div class="help">').replace('<summary>操作方法</summary>', '').replace('</details>', '</div>') + '<button class="btn" data-act="close">閉じる</button>');
+  else if (a === 'help') show('<h2>操作方法</h2>' + helpHTML() + '<button class="btn" data-act="close">閉じる</button>');
+  else if (a === 'settings') { setTab = 'snd'; settingsPanel(); }
+  else if (a === 'stab') { setTab = b.dataset.t; settingsPanel(); }
+  else if (a === 'rebind') { b.textContent = '入力待ち…'; b.classList.add('wait'); waitInput(b.dataset.id, b.dataset.slot, () => settingsPanel()); }
+  else if (a === 'resetkeys') { resetBinds(); settingsPanel(); }
+  else if (a === 'mouseaim') { settings.mouseAim = !settings.mouseAim; saveSettings(); settingsPanel(); }
   else if (a === 'account') { if (S.state().user) S.logout(); else S.login().catch(err => { console.error(err); say('ログインに失敗しました'); }); }
   else if (a === 'host') hostRoom();
   else if (a === 'join') joinRoom($('code').value);
@@ -230,14 +272,14 @@ async function onButton(e) {
   else if (b.dataset.craft) {
     const it = gear(b.dataset.craft); if (!it || !canPay(it)) return;
     await S.update(d => { pay(d, it); d.stats.owned.push(it.id); d.stats.equip[isW(it) ? 'w' : it.slot] = it.id; });
-    say(it.name + ' を作った!'); refreshLook(); smithPanel();
+    say(it.name + ' を作った!'); sfx('craft'); refreshLook(); smithPanel();
   } else if (b.dataset.equip) {
     const it = gear(b.dataset.equip); await S.update(d => { d.stats.equip[isW(it) ? 'w' : it.slot] = it.id; }); refreshLook(); smithPanel();
   } else if (b.dataset.up) {
     const it = gear(b.dataset.up), lv = data().stats.lv[it.id] || 0; if (lv >= MAX_LV) return;
     const c = upgradeCost(it, lv); if (!canPay(c)) return;
     await S.update(d => { pay(d, c); d.stats.lv[it.id] = lv + 1; });
-    say(it.name + ' を +' + (lv + 1) + ' に強化した!'); refreshLook(); smithPanel();
+    say(it.name + ' を +' + (lv + 1) + ' に強化した!'); sfx('craft'); refreshLook(); smithPanel();
   } else if (b.dataset.buy) {
     const it = SHOP.find(s => s.id === b.dataset.buy);
     await S.update(d => { if (d.stats.zenny < it.z || d.stats.potG >= it.max) return false; d.stats.zenny -= it.z; d.stats.potG++; }); shopPanel();
@@ -246,6 +288,7 @@ async function onButton(e) {
 ov.addEventListener('click', onButton);
 $('titlebox').addEventListener('click', onButton);
 $('press').addEventListener('click', openMenu);
+$('titlebox').addEventListener('click', e => { if (!e.target.closest('button') && !$('press').hidden && S.state().ready) openMenu(); }); // 画面のどこを押してもはじまる
 ov.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'code') { e.preventDefault(); joinRoom(e.target.value); } });
 $('mapbtn').addEventListener('click', () => { if (scene === 'hall') leaveRoom(); else menuPanel(); });
 $('pzb').addEventListener('click', togglePause);
@@ -253,18 +296,36 @@ $('chatbar').addEventListener('submit', e => { e.preventDefault(); const i = $('
 for (const b of document.querySelectorAll('[data-st]')) b.addEventListener('click', () => sendChat(b.dataset.st));
 
 // ---------- キー ----------
+// コントローラーでメニューを動かす(十字キーで選び、Aで決定、Bで閉じる)
+function padNav(c) {
+  if (!c.startsWith('Pad')) return false;
+  const box = !ov.hidden ? ovc : (scene === 'title' && !$('tmenu').hidden ? $('tmenu') : null);
+  if (!box) return false;
+  const items = [...box.querySelectorAll('button:not([disabled]),input')].filter(e => e.offsetParent);
+  const i = items.indexOf(document.activeElement), cur = document.activeElement;
+  if ((c === 'Pad14' || c === 'Pad15') && cur && cur.type === 'range') { cur.value = +cur.value + (c === 'Pad15' ? 5 : -5); cur.dispatchEvent(new Event('input')); cur.dispatchEvent(new Event('change')); return true; }
+  if (c === 'Pad12' || c === 'Pad14') { (items[(i - 1 + items.length) % items.length] || items[0])?.focus(); return true; }
+  if (c === 'Pad13' || c === 'Pad15') { (items[(i + 1) % items.length] || items[0])?.focus(); return true; }
+  if (c === 'Pad0') { if (i >= 0) cur.click(); else items[0]?.focus(); return true; }
+  if (c === 'Pad1' || c === 'Pad9') { if (!ov.hidden) { if (scene === 'hunt' && paused) togglePause(); else hide(); } return true; }
+  return true;
+}
 input.onDown = c => {
+  if (isWaiting()) return;
+  if (padNav(c)) return;
+  const acts = actionsOf(c);
   if (scene === 'hunt') {
-    if (c === 'Escape' || c === 'KeyP') { togglePause(); return; }
+    if (acts.includes('menu')) { togglePause(); return; }
     if (paused || !ov.hidden) return;
-    const m = { KeyJ: 'atk', KeyK: 'charge', Space: 'roll', KeyE: 'drink', KeyQ: 'drinkG', KeyR: 'whet' }[c]; if (m) huntPress(m);
+    for (const a of acts) { const m = { attack: 'atk', charge: 'charge', roll: 'roll', potion: 'drink', hipotion: 'drinkG', whet: 'whet' }[a]; if (m) huntPress(m); }
   } else if (scene === 'village' || scene === 'hall') {
-    if (!ov.hidden) { if (c === 'Escape') hide(); return; }
-    if (c === 'Escape') { if (scene === 'village') menuPanel(); return; }
-    if (['KeyF', 'KeyJ', 'Enter', 'Space', 'KeyE'].includes(c)) townPress('act');
-  } else if (scene === 'title' && ov.hidden && !$('press').hidden && S.state().ready && ['Enter', 'Space', 'KeyJ', 'KeyF'].includes(c)) openMenu();
+    if (!ov.hidden) { if (acts.includes('menu')) hide(); return; }
+    if (c === 'Mouse0') { const m = mouseWorld(); townClick(m.x, m.y); return; }
+    if (acts.includes('menu')) { if (scene === 'village') menuPanel(); else show('<h2>メニュー</h2><button class="btn" data-act="close">もどる</button><div class="row" style="margin-top:12px"><button class="btn sub2" data-act="settings">設定</button></div>'); return; }
+    if (acts.includes('interact') || c === 'T:attack') townPress('act');
+  } else if (scene === 'title' && ov.hidden && !$('press').hidden && S.state().ready && (acts.length || c === 'Space' || c.startsWith('Pad'))) openMenu();
 };
-input.onUp = c => { if (scene === 'hunt' && c === 'KeyK') huntRelease('charge'); };
+input.onUp = c => { if (scene === 'hunt' && actionsOf(c).includes('charge')) huntRelease('charge'); };
 
 // ---------- タッチ ----------
 if (matchMedia('(pointer:coarse)').matches) stage.classList.add('touch');
@@ -299,6 +360,8 @@ function townHud() {
 }
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
+  pollPad();
+  cv.style.cursor = (scene === 'village' || scene === 'hall') && mouse.on && ov.hidden && spotAt(mouseWorld().x, mouseWorld().y) ? 'pointer' : scene === 'hunt' && ov.hidden ? 'crosshair' : '';
   if (scene === 'hunt') { if (!paused) stepHunt(dt); drawHunt(); huntHud(); }
   else if (scene === 'village' || scene === 'hall') { if (ov.hidden) stepTown(dt); drawTown(); townHud(); }
   else drawTitle(now);

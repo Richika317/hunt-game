@@ -147,3 +147,13 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Goth
 /* UI画像があれば使う(assets/ui/panel.png, button.png) */
 .ui-skin .card{border:28px solid transparent;border-image:url(../assets/ui/panel.png) 30% fill / 28px stretch;padding:8px 6px}
 .ui-skin .btn,.ui-skin .tbtn{background:url(../assets/ui/button.png) center/100% 100% no-repeat;border:0;box-shadow:none;color:#fff4d8;text-shadow:0 1px 2px #000}
+/* 設定画面 */
+.vol{display:grid;grid-template-columns:7em 1fr 3em;align-items:center;gap:10px;margin:10px 0;text-align:left;font-weight:700}
+.vol input{width:100%;accent-color:#e0892a;height:32px}
+.vol output{text-align:right;font-variant-numeric:tabular-nums}
+.sbtn.key{min-width:110px;background:#3a2f1e;color:#ffe2a8;border:1px solid #6b5533}
+.sbtn.key.wait{background:#e0892a;color:#1a1209;animation:blink 1s infinite}
+.sbtn.off{background:#4a3f30;color:#cbbd9f}
+.binds li.gear{padding:6px 10px}
+dl.keys{grid-template-columns:auto auto;gap:6px 14px}
+.stage:has(#ov:not([hidden])) #titlebox{visibility:hidden}

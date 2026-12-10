@@ -87,6 +87,30 @@ python3 -m http.server 8000
 番号はシリーズ(0=ハンター、1=岩殻、2=剛腕、3=地脈)。武器は強化段階(+1〜+5)で光り方が変わります。
 敵はパーツごとの画像を `js/sprites.js` の関節に割り当てて動かします(今は仮の絵)。
 
+## タイトルとUIの画像
+
+| 画像 | 置き場所 |
+|---|---|
+| タイトル背景(16:9) | `assets/ui/title_bg.png` |
+| ロゴ(透過) | `assets/ui/logo.png` |
+| パネル枠(9スライス用、中央が空いた枠) | `assets/ui/panel.png` |
+| ボタン | `assets/ui/button.png` |
+| アイコン(ファビコン) | `assets/ui/icon.png` |
+
+## 音
+
+効果音とBGMは、ファイルが無い間はブラウザで合成して鳴らします。ファイルを置くとそちらが使われます。
+
+- BGM: `assets/audio/bgm_title.mp3` / `bgm_village.mp3` / `bgm_hall.mp3` / `bgm_hunt.mp3`(ループ再生)
+- 効果音: `assets/audio/se_<名前>.mp3`(swing, bigswing, hit, heavy, roll, hurt, roar, stone, break, potion, whet, charge, ui, craft, clear, fail)
+
+## 操作
+
+- キーボード・マウス・コントローラー・タッチに対応。割り当ては「設定」で変えられ、この端末に保存されます。
+- 初期設定: 移動 WASD、攻撃 左クリック/J、溜め斬り 右クリック長押し/K、回避 Space、ポーション E、ハイポーション Q、砥石 R、話す F、メニュー Esc
+- マウスの方向にキャラが向き、その方向に攻撃します(設定でオフにできます)。村ではクリックした場所へ歩き、人や建物をクリックすると話しかけます。
+- コントローラー: 左スティック移動、右スティックで向き、X攻撃、Y溜め、A回避、RB/LBポーション、LT砥石、RTダッシュ、Startメニュー。メニューは十字キーとA/Bで操作。
+
 ## 今後の予定
 
 - 敵とキャラの画像を差し替え
