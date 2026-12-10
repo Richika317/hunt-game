@@ -432,9 +432,19 @@ function golemPose(m, now) {
 // ゴーレムを描く。x,y は足元(投影後の座標)
 // 部品(分解図)を関節でつないだゴーレム。g_*.png はどれも 300×580 の同じ枠に、立ち姿の位置で描いてある
 // GJ = 関節の位置(枠の中の px)、足元の中心が (118, 547)
-const GK = .48, GX0 = 118, GY0 = 519, GW = 300 * GK, GH = 580 * GK;
-const GJ = { head: [129, 155], narm: [174, 181], farm: [183, 176], nleg: [153, 310], fleg: [165, 306], crystal: [191, 197], hip: [150, 330], eye: [65, 96] };
-for (const n of ['body', 'head', 'head_b', 'crystal', 'crystal_b', 'narm', 'narm_b', 'farm', 'nleg', 'fleg']) img('assets/golem/g_' + n + '.png');
+const GK = .5, GX0 = 125, GY0 = 524, GW = 300 * GK, GH = 580 * GK;
+const GJ = { naU: [174, 181.5], naL: [172.5, 261.5], faU: [183, 176], faL: [184.5, 253.5], nlU: [153.5, 310], nlL: [138, 372.5], flU: [165, 306], flL: [154, 369.5], head: [129, 155], narm: [174, 181], farm: [183, 176], nleg: [153, 310], fleg: [165, 306], crystal: [191, 197], hip: [150, 330], eye: [65, 96] };
+for (const n of ['body', 'head', 'head_b', 'crystal', 'crystal_b', 'naU', 'naL', 'faU', 'faL', 'nlU', 'nlL', 'flU', 'flL']) img('assets/golem/g_' + n + '.png');
+// 上と下の2つに分かれた腕・脚。a = 肩/ももの角度、b = ひじ/ひざの曲げ。下の部品を先に描き、関節の丸みを上の部品でかぶせる
+function glimb(n, a, b, noLower) {
+  const [ux, uy] = GJ[n + 'U'], [lx, ly] = GJ[n + 'L'], lo = img('assets/golem/g_' + n + 'L.png');
+  if (lo && !noLower) { ctx.save(); ctx.translate((ux - GX0) * GK, (uy - GY0) * GK); ctx.rotate(a); ctx.translate((lx - ux) * GK, (ly - uy) * GK); ctx.rotate(b); ctx.drawImage(lo, -lx * GK, -ly * GK, GW, GH); ctx.restore(); }
+  glayer(n + 'U', n + 'U', a);
+  if (noLower) { ctx.save(); ctx.translate((ux - GX0) * GK, (uy - GY0) * GK); ctx.rotate(a); ctx.translate((lx - ux) * GK, (ly - uy) * GK); const g = ctx.createRadialGradient(0, 0, 1, 0, 0, 16); g.addColorStop(0, 'rgba(255,200,80,.95)'); g.addColorStop(.6, 'rgba(255,90,20,.6)'); g.addColorStop(1, 'rgba(255,60,0,0)'); ctx.fillStyle = g; ctx.fillRect(-16, -16, 32, 32); ctx.restore(); } // 折れたひじの断面が光る
+}
+// ひじとひざの曲げ方(肩・ももの角度から決める)
+const elbow = a => .15 + .4 * Math.max(0, Math.min(a, 1)) - .45 * Math.max(0, Math.min(a, 2.2) - 1.1); // 振りかぶる途中は曲げ、突き出すときは伸ばす
+const knee = a => -.08 - 1.1 * Math.max(0, a) - .25 * Math.max(0, -a);
 function glayer(name, joint, ang) {
   const im = img('assets/golem/g_' + name + '.png'); if (!im) return;
   const [jx, jy] = GJ[joint] || [GX0, GY0];
@@ -444,7 +454,7 @@ function glayer(name, joint, ang) {
 function drawGolemCut(p, m, enr, dead, now) {
   const [hx, hy] = GJ.hip, hip = [(hx - GX0) * GK, (hy - GY0) * GK];
   const lean = fn => { ctx.save(); ctx.translate(hip[0], hip[1]); ctx.rotate(-p.torso); ctx.translate(-hip[0], -hip[1]); fn(); ctx.restore(); };
-  glayer('fleg', 'fleg', p.fLeg);
+  glimb('fl', p.fLeg, p.fKnee ?? knee(p.fLeg));
   lean(() => {
     if (enr && !dead) { ctx.shadowColor = '#ff4a2a'; ctx.shadowBlur = 22; }
     glayer(m.broken.crystal ? 'crystal_b' : 'crystal', 'crystal', 0);
@@ -456,10 +466,10 @@ function drawGolemCut(p, m, enr, dead, now) {
       ctx.globalCompositeOperation = 'lighter'; const gx = GJ.eye[0] * GK, ey = GJ.eye[1] * GK;
       const g = ctx.createRadialGradient(gx, ey, 1, gx, ey, 12); g.addColorStop(0, enr ? 'rgba(255,80,30,.95)' : 'rgba(255,220,90,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(gx - 12, ey - 12, 24, 24); ctx.restore();
     }
-    glayer('farm', 'farm', p.fArm);
+    glimb('fa', p.fArm, p.fElb ?? elbow(p.fArm));
   });
-  glayer('nleg', 'nleg', p.nLeg); // 手前の脚は胴体の腰の穴にかぶせる
-  lean(() => glayer(m.broken.arm ? 'narm_b' : 'narm', 'narm', p.nArm));
+  glimb('nl', p.nLeg, p.nKnee ?? knee(p.nLeg)); // 手前の脚は胴体より手前
+  lean(() => glimb('na', p.nArm, p.nElb ?? elbow(p.nArm), m.broken.arm));
 }
 export function drawGolem(x, y, m, now) {
   const p = golemPose(m, now), enr = m.enr > 0, dead = m.mode === 'dead';
