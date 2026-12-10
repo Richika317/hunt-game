@@ -32,10 +32,10 @@ function hunterPose(h) {
   if (!A) {
     if (h.moving && h.run) { // 走り: 前傾、もも上げ、ひざを大きく曲げて蹴り上げ、ひじを曲げて腕を大きく振る、着地で沈む
       const c = h.walk * 11, s = Math.sin(c), co = Math.cos(c), sw = v => Math.pow(Math.max(0, v), 1.3);
-      p.nT = .95 * s + .2; p.fT = -.95 * s + .2;
+      p.nT = .95 * s + .32; p.fT = -.95 * s + .32;
       p.nS = -.3 - 1.7 * sw(co); p.fS = -.3 - 1.7 * sw(-co); // 前へ振り出している脚(cos>0)ほどひざを曲げ、地面を蹴る脚は伸ばす
       p.nU = -.95 * s; p.fU = .95 * s; p.nF = 1.35 + .25 * s; p.fF = 1.35 - .25 * s;
-      p.hip = 3.2 * Math.abs(s) - 1.5; p.lean = .26; p.head = -.12 + .04 * Math.abs(co);
+      p.hip = 2.6 * Math.abs(s) + 1.2; p.lean = .36; p.head = -.62 + .04 * Math.abs(co); // 腰を落として上体を前に倒し、顔は前を向く
     } else if (h.moving) { // 歩き
       const c = h.walk * 12, s = Math.sin(c), co = Math.cos(c);
       p.nT = .5 * s + .05; p.fT = -.5 * s + .05; p.nS = -.1 - .7 * Math.max(0, co); p.fS = -.1 - .7 * Math.max(0, -co);
