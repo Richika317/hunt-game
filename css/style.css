@@ -267,3 +267,4 @@ main{height:100%;display:grid;place-items:center}
 .card .cols h3{margin-top:10px}
 .card .pvcol{display:grid;place-items:center}
 .card .pv.big{width:100%;max-width:360px;height:auto}
+.card .cols .list{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}

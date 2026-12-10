@@ -132,10 +132,10 @@ function equipPanel() {
     return '<li class="gear' + (eq ? ' cur' : '') + '"><div><b>' + esc(it.name) + (lv ? ' <span class="lv">+' + lv + '</span>' : '') + '</b> <small>' + stat + '</small> <small class="slots">' + (sl ? '◇'.repeat(sl) + (gems ? '(宝石' + gems + ')' : '') : 'スロットなし') + '</small></div>' +
       (eq ? '<span class="tag">装備中</span>' : '<button class="sbtn" data-equip="' + it.id + '" data-from="eq">装備</button>') + '</li>';
   };
-  show('<h2>装備の付け替え</h2>' + hubTabs('equipp') + '<canvas id="pv" class="pv" width="240" height="200" aria-label="見た目のプレビュー"></canvas>' +
+  show('<h2>装備の付け替え</h2>' + hubTabs('equipp') + '<div class="cols"><div class="pvcol"><canvas id="pv" class="pv big" width="320" height="360" aria-label="見た目のプレビュー"></canvas></div><div>' +
     '<div class="tabs sub">' + tabs.map(t => '<button class="tab' + (t.k === eqTab ? ' on' : '') + '" data-eqtab="' + t.k + '">' + t.name + '</button>').join('') + '</div>' +
     '<ul class="list">' + (list.length ? list.map(row).join('') : '<li class="note">持っていません。鍛冶屋で作れます</li>') + '</ul>' +
-    '<p class="note">攻撃 ×' + atkOf(gear(st.equip.w), st.lv[st.equip.w]).toFixed(2) + ' / 防御 ' + Math.round(totalDef(st) * 100) + '% — 作成と強化は鍛冶屋で</p><button class="btn sub2" data-act="close">閉じる</button>');
+    '<p class="note">攻撃 ×' + atkOf(gear(st.equip.w), st.lv[st.equip.w]).toFixed(2) + ' / 防御 ' + Math.round(totalDef(st) * 100) + '% — 作成と強化は鍛冶屋で</p></div></div><button class="btn sub2" data-act="close">閉じる</button>');
   drawPreview();
 }
 function chestPanel() {
