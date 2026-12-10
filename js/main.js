@@ -67,7 +67,7 @@ function costHTML(it) {
 }
 const canPay = c => Object.entries(c.cost).every(([k, n]) => have(k) >= n) && data().stats.zenny >= c.z;
 const canMake = canPay;
-const refreshLook = () => setTownLook(data().stats.ap, gearOf(data().stats), hname());
+const refreshLook = () => { setTownLook(data().stats.ap, gearOf(data().stats), hname()); if (net) net.setLook({ name: hname(), ap: data().stats.ap, gear: gearOf(data().stats) }); };
 const isW = it => WEAPONS.includes(it);
 function smithPanel() {
   const st = data().stats, tabs = [{ k: 'w', name: '武器' }, ...SLOTS];
@@ -118,6 +118,26 @@ function iconHTML(name) {
   return '<svg class="ico" viewBox="0 0 32 32" aria-hidden="true">' + g + '</svg>';
 }
 let chestSel = null, chestTab = 'all';
+// チェストから開ける画面の切り替え(アイテム・装備・宝石・見た目・調合)
+const hubTabs = cur => '<div class="tabs hub">' + [['chest', 'アイテム'], ['equipp', '装備'], ['jewels', '宝石'], ['home', '見た目'], ['craftp', '調合']].map(([a, n]) => '<button class="tab' + (cur === a ? ' on' : '') + '" data-act="' + a + '">' + n + '</button>').join('') + '</div>';
+// 持っている装備から選んで付け替える
+let eqTab = 'w';
+function equipPanel() {
+  const st = data().stats, tabs = [{ k: 'w', name: '武器' }, ...SLOTS];
+  const ELN = { fire: '火', water: '水', thunder: '雷', ice: '氷', dragon: '龍', poison: '毒', para: '麻痺', sleep: '睡眠' };
+  const list = (eqTab === 'w' ? WEAPONS : ARMORS.filter(a => a.slot === eqTab)).filter(it => st.owned.includes(it.id));
+  const row = it => {
+    const lv = st.lv[it.id] || 0, eq = st.equip[eqTab] === it.id, sl = slotsOf(it.id), gems = (st.sock[it.id] || []).filter(Boolean).length;
+    const stat = isW(it) ? TYPES.find(t => t.id === it.type).name + ' / 攻撃 ×' + atkOf(it, lv).toFixed(2) + (it.elem ? ' / ' + ELN[it.elem[0]] + ' ' + it.elem[1] : '') + (it.stat ? ' / ' + ELN[it.stat[0]] + ' ' + it.stat[1] : '') : '防御 +' + (defOf(it, lv) * 100).toFixed(1) + '%';
+    return '<li class="gear' + (eq ? ' cur' : '') + '"><div><b>' + esc(it.name) + (lv ? ' <span class="lv">+' + lv + '</span>' : '') + '</b> <small>' + stat + '</small> <small class="slots">' + (sl ? '◇'.repeat(sl) + (gems ? '(宝石' + gems + ')' : '') : 'スロットなし') + '</small></div>' +
+      (eq ? '<span class="tag">装備中</span>' : '<button class="sbtn" data-equip="' + it.id + '" data-from="eq">装備</button>') + '</li>';
+  };
+  show('<h2>装備の付け替え</h2>' + hubTabs('equipp') + '<canvas id="pv" class="pv" width="240" height="200" aria-label="見た目のプレビュー"></canvas>' +
+    '<div class="tabs sub">' + tabs.map(t => '<button class="tab' + (t.k === eqTab ? ' on' : '') + '" data-eqtab="' + t.k + '">' + t.name + '</button>').join('') + '</div>' +
+    '<ul class="list">' + (list.length ? list.map(row).join('') : '<li class="note">持っていません。加工屋で作れます</li>') + '</ul>' +
+    '<p class="note">攻撃 ×' + atkOf(gear(st.equip.w), st.lv[st.equip.w]).toFixed(2) + ' / 防御 ' + Math.round(totalDef(st) * 100) + '% — 作成と強化は加工屋で</p><button class="btn sub2" data-act="close">閉じる</button>');
+  drawPreview();
+}
 function chestPanel() {
   const st = data().stats, items = data().items, pk = Object.keys(st.pouch).filter(k => st.pouch[k] > 0);
   const cell = (n, c, where) => '<button class="cell' + (chestSel && chestSel.n === n && chestSel.w === where ? ' on' : '') + '" data-cell="' + esc(n) + '" data-w="' + where + '" title="' + esc(n) + '">' + iconHTML(n) + '<b>' + c + '</b></button>';
@@ -133,14 +153,14 @@ function chestPanel() {
         chestSel.w === 'chest' ? '<div class="row"><button class="sbtn" data-mv="in" data-n="1"' + (inC && room && !full ? '' : ' disabled') + '>手持ちへ1個</button><button class="sbtn" data-mv="in" data-n="99"' + (inC && room && !full ? '' : ' disabled') + '>上限まで</button></div>'
           : '<div class="row"><button class="sbtn" data-mv="out" data-n="1">チェストへ1個</button><button class="sbtn" data-mv="out" data-n="99">全部チェストへ</button></div>');
   }
-  show('<h2>アイテムチェスト</h2><h3>手持ち(' + pk.length + '/' + POUCH_SLOTS + 'マス)</h3><div class="grid">' + pouch + '</div>' +
+  show('<h2>アイテムチェスト</h2>' + hubTabs('chest') + '<h3>手持ち(' + pk.length + '/' + POUCH_SLOTS + 'マス)</h3><div class="grid">' + pouch + '</div>' +
     '<h3>チェスト</h3><div class="tabs sub">' + [['all', 'すべて'], ['use', '使う物'], ['mat', '素材'], ['farm', '農場'], ['seed', '種'], ['gem', '宝石']].map(([k, n]) => '<button class="tab' + (chestTab === k ? ' on' : '') + '" data-ctab="' + k + '">' + n + '</button>').join('') + '</div>' +
     '<div class="grid">' + (ck.length ? ck.map(n => cell(n, items[n], 'chest')).join('') : '<p class="note">空っぽです</p>') + '</div>' +
     '<div class="iinfo">' + info + '</div><div class="row"><button class="btn sub2" data-act="close">閉じる</button></div>');
 }
 function homePanel() {
   const st = data().stats, it = Object.entries(data().items);
-  show('<h2>自宅</h2><h3>ハンターの名前</h3><div class="cin"><input id="hn" maxlength="12" value="' + esc(hname()) + '" aria-label="名前"><button class="sbtn" data-act="savename">変更</button></div>' +
+  show('<h2>' + (scene === 'village' ? '自宅' : '見た目と名前') + '</h2>' + hubTabs('home') + '<h3>ハンターの名前</h3><div class="cin"><input id="hn" maxlength="12" value="' + esc(hname()) + '" aria-label="名前"><button class="sbtn" data-act="savename">変更</button></div>' +
     '<h3>見た目</h3><canvas id="pv" class="pv" width="240" height="200" aria-label="見た目のプレビュー"></canvas>' +
     '<div class="seg">' + SEXES.map(x => '<button class="tab' + (st.ap.s === x.id ? ' on' : '') + '" data-sex="' + x.id + '">' + x.name + '</button>').join('') + '</div>' +
     '<div class="seg">' + HAIRS.map(x => '<button class="tab' + (st.ap.h === x.id ? ' on' : '') + '" data-hair="' + x.id + '">' + x.name + '</button>').join('') + '</div>' +
@@ -197,7 +217,8 @@ town.onInteract = id => {
   else if (id === 'tofarm') goFarm();
   else if (id === 'tovillage') goVillage('farm');
   else if (id === 'craft') craftPanel();
-  else if (id.startsWith('plot')) plotPanel(+id.slice(4));
+  else if (id.startsWith('plot')) { plotFrom = ''; plotPanel(+id.slice(4)); }
+  else if (id === 'farmmgr') farmPanel();
   else if (id === 'quest') questPanel(false);
   else if (id === 'hall') hallMenu();
   else if (id === 'hallquest') { if (net.isHost) questPanel(true); else say('部屋主がクエストを選びます'); }
@@ -309,13 +330,14 @@ function goFarm() {
   $('place').textContent = '農場'; hide(); clearLog(); renderMembers();
 }
 const mins = ms => { const m = Math.ceil(ms / 60000); return m >= 60 ? Math.floor(m / 60) + '時間' + (m % 60) + '分' : m + '分'; };
+let plotFrom = '';
 function plotPanel(i) {
   const f = data().stats.farm[i], c = f && CROPS[f.s];
   if (!c) {
     const seeds = Object.keys(CROPS).filter(k => have(k) > 0);
     show('<h2>畑 ' + (i + 1) + '</h2><p class="sub">何を植えますか?(種はアイテム屋で買えます)</p>' +
       (seeds.length ? '<ul class="list">' + seeds.map(k => '<li class="gear"><div class="irow">' + iconHTML(k) + '<div><b>' + esc(k) + ' ×' + have(k) + '</b><div class="cost"><span>' + esc(CROPS[k].yield) + ' ' + CROPS[k].n[0] + '〜' + CROPS[k].n[1] + '個</span><span>' + CROPS[k].min + '分で育つ</span></div></div></div><button class="sbtn" data-plant="' + esc(k) + '" data-i="' + i + '">植える</button></li>').join('') + '</ul>' : '<p class="note">種を持っていません</p>') +
-      '<button class="btn sub2" data-act="close">閉じる</button>');
+      (plotFrom === 'mgr' ? '<button class="btn sub2" data-act="farmmgr">畑の一覧へ</button>' : '<button class="btn sub2" data-act="close">閉じる</button>'));
     return;
   }
   const left = f.at + c.min * 60000 - Date.now(), p = Math.min(100, (1 - left / (c.min * 60000)) * 100);
@@ -323,9 +345,20 @@ function plotPanel(i) {
     '<div class="bar grow"><i style="width:' + p + '%"></i></div>' +
     '<div class="row"><button class="btn" data-harvest="' + i + '"' + (left > 0 ? ' disabled' : '') + '>収穫する</button><button class="btn sub2" data-act="close">閉じる</button></div><p class="note">育つ時間は、ゲームを閉じていても進みます</p>');
 }
+// 畑の一覧(集会所からでも植える・収穫するができる)
+function farmPanel() {
+  const fm = data().stats.farm, now = Date.now();
+  show('<h2>農場の管理</h2><p class="sub">「畑の世話はおまかせを。植える種と、収穫だけ言ってくだせえ」</p><ul class="list">' +
+    Array.from({ length: PLOTS }, (_, i) => { const f = fm[i], c = f && CROPS[f.s];
+      if (!c) return '<li class="gear"><div><b>畑 ' + (i + 1) + '</b> <small>空き</small></div><button class="sbtn" data-plot="' + i + '">植える</button></li>';
+      const left = f.at + c.min * 60000 - now, p = Math.min(100, (1 - left / (c.min * 60000)) * 100);
+      return '<li class="gear"><div class="irow">' + iconHTML(c.yield) + '<div><b>畑 ' + (i + 1) + ':' + esc(c.yield) + '</b> <small>' + (left > 0 ? 'あと ' + mins(left) : '収穫できます!') + '</small><div class="bar grow"><i style="width:' + p + '%"></i></div></div></div>' +
+        (left > 0 ? '<span class="tag">育成中</span>' : '<button class="sbtn up" data-harvest="' + i + '" data-from="mgr">収穫</button>') + '</li>'; }).join('') +
+    '</ul><div class="row"><button class="btn sub2" data-act="gofarm">' + (net ? '部屋を出て農場へ行く' : '農場へ行く') + '</button><button class="btn sub2" data-act="close">閉じる</button></div>');
+}
 function craftPanel() {
   const can = r => Math.min(10, ...Object.entries(r.in).map(([k, n]) => Math.floor(have(k) / n)));
-  show('<h2>調合</h2><p class="sub">素材を組み合わせてアイテムを作る(作った物はチェストへ)</p><ul class="list">' +
+  show('<h2>調合</h2>' + hubTabs('craftp') + '<p class="sub">素材を組み合わせてアイテムを作る(作った物はチェストへ)</p><ul class="list">' +
     RECIPES.map((r, i) => { const n = can(r);
       return '<li class="gear"><div class="irow">' + iconHTML(r.out) + '<div><b>' + esc(r.out) + '</b> <small>' + esc(itemInfo(r.out).desc || '') + '</small><div class="cost">' + Object.entries(r.in).map(([k, m]) => '<span class="' + (have(k) >= m ? 'ok' : 'ng') + '">' + esc(k) + ' ' + have(k) + '/' + m + '</span>').join('') + '</div></div></div>' +
         '<div class="bcol"><button class="sbtn" data-craftit="' + i + '" data-n="1"' + (n >= 1 ? '' : ' disabled') + '>1個</button><button class="sbtn key" data-craftit="' + i + '" data-n="' + Math.max(1, n) + '"' + (n >= 2 ? '' : ' disabled') + '>' + Math.max(2, n) + '個</button></div></li>'; }).join('') +
@@ -452,12 +485,18 @@ async function onButton(e) {
   else if (a === 'book') bookPanel();
   else if (a === 'chest') { chestSel = null; chestPanel(); }
   else if (a === 'craftp') craftPanel();
-  else if (b.dataset.plant) { const k = b.dataset.plant, i = +b.dataset.i; await S.update(d => { if (!(d.items[k] > 0)) return false; d.items[k]--; if (!d.items[k]) delete d.items[k]; while (d.stats.farm.length <= i) d.stats.farm.push(null); d.stats.farm[i] = { s: k, at: Date.now() }; }); sfx('ui'); plotPanel(i); }
+  else if (a === 'equipp') equipPanel();
+  else if (b.dataset.plot) { plotFrom = 'mgr'; plotPanel(+b.dataset.plot); }
+  else if (b.dataset.eqtab) { eqTab = b.dataset.eqtab; equipPanel(); }
+  else if (a === 'home') homePanel();
+  else if (a === 'farmmgr') farmPanel();
+  else if (a === 'gofarm') { if (net) { net.leave(); net = null; say('部屋を出て農場へ向かいました'); } goFarm(); }
+  else if (b.dataset.plant) { const k = b.dataset.plant, i = +b.dataset.i; await S.update(d => { if (!(d.items[k] > 0)) return false; d.items[k]--; if (!d.items[k]) delete d.items[k]; while (d.stats.farm.length <= i) d.stats.farm.push(null); d.stats.farm[i] = { s: k, at: Date.now() }; }); sfx('ui'); if (plotFrom === 'mgr') farmPanel(); else plotPanel(i); }
   else if (b.dataset.harvest) {
     const i = +b.dataset.harvest, f = data().stats.farm[i], c = f && CROPS[f.s]; if (!c || Date.now() < f.at + c.min * 60000) return;
     const n = c.n[0] + Math.floor(Math.random() * (c.n[1] - c.n[0] + 1)), seed = Math.random() < .35;
     await S.update(d => { d.items[c.yield] = (d.items[c.yield] || 0) + n; if (seed) d.items[f.s] = (d.items[f.s] || 0) + 1; d.stats.farm[i] = null; });
-    sfx('potion'); say(c.yield + ' を ' + n + '個 収穫した' + (seed ? '(種も1つとれた)' : '')); plotPanel(i);
+    sfx('potion'); say(c.yield + ' を ' + n + '個 収穫した' + (seed ? '(種も1つとれた)' : '')); if (b.dataset.from === 'mgr') farmPanel(); else plotPanel(i);
   }
   else if (b.dataset.craftit) {
     const r = RECIPES[+b.dataset.craftit], n = +b.dataset.n || 1;
@@ -515,7 +554,7 @@ async function onButton(e) {
     await S.update(d => { pay(d, it); d.stats.owned.push(it.id); d.stats.equip[isW(it) ? 'w' : it.slot] = it.id; });
     say(it.name + ' を作った!'); sfx('craft'); refreshLook(); smithPanel();
   } else if (b.dataset.equip) {
-    const it = gear(b.dataset.equip); await S.update(d => { d.stats.equip[isW(it) ? 'w' : it.slot] = it.id; }); refreshLook(); smithPanel();
+    const it = gear(b.dataset.equip); await S.update(d => { d.stats.equip[isW(it) ? 'w' : it.slot] = it.id; }); refreshLook(); if (b.dataset.from === 'eq') equipPanel(); else smithPanel();
   } else if (b.dataset.up) {
     const it = gear(b.dataset.up), lv = data().stats.lv[it.id] || 0; if (lv >= MAX_LV) return;
     const c = upgradeCost(it, lv); if (!canPay(c)) return;

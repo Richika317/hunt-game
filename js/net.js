@@ -96,6 +96,7 @@ export class Net {
         return;
       }
       if (!this.conns.has(c.peer)) return;
+      if (d.t === 'look') { const p = this.players.get(c.peer); if (p) { p.name = clean(d.name, 12) || p.name; p.ap = cleanAp(d.ap); p.gear = cleanGear(d.gear); this.roster(); } return; }
       this.emit(d.t, d, c.peer);
     });
     const gone = () => {
@@ -131,6 +132,12 @@ export class Net {
 
   send(m) { if (this.closed) return; if (this.isHost) this.emit(m.t, m, this.myId); else if (this.hostConn) this.hostConn.send(m); } // 参加者→ホスト
   broadcast(m, except) { for (const [id, c] of this.conns) if (id !== except) { try { c.send(m); } catch { /* 切断中 */ } } } // ホスト→全員
+  // 見た目(装備・髪・名前)が変わったことを部屋の全員に知らせる
+  setLook(me) {
+    if (this.closed) return;
+    if (this.isHost) { const p = this.players.get(this.myId); if (p) { p.name = clean(me.name, 12) || p.name; p.ap = cleanAp(me.ap); p.gear = cleanGear(me.gear); this.roster(); } }
+    else if (this.hostConn) this.hostConn.send({ t: 'look', name: me.name, ap: me.ap, gear: me.gear });
+  }
   leave() {
     this.closed = true;
     try { if (this.isHost) this.broadcast({ t: 'closed' }); } catch { /* 無視 */ }

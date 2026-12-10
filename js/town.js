@@ -49,6 +49,11 @@ const HALL = {
     { id: 'hallnpc', x: 850, y: 210, r: 60, label: '受付嬢', npc: { ap: { s: 'f', h: 'pony', c: '#2a2420' }, g: 'g3', b: 'b3', k: 'k3', f: 'f3' } },
     { id: 'exit', x: 550, y: 730, r: 60, label: '村へ出る' },
     { id: 'chest', x: 220, y: 230, r: 50, label: 'アイテムチェスト', chest: 1 },
+    { id: 'smith', x: 110, y: 420, r: 55, label: '加工屋(出張)', npc: { ap: { s: 'm', h: 'spiky', c: '#3a2a20' }, g: 'g2', b: 'b2', k: 'k0', f: 'f2' } },
+    { id: 'gem', x: 110, y: 610, r: 55, label: '宝石鑑定士', npc: { ap: { s: 'm', h: 'long', c: '#9a6ae0' }, g: 'g3', b: 'b3', k: 'k0', f: 'f0' } },
+    { id: 'shop', x: 1000, y: 610, r: 55, label: 'アイテム屋(出張)', npc: { ap: { s: 'f', h: 'bob', c: '#c8742a' }, g: 'g0', b: 'b0', k: 'k0', f: 'f0' } },
+    { id: 'craft', x: 1010, y: 250, r: 55, label: '調合台', table: 1 },
+    { id: 'farmmgr', x: 300, y: 720, r: 55, label: '農場の管理', sign: 1 },
   ],
   props: [],
 };
@@ -232,7 +237,7 @@ function drawNPC(s) {
   if (s.table) { ctx.fillStyle = '#6a4424'; ctx.fillRect(s.x - 40, y - 26, 8, 26); ctx.fillRect(s.x + 32, y - 26, 8, 26); ctx.fillStyle = '#8a5c30'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2; ctx.fillRect(s.x - 46, y - 34, 92, 12); ctx.strokeRect(s.x - 46, y - 34, 92, 12);
     ctx.fillStyle = '#6fd36a'; ell(s.x - 22, y - 42, 6, 8); ctx.fillStyle = '#5a8ae0'; ell(s.x, y - 44, 5, 10); ctx.fillStyle = '#d8c8a8'; ell(s.x + 22, y - 40, 9, 5); return; }
   if (s.sign) { ctx.fillStyle = '#5a3e22'; ctx.fillRect(s.x - 3, y - 50, 6, 50); ctx.fillStyle = '#8a5c30'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2; ctx.fillRect(s.x - 34, y - 62, 68, 22); ctx.strokeRect(s.x - 34, y - 62, 68, 22);
-    ctx.fillStyle = '#ffe2a8'; ctx.font = '700 12px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center'; ctx.fillText(s.id === 'tofarm' ? '農場 →' : '← 村', s.x, y - 46); return; }
+    ctx.fillStyle = '#ffe2a8'; ctx.font = '700 12px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center'; ctx.fillText(s.id === 'tofarm' ? '農場 →' : s.id === 'farmmgr' ? '農場の管理' : '← 村', s.x, y - 46); return; }
   if (s.chest) { // 宝箱
     ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(s.x + 4, y + 2, 34, 9);
     ctx.fillStyle = '#7a4a22'; ctx.strokeStyle = '#2a1608'; ctx.lineWidth = 2; ctx.fillRect(s.x - 30, y - 30, 60, 30); ctx.strokeRect(s.x - 30, y - 30, 60, 30);

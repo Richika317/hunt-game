@@ -231,3 +231,7 @@ table.hz,table.rw{border-collapse:collapse;width:100%;font-size:13px;margin:0 0 
 .ultban{position:absolute;left:0;right:0;top:34%;text-align:center;pointer-events:none;opacity:0;transform:scale(.8);transition:opacity .15s,transform .2s;font:400 28px/1.1 "Dela Gothic One",sans-serif;color:#fff;text-shadow:0 3px 0 #5a2a08,0 0 18px #ff8a2a;zoom:var(--ui)}
 .ultban.big{font-size:46px;color:#ffe28a;letter-spacing:.08em}
 .ultban.on{opacity:1;transform:none}
+/* チェストから開ける画面の切り替え */
+.tabs.hub{border-bottom:1px solid #5a4630;padding-bottom:8px}
+.tabs.hub .tab{min-height:34px;font-size:13px;padding:0 12px;min-width:0}
+.list .gear.cur{border-color:#ffcf7a;box-shadow:inset 0 0 0 1px #ffcf7a55}
