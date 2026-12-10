@@ -146,9 +146,15 @@ function equipPanel() {
   };
   const skills = Object.entries(sk).map(([id, lv]) => '<li style="border-color:' + skill(id).color + '">' + esc(skill(id).name) + ' Lv' + lv + '</li>').join('');
   const mid = ['w', 'g', 'b', 'k', 'f'].map(slotRow).join('') +
+    '<div class="eqslot' + (eqTab === 'preset' ? ' on' : '') + '"><button class="eqhead" data-eqtab="preset"><span class="lab">登録</span><b>装備のプリセット</b><small>' + st.presets.filter(Boolean).length + ' / 100 件</small></button></div>' +
     '<div class="eqslot' + (eqTab === 'gem' ? ' on' : '') + '"><button class="eqhead" data-eqtab="gem"><span class="lab">宝石</span><b>持っている宝石 ' + st.gems.length + '個</b><small>発動中のスキル</small></button>' + (skills ? '<ul class="chips">' + skills + '</ul>' : '<small class="nos">まだありません</small>') + '</div>';
   let right;
-  if (eqTab === 'gem') {
+  if (eqTab === 'preset') { // 装備のプリセット: 今の装備(宝石も)を名前をつけて保存し、ワンタッチで呼び出す
+    const ps = st.presets;
+    right = '<div class="cin"><input id="pname" maxlength="16" placeholder="プリセットの名前" aria-label="プリセットの名前"><button class="sbtn" data-pre="save">今の装備を保存</button></div>' +
+      '<p class="note">保存は最大100件。名前の欄に入れてから「名前を変える」を押すと付け直せます</p><ul class="list one">' +
+      (ps.some(Boolean) ? ps.map((p, i) => p ? '<li class="gear"><div class="eqtx"><b>' + esc(p.n || 'プリセット' + (i + 1)) + '</b><small>' + ['w', 'g', 'b', 'k', 'f'].map(k => p.e[k] ? esc(gear(p.e[k]).name) : '—').join(' / ') + '</small></div><div class="bcol"><button class="sbtn" data-pre="load" data-i="' + i + '">呼び出す</button><button class="sbtn" data-pre="over" data-i="' + i + '">上書き</button><button class="sbtn" data-pre="name" data-i="' + i + '">名前を変える</button><button class="sbtn" data-pre="del" data-i="' + i + '">消す</button></div></li>' : '').join('') : '<li class="note">まだありません</li>') + '</ul>';
+  } else if (eqTab === 'gem') {
     const gs = st.gems.slice().sort((a, b) => (used.has(a.u) - used.has(b.u)) || b.r - a.r || a.s.localeCompare(b.s));
     right = '<p class="note">' + (gemPick ? '光っているスロットを押すと、はめられます' : '宝石を選んでから、左の光ったスロットを押してはめます。はまっている宝石(◆)を押すと外れます') + '</p>' +
       (gs.length ? '<div class="glist">' + gs.map(g => '<button class="gpick' + (gemPick === g.u ? ' on' : '') + '" data-gpick="' + g.u + '"' + (used.has(g.u) ? ' disabled' : '') + ' style="--c:' + RARITY[g.r - 1].color + '"><b>' + esc(gemName(g)) + '</b><small>' + esc(skill(g.s).desc) + ' Lv' + gemLv(g) + (used.has(g.u) ? '(装着中)' : '') + '</small></button>').join('') + '</div>' : '<p class="note">宝石を持っていません。宝石鑑定士で鑑定しよう</p>');
@@ -181,7 +187,14 @@ function chestPanel() {
   show('<h2>アイテムチェスト</h2>' + hubTabs('chest') + '<h3>手持ち(' + pk.length + '/' + POUCH_SLOTS + 'マス)</h3><div class="grid">' + pouch + '</div>' +
     '<h3>チェスト</h3><div class="tabs sub">' + [['all', 'すべて'], ['use', '使う物'], ['mat', '素材'], ['farm', '農場'], ['seed', '種'], ['gem', '宝石']].map(([k, n]) => '<button class="tab' + (chestTab === k ? ' on' : '') + '" data-ctab="' + k + '">' + n + '</button>').join('') + '</div>' +
     '<div class="grid">' + (ck.length ? ck.map(n => cell(n, items[n], 'chest')).join('') : '<p class="note">空っぽです</p>') + '</div>' +
-    '<div class="iinfo">' + info + '</div><div class="row"><button class="btn sub2" data-act="close">閉じる</button></div>');
+    '<div class="iinfo">' + info + '</div>' + itemPresetHTML(st) + '<div class="row"><button class="btn sub2" data-act="close">閉じる</button></div>');
+}
+// 持ち物のプリセット(10件): 今の手持ちを保存 / 呼び出すと手持ちを全部チェストに戻してから、そろえ直す
+function itemPresetHTML(st) {
+  return '<h3>持ち物のプリセット</h3><div class="cin"><input id="ipname" maxlength="16" placeholder="プリセットの名前" aria-label="持ち物のプリセットの名前"></div><div class="ipre">' +
+    Array.from({ length: 10 }, (_, i) => { const p = st.ipresets[i];
+      return '<div class="ipslot">' + (p ? '<b>' + esc(p.n || '持ち物' + (i + 1)) + '</b><small>' + esc(Object.entries(p.it).map(([n, c]) => n + '×' + c).join(' ')) + '</small><div class="row"><button class="sbtn" data-ipre="load" data-i="' + i + '">呼び出す</button><button class="sbtn" data-ipre="save" data-i="' + i + '">上書き</button><button class="sbtn" data-ipre="del" data-i="' + i + '">消す</button></div>'
+        : '<b>空き ' + (i + 1) + '</b><div class="row"><button class="sbtn" data-ipre="save" data-i="' + i + '">今の手持ちを保存</button></div>') + '</div>'; }).join('') + '</div>';
 }
 function homePanel() {
   const st = data().stats, it = Object.entries(data().items);
@@ -519,6 +532,37 @@ async function onButton(e) {
   else if (b.dataset.plot) { plotFrom = 'mgr'; plotPanel(+b.dataset.plot); }
   else if (b.dataset.eqtab) { eqTab = b.dataset.eqtab; gemPick = null; eqWType = null; equipPanel(); }
   else if (b.dataset.ewt) { eqWType = b.dataset.ewt; equipPanel(); }
+  else if (b.dataset.pre) { // 装備のプリセット
+    const op = b.dataset.pre, i = +b.dataset.i, nameIn = (($('pname') || {}).value || '').trim().slice(0, 16), st0 = data().stats;
+    const snap = st => ({ n: nameIn, e: { ...st.equip }, sk: Object.fromEntries(Object.values(st.equip).map(id => [id, (st.sock[id] || []).slice()])) });
+    if (op === 'save') { const j = st0.presets.findIndex(p => !p); const k = j >= 0 ? j : st0.presets.length; if (k >= 100) { say('プリセットは100件までです'); return; } await S.update(d => { const p = snap(d.stats); if (!p.n) p.n = 'プリセット' + (k + 1); d.stats.presets[k] = p; }); say('今の装備を保存しました'); }
+    else if (op === 'over') { await S.update(d => { const p = snap(d.stats); p.n = nameIn || (d.stats.presets[i] && d.stats.presets[i].n) || ''; d.stats.presets[i] = p; }); say('上書きしました'); }
+    else if (op === 'name') { if (!nameIn) { say('名前の欄に新しい名前を入れてください'); return; } await S.update(d => { if (d.stats.presets[i]) d.stats.presets[i].n = nameIn; }); }
+    else if (op === 'del') { await S.update(d => { d.stats.presets[i] = null; while (d.stats.presets.length && !d.stats.presets[d.stats.presets.length - 1]) d.stats.presets.pop(); }); }
+    else if (op === 'load') {
+      let miss = 0;
+      await S.update(d => { const p = d.stats.presets[i]; if (!p) return false; const st = d.stats, have = new Set(st.gems.map(g => g.u));
+        for (const k of ['w', 'g', 'b', 'k', 'f']) if (p.e[k] && st.owned.includes(p.e[k])) st.equip[k] = p.e[k]; else if (p.e[k]) miss++;
+        for (const [id, arr] of Object.entries(p.sk)) { if (!st.owned.includes(id)) continue; const want = arr.map(u => u && have.has(u) ? u : null), ws = new Set(want.filter(Boolean));
+          for (const [oid, oarr] of Object.entries(st.sock)) if (oid !== id) st.sock[oid] = oarr.map(u => ws.has(u) ? null : u); // ほかの装備から外して付け替える
+          st.sock[id] = want; } });
+      refreshLook(); sfx('decide'); say(miss ? '持っていない装備がありました(そこは今のまま)' : 'プリセットを呼び出しました');
+    }
+    equipPanel();
+  }
+  else if (b.dataset.ipre) { // 持ち物のプリセット
+    const op = b.dataset.ipre, i = +b.dataset.i, nameIn = (($('ipname') || {}).value || '').trim().slice(0, 16);
+    if (op === 'save') await S.update(d => { const it = {}; for (const [n, c] of Object.entries(d.stats.pouch)) if (c > 0) it[n] = c; d.stats.ipresets[i] = { n: nameIn || (d.stats.ipresets[i] && d.stats.ipresets[i].n) || '持ち物' + (i + 1), it }; });
+    else if (op === 'del') await S.update(d => { d.stats.ipresets[i] = null; });
+    else if (op === 'load') {
+      const short = [];
+      await S.update(d => { const p = d.stats.ipresets[i]; if (!p) return false; const P = d.stats.pouch, I = d.items;
+        for (const [n, c] of Object.entries(P)) if (c > 0) I[n] = (I[n] || 0) + c; d.stats.pouch = {}; // いったん全部チェストへ
+        for (const [n, c] of Object.entries(p.it)) { if (Object.keys(d.stats.pouch).length >= POUCH_SLOTS) break; const it = itemInfo(n), k = Math.min(c, I[n] || 0, it.max || 99); if (k < c) short.push(n); if (k > 0) { d.stats.pouch[n] = k; I[n] -= k; if (!I[n]) delete I[n]; } } });
+      sfx('decide'); say(short.length ? '足りない物がありました: ' + short.join('・') : '手持ちをそろえました');
+    }
+    chestSel = null; chestPanel();
+  }
   else if (a === 'home') homePanel();
   else if (a === 'farmmgr') farmPanel();
   else if (a === 'gofarm') { if (net) { net.leave(); net = null; say('部屋を出て農場へ向かいました'); } goFarm(); }

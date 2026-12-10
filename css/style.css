@@ -332,3 +332,10 @@ main{height:100%;display:grid;place-items:center}
 .socks{margin:2px 0 0 60px}
 .ov>.card>.eqwrap{flex:1 1 0;min-height:0}
 .ov>.card>.eqwrap{flex:none;height:calc(100vh / (var(--ui) * .8) - 250px)}
+
+/* 持ち物のプリセット(10件を2段に) */
+.ipre{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:4px 0 8px}
+.ipslot{background:#0005;border:1px solid #fff2;border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:3px;text-align:left;font-size:13px}
+.ipslot small{opacity:.8;min-height:2.4em;overflow:hidden}
+.ipslot .row{flex-wrap:wrap;gap:4px}
+.ipslot .sbtn{padding:2px 8px;font-size:12px}
