@@ -123,6 +123,9 @@ function drawCape(look, aid, sway) {
 // 首の付け根が (275, 404) の位置。HK は画像1pxあたりの大きさ
 const HK = .045, HS = 560 * HK;
 const headRect = im => ctx.drawImage(im, -275 * HK, 4 - 404 * HK, HS, HS);
+// 髪は頭のてっぺん付近を中心に少し大きく、ほんの少し前へ(地肌が見えないように)
+const HAIR_S = 1.08, HAIR_DX = -.6, HPX = (250 - 275) * HK, HPY = 4 + (200 - 404) * HK;
+const hairRect = im => { ctx.save(); ctx.translate(HPX + HAIR_DX, HPY); ctx.scale(HAIR_S, HAIR_S); ctx.translate(-HPX, -HPY); headRect(im); ctx.restore(); };
 // 髪の画像に色を付ける(明るい灰色で描いた髪に、選んだ色を掛け合わせる)
 const tinted = {};
 function hairImg(h, c, back) {
@@ -140,7 +143,7 @@ const shade = (c, k) => { const n = parseInt(c.slice(1), 16), f = v => Math.max(
 function drawHairBack(ap, tilt) {
   ctx.save(); ctx.translate(0, SHOULDER - 2); ctx.rotate(tilt);
   const im = hairImg(ap.h, ap.c, true);
-  if (im) { headRect(im); ctx.restore(); return; }
+  if (im) { hairRect(im); ctx.restore(); return; }
   const sw = Math.sin(performance.now() / 300) * 2;
   ctx.fillStyle = shade(ap.c, .82); ctx.strokeStyle = '#2a1c10';
   if (ap.h === 'long') { ctx.beginPath(); ctx.moveTo(-2, -20); ctx.quadraticCurveTo(16, -18, 14 + sw, 16); ctx.lineTo(2, 14); ctx.quadraticCurveTo(6, -2, -2, -6); ctx.closePath(); ctx.fill(); ctx.stroke(); }
@@ -160,7 +163,7 @@ function drawHead(ap, tilt) {
     else { ell(-6.5, -11, 1.5, 2); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-9.5, -15); ctx.lineTo(-4, -14.5); ctx.stroke(); }
     ctx.lineWidth = 1.6; ctx.fillStyle = '#e8b898'; ell(3, -11, 2.5, 3.2);
   }
-  if (hair) { headRect(hair); ctx.restore(); return; }
+  if (hair) { hairRect(hair); ctx.restore(); return; }
   if (face) { ctx.restore(); return; }
   // 仮の絵の髪(前側)
   ctx.fillStyle = ap.c; ctx.strokeStyle = '#2a1c10';
@@ -244,7 +247,7 @@ export function drawHunter(x, y, h, look) {
   const upper = () => { ctx.translate(0, HIP); ctx.rotate(-p.lean); ctx.translate(0, -HIP); };
   // 攻撃していないとき(立ち・走り・回避)は武器を背中に斜めに背負う。一番奥に描く
   if (p.w == null && look.w) { ctx.save(); ctx.translate(0, HIP); ctx.rotate(-p.lean); ctx.translate(0, -HIP); const wt = look.w.slice(0, 2);
-    if (wt === 'kt') { ctx.translate(4, SHOULDER + 4); ctx.rotate(-1.05); drawWeapon(look.w, wl, .95, true); } // 刀は肩から斜め上に
+    if (wt === 'kt') { ctx.translate(7, SHOULDER + 2); ctx.rotate(1.15); drawWeapon(look.w, wl, .9, true); } // 刀は肩口から背中に沿って斜め下へ
     else if (wt === 'bw') { ctx.translate(9, SHOULDER + 12); ctx.rotate(.32); drawWeapon(look.w, wl, .8, true); } // 弓は背中に縦に斜め掛け
     else { ctx.translate(3, SHOULDER - 9); ctx.rotate(1.22); drawWeapon(look.w, wl, .85, true); } ctx.restore(); }
   // 奥の脚
