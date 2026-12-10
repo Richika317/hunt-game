@@ -549,8 +549,8 @@ function upP(dt) {
     const run = running() && v.l > .1 && P.st > 1, sp = (run ? 250 : 165) * spd;
     P.x += v.x * sp * dt; P.y += v.y * sp * dt;
     P.run = run;
-    if (v.l > .1) { const ph = Math.sin(P.walk * 11); P.a = Math.atan2(v.y, v.x); P.walk += dt * v.l * (run ? 1.5 : 1); P.moving = true;
-      if (run && Math.sign(ph) !== Math.sign(Math.sin(P.walk * 11))) FX.p.push(...Array.from({ length: 4 }, () => ({ x: P.x + (Math.random() - .5) * 14, y: P.y + 2, z: 2, vx: -Math.cos(P.a) * (40 + Math.random() * 50) + (Math.random() - .5) * 30, vy: -Math.sin(P.a) * 30, vz: 30 + Math.random() * 40, t: 0, l: .35, c: 'rgba(200,185,150,.7)' }))); } // 走ると着地ごとに砂ぼこり
+    if (v.l > .1) { const ph = Math.sin(P.walk * 7.2); P.a = Math.atan2(v.y, v.x); P.walk += dt * v.l * (run ? 1.5 : 1); P.moving = true;
+      if (run && Math.sign(ph) !== Math.sign(Math.sin(P.walk * 7.2))) FX.p.push(...Array.from({ length: 4 }, () => ({ x: P.x + (Math.random() - .5) * 14, y: P.y + 2, z: 2, vx: -Math.cos(P.a) * (40 + Math.random() * 50) + (Math.random() - .5) * 30, vy: -Math.sin(P.a) * 30, vz: 30 + Math.random() * 40, t: 0, l: .35, c: 'rgba(200,185,150,.7)' }))); } // 走ると着地ごとに砂ぼこり
     P.st = run ? P.st - 20 * dt : Math.min(100, P.st + 30 * (1 + .2 * (P.sk.stam || 0)) * dt);
   } else {
     A.t += dt; const k = A.k;

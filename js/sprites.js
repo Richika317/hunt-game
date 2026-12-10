@@ -31,7 +31,7 @@ function hunterPose(h) {
   const p = { rot: 0, hip: 0, lean: 0, head: 0, nT: 0, nS: -.08, fT: .05, fS: -.08, nU: .12, nF: .35, fU: .02, fF: .3, w: null, spin: 0, wx: 0 };
   if (!A) {
     if (h.moving && h.run) { // 走り: 前傾、もも上げ、ひざを大きく曲げて蹴り上げ、ひじを曲げて腕を大きく振る、着地で沈む
-      const c = h.walk * 11, s = Math.sin(c), co = Math.cos(c), sw = v => Math.pow(Math.max(0, v), 1.3);
+      const c = h.walk * 7.2, s = Math.sin(c), co = Math.cos(c), sw = v => Math.pow(Math.max(0, v), 1.3);
       const back = v => .35 * Math.pow(Math.max(0, -v), 2); // 地面を後ろへ蹴り切るとき、脚がさらに後ろへ伸びる
       p.nT = 1.05 * s + .3 - back(s); p.fT = -1.05 * s + .3 - back(-s);
       p.nS = -.35 - 2.0 * sw(co); p.fS = -.35 - 2.0 * sw(-co); // 前へ振り出している脚(cos>0)ほどひざを曲げ、地面を蹴る脚は伸ばす
@@ -39,7 +39,7 @@ function hunterPose(h) {
       p.hip = 2.6 + 1.7 * Math.cos(2 * c - .5); // 足が真下に来たとき沈み、蹴り出した直後に浮く(ばね)
       p.lean = .52 + .015 * Math.sin(2 * c); p.head = .45; p.run = 1; p.pelvis = .12 * s; p.chest = -.05 * s; // 上体を前に倒し、顔は前を向く
     } else if (h.moving) { // 歩き
-      const c = h.walk * 12, s = Math.sin(c), co = Math.cos(c);
+      const c = h.walk * 8, s = Math.sin(c), co = Math.cos(c);
       p.nT = .5 * s + .05; p.fT = -.5 * s + .05; p.nS = -.1 - .7 * Math.max(0, co); p.fS = -.1 - .7 * Math.max(0, -co);
       p.nU = -.4 * s + .08; p.fU = .4 * s + .08; p.nF = .35; p.fF = .35; p.hip = .8 * Math.abs(s) - .3; p.lean = .07; p.pelvis = .08 * s; p.chest = -.03 * s;
     } else { p.hip = Math.sin(t / 400) * .8; p.nU += Math.sin(t / 400) * .03; }
