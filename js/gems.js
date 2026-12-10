@@ -12,12 +12,12 @@ export const SKILLS = [
   { id: 'def', name: '防御', desc: '受けるダメージ -3%/Lv', color: '#9aa6b4' },
   { id: 'evade', name: '身のこなし', desc: '回避の無敵時間がのびる', color: '#5ab4ff' },
   { id: 'stam', name: '息切れ知らず', desc: 'スタミナの回復 +20%/Lv', color: '#ffe266' },
-  { id: 'whet', name: '研ぎ上手', desc: '研ぐ時間 -20%/Lv', color: '#cfd6dc' },
+  { id: 'gauge', name: '奥義の心得', desc: '技ゲージのたまり +15%/Lv', color: '#ffcf4a' },
   { id: 'heal', name: '回復上手', desc: 'ポーションの回復 +15%/Lv', color: '#6fd36a' },
   { id: 'just', name: 'ジャスト強化', desc: 'ジャスト成功後の強化 +2秒/Lv', color: '#ffd98a' },
   { id: 'break', name: '破壊者', desc: '部位へのダメージ +15%/Lv', color: '#c87a3a' },
   { id: 'range', name: '遠距離強化', desc: '弓矢と魔法の威力 +8%/Lv', color: '#b48cff' },
-  { id: 'sharp', name: '名工', desc: '刃が鈍りにくい -15%/Lv', color: '#e8e8f0' },
+  { id: 'elem', name: '属性強化', desc: '属性ダメージ +12%/Lv', color: '#ff8a5a' },
 ];
 export const skill = id => SKILLS.find(s => s.id === id);
 // レア度: ★1〜★4。★が高いほどスキルのレベルが高い
@@ -55,6 +55,8 @@ export function skillsOf(st) {
   return out;
 }
 export function cleanGems(st) {
+  const OLD = { whet: 'gauge', sharp: 'elem' }; // なくなったスキルは別のスキルに置きかえる
+  if (Array.isArray(st.gems)) for (const g of st.gems) if (g && OLD[g.s]) g.s = OLD[g.s];
   const gems = Array.isArray(st.gems) ? st.gems.filter(g => g && typeof g.u === 'string' && g.u.length < 20 && skill(g.s) && g.r >= 1 && g.r <= 4).slice(0, 300) : [];
   const sock = {}, used = new Set();
   if (st.sock && typeof st.sock === 'object') for (const [id, arr] of Object.entries(st.sock)) {
