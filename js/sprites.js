@@ -197,7 +197,7 @@ export function drawWeapon(wid, lv, scale = 1, onBack = false) {
   if (lv > 0 && gfx.q !== 'low') { ctx.shadowColor = L.glow; ctx.shadowBlur = 3 + lv * 3.5; }
   ctx.strokeStyle = L.edge; ctx.lineWidth = 1.5;
   if (im) {
-    const Wd = (t === 'bw' ? 70 : LEN + 26), H = im.height * Wd / im.width;
+    const Wd = (t === 'bw' ? 70 : LEN + 26), H = im.height * Wd / im.width * (t === 'kt' ? .55 : 1); // 刀は細身に
     if (t === 'bw') { ctx.rotate(-Math.PI / 2); ctx.drawImage(im, -Wd / 2, -H * .7, Wd, H); } else { if (t === 'kt' && !onBack) ctx.scale(1, -1); /* 手に持った刀は刃(反りの外側)を前に */ ctx.drawImage(im, -Wd * .14, -H / 2, Wd, H); }
   } else if (t === 'bw') { // 弓: 握りの上下に弓幹、後ろに弦
     ctx.strokeStyle = L.blade; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-6, -32); ctx.quadraticCurveTo(14, 0, -6, 32); ctx.stroke();
