@@ -1,16 +1,21 @@
 // ゲームのデータ(装備・クエスト・素材・見た目)
 
-// プレイヤーの見た目。画像(ポーズのコマ)が届いたら frames に登録する。
-// frames が無い間は仮の絵(色違い)で描く。
-export const AVATARS = [
-  { id: 'red', name: '紅', cape: '#9a2a24', armor: '#b8894a', hair: '#e8d2a8', plume: '#e0892a' },
-  { id: 'blue', name: '蒼', cape: '#2a4a9a', armor: '#9aa6b4', hair: '#3a2a20', plume: '#5ab4ff' },
-  { id: 'pink', name: '桜', cape: '#c45a8a', armor: '#e8d8e0', hair: '#f4b4cc', plume: '#ff8ac0' },
-  { id: 'green', name: '翠', cape: '#2f6b3a', armor: '#8a7a5a', hair: '#c8a060', plume: '#9ae060' },
-  { id: 'black', name: '黒', cape: '#2a2230', armor: '#4a4250', hair: '#e8e8f0', plume: '#a05aff' },
-  { id: 'gold', name: '金', cape: '#7a5a1a', armor: '#e0c060', hair: '#8a4a20', plume: '#fff0a0' },
+// キャラの見た目(性別・髪型・髪の色)。頭は防具なし。
+// 画像: assets/head/face_m.png / face_f.png(髪なしの横顔)、assets/hair/<髪型ID>.png(明るい灰色で描いた髪。色はゲームで付ける)
+export const SEXES = [{ id: 'f', name: '女性' }, { id: 'm', name: '男性' }];
+export const HAIRS = [
+  { id: 'long', name: 'ロング' }, { id: 'pony', name: 'ポニーテール' }, { id: 'twin', name: 'ツインテール' },
+  { id: 'bob', name: 'ボブ' }, { id: 'short', name: 'ショート' }, { id: 'spiky', name: 'ツンツン' },
 ];
-export const avatar = id => AVATARS.find(a => a.id === id) || AVATARS[0];
+export const HAIR_COLORS = ['#e8e8f0', '#f4d27a', '#c8742a', '#7a3a1a', '#2a2420', '#c43a3a', '#f4a4c4', '#5a8ae0', '#5ac48a', '#9a6ae0'];
+export const defaultAp = () => ({ s: 'f', h: 'long', c: HAIR_COLORS[0] });
+export function cleanAp(a) {
+  const o = defaultAp(); if (!a || typeof a !== 'object') return o;
+  if (SEXES.some(x => x.id === a.s)) o.s = a.s;
+  if (HAIRS.some(x => x.id === a.h)) o.h = a.h;
+  if (HAIR_COLORS.includes(a.c)) o.c = a.c;
+  return o;
+}
 
 // 素材
 export const MAT = {
@@ -97,4 +102,4 @@ export const cleanGear = g => {
   o.wl = Math.max(0, Math.min(MAX_LV, g.wl | 0));
   return o;
 };
-export const lookOf = (avId, g) => ({ av: avatar(avId), ...cleanGear(g) });
+export const lookOf = (ap, g) => ({ ap: cleanAp(ap), ...cleanGear(g) });

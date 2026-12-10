@@ -1,4 +1,6 @@
-# ひと狩りプロトタイプ
+# ハント・トゥ・アセンド:メニー・フェイツ
+
+Hunt to Ascend: Many Fates
 
 ブラウザで遊べる見下ろし型ハンティングアクション。
 GitHub Pages で公開し、Firebase の Google ログインで素材と記録をクラウドに保存します。
@@ -74,7 +76,8 @@ python3 -m http.server 8000
 
 | 種類 | 置き場所 |
 |---|---|
-| 頭(キャラの顔と髪) | `assets/head/<見た目ID>.png` |
+| 顔(髪なし) | `assets/head/face_f.png`(女性)、`face_m.png`(男性) |
+| 髪 | `assets/hair/<髪型>.png`(前側)、`<髪型>_back.png`(後ろ髪)。明るい灰色で描き、色はゲームで付ける。髪型: long, pony, twin, bob, short, spiky |
 | 手 | `assets/armor/g0〜g3/upper.png`(上腕)、`fore.png`(前腕と手) |
 | 体 | `assets/armor/b0〜b3/torso.png`(胴)、`cape.png`(マント) |
 | 腰 | `assets/armor/k0〜k3/waist.png` |

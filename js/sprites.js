@@ -6,7 +6,7 @@ import { ctx, TAU, ell, cl } from './core.js';
 // ---------- プレイヤー: パーツ組み立て式 ----------
 // 頭(キャラ)・鎧のパーツ・武器を別々に描き、関節の角度で動かす。
 // 画像を置けば自動で差し替わる(無いものは仮の絵):
-//   頭     assets/head/<見た目ID>.png
+//   顔     assets/head/face_m.png / face_f.png、髪 assets/hair/<髪型>.png(と後ろ髪 <髪型>_back.png)
 //   防具   assets/armor/<部位ID>/<パーツ>.png
 //          手(g0〜) upper, fore / 体(b0〜) torso, cape / 腰(k0〜) waist / 足(f0〜) thigh, shin
 //   武器   assets/gear/<武器ID>.png(刃を右、柄を左に向けた横長の画像)
@@ -101,16 +101,55 @@ function drawCape(look, aid, sway) {
   if (im) { const H = 34, W = im.width * H / im.height; ctx.drawImage(im, 0, SHOULDER, W, H); return; }
   ctx.fillStyle = look.cape; ctx.beginPath(); ctx.moveTo(3, SHOULDER + 1); ctx.quadraticCurveTo(20 + sway, -40, 15 + sway, HIP + 8); ctx.lineTo(4, HIP + 6); ctx.closePath(); ctx.fill();
 }
-function drawHead(av, tilt) {
+// 髪の画像に色を付ける(明るい灰色で描いた髪に、選んだ色を掛け合わせる)
+const tinted = {};
+function hairImg(h, c, back) {
+  const im = img('assets/hair/' + h + (back ? '_back' : '') + '.png'); if (!im) return null;
+  const key = h + c + (back ? 'b' : '');
+  if (!tinted[key]) {
+    const t = document.createElement('canvas'); t.width = im.width; t.height = im.height; const g = t.getContext('2d');
+    g.drawImage(im, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = c; g.fillRect(0, 0, t.width, t.height);
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); tinted[key] = t;
+  }
+  return tinted[key];
+}
+const shade = (c, k) => { const n = parseInt(c.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * k))); return '#' + [n >> 16, n >> 8 & 255, n & 255].map(v => f(v).toString(16).padStart(2, '0')).join(''); };
+// 髪の後ろ側(体より奥に描く): ロング・ポニー・ツイン
+function drawHairBack(ap, tilt) {
   ctx.save(); ctx.translate(0, SHOULDER - 2); ctx.rotate(tilt);
-  const im = img('assets/head/' + av.id + '.png');
-  if (im) { const H = 30, W = im.width * H / im.height; ctx.drawImage(im, -W / 2, -H + 4, W, H); ctx.restore(); return; }
-  ctx.fillStyle = av.hair; ctx.beginPath(); ctx.moveTo(4, -14); ctx.quadraticCurveTo(16, -6, 13, 8); ctx.lineTo(6, 0); ctx.fill();
-  ctx.beginPath(); ctx.arc(1, -12, 11, 0, TAU); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#f2d6b8'; ctx.beginPath(); ctx.arc(-4, -11, 7, 0, TAU); ctx.fill();
-  ctx.fillStyle = av.hair; ctx.beginPath(); ctx.arc(-1, -16, 8, Math.PI, TAU); ctx.fill();
-  ctx.fillStyle = '#2a1c10'; ell(-7, -11, 1.6, 2);
-  ctx.fillStyle = av.plume; ctx.beginPath(); ctx.moveTo(4, -22); ctx.quadraticCurveTo(14, -28, 16, -18); ctx.quadraticCurveTo(9, -21, 4, -19); ctx.fill();
+  const im = hairImg(ap.h, ap.c, true);
+  if (im) { const H = 40, W = im.width * H / im.height; ctx.drawImage(im, -W / 2 + 4, -26, W, H); ctx.restore(); return; }
+  const sw = Math.sin(performance.now() / 300) * 2;
+  ctx.fillStyle = shade(ap.c, .82); ctx.strokeStyle = '#2a1c10';
+  if (ap.h === 'long') { ctx.beginPath(); ctx.moveTo(-2, -20); ctx.quadraticCurveTo(16, -18, 14 + sw, 16); ctx.lineTo(2, 14); ctx.quadraticCurveTo(6, -2, -2, -6); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  if (ap.h === 'pony') { ctx.beginPath(); ctx.moveTo(8, -20); ctx.quadraticCurveTo(24 + sw, -16, 18 + sw, 6); ctx.quadraticCurveTo(14, -8, 6, -12); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  if (ap.h === 'twin') for (const dy of [-2, 2]) { ctx.beginPath(); ctx.moveTo(6, -18 + dy); ctx.quadraticCurveTo(20 + sw, -10, 16 + sw + dy, 10); ctx.quadraticCurveTo(12, 0, 4, -10 + dy); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  ctx.restore();
+}
+function drawHead(ap, tilt) {
+  ctx.save(); ctx.translate(0, SHOULDER - 2); ctx.rotate(tilt);
+  const face = img('assets/head/face_' + ap.s + '.png'), hair = hairImg(ap.h, ap.c, false);
+  if (face) { const H = 26, W = face.width * H / face.height; ctx.drawImage(face, -W / 2, -H + 2, W, H); }
+  else {
+    ctx.fillStyle = '#f2d6b8'; ctx.beginPath(); ctx.arc(0, -12, 10, 0, TAU); ctx.fill(); ctx.stroke();
+    if (ap.s === 'm') { ctx.beginPath(); ctx.moveTo(-10, -10); ctx.lineTo(-9, -4); ctx.lineTo(-3, -2); ctx.stroke(); }
+    ctx.fillStyle = '#2a1c10';
+    if (ap.s === 'f') { ell(-6.5, -11, 1.8, 2.6); ctx.fillStyle = '#c84a4a'; ell(-6.6, -10.4, 1, 1.2); ctx.strokeStyle = '#2a1c10'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-9, -14); ctx.lineTo(-4.5, -14.5); ctx.stroke(); }
+    else { ell(-6.5, -11, 1.5, 2); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-9.5, -15); ctx.lineTo(-4, -14.5); ctx.stroke(); }
+    ctx.lineWidth = 1.6; ctx.fillStyle = '#e8b898'; ell(3, -11, 2.5, 3.2);
+  }
+  if (hair) { const H = 30, W = hair.width * H / hair.height; ctx.drawImage(hair, -W / 2 + 1, -H + 4, W, H); ctx.restore(); return; }
+  if (face) { ctx.restore(); return; }
+  // 仮の絵の髪(前側)
+  ctx.fillStyle = ap.c; ctx.strokeStyle = '#2a1c10';
+  ctx.beginPath(); ctx.arc(1, -14, 10.5, Math.PI * .95, Math.PI * 2.15); ctx.lineTo(10, -8); ctx.quadraticCurveTo(4, -12, 0, -14); ctx.closePath(); ctx.fill(); ctx.stroke(); // 頭頂
+  ctx.beginPath(); ctx.moveTo(-10, -16); ctx.quadraticCurveTo(-8, -9, -11, -6); ctx.lineTo(-5, -14); ctx.closePath(); ctx.fill(); // 前髪
+  if (ap.h === 'spiky') { ctx.beginPath(); for (const [x, y] of [[-8, -22], [-2, -28], [4, -26], [10, -24], [13, -16]]) { ctx.moveTo(x - 4, y + 6); ctx.lineTo(x, y); ctx.lineTo(x + 4, y + 7); } ctx.fill(); ctx.stroke(); }
+  if (ap.h === 'bob') { ctx.beginPath(); ctx.moveTo(-1, -20); ctx.quadraticCurveTo(14, -18, 11, -2); ctx.lineTo(3, -3); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  if (ap.h === 'short') { ctx.beginPath(); ctx.moveTo(2, -22); ctx.quadraticCurveTo(13, -18, 10, -9); ctx.lineTo(4, -10); ctx.closePath(); ctx.fill(); }
+  if (ap.h === 'pony') { ctx.fillStyle = '#c84a4a'; ell(9, -18, 2.4, 2.4); }
+  if (ap.h === 'twin') { ctx.fillStyle = '#c84a4a'; ell(6, -20, 2.2, 2.2); ell(8, -14, 2.2, 2.2); }
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(-1, -20, 5, 1.6, -.3, 0, TAU); ctx.fill();
   ctx.restore();
 }
 // 武器(柄が原点、刃は +x 方向)。lv は強化段階で、光り方が変わる
@@ -136,10 +175,10 @@ export function drawWeapon(wid, lv, scale = 1) {
   ctx.restore();
 }
 
-// ハンターを描く。x,y は足元(投影後の座標)。h は状態、look は { av, w, wl, g, b, k, f }
+// ハンターを描く。x,y は足元(投影後の座標)。h は状態、look は { ap, w, wl, g, b, k, f }
 export function drawHunter(x, y, h, look) {
   const A = h.act, k = A && A.k, p = hunterPose(h);
-  const av = look.av, wl = look.wl || 0;
+  const ap = look.ap, wl = look.wl || 0;
   const G = look.g || 'g0', B = look.b || 'b0', Kw = look.k || 'k0', F = look.f || 'f0';
   const lg = lookA(G), lb = lookA(B), lk = lookA(Kw), lf = lookA(F);
   ctx.save();
@@ -158,6 +197,7 @@ export function drawHunter(x, y, h, look) {
   ctx.save(); upper();
   ctx.save(); ctx.translate(4, SHOULDER + 2); drawLimb(false, p.fU, p.fF, 0, true, lg, G); ctx.restore();
   drawCape(lb, B, sway);
+  drawHairBack(ap, p.head);
   if (p.w == null && look.w) { ctx.save(); ctx.translate(4, SHOULDER + 4); ctx.rotate(-1.05); drawWeapon(look.w, wl, .95); ctx.restore(); }
   drawTorso(lb, B);
   drawWaist(lk, Kw);
@@ -165,7 +205,7 @@ export function drawHunter(x, y, h, look) {
   // 手前の脚
   ctx.save(); ctx.translate(-3, HIP); drawLimb(true, p.nT, p.nS, 0, false, lf, F); ctx.restore();
   ctx.save(); upper();
-  drawHead(av, p.head);
+  drawHead(ap, p.head);
   // 手に持った武器(手の位置を計算)
   if (p.w != null && look.w) {
     const ex = -2 - Math.sin(p.nU) * LEN.upper, ey = SHOULDER + 2 + Math.cos(p.nU) * LEN.upper;

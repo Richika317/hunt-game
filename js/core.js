@@ -1,6 +1,9 @@
 // 共通の土台: キャンバス、入力、数学、ログ、エフェクト、斜め見下ろしの投影
 export const $ = id => document.getElementById(id);
-export const cv = $('cv'), ctx = cv.getContext('2d'), stage = $('stage');
+export const cv = $('cv'), stage = $('stage');
+export let ctx = cv.getContext('2d');
+// 別のキャンバスに描くとき(プレビューなど)。戻す関数を返す
+export function useCtx(c) { const old = ctx; ctx = c; return () => { ctx = old; }; }
 export const TAU = Math.PI * 2;
 export const YS = 0.62; // 斜め見下ろし: 地面の奥行きをこの比率で縮める
 

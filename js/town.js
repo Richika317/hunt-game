@@ -18,10 +18,10 @@ const VILLAGE = {
   ],
   spots: [
     { id: 'hall', x: 800, y: 270, r: 60, label: '集会所に入る' },
-    { id: 'smith', x: 400, y: 420, r: 60, label: '加工屋の親方', npc: { cape: '#5a3a20', armor: '#8a6a4a', hair: '#9a9a9a', plume: '#9a9a9a' } },
-    { id: 'shop', x: 1200, y: 410, r: 60, label: 'アイテム屋', npc: { cape: '#3a6a4a', armor: '#e0c8a0', hair: '#c45a2a', plume: '#c45a2a' } },
+    { id: 'smith', x: 400, y: 420, r: 60, label: '加工屋の親方', npc: { ap: { s: 'm', h: 'short', c: '#e8e8f0' }, g: 'g2', b: 'b0', k: 'k0', f: 'f2' } },
+    { id: 'shop', x: 1200, y: 410, r: 60, label: 'アイテム屋', npc: { ap: { s: 'f', h: 'bob', c: '#c8742a' }, g: 'g0', b: 'b0', k: 'k0', f: 'f0' } },
     { id: 'home', x: 380, y: 880, r: 60, label: '自宅' },
-    { id: 'quest', x: 1200, y: 850, r: 60, label: 'クエスト受付', npc: { cape: '#2a4a8a', armor: '#f0e8d8', hair: '#3a2a20', plume: '#5ab4ff' }, board: 1 },
+    { id: 'quest', x: 1200, y: 850, r: 60, label: 'クエスト受付', npc: { ap: { s: 'f', h: 'pony', c: '#2a2420' }, g: 'g3', b: 'b3', k: 'k3', f: 'f3' }, board: 1 },
   ],
   props: [],
 };
@@ -30,7 +30,7 @@ const HALL = {
   buildings: [],
   spots: [
     { id: 'hallquest', x: 550, y: 200, r: 70, label: 'クエストボード', board: 1 },
-    { id: 'hallnpc', x: 850, y: 210, r: 60, label: '受付嬢', npc: { cape: '#2a4a8a', armor: '#f0e8d8', hair: '#3a2a20', plume: '#5ab4ff' } },
+    { id: 'hallnpc', x: 850, y: 210, r: 60, label: '受付嬢', npc: { ap: { s: 'f', h: 'pony', c: '#2a2420' }, g: 'g3', b: 'b3', k: 'k3', f: 'f3' } },
     { id: 'exit', x: 550, y: 730, r: 60, label: '村へ出る' },
   ],
   props: [],
@@ -52,7 +52,7 @@ export function enterTown(which, o) {
   map = which === 'hall' ? HALL : VILLAGE;
   net = o.net || null; remotes = new Map(); bubbles = new Map();
   const sp = o.from === 'hall' ? { x: 800, y: 340 } : map.spawn;
-  T = { x: sp.x + (Math.random() - .5) * 40, y: sp.y, a: Math.PI / 2, face: -1, walk: 0, moving: false, act: null, look: lookOf(o.av, o.gear), name: o.name, r: 15 };
+  T = { x: sp.x + (Math.random() - .5) * 40, y: sp.y, a: Math.PI / 2, face: -1, walk: 0, moving: false, act: null, look: lookOf(o.ap, o.gear), name: o.name, r: 15 };
   follow(T.x, T.y, map.W, map.H, true);
   if (net && map === HALL) {
     net.on('lp', (m, from) => { if (net.isHost) upRemote(from, m); }, 'lobby');
@@ -73,7 +73,7 @@ function upRemote(id, m) {
   let r = remotes.get(id);
   const pl = net.players.get(id) || {};
   if (!r) { r = { id, x: m.x, y: m.y, walk: 0, act: null }; remotes.set(id, r); }
-  r.name = pl.name || 'ハンター'; r.look = lookOf(pl.av, pl.gear);
+  r.name = pl.name || 'ハンター'; r.look = lookOf(pl.ap, pl.gear);
   Object.assign(r, { tx: m.x, ty: m.y, face: m.f, moving: !!m.mv });
 }
 export function showBubble(id, text) { bubbles.set(id, { text, until: performance.now() + 4000 }); }
@@ -180,7 +180,7 @@ function drawNPC(s) {
     ctx.fillStyle = '#8a5c30'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2; ctx.fillRect(s.x - 60, y - 110, 120, 60); ctx.strokeRect(s.x - 60, y - 110, 120, 60);
     ctx.fillStyle = '#f0e4c8'; for (let i = 0; i < 5; i++) ctx.fillRect(s.x - 50 + i * 21, y - 102 + (i % 2) * 8, 16, 22);
   }
-  if (s.npc) drawHunter(s.x + (s.board ? 80 : 0), y, { face: s.x > 800 ? -1 : 1, act: null, moving: false, walk: 0 }, { av: { id: 'npc', ...s.npc }, w: null, g: 'g0', b: 'b0', k: 'k0', f: 'f0' });
+  if (s.npc) drawHunter(s.x + (s.board ? 80 : 0), y, { face: s.x > 800 ? -1 : 1, act: null, moving: false, walk: 0 }, { ap: s.npc.ap, w: null, g: s.npc.g, b: s.npc.b, k: s.npc.k, f: s.npc.f });
 }
 export function drawTown() {
   const now = performance.now();

@@ -38,7 +38,7 @@ export function startHunt(o) {
   const slot = o.slot || 0;
   P = { x: CAMP.x + (slot % 4) * 30, y: CAMP.y + Math.floor(slot / 4) * 30, r: 15, a: 0, face: 1, hp: 100, red: 0, st: 100, sh: 100,
     pot: 10, potG: s.potG, act: null, inv: 0, buf: null, walk: 0, moving: false,
-    atk: atkOf(wpn, s.lv[wpn.id]), def: totalDef(s), name: o.name, look: lookOf(s.avatar, gearOf(s)) };
+    atk: atkOf(wpn, s.lv[wpn.id]), def: totalDef(s), name: o.name, look: lookOf(s.ap, gearOf(s)) };
   M = { x: 1400, y: 850, r: 52, a: Math.PI, face: -1, hp: 3600 * (net ? 1 + .35 * (o.party - 1) : 1), max: 0, mode: 'idle', t: 1, atk: null, atkId: 0,
     fl: 0, stun: 0, enr: 0, calm: 0, limp: 0, seen: 0, legT: 0, wa: Math.PI, moving: false, hitT: 0, deadT: 0,
     dmg: { head: 0, arm: 0, crystal: 0 }, broken: { head: 0, arm: 0, crystal: 0 } };
@@ -294,7 +294,7 @@ function rushContact() {
 function myState() { const A = P.act; return { x: Math.round(P.x), y: Math.round(P.y), a: +P.a.toFixed(2), f: P.face, k: A ? A.k : '', at: A ? +A.t.toFixed(2) : 0, lv: A && A.lv || 0, hp: Math.round(P.hp), mv: P.moving ? 1 : 0 }; }
 function upRemote(id, m) {
   let r = remotes.get(id);
-  if (!r) { const pl = net.players.get(id) || {}; r = { id, x: m.x, y: m.y, walk: 0, name: pl.name || 'ハンター', look: lookOf(pl.av, pl.gear) }; remotes.set(id, r); }
+  if (!r) { const pl = net.players.get(id) || {}; r = { id, x: m.x, y: m.y, walk: 0, name: pl.name || 'ハンター', look: lookOf(pl.ap, pl.gear) }; remotes.set(id, r); }
   Object.assign(r, { tx: m.x, ty: m.y, a: m.a, face: m.f, hp: m.hp, moving: !!m.mv, act: m.k ? { k: m.k, t: m.at, lv: m.lv, dur: 1, hit: (SL[m.k] || {}).hit || 0 } : null });
 }
 function snapshot() {

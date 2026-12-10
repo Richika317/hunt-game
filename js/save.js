@@ -7,6 +7,7 @@
 // - ページを閉じる瞬間などでクラウド送信が間に合わなくても、端末の控えが残る。
 // - 次にログインしたとき、端末の控えのほうが新しければクラウドへ送り直す。
 import cfg from './firebase-config.js';
+import { cleanAp } from './data.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const KEY = 'hunt-save-v1';
@@ -15,7 +16,7 @@ const BASE = ['w0', 'g0', 'b0', 'k0', 'f0']; // 最初から持っている装�
 // stats には記録のほかに、所持金・装備・見た目なども入れる(保護ルールを変えずに済むように)
 const blank = () => ({ items: {}, stats: {
   clears: 0, fails: 0, best: null, rev: 0, savedAt: 0,
-  zenny: 500, owned: [...BASE], equip: { w: 'w0', g: 'g0', b: 'b0', k: 'k0', f: 'f0' }, lv: {}, avatar: 'red', potG: 0, hname: '',
+  zenny: 500, owned: [...BASE], equip: { w: 'w0', g: 'g0', b: 'b0', k: 'k0', f: 'f0' }, lv: {}, ap: { s: 'f', h: 'long', c: '#e8e8f0' }, potG: 0, hname: '',
 } });
 
 // 読み込んだデータを安全な形にそろえる
@@ -39,7 +40,7 @@ function norm(d) {
   if (own(e.w)) eq.w = e.w;
   for (const k of ['g', 'b', 'k', 'f']) { const id = e[k] || (typeof e.a === 'string' && /^a[0-3]$/.test(e.a) ? k + e.a[1] : null); if (id && id[0] === k && own(id)) eq[k] = id; }
   if (s.lv && typeof s.lv === 'object') for (const [k, v] of Object.entries(s.lv)) if (own(k) && Number.isFinite(v)) b.stats.lv[k] = Math.max(0, Math.min(5, v | 0));
-  if (typeof s.avatar === 'string' && s.avatar.length < 12) b.stats.avatar = s.avatar;
+  b.stats.ap = cleanAp(s.ap);
   b.stats.potG = Math.max(0, Math.min(5, s.potG | 0));
   if (typeof s.hname === 'string') b.stats.hname = s.hname.slice(0, 12);
   return b;

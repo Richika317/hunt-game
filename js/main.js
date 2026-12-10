@@ -1,10 +1,11 @@
 // 全体の進行: タイトル → 村 ⇄ 集会所 → 狩り → 結果
 import * as S from './save.js';
-import { $, stage, input, keys, vdown, vup, joy, say, tickLog, clearLog, esc, fmt } from './core.js';
+import { $, stage, useCtx, input, keys, vdown, vup, joy, say, tickLog, clearLog, esc, fmt } from './core.js';
+import { drawHunter } from './sprites.js';
 import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease } from './hunt.js';
 import { enterTown, leaveTown, stepTown, drawTown, townPress, town, nearSpot, sendChat, setTownLook, showBubble } from './town.js';
 import { Net, MAX_PLAYERS } from './net.js';
-import { AVATARS, WEAPONS, ARMORS, SLOTS, SHOP, QUESTS, MAX_LV, quest, gear, upgradeCost, atkOf, defOf, totalDef, gearOf } from './data.js';
+import { SEXES, HAIRS, HAIR_COLORS, WEAPONS, ARMORS, SLOTS, SHOP, QUESTS, MAX_LV, quest, gear, upgradeCost, atkOf, defOf, totalDef, gearOf, lookOf } from './data.js';
 
 let scene = 'title', net = null, paused = false, last = performance.now(), result = null, smithTab = 'w';
 const ov = $('ov'), ovc = $('ovc');
@@ -26,18 +27,18 @@ keys.block = () => !ov.hidden;
 const HELP = '<details class="help"><summary>操作方法</summary><dl><dt>移動</dt><dd>WASD・矢印 (Shiftでダッシュ)</dd><dt>話す・調べる</dt><dd>F / Enter</dd><dt>攻撃コンボ</dt><dd>J 連打</dd><dt>溜め斬り</dt><dd>K 長押し→離す</dd><dt>回避</dt><dd>Space</dd><dt>ポーション / ハイポーション</dt><dd>E / Q</dd><dt>砥石</dt><dd>R</dd><dt>一時停止</dt><dd>P・Esc(ソロのみ)</dd></dl></details>';
 function renderTitle() {
   const s = S.state();
-  if (!s.ready) { show('<h2>ひと狩りプロトタイプ</h2><p class="note">セーブデータを読み込み中…</p>'); return; }
+  if (!s.ready) { show('<h2 class="title">ハント・トゥ・アセンド<small>メニー・フェイツ</small></h2><p class="note">セーブデータを読み込み中…</p>'); return; }
   const d = s.data;
   const acct = !s.cloud ? '<p class="note">オフラインモード(この端末に保存)</p>'
     : s.user ? '<p class="who">' + esc(s.user.name) + ' でログイン中 <button class="lnk" data-act="logout">ログアウト</button></p>'
       : '<p class="who"><button class="btn g" data-act="login">Googleでログイン</button></p><p class="note">ログインすると素材と記録がクラウドに保存されます</p>';
-  show('<h2>ひと狩りプロトタイプ</h2><p class="sub">ハンター ' + esc(hname()) + ' / 所持金 ' + d.stats.zenny + ' z</p>' + acct +
+  show('<h2 class="title">ハント・トゥ・アセンド<small>メニー・フェイツ</small></h2><p class="sub">ハンター ' + esc(hname()) + ' / 所持金 ' + d.stats.zenny + ' z</p>' + acct +
     '<button class="btn" data-act="village">村へ行く</button>' +
     '<h3>ハンター記録</h3><dl><dt>討伐数</dt><dd>' + d.stats.clears + '</dd><dt>失敗</dt><dd>' + d.stats.fails + '</dd><dt>最速タイム</dt><dd>' + (d.stats.best != null ? fmt(d.stats.best) : '—') + '</dd></dl>' + HELP);
 }
 function goVillage(from) {
   leaveTown(); setScene('village');
-  enterTown('village', { av: data().stats.avatar, gear: gearOf(data().stats), name: hname(), from });
+  enterTown('village', { ap: data().stats.ap, gear: gearOf(data().stats), name: hname(), from });
   $('place').textContent = 'ナギの村'; hide(); clearLog();
 }
 
@@ -50,7 +51,7 @@ function costHTML(it) {
 }
 const canPay = c => Object.entries(c.cost).every(([k, n]) => have(k) >= n) && data().stats.zenny >= c.z;
 const canMake = canPay;
-const refreshLook = () => setTownLook(data().stats.avatar, gearOf(data().stats), hname());
+const refreshLook = () => setTownLook(data().stats.ap, gearOf(data().stats), hname());
 const isW = it => WEAPONS.includes(it);
 function smithPanel() {
   const st = data().stats, tabs = [{ k: 'w', name: '武器' }, ...SLOTS];
@@ -80,11 +81,25 @@ function shopPanel() {
 function homePanel() {
   const st = data().stats, it = Object.entries(data().items);
   show('<h2>自宅</h2><h3>ハンターの名前</h3><div class="cin"><input id="hn" maxlength="12" value="' + esc(hname()) + '" aria-label="名前"><button class="sbtn" data-act="savename">変更</button></div>' +
-    '<h3>見た目</h3><div class="avs">' + AVATARS.map(a => '<button class="av' + (st.avatar === a.id ? ' on' : '') + '" data-av="' + a.id + '" style="--c:' + a.cape + ';--p:' + a.plume + '" aria-label="' + a.name + '">' + a.name + '</button>').join('') + '</div>' +
-    '<p class="note">キャラ画像が届いたら、ここで選べるようになります</p>' +
+    '<h3>見た目</h3><canvas id="pv" class="pv" width="240" height="200" aria-label="見た目のプレビュー"></canvas>' +
+    '<div class="seg">' + SEXES.map(x => '<button class="tab' + (st.ap.s === x.id ? ' on' : '') + '" data-sex="' + x.id + '">' + x.name + '</button>').join('') + '</div>' +
+    '<div class="seg">' + HAIRS.map(x => '<button class="tab' + (st.ap.h === x.id ? ' on' : '') + '" data-hair="' + x.id + '">' + x.name + '</button>').join('') + '</div>' +
+    '<div class="seg">' + HAIR_COLORS.map(c => '<button class="sw' + (st.ap.c === c ? ' on' : '') + '" data-hc="' + c + '" style="--c:' + c + '" aria-label="髪の色 ' + c + '"></button>').join('') + '</div>' +
     '<h3>装備</h3><ul class="chips">' + ['w', 'g', 'b', 'k', 'f'].map(k => { const it = gear(st.equip[k]), lv = st.lv[it.id] || 0; return '<li>' + (k === 'w' ? '武器' : SLOTS.find(x => x.k === k).name) + ':' + esc(it.name) + (lv ? ' +' + lv : '') + '</li>'; }).join('') + '</ul><p class="note">作成・変更・強化は加工屋で</p>' +
     '<h3>アイテムボックス</h3>' + (it.length ? '<ul class="chips">' + it.map(([k, v]) => '<li>' + esc(k) + ' ×' + (v | 0) + '</li>').join('') + '</ul>' : '<p class="note">素材はまだありません</p>') +
     '<p class="note">ハイポーション ×' + st.potG + ' / 所持金 ' + st.zenny + ' z</p><button class="btn sub2" data-act="close">閉じる</button>');
+  drawPreview();
+}
+// 自宅のプレビュー(本物と同じ描き方で、少し大きく)
+function drawPreview() {
+  const c = $('pv'); if (!c) return;
+  const g = c.getContext('2d'), st = data().stats, back = useCtx(g);
+  try {
+    g.clearRect(0, 0, c.width, c.height);
+    g.save(); g.translate(120, 180); g.scale(1.9, 1.9);
+    drawHunter(0, 0, { face: -1, act: null, moving: false, walk: 0 }, lookOf(st.ap, gearOf(st)));
+    g.restore();
+  } finally { back(); }
 }
 function questPanel(multi) {
   show('<h2>' + (multi ? 'クエストボード' : 'クエスト受付') + '</h2><p class="sub">' + (multi ? '部屋の全員で出発します(' + net.players.size + '人)' : '「どのクエストに行きますか?」') + '</p><ul class="list">' +
@@ -126,19 +141,19 @@ function setupNet(n) {
 }
 async function hostRoom() {
   show('<h2>部屋を作成中…</h2><p class="note">通信サーバーに接続しています</p>');
-  try { setupNet(await Net.host({ name: hname(), av: data().stats.avatar, gear: gearOf(data().stats) })); enterHall(); }
+  try { setupNet(await Net.host({ name: hname(), ap: data().stats.ap, gear: gearOf(data().stats) })); enterHall(); }
   catch (e) { console.error(e); show('<h2>部屋を作れませんでした</h2><p class="sub">' + esc(e.message || '通信エラー') + '</p><button class="btn" data-act="hallmenu">もどる</button>'); }
 }
 async function joinRoom(code) {
   code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (code.length !== 4) { say('部屋番号は4文字です'); return; }
   show('<h2>部屋に参加中…</h2><p class="note">部屋番号 ' + esc(code) + '</p>');
-  try { setupNet(await Net.join(code, { name: hname(), av: data().stats.avatar, gear: gearOf(data().stats) })); enterHall(); say('部屋 ' + code + ' に参加しました'); }
+  try { setupNet(await Net.join(code, { name: hname(), ap: data().stats.ap, gear: gearOf(data().stats) })); enterHall(); say('部屋 ' + code + ' に参加しました'); }
   catch (e) { console.error(e); show('<h2>参加できませんでした</h2><p class="sub">' + esc(e.message || '通信エラー') + '</p><button class="btn" data-act="hallmenu">もどる</button>'); }
 }
 function enterHall() {
   leaveTown(); setScene('hall');
-  enterTown('hall', { net, av: data().stats.avatar, gear: gearOf(data().stats), name: hname() });
+  enterTown('hall', { net, ap: data().stats.ap, gear: gearOf(data().stats), name: hname() });
   hide(); clearLog(); renderMembers();
   say(net.isHost ? '部屋番号 ' + net.code + ' — 仲間に伝えよう' : '集会所に入りました');
 }
@@ -203,7 +218,10 @@ ov.addEventListener('click', async e => {
   else if (a === 'retire') { paused = false; S.recordHunt({ clear: false, time: 0, items: [], potG: data().stats.potG }); goVillage(); }
   else if (a === 'back') backFromHunt();
   else if (a === 'savename') { const v = $('hn').value.trim().slice(0, 12); await S.update(d => { d.stats.hname = v; }); refreshLook(); homePanel(); }
-  else if (b.dataset.av) { const id = b.dataset.av; await S.update(d => { d.stats.avatar = id; }); refreshLook(); homePanel(); }
+  else if (b.dataset.sex || b.dataset.hair || b.dataset.hc) {
+    await S.update(d => { const a = d.stats.ap; if (b.dataset.sex) a.s = b.dataset.sex; if (b.dataset.hair) a.h = b.dataset.hair; if (b.dataset.hc) a.c = b.dataset.hc; });
+    refreshLook(); homePanel();
+  }
   else if (b.dataset.tab) { smithTab = b.dataset.tab; smithPanel(); }
   else if (b.dataset.craft) {
     const it = gear(b.dataset.craft); if (!it || !canPay(it)) return;
@@ -280,7 +298,7 @@ function frame(now) {
   tickLog();
   requestAnimationFrame(frame);
 }
-enterTown('village', { av: 'red', gear: null, name: '' });
+enterTown('village', { ap: null, gear: null, name: '' });
 setScene('title'); renderTitle(); S.init();
 requestAnimationFrame(frame);
 // 試験用(?local のときだけ)
