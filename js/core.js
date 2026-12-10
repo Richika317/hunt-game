@@ -73,21 +73,21 @@ export function tickLog() { if (logs.length && performance.now() - logs[logs.len
 export function clearLog() { logs.length = 0; renderLog(); }
 
 // ---- エフェクト(ワールド座標 x,y と高さ z) ----
-export const FX = { p: [], arcs: [], rings: [], nums: [], shake: 0, flash: 0, hitstop: 0 };
-export function resetFX() { FX.p = []; FX.arcs = []; FX.rings = []; FX.nums = []; FX.shake = 0; FX.flash = 0; FX.hitstop = 0; }
+export const FX = { p: [], arcs: [], rings: [], nums: [], shake: 0, flash: 0, hitstop: 0, zoom: 1 };
+export function resetFX() { FX.p = []; FX.arcs = []; FX.rings = []; FX.nums = []; FX.shake = 0; FX.flash = 0; FX.hitstop = 0; FX.zoom = 1; }
 export function burst(x, y, z, n, c, s) {
   for (let i = 0; i < n; i++) {
     const a = Math.random() * TAU, v = s * (.3 + Math.random() * .7);
     FX.p.push({ x, y, z, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .5, vz: 60 + Math.random() * s * .6, t: 0, l: .3 + Math.random() * .4, c });
   }
 }
-export function num(x, y, z, v, weak) { FX.nums.push({ x: x + (Math.random() - .5) * 24, y, z, v, t: 0, w: weak }); }
+export function num(x, y, z, v, weak, big) { FX.nums.push({ x: x + (Math.random() - .5) * 24, y, z, v, t: 0, w: weak, big }); }
 export function stepFX(dt) {
   for (const p of FX.p) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z = Math.max(0, p.z + p.vz * dt); p.vz -= 500 * dt; p.vx *= .94; p.vy *= .94; }
   FX.p = FX.p.filter(p => p.t < p.l);
   for (const a of FX.arcs) a.t += dt; FX.arcs = FX.arcs.filter(a => a.t < .2);
   for (const r of FX.rings) r.t += dt; FX.rings = FX.rings.filter(r => r.t < .9);
-  for (const n of FX.nums) n.t += dt; FX.nums = FX.nums.filter(n => n.t < .9);
+  for (const n of FX.nums) n.t += dt; FX.nums = FX.nums.filter(n => n.t < (n.big ? 1.6 : .9));
   FX.shake = Math.max(0, FX.shake - 40 * dt); FX.flash = Math.max(0, FX.flash - dt);
 }
 // 地面に貼り付くエフェクト(斬撃の弧、咆哮の輪)
@@ -109,8 +109,17 @@ export function drawFXAir() {
   ctx.globalAlpha = 1;
   ctx.font = '700 19px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#1a120a';
   for (const n of FX.nums) {
+    if (n.big) continue;
     ctx.globalAlpha = 1 - Math.max(0, n.t - .5) / .4; ctx.fillStyle = n.w ? '#ffb347' : '#fff';
     const y = n.y * YS - n.z - n.t * 40; ctx.strokeText(n.v, n.x, y); ctx.fillText(n.v, n.x, y);
+  }
+  for (const n of FX.nums) { // 奥義の大きな数字: ドンと出て、少し縮んで止まる
+    if (!n.big) continue;
+    const s = n.t < .12 ? 2.6 - n.t / .12 * 1.4 : 1.2, y = n.y * YS - n.z - Math.min(n.t, .3) * 60;
+    ctx.globalAlpha = 1 - Math.max(0, n.t - 1.2) / .4; ctx.save(); ctx.translate(n.x, y); ctx.scale(s, s);
+    ctx.font = '400 40px "Dela Gothic One",sans-serif'; ctx.lineWidth = 8; ctx.strokeStyle = '#3a0a00'; ctx.strokeText(n.v, 0, 0);
+    const g = ctx.createLinearGradient(0, -34, 0, 4); g.addColorStop(0, '#fffbe0'); g.addColorStop(.5, '#ffd040'); g.addColorStop(1, '#ff7a1a'); ctx.fillStyle = g; ctx.fillText(n.v, 0, 0);
+    ctx.restore();
   }
   ctx.globalAlpha = 1;
 }
@@ -129,6 +138,7 @@ export function beginWorld(bg) {
   ctx.fillStyle = bg; ctx.fillRect(0, 0, V.w, V.h);
   ctx.save();
   const s = FX.shake; ctx.translate((Math.random() - .5) * s, (Math.random() - .5) * s);
+  if (FX.zoom !== 1) { ctx.translate(V.w / 2, V.h / 2); ctx.scale(FX.zoom, FX.zoom); ctx.translate(-V.w / 2, -V.h / 2); } // 奥義のときに寄る
   ctx.scale(V.zoom, V.zoom); ctx.translate(-cam.x, -cam.y);
 }
 export const view = () => ({ x: cam.x, y: cam.y, w: V.w / V.zoom, h: V.h / V.zoom });

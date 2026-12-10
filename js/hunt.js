@@ -2,7 +2,7 @@
 // マルチでは部屋主(ホスト)がモンスターを計算し、他の人にはその状態を送る。
 // 自分のハンターの当たり判定は各自のブラウザで行う。
 import { $, ctx, TAU, YS, V, cl, ad, ell, fmt, seeded, inp, running, K, say, clearLog, FX, resetFX, burst, num, stepFX,
-  drawFXGround, drawFXAir, follow, beginWorld, view, nameTag, bubble } from './core.js';
+  drawFXGround, drawFXAir, follow, beginWorld, view, nameTag, bubble, gfx } from './core.js';
 import { drawHunter, drawGolem, golemHitParts, GOLEM_PARTS } from './sprites.js';
 import { aimFrom, mouseWorld, mouse, settings } from './controls.js';
 import { sfx } from './audio.js';
@@ -49,7 +49,7 @@ export function startHunt(o) {
     sb: {}, sthr: Object.fromEntries(Object.entries(MON.status).map(([k, v]) => [k, v ? STATUS_THR[v] : 0])), poisonT: 0 };
   M.max = M.hp; P.hp = P.maxHp;
   G = { proj: [], bolts: [], state: 'play', time: 0, limit: o.quest.limit, quest: o.quest, carts: 0, stones: [], drops: [], dodge: 0, carved: [],
-    endT: 0, sendT: 0, mTarget: null, struck: -1, result: null };
+    endT: 0, ult: null, sendT: 0, mTarget: null, struck: -1, result: null };
   remotes = new Map();
   resetFX(); clearLog();
   follow(P.x, P.y, W, H, true);
@@ -166,8 +166,7 @@ export function huntPress(k) {
   if (k === 'ult') { // 左右同時長押し: 奥義
     if (A && !cancel) return;
     if (P.gauge < 100) { say('技ゲージがたまっていない(' + Math.floor(P.gauge) + '%)'); huntPress('skill'); return; }
-    faceInput(); P.gauge = 0; act('ult', { name: mv.ult }); P.inv = Math.max(P.inv, 1.9); sfx('charge', 3);
-    if (!net) G.slow = .35;
+    P.gauge = 0; act('ult', { name: mv.ult, dur: UEND - .4 }); P.inv = Math.max(P.inv, UEND); ultStart();
     return;
   }
   if (A) return;
@@ -229,7 +228,7 @@ function hitPart(best, dmg, lv, k, weak, melee) {
   const el = P.elem ? Math.round(P.elem[1] * (1 + .1 * (P.atk - 1) * 2) * (part.el[P.elem[0]] || 0) / 100 * EMOT[P.wt] * 5 * (1 + .12 * (P.sk.elem || 0))) : 0; // 属性ダメージ
   const d = Math.round(dmg * P.atk * sm * mul * (.92 + Math.random() * .16)) + el;
   if (!P.gaugeLock) P.gauge = Math.min(100, P.gauge + d / 9 * (1 + .15 * (P.sk.gauge || 0))); // 技ゲージ(奥義に使う)
-  num(best.x, best.y, 90, d, best.k === 'head' || el > 6);
+  num(best.x, best.y, 90, d, best.k === 'head' || el > 6, k === 'ultF');
   FX.hitstop = melee ? .045 + lv * .03 : .02; FX.shake = Math.max(FX.shake, (melee ? 3 : 1) + lv * 3);
   burst(best.x, best.y, 90, 6 + lv * 3, el > 0 ? (P.elem[0] === 'fire' ? '#ff7a3a' : '#ffe04a') : best.k === 'head' ? '#ffb347' : '#f4ead6', 220);
   M.hitT = .08; sfx(lv >= 2 || k === 'gsChop' || k === 'ax2' ? 'heavy' : 'hit');
@@ -262,13 +261,138 @@ function strikeAt(A) {
   const p = aimPoint(560); G.bolts.push({ x: p.x, y: p.y, t: 0 }); FX.rings.push({ x: p.x, y: p.y, t: .55 }); burst(p.x, p.y, 20, 26, '#ffe04a', 300); FX.shake = Math.max(FX.shake, 8); sfx('thunder');
   const best = M.mode !== 'dead' && bestIn(p.x, p.y, A.strike.r); if (best) { P.gaugeLock = 1; hitPart(best, A.strike.dmg, 2, 'mgF', 0, false); P.gaugeLock = 0; }
 }
-// 奥義の一撃(近接は自分の周り、弓と魔法は狙った場所)
+// ---------- 奥義の演出 ----------
+// 溜め(暗くなって寄る・光が集まる) → 解放(白い閃光と黒帯) → 武器ごとの連撃 → とどめ(大爆発・地割れ・大きな数字)
+const UCOL = { gs: ['#ffd040', '#fff3b0'], db: ['#b06aff', '#f0d8ff'], kt: ['#ff3a4a', '#ffffff'], ax: ['#ff8a2a', '#ffe0a0'], mg: ['#9a6aff', '#ffb060'], bw: ['#4ad8ff', '#e0fbff'], rp: ['#ff6ab0', '#ffe0f0'], sp: ['#4a8aff', '#d8e8ff'] };
+const UPLAN = { // 連撃の時刻(最後がとどめ)
+  gs: [1.0, 1.3, 2.05], db: [.95, 1.07, 1.19, 1.31, 1.43, 1.55, 1.67, 2.0], kt: [1.75, 1.82, 1.89, 2.05], ax: [1.0, 1.35, 1.7, 2.1],
+  mg: [1.0, 1.2, 1.4, 2.15], bw: [1.0, 1.2, 1.4, 1.6, 2.05], rp: [.95, 1.04, 1.13, 1.22, 1.31, 1.4, 1.49, 2.0], sp: [1.0, 1.25, 1.5, 2.1] };
+const UEND = 2.9;
+function ultStart() {
+  const ranged = MOVES[P.wt].ranged, near = M.mode !== 'dead' && Math.hypot(M.x - P.x, M.y - P.y) < (ranged ? 800 : 480);
+  const p = near ? { x: M.x, y: M.y } : aimPoint(ranged ? 700 : 240);
+  P.a = Math.atan2(p.y - P.y, p.x - P.x); P.face = Math.cos(P.a) >= 0 ? 1 : -1;
+  G.ult = { wt: P.wt, t: 0, x: p.x, y: p.y, sx: P.x, sy: P.y, n: 0, fx: [], plan: UPLAN[P.wt], col: UCOL[P.wt] };
+  sfx('charge', 3);
+}
+const ufx = (k, o) => G.ult.fx.push(Object.assign({ k, t: 0, life: .5 }, o));
+function ultStep(dt) {
+  const U = G.ult; if (!U) return;
+  const t0 = U.t; U.t += dt; const t = U.t, c = U.col;
+  for (const f of U.fx) f.t += dt; U.fx = U.fx.filter(f => f.t < f.life);
+  // カメラ: 溜めで寄って、とどめで少し引く
+  const fin = U.plan[U.plan.length - 1];
+  FX.zoom = t < .8 ? 1 + .22 * (t / .8) : t < fin ? 1.22 : t < fin + .15 ? 1.22 - .3 * ((t - fin) / .15) : Math.min(1, .92 + (t - fin - .15) * .2);
+  if (t >= UEND) { FX.zoom = 1; G.ult = null; return; }
+  if (t < .8) { // 溜め: 光の粒が吸い込まれる
+    for (let i = 0; i < 3; i++) { const a = Math.random() * TAU, r = 160 + Math.random() * 140; FX.p.push({ x: P.x + Math.cos(a) * r, y: P.y + Math.sin(a) * r * .6, z: 40 + Math.random() * 80, vx: -Math.cos(a) * r * 2.2, vy: -Math.sin(a) * r * 1.3, vz: 120, t: 0, l: .4, c: Math.random() < .5 ? c[0] : c[1] }); }
+  }
+  if (t0 < .02 && t >= 0) { ufx('pillar', { x: P.x, y: P.y, w: 70, life: 1.0, c: c[0] }); ufx('ring', { x: P.x, y: P.y, R: 260, life: .8, c: c[1], inward: 1 }); }
+  if (t0 < .8 && t >= .8) { // 解放
+    FX.shake = 14; ufx('flash', { life: .18, c: '#fff' }); ufx('speed', { life: .45, x: P.x, y: P.y, c: c[1] }); ufx('ring', { x: P.x, y: P.y, R: 420, life: .5, c: c[0] }); sfx('roll'); sfx('bigswing');
+    if (!MOVES[P.wt].ranged) { // 近接は相手の目の前へ一気に詰める
+      const d = Math.hypot(U.x - P.x, U.y - P.y), stop = P.wt === 'sp' || P.wt === 'rp' ? 120 : 95;
+      if (d > stop) { ufx('ghostline', { x1: P.x, y1: P.y, x2: U.x - (U.x - P.x) / d * stop, y2: U.y - (U.y - P.y) / d * stop, life: .35, c: c[0] }); P.x = U.x - (U.x - P.x) / d * stop; P.y = U.y - (U.y - P.y) / d * stop; }
+    }
+    if (U.wt === 'mg') ufx('circle', { x: U.x, y: U.y, R: 210, life: fin - .8 + .4, c: c[0] });
+    if (U.wt === 'gs' || U.wt === 'sp') ufx('blade', { x: U.x, y: U.y, life: fin - .8, c: c[0], spear: U.wt === 'sp' });
+    if (U.wt === 'mg') ufx('meteor', { x: U.x, y: U.y, life: fin - .8, c: '#ff7a1a' });
+    if (U.wt === 'kt') { ufx('ghostline', { x1: P.x, y1: P.y, x2: U.x + Math.cos(P.a) * 160, y2: U.y + Math.sin(P.a) * 160, life: .5, c: '#fff' }); P.x = U.x + Math.cos(P.a) * 150; P.y = U.y + Math.sin(P.a) * 150; ufx('dark', { life: 1.0 }); }
+  }
+  while (U.n < U.plan.length && t >= U.plan[U.n]) { U.n++; ultHit(U.n === U.plan.length); }
+}
+// 1発ごとの見た目と当たり
 function ultHit(final) {
-  const ranged = MOVES[P.wt].ranged, p = ranged ? aimPoint(700) : { x: P.x + Math.cos(P.a) * 40, y: P.y + Math.sin(P.a) * 40 }, r = ranged ? 160 : 170;
-  FX.rings.push({ x: p.x, y: p.y, t: final ? .2 : .6 }); burst(p.x, p.y, 60, final ? 50 : 20, final ? '#fff' : '#ffd35a', final ? 420 : 260);
-  if (ranged) for (let i = 0; i < 4; i++) G.bolts.push({ x: p.x + (Math.random() - .5) * 160, y: p.y + (Math.random() - .5) * 100, t: 0, c: P.wt === 'mg' ? '#ff8a3a' : '#ffe28a' });
-  FX.shake = Math.max(FX.shake, final ? 16 : 8); if (final) FX.flash = .25; sfx(final ? 'explode' : 'heavy');
-  const best = M.mode !== 'dead' && bestIn(p.x, p.y, r); if (best) { P.gaugeLock = 1; hitPart(best, final ? 110 : 48, 3, 'ult', 0, false); P.gaugeLock = 0; }
+  const U = G.ult, c = U.col, x = U.x, y = U.y, w = U.wt, R = (a, b) => a + Math.random() * (b - a);
+  if (!final) {
+    if (w === 'gs') { const a = U.n === 1 ? -.6 : .6; ufx('slash', { x, y, a, L: 420, life: .3, c: c[1], wd: 34 }); FX.shake = 16; sfx('heavy'); }
+    else if (w === 'db') { const a = R(0, TAU), d = 120; ufx('ghost', { x: P.x, y: P.y, life: .3 }); P.x = x + Math.cos(a) * d; P.y = y + Math.sin(a) * d * .7; P.face = x > P.x ? 1 : -1; ufx('slash', { x, y, a: a + Math.PI / 2 + R(-.4, .4), L: 300, life: .22, c: U.n % 2 ? c[0] : c[1], wd: 16 }); FX.shake = 7; sfx(U.n % 2 ? 'swing' : 'hit'); }
+    else if (w === 'kt') { ufx('slash', { x, y, a: R(-.5, .5) + (U.n % 2 ? 0 : Math.PI / 2), L: 520, life: .35, c: '#fff', wd: 12 }); FX.shake = 10; sfx('heavy'); }
+    else if (w === 'ax') { ufx('ring', { x, y, R: 330, life: .5, c: c[0] }); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + U.n; ufx('spike', { x: x + Math.cos(a) * (120 + U.n * 40), y: y + Math.sin(a) * (120 + U.n * 40), h: R(70, 120), life: .8 }); } FX.shake = 18; sfx('crash'); }
+    else if (w === 'mg') { for (let i = 0; i < 3; i++) G.bolts.push({ x: x + R(-130, 130), y: y + R(-80, 80), t: 0, c: i % 2 ? '#c8a0ff' : '#fff6a0' }); FX.shake = 10; sfx('thunder'); }
+    else if (w === 'bw') { for (let i = 0; i < 9; i++) ufx('arrow', { x: x + R(-170, 170), y: y + R(-110, 110), life: .32, d: R(0, .12), c: c[1] }); FX.shake = 6; sfx('swing'); }
+    else if (w === 'rp') { const a = P.a + R(-.25, .25), sx = x + R(-50, 50), sy = y + R(-40, 40); ufx('thrust', { x1: P.x, y1: P.y, x2: sx, y2: sy, life: .14, c: c[1] }); ufx('star', { x: sx, y: sy, s: R(40, 70), life: .3, c: U.n % 2 ? c[0] : '#fff' }); FX.shake = 5; sfx('hit'); }
+    else if (w === 'sp') { ufx('thrust', { x1: P.x, y1: P.y, x2: x + Math.cos(P.a) * 160, y2: y + Math.sin(P.a) * 160, life: .25, c: c[1], wd: 26 }); ufx('ring', { x, y, R: 200, life: .35, c: c[0] }); FX.shake = 12; sfx('heavy'); }
+    burst(x, y, 70, 16, c[1], 300);
+  } else { // とどめ
+    FX.hitstop = .22; FX.shake = 34; ufx('flash', { life: .22, c: '#fff' }); ufx('crack', { x, y, life: 1.0, n: 9, seed: Math.random() * 99 });
+    ufx('ring', { x, y, R: 700, life: .7, c: c[0], wd: 26 }); ufx('ring', { x, y, R: 480, life: .55, c: c[1], wd: 14 }); ufx('pillar', { x, y, w: 150, life: .7, c: c[1] }); ufx('speed', { life: .6, x, y, c: c[1] });
+    if (w === 'gs' || w === 'kt' || w === 'db') for (let i = 0; i < (w === 'db' ? 8 : w === 'kt' ? 6 : 1); i++) ufx('slash', { x, y, a: w === 'gs' ? Math.PI / 2 : i / (w === 'db' ? 8 : 6) * Math.PI + R(-.1, .1), L: w === 'gs' ? 700 : 600, life: .45, c: i % 2 ? c[0] : '#fff', wd: w === 'gs' ? 60 : 22 });
+    if (w === 'ax') for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; ufx('spike', { x: x + Math.cos(a) * R(60, 260), y: y + Math.sin(a) * R(40, 180), h: R(120, 220), life: 1.2 }); }
+    if (w === 'bw') ufx('beam', { x1: P.x, y1: P.y, x2: x + Math.cos(P.a) * 900, y2: y + Math.sin(P.a) * 900, life: .5, c: c[0] });
+    if (w === 'rp') ufx('star', { x, y, s: 260, life: .6, c: c[0] });
+    for (let i = 0; i < 4; i++) burst(x + R(-60, 60), y + R(-40, 40), 80, 30, i % 2 ? c[0] : c[1], 620);
+    for (let i = 0; i < 24; i++) FX.p.push({ x, y, z: 30, vx: R(-500, 500), vy: R(-300, 300), vz: R(300, 700), t: 0, l: R(.6, 1.1), c: '#8a7d68' }); // 飛び散る岩
+    sfx('explode'); sfx('crash'); if (w === 'mg' || w === 'sp' || w === 'kt') sfx('thunder');
+    if (!net) G.slow = .55;
+  }
+  const best = M.mode !== 'dead' && bestIn(x, y, final ? 260 : 190);
+  if (best) { P.gaugeLock = 1; const per = 150 / (U.plan.length - 1); hitPart(best, final ? 130 : per, 3, final ? 'ultF' : 'ult', 0, false); P.gaugeLock = 0; }
+}
+// 描画(layer: 'ground' 地面に貼るもの / 'air' 上に重ねるもの)
+function drawUlt(layer) {
+  const U = G.ult; if (!U) return;
+  const now = performance.now();
+  for (const f of U.fx) {
+    const p = f.t / f.life, q = 1 - p;
+    if (layer === 'ground') {
+      if (f.k === 'ring') { const r = f.inward ? f.R * q : f.R * (1 - Math.pow(q, 3)); ctx.strokeStyle = f.c; ctx.globalAlpha = q; ctx.lineWidth = (f.wd || 10) * q + 2; ctx.beginPath(); ctx.ellipse(f.x, f.y * YS, Math.max(1, r), Math.max(1, r) * YS, 0, 0, TAU); ctx.stroke(); }
+      else if (f.k === 'circle') { // 魔法陣
+        ctx.save(); ctx.translate(f.x, f.y * YS); ctx.scale(1, YS); ctx.rotate(now / 600); ctx.globalAlpha = Math.min(1, f.t * 3) * Math.min(1, q * 4); ctx.strokeStyle = f.c; ctx.shadowColor = f.c; ctx.shadowBlur = 20; ctx.lineWidth = 4;
+        for (const r of [f.R, f.R * .8, f.R * .45]) { ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); }
+        ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, b = (i + 2) / 6 * TAU; ctx.moveTo(Math.cos(a) * f.R * .8, Math.sin(a) * f.R * .8); ctx.lineTo(Math.cos(b) * f.R * .8, Math.sin(b) * f.R * .8); } ctx.stroke();
+        ctx.font = '700 18px serif'; ctx.fillStyle = f.c; for (let i = 0; i < 12; i++) { ctx.save(); ctx.rotate(i / 12 * TAU); ctx.fillText('ᚱᚨᚾᛟᛞᛖ'[i % 6], 0, -f.R * .9); ctx.restore(); }
+        ctx.restore();
+      } else if (f.k === 'crack') { // 地割れ
+        ctx.save(); ctx.globalAlpha = Math.min(1, q * 2); ctx.strokeStyle = '#1a0e06'; ctx.lineWidth = 7; let s = f.seed;
+        const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+        for (let i = 0; i < f.n; i++) { let a = i / f.n * TAU + rnd() * .4, x = f.x, y = f.y; ctx.beginPath(); ctx.moveTo(x, y * YS); for (let j = 0; j < 6; j++) { a += (rnd() - .5) * .8; x += Math.cos(a) * 45; y += Math.sin(a) * 45; ctx.lineTo(x, y * YS); } ctx.stroke(); }
+        ctx.globalAlpha *= .8; ctx.strokeStyle = '#ffb040'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+      } else if (f.k === 'dark') { ctx.fillStyle = 'rgba(0,0,0,' + .5 * Math.min(1, f.t * 6) * Math.min(1, q * 5) + ')'; const v = view(); ctx.fillRect(v.x - 50, v.y - 50, v.w + 100, v.h + 100); }
+    } else {
+      ctx.globalAlpha = 1;
+      if (f.k === 'pillar') { const w = f.w * (p < .2 ? p / .2 : 1) * (1 - p * .5); const g = ctx.createLinearGradient(f.x - w, 0, f.x + w, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.35, f.c); g.addColorStop(.5, '#fff'); g.addColorStop(.65, f.c); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.globalAlpha = q; ctx.fillStyle = g; ctx.fillRect(f.x - w, f.y * YS - 1400, w * 2, 1400); ctx.globalAlpha = q * .8; ctx.fillStyle = '#fff'; ell(f.x, f.y * YS, w * 1.4, w * .5); }
+      else if (f.k === 'slash') { // 太い三日月の斬撃
+        const L = f.L * (p < .25 ? p / .25 : 1), wd = f.wd * (p < .25 ? 1 : q * 1.3), cx = f.x, cy = f.y * YS - 70, ca = Math.cos(f.a), sa = Math.sin(f.a);
+        ctx.globalAlpha = Math.min(1, q * 1.6); ctx.fillStyle = f.c; ctx.shadowColor = f.c; ctx.shadowBlur = gfx.q === 'low' ? 0 : 24;
+        ctx.beginPath(); ctx.moveTo(cx - ca * L / 2, cy - sa * L / 2); ctx.quadraticCurveTo(cx - sa * wd, cy + ca * wd, cx + ca * L / 2, cy + sa * L / 2); ctx.quadraticCurveTo(cx - sa * wd * .2, cy + ca * wd * .2, cx - ca * L / 2, cy - sa * L / 2); ctx.fill();
+        ctx.shadowBlur = 0; ctx.fillStyle = '#fff'; ctx.globalAlpha *= .9; ctx.beginPath(); ctx.moveTo(cx - ca * L * .45, cy - sa * L * .45); ctx.quadraticCurveTo(cx - sa * wd * .55, cy + ca * wd * .55, cx + ca * L * .45, cy + sa * L * .45); ctx.quadraticCurveTo(cx - sa * wd * .25, cy + ca * wd * .25, cx - ca * L * .45, cy - sa * L * .45); ctx.fill();
+      } else if (f.k === 'blade') { // 空から落ちてくる巨大な剣/槍
+        const e = Math.pow(p, 2), z = (1 - e) * 650 + 90, s = f.spear ? 1 : 1.4;
+        ctx.save(); ctx.translate(f.x, f.y * YS - z); ctx.globalAlpha = Math.min(1, f.t * 4); ctx.shadowColor = f.c; ctx.shadowBlur = gfx.q === 'low' ? 0 : 30;
+        const g = ctx.createLinearGradient(-30 * s, 0, 30 * s, 0); g.addColorStop(0, f.c); g.addColorStop(.5, '#fff'); g.addColorStop(1, f.c); ctx.fillStyle = g;
+        ctx.beginPath(); if (f.spear) { ctx.moveTo(0, 0); ctx.lineTo(-38, -120); ctx.lineTo(-10, -110); ctx.lineTo(-10, -520); ctx.lineTo(10, -520); ctx.lineTo(10, -110); ctx.lineTo(38, -120); }
+        else { ctx.moveTo(0, 0); ctx.lineTo(-34 * s, -70); ctx.lineTo(-34 * s, -420); ctx.lineTo(-90 * s, -430); ctx.lineTo(-90 * s, -460); ctx.lineTo(-16 * s, -455); ctx.lineTo(-16 * s, -560); ctx.lineTo(16 * s, -560); ctx.lineTo(16 * s, -455); ctx.lineTo(90 * s, -460); ctx.lineTo(90 * s, -430); ctx.lineTo(34 * s, -420); ctx.lineTo(34 * s, -70); }
+        ctx.closePath(); ctx.fill(); ctx.restore();
+        ctx.globalAlpha = .25 + .5 * e; ctx.fillStyle = f.c; ell(f.x, f.y * YS, 60 + 80 * e, (60 + 80 * e) * YS);
+      } else if (f.k === 'meteor') { // 隕石
+        const e = Math.pow(p, 1.6), sx = f.x - 600, sy = f.y * YS - 800, x = sx + (f.x - sx) * e, y = sy + (f.y * YS - 60 - sy) * e, r = 40 + 50 * e;
+        ctx.globalAlpha = .6; ctx.strokeStyle = '#ff9a3a'; ctx.lineWidth = r * 1.2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - (f.x - sx) * .18, y - (f.y * YS - sy) * .18); ctx.lineTo(x, y); ctx.stroke(); ctx.lineCap = 'butt';
+        ctx.globalAlpha = 1; const g = ctx.createRadialGradient(x, y, 2, x, y, r); g.addColorStop(0, '#fff'); g.addColorStop(.35, '#ffd040'); g.addColorStop(.7, '#ff5a1a'); g.addColorStop(1, 'rgba(120,20,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 1.3, 0, TAU); ctx.fill();
+      } else if (f.k === 'spike') { // 地面から突き出る岩
+        const h = f.h * Math.min(1, f.t / .08) * (p > .7 ? (1 - p) / .3 : 1), x = f.x, y = f.y * YS; ctx.fillStyle = '#7d7262'; ctx.strokeStyle = '#2f2a22'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x - 22, y); ctx.lineTo(x - 4, y - h); ctx.lineTo(x + 6, y - h * .85); ctx.lineTo(x + 22, y); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#ff9a3a'; ctx.globalAlpha = .7; ctx.fillRect(x - 2, y - h * .7, 3, h * .6);
+      } else if (f.k === 'arrow') { if (f.t < f.d) continue; const k = (f.t - f.d) / (f.life - f.d), y = f.y * YS - 600 * (1 - k); ctx.globalAlpha = 1 - k * .3; ctx.strokeStyle = f.c; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(f.x + 60 * (1 - k) + 40, y - 90); ctx.lineTo(f.x + 60 * (1 - k), y); ctx.stroke(); if (k > .9) { ctx.fillStyle = '#fff'; ell(f.x, f.y * YS, 20, 8); } }
+      else if (f.k === 'thrust' || f.k === 'beam' || f.k === 'ghostline') { const wd = (f.wd || (f.k === 'beam' ? 46 : f.k === 'ghostline' ? 30 : 10)) * q; ctx.globalAlpha = q; ctx.strokeStyle = f.c; ctx.shadowColor = f.c; ctx.shadowBlur = gfx.q === 'low' ? 0 : 20; ctx.lineCap = 'round'; ctx.lineWidth = wd; ctx.beginPath(); ctx.moveTo(f.x1, f.y1 * YS - 50); ctx.lineTo(f.x2, f.y2 * YS - 50); ctx.stroke(); ctx.shadowBlur = 0; ctx.strokeStyle = '#fff'; ctx.lineWidth = wd * .35; ctx.stroke(); ctx.lineCap = 'butt'; }
+      else if (f.k === 'star') { const s = f.s * (p < .3 ? p / .3 : 1); ctx.globalAlpha = q; ctx.fillStyle = f.c; ctx.save(); ctx.translate(f.x, f.y * YS - 70); ctx.rotate(f.t * 3); ctx.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? s * .18 : s; ctx.lineTo(Math.cos(i / 8 * TAU) * r, Math.sin(i / 8 * TAU) * r); } ctx.closePath(); ctx.fill(); ctx.restore(); }
+      else if (f.k === 'ghost') { ctx.globalAlpha = .45 * q; drawHunter(f.x, f.y * YS, { face: P.face, act: { k: 'gs2', t: .1, dur: 1 }, moving: false, walk: 0 }, P.look); }
+      else if (f.k === 'speed') { // 集中線
+        ctx.globalAlpha = q * .8; ctx.strokeStyle = f.c; ctx.lineWidth = 3; ctx.beginPath(); const cx = f.x, cy = f.y * YS - 60;
+        for (let i = 0; i < 48; i++) { const a = i / 48 * TAU + Math.random() * .1, r1 = 230 + Math.random() * 120; ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); ctx.lineTo(cx + Math.cos(a) * 1400, cy + Math.sin(a) * 1400); } ctx.stroke();
+      }
+      ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+// 画面全体: 暗転・黒帯・閃光
+function drawUltScreen() {
+  const U = G.ult; if (!U) return;
+  const t = U.t, fin = U.plan[U.plan.length - 1], a = t < .8 ? t / .8 * .45 : t < fin ? .3 : Math.max(0, .3 - (t - fin) * .6);
+  ctx.fillStyle = 'rgba(10,5,20,' + a + ')'; ctx.fillRect(0, 0, V.w, V.h);
+  const bar = V.h * .09 * (t < .8 ? t / .8 : t > UEND - .4 ? (UEND - t) / .4 : 1);
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, V.w, bar); ctx.fillRect(0, V.h - bar, V.w, bar);
+  for (const f of U.fx) if (f.k === 'flash') { ctx.fillStyle = 'rgba(255,255,255,' + (1 - f.t / f.life) * .75 + ')'; ctx.fillRect(0, 0, V.w, V.h); }
 }
 function stepProj(dt) {
   for (const p of G.proj) {
@@ -448,10 +572,7 @@ function upP(dt) {
     } else if (k === 'spG' || k === 'jg') { turnTo(6); P.st = Math.max(0, P.st - (k === 'spG' ? 4 : 6) * dt); if (P.st <= 0) P.act = null; }
     else if (k === 'mgB') { turnTo(6); P.mp -= 15 * dt; if (P.mp <= 0) { P.mp = 0; P.act = null; } } // 魔法の障壁(MPを使う)
     else if (k === 'mk') { turnTo(6); if (A.t > 1.2) P.act = null; } // 見極めの構え(長くは続かない)
-    else if (k === 'ult') { // 奥義: 溜めてから4回大きく当たる
-      if (A.t < .7) { if (Math.random() < .6) burst(P.x, P.y, 40 + Math.random() * 60, 2, '#ffe28a', 120); }
-      else { A.n = A.n || 0; A.nt = (A.nt || 0) - dt; if (A.n < 4 && A.nt <= 0) { A.nt = .12; A.n++; ultHit(A.n === 4); } }
-    }
+    else if (k === 'ult') { /* 奥義の動きは ultStep で */ }
     else if (k === 'barrier') { /* 魔法の障壁: 少しの間だけ */ }
     else if (k === 'drink') {
       P.x += v.x * 55 * dt; P.y += v.y * 55 * dt;
@@ -647,8 +768,8 @@ export function stepHunt(dt) {
   if (FX.hitstop > 0) { FX.hitstop -= dt; return; }
   if (G.slow > 0) { G.slow -= dt; dt *= .35; }
   if (G.state === 'play') G.time += dt;
-  upP(dt);
-  if (auth()) upM(dt); else rushContact();
+  upP(dt); ultStep(dt);
+  if (auth()) { if (!G.ult || net) upM(dt); } else rushContact(); // ソロの奥義中はモンスターが止まる
   if (auth()) rushContact();
   for (const s of G.stones) {
     s.t += dt;
@@ -724,7 +845,7 @@ export function drawHunt() {
     ctx.fillStyle = 'rgba(200,40,20,' + (.12 + .25 * p) + ')'; ell(s.x, s.y * YS, 54, 54 * YS);
     ctx.strokeStyle = 'rgba(255,90,40,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(s.x, s.y * YS, 54 * (1 - p) + 6, (54 * (1 - p) + 6) * YS, 0, 0, TAU); ctx.stroke();
   }
-  drawFXGround();
+  drawFXGround(); drawUlt('ground');
   drawTelegraph(now);
   if (P.aim != null && P.hp > 0) { // 向きの目印
     const ax = P.x + Math.cos(P.aim) * 46, ay = (P.y + Math.sin(P.aim) * 46) * YS;
@@ -757,8 +878,9 @@ export function drawHunt() {
   for (const r of remotes.values()) list.push({ y: r.y, d: () => { drawHunter(r.x, r.y * YS, { ...r, alpha: r.hp <= 0 ? .5 : 1 }, r.look); nameTag(r.x, r.y * YS - 104, r.name); drawBubble(r.id, r.x, r.y * YS - 122); } });
   list.push({ y: P.y, d: () => { drawHunter(P.x, P.y * YS, { ...P, alpha: P.inv > 0 && P.act?.k !== 'dead' && Math.floor(P.inv * 16) % 2 ? .6 : 1 }, P.look); if (net) { nameTag(P.x, P.y * YS - 104, P.name, '#ffd98a'); drawBubble(net.myId, P.x, P.y * YS - 122); } } });
   list.sort((a, b) => a.y - b.y); for (const o of list) o.d();
-  drawFXAir();
+  drawFXAir(); drawUlt('air');
   ctx.restore();
+  drawUltScreen();
   if (FX.flash > 0) { ctx.fillStyle = 'rgba(200,30,20,' + FX.flash * .5 + ')'; ctx.fillRect(0, 0, V.w, V.h); }
   // ミニマップ
   const mw = V.w < 600 ? 96 : 130, mh = mw * H / W, mx = V.w - mw - 12, my = V.w < 600 ? 100 : 62, s = mw / W;
@@ -798,3 +920,5 @@ export const pouchNow = () => P && { ...P.pouch, 'ポーション': P.pot, 'ハ�
 export const debugP = () => P && { pot: P.pot, potG: P.potG, act: P.act && P.act.k, wt: P.wt };
 export const debugSetGauge = () => { if (P) P.gauge = 100; };
 export const debugAtk = k => { M.seen = 1; M.enr = 1; matk(k); };
+// テスト用: モンスターの正面に立たせ、モンスターを少しの間止める
+export const debugStage = () => { if (!P || !M) return; P.x = M.x - 190; P.y = M.y; P.a = 0; P.face = 1; P.act = null; M.mode = 'idle'; M.t = 99; M.atk = null; };
