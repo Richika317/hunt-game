@@ -160,15 +160,14 @@ function chestPanel() {
 }
 function homePanel() {
   const st = data().stats, it = Object.entries(data().items);
-  show('<h2>' + (scene === 'village' ? '自宅' : '見た目と名前') + '</h2>' + hubTabs('home') + '<h3>ハンターの名前</h3><div class="cin"><input id="hn" maxlength="12" value="' + esc(hname()) + '" aria-label="名前"><button class="sbtn" data-act="savename">変更</button></div>' +
-    '<h3>見た目</h3><canvas id="pv" class="pv" width="240" height="200" aria-label="見た目のプレビュー"></canvas>' +
+  show('<h2>' + (scene === 'village' ? '自宅' : '見た目と名前') + '</h2>' + hubTabs('home') + '<div class="cols"><div class="pvcol"><canvas id="pv" class="pv big" width="320" height="360" aria-label="見た目のプレビュー"></canvas></div><div><h3>ハンターの名前</h3><div class="cin"><input id="hn" maxlength="12" value="' + esc(hname()) + '" aria-label="名前"><button class="sbtn" data-act="savename">変更</button></div>' +
+    '<h3>見た目</h3>' +
     '<div class="seg">' + SEXES.map(x => '<button class="tab' + (st.ap.s === x.id ? ' on' : '') + '" data-sex="' + x.id + '">' + x.name + '</button>').join('') + '</div>' +
     '<div class="seg">' + HAIRS.map(x => '<button class="tab' + (st.ap.h === x.id ? ' on' : '') + '" data-hair="' + x.id + '">' + x.name + '</button>').join('') + '</div>' +
     '<div class="seg">' + HAIR_COLORS.map(c => '<button class="sw' + (st.ap.c === c ? ' on' : '') + '" data-hc="' + c + '" style="--c:' + c + '" aria-label="髪の色 ' + c + '"></button>').join('') + '</div>' +
     '<h3>装備</h3><ul class="chips">' + ['w', 'g', 'b', 'k', 'f'].map(k => { const it = gear(st.equip[k]), lv = st.lv[it.id] || 0; return '<li>' + (k === 'w' ? '武器' : SLOTS.find(x => x.k === k).name) + ':' + esc(it.name) + (lv ? ' +' + lv : '') + '</li>'; }).join('') + '</ul><p class="note">作成・変更・強化は鍛冶屋で</p>' +
     '<div class="row" style="margin:8px 0"><button class="sbtn" data-act="chest">アイテムチェスト</button><button class="sbtn" data-act="craftp">錬金</button><button class="sbtn" data-act="jewels">宝石をはめる</button><button class="sbtn" data-act="book">モンスター図鑑</button></div>' +
-    '<h3>アイテムボックス</h3>' + (it.length ? '<ul class="chips">' + it.map(([k, v]) => '<li>' + esc(k) + ' ×' + (v | 0) + '</li>').join('') + '</ul>' : '<p class="note">素材はまだありません</p>') +
-    '<p class="note">手持ち: ' + (Object.entries(st.pouch).map(([k, v]) => esc(k) + ' ×' + v).join('、') || 'なし') + ' / 所持金 ' + st.zenny + ' G</p><button class="btn sub2" data-act="close">閉じる</button>');
+    '<p class="note">所持金 ' + st.zenny + ' G</p></div></div><button class="btn sub2" data-act="close">閉じる</button>');
   drawPreview();
 }
 // 自宅のプレビュー(本物と同じ描き方で、少し大きく)
@@ -177,7 +176,7 @@ function drawPreview() {
   const g = c.getContext('2d'), st = data().stats, back = useCtx(g);
   try {
     g.clearRect(0, 0, c.width, c.height);
-    g.save(); g.translate(120, 180); g.scale(1.9, 1.9);
+    g.save(); const big = c.width > 260; g.translate(c.width / 2, c.height - 20); g.scale(big ? 2.9 : 1.9, big ? 2.9 : 1.9);
     drawHunter(0, 0, { face: -1, act: null, moving: false, walk: 0 }, lookOf(st.ap, gearOf(st)));
     g.restore();
   } finally { back(); }

@@ -428,8 +428,8 @@ function golemPose(m, now) {
 // ゴーレムを描く。x,y は足元(投影後の座標)
 // 部品(分解図)を関節でつないだゴーレム。g_*.png はどれも 300×580 の同じ枠に、立ち姿の位置で描いてある
 // GJ = 関節の位置(枠の中の px)、足元の中心が (118, 547)
-const GK = .47, GX0 = 118, GY0 = 547, GW = 300 * GK, GH = 580 * GK;
-const GJ = { head: [129, 155], narm: [174, 181], farm: [183, 176], nleg: [153, 333], fleg: [169, 328], crystal: [191, 197], hip: [150, 330], eye: [65, 96] };
+const GK = .48, GX0 = 118, GY0 = 519, GW = 300 * GK, GH = 580 * GK;
+const GJ = { head: [129, 155], narm: [174, 181], farm: [183, 176], nleg: [153, 310], fleg: [165, 306], crystal: [191, 197], hip: [150, 330], eye: [65, 96] };
 for (const n of ['body', 'head', 'head_b', 'crystal', 'crystal_b', 'narm', 'narm_b', 'farm', 'nleg', 'fleg']) img('assets/golem/g_' + n + '.png');
 function glayer(name, joint, ang) {
   const im = img('assets/golem/g_' + name + '.png'); if (!im) return;
@@ -441,7 +441,6 @@ function drawGolemCut(p, m, enr, dead, now) {
   const [hx, hy] = GJ.hip, hip = [(hx - GX0) * GK, (hy - GY0) * GK];
   const lean = fn => { ctx.save(); ctx.translate(hip[0], hip[1]); ctx.rotate(-p.torso); ctx.translate(-hip[0], -hip[1]); fn(); ctx.restore(); };
   glayer('fleg', 'fleg', p.fLeg);
-  glayer('nleg', 'nleg', p.nLeg); // 脚のつけ根は胴体で隠す
   lean(() => {
     if (enr && !dead) { ctx.shadowColor = '#ff4a2a'; ctx.shadowBlur = 22; }
     glayer(m.broken.crystal ? 'crystal_b' : 'crystal', 'crystal', 0);
@@ -455,6 +454,7 @@ function drawGolemCut(p, m, enr, dead, now) {
     }
     glayer('farm', 'farm', p.fArm);
   });
+  glayer('nleg', 'nleg', p.nLeg); // 手前の脚は胴体の腰の穴にかぶせる
   lean(() => glayer(m.broken.arm ? 'narm_b' : 'narm', 'narm', p.nArm));
 }
 export function drawGolem(x, y, m, now) {
