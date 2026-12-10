@@ -175,7 +175,7 @@ function drawHead(ap, tilt) {
   ctx.restore();
 }
 // 武器(握る所が原点、先端は +x 方向)。種類ごとに形が違う。lv は強化段階で、光り方が変わる
-export function drawWeapon(wid, lv, scale = 1) {
+export function drawWeapon(wid, lv, scale = 1, onBack = false) {
   const W = lookW(wid), L = W.look, t = L.type || 'gs', im = img('assets/gear/' + wid + '.png');
   const LEN = { gs: 58, db: 24, kt: 62, ax: 56, mg: 66, bw: 0, rp: 62, sp: 92 }[t];
   ctx.save(); ctx.scale(scale, scale);
@@ -183,7 +183,7 @@ export function drawWeapon(wid, lv, scale = 1) {
   ctx.strokeStyle = L.edge; ctx.lineWidth = 1.5;
   if (im) {
     const Wd = (t === 'bw' ? 70 : LEN + 26), H = im.height * Wd / im.width;
-    if (t === 'bw') { ctx.rotate(-Math.PI / 2); ctx.drawImage(im, -Wd / 2, -H * .7, Wd, H); } else ctx.drawImage(im, -Wd * .14, -H / 2, Wd, H);
+    if (t === 'bw') { ctx.rotate(-Math.PI / 2); ctx.drawImage(im, -Wd / 2, -H * .7, Wd, H); } else { if (t === 'kt' && !onBack) ctx.scale(1, -1); /* 手に持った刀は刃(反りの外側)を前に */ ctx.drawImage(im, -Wd * .14, -H / 2, Wd, H); }
   } else if (t === 'bw') { // 弓: 握りの上下に弓幹、後ろに弦
     ctx.strokeStyle = L.blade; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-6, -32); ctx.quadraticCurveTo(14, 0, -6, 32); ctx.stroke();
     ctx.strokeStyle = L.edge; ctx.lineWidth = 1.5; ctx.stroke();
@@ -242,6 +242,11 @@ export function drawHunter(x, y, h, look) {
   ctx.strokeStyle = '#2a1c10'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
   const sway = Math.sin(performance.now() / 160 + (h.walk || 0) * 14) * 3;
   const upper = () => { ctx.translate(0, HIP); ctx.rotate(-p.lean); ctx.translate(0, -HIP); };
+  // 攻撃していないとき(立ち・走り・回避)は武器を背中に斜めに背負う。一番奥に描く
+  if (p.w == null && look.w) { ctx.save(); ctx.translate(0, HIP); ctx.rotate(-p.lean); ctx.translate(0, -HIP); const wt = look.w.slice(0, 2);
+    if (wt === 'kt') { ctx.translate(4, SHOULDER + 4); ctx.rotate(-1.05); drawWeapon(look.w, wl, .95, true); } // 刀は肩から斜め上に
+    else if (wt === 'bw') { ctx.translate(9, SHOULDER + 12); ctx.rotate(.32); drawWeapon(look.w, wl, .8, true); } // 弓は背中に縦に斜め掛け
+    else { ctx.translate(3, SHOULDER - 9); ctx.rotate(1.22); drawWeapon(look.w, wl, .85, true); } ctx.restore(); }
   // 奥の脚
   ctx.save(); ctx.translate(3, HIP); drawLimb(false, p.fT, p.fS, 0, false, lf, F); ctx.restore();
   // 上半身(傾き込み)
@@ -249,7 +254,6 @@ export function drawHunter(x, y, h, look) {
   ctx.save(); ctx.translate(sh.fx, sh.fy); drawLimb(false, p.fU, p.fF, 0, true, lg, G); ctx.restore();
   drawCape(lb, B, sway);
   drawHairBack(ap, p.head);
-  if (p.w == null && look.w) { ctx.save(); ctx.translate(4, SHOULDER + 4); ctx.rotate(-1.05); drawWeapon(look.w, wl, .95); ctx.restore(); }
   drawHead(ap, p.head); // 顔と髪は防具より奥(襟や肩が前に重なる)
   drawTorso(lb, B);
   ctx.restore();
