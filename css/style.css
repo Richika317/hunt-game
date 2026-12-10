@@ -245,3 +245,6 @@ table.hz,table.rw{border-collapse:collapse;width:100%;font-size:13px;margin:0 0 
 .list.phr .gear{gap:10px;align-items:center}
 .list.phr .pn{width:22px;text-align:center;color:#ffcf7a}
 .list.phr input{flex:1;min-height:36px;border-radius:8px;border:1px solid #5a4630;background:#1a150e;color:#f3e6cc;padding:0 10px;font:inherit}
+/* 宝石の画像があれば使う(白い宝石にスキルの色を掛ける) */
+.ui-gems .gemicon{clip-path:none;background:url(../assets/ui/gem.png) center/contain no-repeat,linear-gradient(135deg,#fff,var(--c,#9ad0ff));background-blend-mode:multiply;-webkit-mask:url(../assets/ui/gem.png) center/contain no-repeat;mask:url(../assets/ui/gem.png) center/contain no-repeat}
+.ui-gems .gemicon.raw{background:url(../assets/ui/gem_raw.png) center/contain no-repeat;-webkit-mask:none;mask:none}

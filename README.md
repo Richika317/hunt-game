@@ -92,7 +92,7 @@ python3 -m http.server 8000
 
 | 画像 | 置き場所 |
 |---|---|
-| タイトル背景(16:9) | `assets/ui/title_bg.png` |
+| タイトル背景(16:9) | `assets/ui/title_bg.jpg` |
 | ロゴ(透過) | `assets/ui/logo.png` |
 | パネル枠(9スライス用、中央が空いた枠) | `assets/ui/panel.png` |
 | ボタン | `assets/ui/button.png` |

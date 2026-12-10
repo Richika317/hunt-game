@@ -1,9 +1,9 @@
-// タイトル画面の背景。assets/ui/title_bg.png(16:9 のキービジュアル)があればそれを、無ければ仮の絵を描く。
+// タイトル画面の背景。assets/ui/title_bg.jpg(16:9 のキービジュアル)があればそれを、無ければ仮の絵を描く。
 // 仮の絵: 夕暮れの山並みにそびえる塔(アセンド=昇る)、遠くを飛ぶ竜、崖の上の大剣のハンター。
 import { ctx, V, TAU, ell, seeded } from './core.js';
 
 const bg = new Image(); let bgOk = false;
-bg.onload = () => { bgOk = true; }; bg.src = 'assets/ui/title_bg.png';
+bg.onload = () => { bgOk = true; }; bg.src = 'assets/ui/title_bg.jpg';
 
 const rnd = seeded(77);
 const ridge = (n, base, amp) => Array.from({ length: n + 1 }, (_, i) => base - rnd() * amp - Math.sin(i * .9) * amp * .3);

@@ -64,8 +64,9 @@ function hunterPose(h) {
 // ---- 仮の絵の各パーツ(関節の位置が原点、下向きに伸びる) ----
 function segPart(part, aid, len, wid, col) {
   const im = img('assets/armor/' + aid + '/' + part + '.png');
-  if (im) { const H = len * 1.3, W = im.width * H / im.height; ctx.drawImage(im, -W / 2, -len * .12, W, H); return; }
+  if (im) { const H = len * 1.3, W = im.width * H / im.height; ctx.drawImage(im, -W / 2, -len * .12, W, H); return true; }
   ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(-wid / 2, -2, wid, len + 4, wid / 2); ctx.fill(); ctx.stroke();
+  return false;
 }
 const darkCache = new Map();
 function darkLook(l) { let d = darkCache.get(l); if (!d) { d = { ...l }; for (const k of ['main', 'sub', 'boot', 'trim']) if (l[k]) d[k] = shade(l[k], .78); darkCache.set(l, d); } return d; }
@@ -73,12 +74,13 @@ function drawLimb(near, upper, fore, a, isArm, look, aid) {
   const dark = near ? 1 : .78;
   ctx.save(); if (!near) look = darkLook(look); // 奥の手足は少し暗く(filter は重いので色で)
   ctx.rotate(upper);
-  segPart(isArm ? 'upper' : 'thigh', aid, isArm ? LEN.upper : LEN.thigh, isArm ? 7 : 9.5, isArm ? look.main : look.sub);
-  if (look.style === 'heavy' && isArm) { ctx.fillStyle = look.main; ell(0, 1, 7, 6); ctx.stroke(); }
-  if (look.style === 'ornate' && !isArm) { ctx.fillStyle = look.trim; ctx.fillRect(-4.5, 6, 9, 2); }
+  const u = segPart(isArm ? 'upper' : 'thigh', aid, isArm ? LEN.upper : LEN.thigh, isArm ? 7 : 9.5, isArm ? look.main : look.sub);
+  if (!u && look.style === 'heavy' && isArm) { ctx.fillStyle = look.main; ell(0, 1, 7, 6); ctx.stroke(); }
+  if (!u && look.style === 'ornate' && !isArm) { ctx.fillStyle = look.trim; ctx.fillRect(-4.5, 6, 9, 2); }
   ctx.translate(0, isArm ? LEN.upper : LEN.thigh); ctx.rotate(fore);
-  segPart(isArm ? 'fore' : 'shin', aid, isArm ? LEN.fore : LEN.shin, isArm ? 6.5 : 8.5, look.main);
-  if (isArm) {
+  const f = segPart(isArm ? 'fore' : 'shin', aid, isArm ? LEN.fore : LEN.shin, isArm ? 6.5 : 8.5, look.main);
+  if (f) { /* 画像に手や靴まで描いてある */ }
+  else if (isArm) {
     if (look.style === 'heavy') { ctx.fillStyle = look.sub; ctx.beginPath(); ctx.roundRect(-7, 4, 14, 12, 3); ctx.fill(); ctx.stroke(); }
     if (look.style === 'stone' || look.style === 'ornate') { ctx.fillStyle = look.trim; ctx.fillRect(-3.5, 8, 7, 2); }
     ctx.fillStyle = '#f2d6b8'; ell(0, LEN.fore + 2, 3.6, 3.6);
@@ -110,6 +112,10 @@ function drawCape(look, aid, sway) {
   if (im) { const H = 34, W = im.width * H / im.height; ctx.drawImage(im, 0, SHOULDER, W, H); return; }
   ctx.fillStyle = look.cape; ctx.beginPath(); ctx.moveTo(3, SHOULDER + 1); ctx.quadraticCurveTo(20 + sway, -40, 15 + sway, HIP + 8); ctx.lineTo(4, HIP + 6); ctx.closePath(); ctx.fill();
 }
+// 頭まわりの画像(顔・髪・後ろ髪)はどれも同じ大きさのキャンバス(560px角を半分に縮小)で、位置がそろえてある。
+// 首の付け根が (275, 404) の位置。HK は画像1pxあたりの大きさ
+const HK = .094, HS = 560 * HK;
+const headRect = im => ctx.drawImage(im, -275 * HK, 4 - 404 * HK, HS, HS);
 // 髪の画像に色を付ける(明るい灰色で描いた髪に、選んだ色を掛け合わせる)
 const tinted = {};
 function hairImg(h, c, back) {
@@ -127,7 +133,7 @@ const shade = (c, k) => { const n = parseInt(c.slice(1), 16), f = v => Math.max(
 function drawHairBack(ap, tilt) {
   ctx.save(); ctx.translate(0, SHOULDER - 2); ctx.rotate(tilt);
   const im = hairImg(ap.h, ap.c, true);
-  if (im) { const H = 40, W = im.width * H / im.height; ctx.drawImage(im, -W / 2 + 4, -26, W, H); ctx.restore(); return; }
+  if (im) { headRect(im); ctx.restore(); return; }
   const sw = Math.sin(performance.now() / 300) * 2;
   ctx.fillStyle = shade(ap.c, .82); ctx.strokeStyle = '#2a1c10';
   if (ap.h === 'long') { ctx.beginPath(); ctx.moveTo(-2, -20); ctx.quadraticCurveTo(16, -18, 14 + sw, 16); ctx.lineTo(2, 14); ctx.quadraticCurveTo(6, -2, -2, -6); ctx.closePath(); ctx.fill(); ctx.stroke(); }
@@ -138,7 +144,7 @@ function drawHairBack(ap, tilt) {
 function drawHead(ap, tilt) {
   ctx.save(); ctx.translate(0, SHOULDER - 2); ctx.rotate(tilt);
   const face = img('assets/head/face_' + ap.s + '.png'), hair = hairImg(ap.h, ap.c, false);
-  if (face) { const H = 26, W = face.width * H / face.height; ctx.drawImage(face, -W / 2, -H + 2, W, H); }
+  if (face) headRect(face);
   else {
     ctx.fillStyle = '#f2d6b8'; ctx.beginPath(); ctx.arc(0, -12, 10, 0, TAU); ctx.fill(); ctx.stroke();
     if (ap.s === 'm') { ctx.beginPath(); ctx.moveTo(-10, -10); ctx.lineTo(-9, -4); ctx.lineTo(-3, -2); ctx.stroke(); }
@@ -147,7 +153,7 @@ function drawHead(ap, tilt) {
     else { ell(-6.5, -11, 1.5, 2); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-9.5, -15); ctx.lineTo(-4, -14.5); ctx.stroke(); }
     ctx.lineWidth = 1.6; ctx.fillStyle = '#e8b898'; ell(3, -11, 2.5, 3.2);
   }
-  if (hair) { const H = 30, W = hair.width * H / hair.height; ctx.drawImage(hair, -W / 2 + 1, -H + 4, W, H); ctx.restore(); return; }
+  if (hair) { headRect(hair); ctx.restore(); return; }
   if (face) { ctx.restore(); return; }
   // 仮の絵の髪(前側)
   ctx.fillStyle = ap.c; ctx.strokeStyle = '#2a1c10';
@@ -274,14 +280,31 @@ function cracks(lines, a) {
   ctx.strokeStyle = 'rgba(255,140,40,' + a + ')'; ctx.lineWidth = 3; ctx.lineCap = 'round';
   for (const l of lines) { ctx.beginPath(); l.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
 }
+// ゴーレムの画像パーツ(assets/golem/*.png)。[画像の中の関節の位置(割合), 横幅(ゲーム内の大きさ)]
+const GIMG = { head: [.74, .82, 78], head_b: [.74, .82, 78], torso: [.5, .5, 128], crystal: [.5, .92, 92], crystal_b: [.5, .92, 120],
+  arm_n: [.8, .14, 112], arm_f: [.8, .14, 104], arm_b: [.82, .16, 100], leg_n: [.68, .08, 58], leg_f: [.66, .08, 54] };
+const dimCache = {};
+function dim(im, key) { // 奥のパーツは少し暗く(1回だけ作って使い回す)
+  if (!dimCache[key]) { const t = document.createElement('canvas'); t.width = im.width; t.height = im.height; const g = t.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#8a8a96'; g.fillRect(0, 0, t.width, t.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); dimCache[key] = t; }
+  return dimCache[key];
+}
+function gpart(name, dark) {
+  const im = img('assets/golem/' + name + '.png'); if (!im) return false;
+  const [px, py, w] = GIMG[name], h = w * im.height / im.width;
+  ctx.drawImage(dark ? dim(im, name) : im, -px * w, -py * h, w, h); return true;
+}
+const golemImg = () => img('assets/golem/torso.png');
+for (const n in GIMG) img('assets/golem/' + n + '.png'); // 先に読み込んでおく
 const GOLEM = {
   leg(near, a) {
     ctx.save(); ctx.translate(near ? -16 : 20, -62); ctx.rotate(a);
+    if (gpart(near ? 'leg_n' : 'leg_f', !near)) { ctx.restore(); return; }
     rock([[-18, -6], [16, -8], [20, 34], [12, 58], [-16, 58], [-20, 30]], near ? STONE : STONE_D);
     rock([[-24, 50], [22, 50], [26, 66], [-26, 66]], near ? '#7a7262' : '#524c42');
     ctx.restore();
   },
   arm(near, a, broken, glow) {
+    if (golemImg()) { ctx.save(); ctx.translate(near ? 44 : 26, near ? -78 : -84); ctx.rotate(a); gpart(near ? (broken ? 'arm_b' : 'arm_n') : 'arm_f', !near); ctx.restore(); return; }
     ctx.save(); ctx.translate(near ? -22 : 14, -74); ctx.rotate(a);
     rock([[-15, -10], [15, -12], [18, 40], [-16, 44]], near ? STONE : STONE_D);
     if (!(near && broken)) {
@@ -295,11 +318,13 @@ const GOLEM = {
     ctx.restore();
   },
   torso(glow) {
+    if (golemImg()) { ctx.save(); ctx.translate(0, -56); gpart('torso'); ctx.restore(); return; }
     rock([[-58, -10], [-50, -90], [-20, -118], [30, -116], [58, -84], [60, -6], [20, 8], [-30, 8]], STONE);
     rock([[-36, -70], [-14, -96], [18, -90], [22, -58], [-6, -44]], '#a0978a');
     cracks([[[-44, -30], [-24, -44], [-8, -30], [16, -46], [40, -34]], [[-30, -10], [-10, -18], [14, -8]], [[24, -80], [38, -66], [46, -48]]], glow);
   },
   crystal(broken, enr) {
+    if (golemImg()) { ctx.save(); ctx.translate(22, -104); ctx.rotate(.15); if (enr) { ctx.shadowColor = '#ff4a2a'; ctx.shadowBlur = 18; } gpart(broken ? 'crystal' : 'crystal_b'); ctx.restore(); return; }
     ctx.save(); ctx.translate(30, -110);
     const c = enr ? '#ff6a4a' : '#b98cff';
     if (!broken) {
@@ -317,6 +342,12 @@ const GOLEM = {
     ctx.restore();
   },
   head(a, broken, enr, dead) {
+    if (golemImg()) {
+      ctx.save(); ctx.translate(-34, -90); ctx.rotate(a); gpart(broken ? 'head_b' : 'head');
+      const w = GIMG.head[2], h = w * 1.02; // 目の光(怒ると赤、倒れると消える)
+      if (!dead) { ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(-.42 * w, -.36 * h, 1, -.42 * w, -.36 * h, 14); g.addColorStop(0, enr ? 'rgba(255,80,30,.95)' : 'rgba(255,220,90,.8)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(-.42 * w - 14, -.36 * h - 14, 28, 28); ctx.globalCompositeOperation = 'source-over'; }
+      ctx.restore(); return;
+    }
     ctx.save(); ctx.translate(-46, -112); ctx.rotate(a);
     rock([[-30, -4], [-26, -36], [0, -46], [24, -34], [26, 0], [4, 10], [-22, 8]], '#9a917f');
     rock([[-34, -2], [-20, -10], [-4, -6], [-8, 8], [-26, 10]], '#7f776a'); // あご

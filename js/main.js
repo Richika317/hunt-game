@@ -682,6 +682,7 @@ function frame(now) {
 setScene('title'); renderTitle(); S.init();
 // ロゴとUIの画像があれば使う
 { const lg = new Image(); lg.onload = () => { $('logoimg').src = lg.src; $('logoimg').hidden = false; document.querySelector('.logo').classList.add('has-img'); }; lg.src = 'assets/ui/logo.png'; }
+{ const g = new Image(); g.onload = () => document.documentElement.classList.add('ui-gems'); g.src = 'assets/ui/gem.png'; }
 { let n = 0; for (const f of ['panel', 'button']) { const im = new Image(); im.onload = () => { if (++n === 2) document.documentElement.classList.add('ui-skin'); }; im.src = 'assets/ui/' + f + '.png'; } }
 requestAnimationFrame(frame);
 // 試験用(?local のときだけ)
