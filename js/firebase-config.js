@@ -1,12 +1,10 @@
-// Firebase コンソール → プロジェクトの設定 → マイアプリ(ウェブアプリ)に表示される
-// firebaseConfig の中身をここに貼り付けてください。
-// 空のままでもゲームは動きます(オフラインモード: この端末のブラウザに保存)。
+// Firebase のウェブアプリ設定(プロジェクト: hunt-game-72f66)
 // ※ この値は公開されても問題ない識別子です。データの保護は firestore.rules で行います。
 export default {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: "",
+  apiKey: "AIzaSyDQKQLRl9evYgiqS3h_dc2XUw-jx7jbXZ0",
+  authDomain: "hunt-game-72f66.firebaseapp.com",
+  projectId: "hunt-game-72f66",
+  storageBucket: "hunt-game-72f66.firebasestorage.app",
+  messagingSenderId: "365971085637",
+  appId: "1:365971085637:web:42400afbdcd5ba9f7c862c",
 };
