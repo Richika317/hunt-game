@@ -202,7 +202,7 @@ function wHoldEnd(id) {
   const A = P.act; if (!A) return;
   if (id === 'L') {
     if (A.k === 'gsC') { const perfect = A.lv === 3 && A.t - A.t3 < .3; if (perfect) { say('会心の溜め斬り!'); FX.flash = 0; } startMove('gsR', { lv: perfect ? 4 : A.lv }); }
-    else if (A.k === 'axC') { const lv = A.lv, R = ACTS.axR; startMove('axR', { lv, dur: .95 + lv * .22, hit: .42 + lv * .06, cost: 10 + lv * 4 }); if (lv >= 5) say('大地割り!'); void R; }
+    else if (A.k === 'axC') { const lv = A.lv, R = ACTS.axR; startMove('axR', { lv, dur: .95 + lv * .22, hit: .42 + lv * .06, lg: 20 + lv * 30, cost: 10 + lv * 4 }); // 段階が高いほど高く、前へ斜めに跳んで叩き割る if (lv >= 5) say('大地割り!'); void R; }
     else if (A.k === 'bwC') { P.bwc = A.lv; P.comboI = -1; startMove('bw1'); }
     else if (A.k === 'mgI' || A.k === 'spR') P.act = null;
     return;
