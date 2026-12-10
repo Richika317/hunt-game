@@ -2,7 +2,7 @@
 // マルチでは部屋主(ホスト)がモンスターを計算し、他の人にはその状態を送る。
 // 自分のハンターの当たり判定は各自のブラウザで行う。
 import { $, ctx, TAU, YS, V, cl, ad, ell, fmt, seeded, inp, running, K, say, clearLog, FX, resetFX, burst, num, stepFX,
-  drawFXGround, drawFXAir, follow, beginWorld, view, nameTag } from './core.js';
+  drawFXGround, drawFXAir, follow, beginWorld, view, nameTag, bubble } from './core.js';
 import { drawHunter, drawGolem, golemHitParts, GOLEM_PARTS } from './sprites.js';
 import { aimFrom, mouseWorld, mouse, settings } from './controls.js';
 import { sfx } from './audio.js';
@@ -69,7 +69,23 @@ function bindNet() {
     net.on('faint', () => { if (net.isHost) addCart(); });
     net.on('end', m => { if (!net.isHost) finish(m); });
     net.on('peerleft', id => { remotes.delete(id); });
+    net.on('chat', (m, from) => { // 定型文: 部屋主が全員に配る
+      const msg = String(m.msg || '').slice(0, 40); if (!msg) return;
+      const id = net.isHost ? from : m.id;
+      if (net.isHost) net.broadcast({ t: 'chat', id: from, msg }, from);
+      if (id === net.myId) return;
+      bubbles.set(id, { text: msg, until: performance.now() + 4000 });
+      const r = remotes.get(id); say((r ? r.name : 'ハンター') + ':' + msg); sfx('tick');
+    });
 }
+// 狩りの最中の定型文
+const bubbles = new Map();
+export function huntChat(msg) {
+  msg = String(msg).trim().slice(0, 40); if (!msg || !net) return;
+  bubbles.set(net.myId, { text: msg, until: performance.now() + 4000 });
+  if (net.isHost) net.broadcast({ t: 'chat', id: net.myId, msg }); else net.send({ t: 'chat', msg });
+}
+function drawBubble(id, x, y) { const b = bubbles.get(id); if (b && b.until > performance.now()) bubble(x, y, b.text); }
 // 部屋主が替わった: 新しい接続に付け替える。自分が新しい部屋主なら、モンスターの計算を引き継ぐ
 export function huntRebind(n) {
   net = n; net.clear('hunt'); bindNet();
@@ -743,8 +759,8 @@ export function drawHunt() {
   for (const b of G.bolts) list.push({ y: b.y + 1, d: () => { // 雷・流星
     const y = b.y * YS, a = 1 - b.t / .35; ctx.strokeStyle = b.c || '#fff6a0'; ctx.globalAlpha = a; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(b.x + 30, y - 420);
     for (let i = 1; i <= 6; i++) ctx.lineTo(b.x + (Math.random() - .5) * 30 * (1 - i / 6), y - 420 + i * 70); ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.globalAlpha = 1; } });
-  for (const r of remotes.values()) list.push({ y: r.y, d: () => { drawHunter(r.x, r.y * YS, { ...r, alpha: r.hp <= 0 ? .5 : 1 }, r.look); nameTag(r.x, r.y * YS - 104, r.name); } });
-  list.push({ y: P.y, d: () => { drawHunter(P.x, P.y * YS, { ...P, alpha: P.inv > 0 && P.act?.k !== 'dead' && Math.floor(P.inv * 16) % 2 ? .6 : 1 }, P.look); if (net) nameTag(P.x, P.y * YS - 104, P.name, '#ffd98a'); } });
+  for (const r of remotes.values()) list.push({ y: r.y, d: () => { drawHunter(r.x, r.y * YS, { ...r, alpha: r.hp <= 0 ? .5 : 1 }, r.look); nameTag(r.x, r.y * YS - 104, r.name); drawBubble(r.id, r.x, r.y * YS - 122); } });
+  list.push({ y: P.y, d: () => { drawHunter(P.x, P.y * YS, { ...P, alpha: P.inv > 0 && P.act?.k !== 'dead' && Math.floor(P.inv * 16) % 2 ? .6 : 1 }, P.look); if (net) { nameTag(P.x, P.y * YS - 104, P.name, '#ffd98a'); drawBubble(net.myId, P.x, P.y * YS - 122); } } });
   list.sort((a, b) => a.y - b.y); for (const o of list) o.d();
   drawFXAir();
   ctx.restore();

@@ -235,3 +235,13 @@ table.hz,table.rw{border-collapse:collapse;width:100%;font-size:13px;margin:0 0 
 .tabs.hub{border-bottom:1px solid #5a4630;padding-bottom:8px}
 .tabs.hub .tab{min-height:34px;font-size:13px;padding:0 12px;min-width:0}
 .list .gear.cur{border-color:#ffcf7a;box-shadow:inset 0 0 0 1px #ffcf7a55}
+/* 定型文 */
+.stamps button i{font-style:normal;font-size:10px;opacity:.65;margin-right:4px}
+.stage.mp[data-scene~=hunt] #chatbar{display:flex!important;left:10px;bottom:44px;transform:none;width:min(560px,55%);z-index:2}
+.stage.mp[data-scene~=hunt] #chatbar .cin{display:none}
+.stage.mp[data-scene~=hunt] .stamps{justify-content:flex-start;gap:4px}
+.stage.mp[data-scene~=hunt] .stamps button{min-height:28px;padding:0 9px;font-size:11px;background:#0008}
+.touch .stage.mp[data-scene~=hunt] #chatbar,.touch.stage.mp[data-scene~=hunt] #chatbar{top:auto;right:auto;left:50%;transform:translateX(-50%);bottom:6px}
+.list.phr .gear{gap:10px;align-items:center}
+.list.phr .pn{width:22px;text-align:center;color:#ffcf7a}
+.list.phr input{flex:1;min-height:36px;border-radius:8px;border:1px solid #5a4630;background:#1a150e;color:#f3e6cc;padding:0 10px;font:inherit}

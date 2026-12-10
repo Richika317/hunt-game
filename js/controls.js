@@ -18,7 +18,8 @@ const DEF = {
   whet: { key: 'KeyR', alt: '', pad: 'Pad6' }, interact: { key: 'KeyF', alt: 'Enter', pad: 'Pad0' }, menu: { key: 'Escape', alt: 'KeyP', pad: 'Pad9' },
 };
 const KEY = 'hta-settings-v1';
-export const settings = { bind: {}, se: .8, bgm: .5, mouseAim: true, quality: 'std' };
+export const DEF_PHRASES = ['よろしく!', '行こう!', 'ナイス!', 'ありがとう!', '回復します', '頭をねらって!', '助けて!', 'おつかれさま!'];
+export const settings = { bind: {}, se: .8, bgm: .5, mouseAim: true, quality: 'std', phrases: [...DEF_PHRASES] };
 function load() {
   let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { s = {}; }
   for (const a of ACTIONS) {
@@ -29,9 +30,10 @@ function load() {
   if (Number.isFinite(s.bgm)) settings.bgm = Math.max(0, Math.min(1, s.bgm));
   if (typeof s.mouseAim === 'boolean') settings.mouseAim = s.mouseAim;
   if (['high', 'std', 'low'].includes(s.quality)) settings.quality = s.quality;
+  if (Array.isArray(s.phrases)) settings.phrases = DEF_PHRASES.map((d, i) => typeof s.phrases[i] === 'string' ? s.phrases[i].slice(0, 20) : d);
   gfx.q = settings.quality; resize();
 }
-export function saveSettings() { try { localStorage.setItem(KEY, JSON.stringify({ bind: Object.fromEntries(Object.entries(settings.bind).map(([k, v]) => [k, { key: v.key, pad: v.pad }])), se: settings.se, bgm: settings.bgm, mouseAim: settings.mouseAim, quality: settings.quality })); } catch { /* 保存できない環境 */ } }
+export function saveSettings() { try { localStorage.setItem(KEY, JSON.stringify({ bind: Object.fromEntries(Object.entries(settings.bind).map(([k, v]) => [k, { key: v.key, pad: v.pad }])), se: settings.se, bgm: settings.bgm, mouseAim: settings.mouseAim, quality: settings.quality, phrases: settings.phrases })); } catch { /* 保存できない環境 */ } }
 export function resetBinds() { for (const a of ACTIONS) settings.bind[a.id] = { ...DEF[a.id] }; saveSettings(); }
 load();
 

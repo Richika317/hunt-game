@@ -6,9 +6,9 @@ import { MONSTERS, ELEMS, STATUS, DMG, elemStars } from './monsters.js';
 import { drawTitle } from './title.js';
 import { TYPES, typeOf } from './weapons.js';
 import { UNKNOWN, APPRAISE_COST, SKILLS, RARITY, appraise, gemName, gemLv, skill, slotsOf, skillsOf } from './gems.js';
-import { ACTIONS, settings, saveSettings, resetBinds, actionsOf, codeName, waitInput, isWaiting, mouse, mouseWorld, pollPad, pad } from './controls.js';
+import { ACTIONS, settings, saveSettings, resetBinds, actionsOf, codeName, waitInput, isWaiting, mouse, mouseWorld, pollPad, pad, DEF_PHRASES } from './controls.js';
 import { sfx, playBgm, applyVolume } from './audio.js';
-import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease, huntButton, resetButtons, pouchNow, huntRebind } from './hunt.js';
+import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease, huntButton, resetButtons, pouchNow, huntRebind, huntChat } from './hunt.js';
 import { enterTown, leaveTown, stepTown, drawTown, townPress, townClick, spotAt, town, nearSpot, sendChat, setTownLook, showBubble } from './town.js';
 import { Net, MAX_PLAYERS } from './net.js';
 import { CROPS, RECIPES, PLOTS, ITEMS, itemInfo, POUCH_SLOTS, SEXES, HAIRS, HAIR_COLORS, WEAPONS, ARMORS, SLOTS, SHOP, QUESTS, MAX_LV, quest, gear, upgradeCost, atkOf, defOf, totalDef, gearOf, lookOf } from './data.js';
@@ -445,13 +445,17 @@ function jewelPanel() {
 // ---------- 設定 ----------
 let setTab = 'snd';
 function settingsPanel() {
-  const tabs = [['snd', '音と画質'], ['key', 'キーボード・マウス'], ['pad', 'コントローラー']];
+  const tabs = [['snd', '音と画質'], ['key', 'キーボード・マウス'], ['pad', 'コントローラー'], ['phr', '定型文']];
   let body = '';
   if (setTab === 'snd') {
     body = '<h3>画質</h3><div class="tabs sub">' + [['high', '高画質'], ['std', '標準'], ['low', '軽量']].map(([k, n]) => '<button class="tab' + (settings.quality === k ? ' on' : '') + '" data-act="quality" data-q="' + k + '">' + n + '</button>').join('') + '</div><p class="note">重いときは「軽量」に。画面を大きくしても描く細かさは変わらないので重くなりません</p>' +
       '<div class="row" style="margin:6px 0 10px"><button class="sbtn" data-act="fullscreen">フルスクリーン切り替え</button></div><h3>音量</h3>' + '<div class="vol"><label for="vse">効果音(SE)</label><input type="range" id="vse" min="0" max="100" value="' + Math.round(settings.se * 100) + '"><output id="ose">' + Math.round(settings.se * 100) + '</output></div>' +
       '<div class="vol"><label for="vbgm">BGM</label><input type="range" id="vbgm" min="0" max="100" value="' + Math.round(settings.bgm * 100) + '"><output id="obgm">' + Math.round(settings.bgm * 100) + '</output></div>' +
       '<p class="note">音が出ないときは、画面を一度クリック(タップ)してください</p>';
+  } else if (setTab === 'phr') {
+    body = '<p class="note">マルチプレイ中に送れる言葉です。集会所でも狩りの最中でも、数字キー 1〜8 か画面のボタンで送れます(コントローラーは十字キー ↑↓←→ で1〜4)</p><ul class="list phr">' +
+      settings.phrases.map((t, i) => '<li class="gear"><b class="pn">' + (i + 1) + '</b><input data-phr="' + i + '" maxlength="20" value="' + esc(t) + '" aria-label="定型文 ' + (i + 1) + '"></li>').join('') +
+      '</ul><div class="row"><button class="btn sub2" data-act="resetphr">初期設定に戻す</button></div>';
   } else {
     const slot = setTab === 'key' ? 'key' : 'pad';
     body = (slot === 'key' ? '<div class="row" style="margin-bottom:10px"><button class="sbtn' + (settings.mouseAim ? '' : ' off') + '" data-act="mouseaim">マウスの方向を向く:' + (settings.mouseAim ? 'オン' : 'オフ') + '</button></div>' :
@@ -463,6 +467,7 @@ function settingsPanel() {
   const back = scene === 'hunt' ? 'resume' : scene === 'title' ? 'close' : 'close';
   show('<h2>設定</h2><div class="tabs">' + tabs.map(([k, n]) => '<button class="tab' + (k === setTab ? ' on' : '') + '" data-act="stab" data-t="' + k + '">' + n + '</button>').join('') + '</div>' + body +
     '<div class="row" style="margin-top:12px"><button class="btn" data-act="' + back + '">' + (scene === 'hunt' ? '狩りに戻る' : '閉じる') + '</button></div>');
+  for (const inp of ovc.querySelectorAll('[data-phr]')) inp.addEventListener('change', () => { settings.phrases[+inp.dataset.phr] = inp.value.trim().slice(0, 20); saveSettings(); renderStamps(); });
   for (const [id, key, out] of [['vse', 'se', 'ose'], ['vbgm', 'bgm', 'obgm']]) {
     const r = $(id); if (!r) continue;
     r.addEventListener('input', () => { settings[key] = r.value / 100; $(out).textContent = r.value; applyVolume(); });
@@ -486,6 +491,7 @@ async function onButton(e) {
   else if (a === 'chest') { chestSel = null; chestPanel(); }
   else if (a === 'craftp') craftPanel();
   else if (a === 'equipp') equipPanel();
+  else if (a === 'resetphr') { settings.phrases = [...DEF_PHRASES]; saveSettings(); renderStamps(); settingsPanel(); }
   else if (b.dataset.plot) { plotFrom = 'mgr'; plotPanel(+b.dataset.plot); }
   else if (b.dataset.eqtab) { eqTab = b.dataset.eqtab; equipPanel(); }
   else if (a === 'home') homePanel();
@@ -583,7 +589,15 @@ $('fsbtn').addEventListener('click', toggleFull);
 if (!document.fullscreenEnabled) { $('fsbtn').hidden = true; }
 document.addEventListener('fullscreenchange', () => { $('fsbtn').textContent = document.fullscreenElement ? '戻す' : '全画面'; setTimeout(resize, 50); });
 $('chatbar').addEventListener('submit', e => { e.preventDefault(); const i = $('chatin'); sendChat(i.value); i.value = ''; i.blur(); });
-for (const b of document.querySelectorAll('[data-st]')) b.addEventListener('click', () => sendChat(b.dataset.st));
+// 定型文: 設定で変えられる。集会所でも狩りの最中でも、ボタンか数字キー1〜8(コントローラーは十字キーで1〜4)で送る
+function sayPhrase(i) {
+  const t = settings.phrases[i]; if (!t || !net) return false;
+  if (scene === 'hall') sendChat(t); else if (scene === 'hunt') huntChat(t); else return false;
+  sfx('tick'); return true;
+}
+function renderStamps() { $('stamps').innerHTML = settings.phrases.map((t, i) => t ? '<button type="button" data-st="' + i + '" title="キー ' + (i + 1) + '"><i>' + (i + 1) + '</i>' + esc(t) + '</button>' : '').join(''); }
+$('stamps').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (b) { sayPhrase(+b.dataset.st); b.blur(); } });
+renderStamps();
 
 // ---------- キー ----------
 // コントローラーでメニューを動かす(十字キーで選び、Aで決定、Bで閉じる)
@@ -604,6 +618,8 @@ input.onDown = c => {
   if (isWaiting()) return;
   if (padNav(c)) return;
   const acts = actionsOf(c);
+  { const m = /^Digit([1-8])$/.exec(c) || (scene === 'hunt' && /^Pad1([2-5])$/.exec(c));
+    if (m && ov.hidden && !paused && net && (scene === 'hall' || scene === 'hunt')) { sayPhrase(c.startsWith('Pad') ? +m[1] - 2 : +m[1] - 1); return; } }
   if (scene === 'hunt') {
     if (acts.includes('menu')) { togglePause(); return; }
     if (paused || !ov.hidden) return;
@@ -654,6 +670,7 @@ function townHud() {
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   pollPad();
+  stage.classList.toggle('mp', !!net);
   if (scene === 'farm' && Math.random() < dt / 25) sfx('piglet'); // 農場の動物の声
   cv.style.cursor = (isTown()) && mouse.on && ov.hidden && spotAt(mouseWorld().x, mouseWorld().y) ? 'pointer' : scene === 'hunt' && ov.hidden ? 'crosshair' : '';
   if (scene === 'hunt') { if (!paused) stepHunt(dt); drawHunt(); huntHud(); }
