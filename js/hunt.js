@@ -202,7 +202,7 @@ function wHoldEnd(id) {
   const A = P.act; if (!A) return;
   if (id === 'L') {
     if (A.k === 'gsC') { const perfect = A.lv === 3 && A.t - A.t3 < .3; if (perfect) { say('会心の溜め斬り!'); FX.flash = 0; } startMove('gsR', { lv: perfect ? 4 : A.lv }); }
-    else if (A.k === 'axC') { const lv = A.lv, R = ACTS.axR; startMove('axR', { lv, dur: .95 + lv * .22, hit: .42 + lv * .06, lg: 20 + lv * 30, cost: 10 + lv * 4 }); // 段階が高いほど高く、前へ斜めに跳んで叩き割る if (lv >= 5) say('大地割り!'); void R; }
+    else if (A.k === 'axC') { const lv = A.lv, R = ACTS.axR; startMove('axR', { lv, dur: .95 + lv * .22, hit: .42 + lv * .06, lg: 20 + lv * 30, cost: 10 + lv * 4 }); if (lv >= 5) say('大地割り!'); void R; } // 段階が高いほど高く、前へ斜めに跳んで叩き割る
     else if (A.k === 'bwC') { P.bwc = A.lv; P.comboI = -1; startMove('bw1'); }
     else if (A.k === 'mgI' || A.k === 'spR') P.act = null;
     return;
@@ -356,14 +356,17 @@ function shoot(A) {
   if (P.wt === 'bw' && bl) P.bwcT = 1.4; // チャージ状態は少しの間続く(連打で弱・中・強)
   sfx(pj.k === 'arrow' ? 'swing' : 'charge', pj.k === 'fb' ? 2 : 1);
 }
-// 光線(魔法の雷光・弓の光の一閃)
-function beam(len, w, dmg, k, col, zig) {
+// 光線(魔法の雷光・弓の光の一閃)。dmg が 0 なら見た目だけ
+function beam(len, w, dmg, k, col, zig, life) {
   const off = P.wt === 'bw' ? 34 : 58, z = P.wt === 'bw' ? 48 : 58; // 弓の先・杖の先から出す
   const x1 = P.x + Math.cos(P.a) * off, y1 = P.y + Math.sin(P.a) * off, x2 = P.x + Math.cos(P.a) * len, y2 = P.y + Math.sin(P.a) * len;
-  FX.lines.push({ x1, y1, x2, y2, t: 0, l: .35, c: col, w, z, zig, core: 1, grow: 1 });
+  FX.lines.push({ x1, y1, x2, y2, t: 0, l: life || .35, c: col, w, z, zig, core: 1, grow: 1 });
   FX.shake = Math.max(FX.shake, 7);
-  if (M.mode === 'dead') return; const best = lineBest(P.x, P.y, x2, y2, w * .5);
-  if (best) { burst(best.x, best.y, 80, 14, col, 260); hitPart(best, dmg, 2, k, 0, false); }
+  if (dmg) beamHit(len, w, dmg, k, col);
+}
+function beamHit(len, w, dmg, k, col) {
+  if (M.mode === 'dead') return; const x2 = P.x + Math.cos(P.a) * len, y2 = P.y + Math.sin(P.a) * len, best = lineBest(P.x, P.y, x2, y2, w * .5);
+  if (best) { burst(best.x, best.y, 80, 10, col, 260); hitPart(best, dmg, 2, k, 0, false); }
 }
 // 狙った場所(マウス → モンスター → 正面)
 function aimPoint(range) {
@@ -771,7 +774,9 @@ function upP(dt) {
     else if (k === 'bwL') { // その場で溜めて、光の一閃を5回
       turnTo(3);
       if (A.t < A.beamAt) { if (Math.random() < .5) { const a = Math.random() * TAU; FX.p.push({ x: P.x + Math.cos(a) * 80, y: P.y + Math.sin(a) * 50, z: 50, vx: -Math.cos(a) * 160, vy: -Math.sin(a) * 100, vz: 0, t: 0, l: .45, c: '#bff4ff' }); } }
-      else { if (!A.n0) { A.n0 = 1; A.n = 0; A.pw = 1 + .35 * P.stock; P.stock = 0; sfx('thunder'); } while (A.n < 5 && A.t >= A.beamAt + A.n * .1) { A.n++; beam(900, 30, 22 * A.pw, 'bwL', '#9eeaff'); } }
+      else { // 一瞬の閃光と同時に5連続で当たる
+        if (!A.n0) { A.n0 = 1; A.n = 0; A.pw = 1 + .35 * P.stock; P.stock = 0; sfx('thunder'); sfx('bigswing'); G.wflash = .14; FX.shake = Math.max(FX.shake, 10); beam(900, 40, 0, 'bwL', '#bff4ff', 0, .16); }
+        while (A.n < 5 && A.t >= A.beamAt + A.n * .03) { A.n++; beamHit(900, 40, 22 * A.pw, 'bwL', '#bff4ff'); } }
     }
     else if (hitsOf(A).length) { // 当たる瞬間がある技(近接・弾・光線)
       const hs = hitsOf(A); A.hi = A.hi || 0;
@@ -997,6 +1002,7 @@ function finish(m) {
 export function stepHunt(dt) {
   if (FX.hitstop > 0) { FX.hitstop -= dt; if (!net) return; } // マルチでは止めない(ほかの人の画面やモンスターがずれるため)
   if (G.jfx) { G.jfx.t += dt; if (!G.ult) FX.zoom = G.jfx.t < .5 ? 1 + .1 * Math.pow(1 - G.jfx.t / .5, 2) : 1; if (G.jfx.t > 1.2) G.jfx = null; } // ジャストの演出: 一瞬寄る
+  if (G.wflash > 0) G.wflash -= dt;
   if (G.slow > 0) { G.slow -= dt; dt *= .35; }
   if (G.state === 'play') G.time += dt;
   upP(dt); ultStep(dt);
@@ -1116,6 +1122,7 @@ export function drawHunt() {
   drawFXLines(); drawFXAir(); drawUlt('air'); drawJustWorld();
   ctx.restore();
   drawUltScreen(); drawJustScreen();
+  if (G.wflash > 0) { ctx.fillStyle = 'rgba(235,252,255,' + Math.min(.8, G.wflash / .14 * .8) + ')'; ctx.fillRect(0, 0, V.w, V.h); } // 弓の一閃の白い閃光
   if (FX.flash > 0) { ctx.fillStyle = 'rgba(200,30,20,' + FX.flash * .5 + ')'; ctx.fillRect(0, 0, V.w, V.h); }
   // ミニマップ
   const mw = V.w < 600 ? 96 : 130, mh = mw * H / W, mx = V.w - mw - 12, my = V.w < 600 ? 100 : 62, s = mw / W;

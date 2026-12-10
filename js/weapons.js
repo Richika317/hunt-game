@@ -66,7 +66,7 @@ export const ACTS = {
   bw3: { dur: .66, hit: .3, crouch: 1.5, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .8, dmg: 20, r: 7 } },
   bwB: { dur: .5, hit: .2, anim: 'backshot', proj: { k: 'arrow', spd: 900, life: .75, dmg: 14, r: 6 }, back: 190, iframe: [0, .3], just: [0, .22], cost: 15 },
   bwC: { dur: 99, anim: 'draw', hold: 1 },
-  bwL: { dur: 1.75, anim: 'beamC', beamAt: 1.0 },
+  bwL: { dur: 1.45, anim: 'beamC', beamAt: 1.0 },
   // レイピア
   rp1: { dur: .26, hit: .09, dmg: 10, rng: 102, arc: .7, lg: 22, anim: 'lunge', weak: .25 },
   rp2: { dur: .26, hit: .09, dmg: 10, rng: 102, arc: .7, lg: 22, anim: 'lunge', weak: .25 },
