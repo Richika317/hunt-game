@@ -44,7 +44,7 @@ export function inp() {
   return { x, y, l: Math.min(l, 1) };
 }
 export const running = () => hooks.held('run') || joy.run;
-const GAMEKEYS = ['KeyJ', 'KeyK', 'Space', 'KeyE', 'KeyQ', 'KeyR', 'KeyF', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+const GAMEKEYS = ['Tab', 'KeyC', 'KeyX', 'KeyG', 'KeyJ', 'KeyK', 'Space', 'KeyE', 'KeyQ', 'KeyR', 'KeyF', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 export const keys = { block: () => false };
 function down(c) { if (K.has(c)) return; K.add(c); input.onDown(c); }
 function up(c) { if (!K.has(c)) return; K.delete(c); input.onUp(c); }

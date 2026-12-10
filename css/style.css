@@ -213,3 +213,4 @@ table.hz,table.rw{border-collapse:collapse;width:100%;font-size:13px;margin:0 0 
 .iinfo{background:#2a2318;border:1px solid #5a4630;border-radius:10px;padding:10px 12px;margin:4px 0 10px;text-align:left;min-height:64px}
 .iinfo .row{margin-top:8px;justify-content:flex-start}
 .code{font-family:ui-monospace,Menlo,monospace;letter-spacing:.15em;font-size:17px}
+.bar.grow{height:14px;margin:10px auto;max-width:320px}.bar.grow i{background:linear-gradient(#9ae060,#4a9a34)}

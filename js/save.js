@@ -17,7 +17,7 @@ const BASE = ['gs0', 'db0', 'kt0', 'ax0', 'mg0', 'bw0', 'rp0', 'sp0', 'g0', 'b0'
 // stats には記録のほかに、所持金・装備・見た目なども入れる(保護ルールを変えずに済むように)
 const blank = () => ({ items: {}, stats: {
   clears: 0, fails: 0, best: null, rev: 0, savedAt: 0,
-  zenny: 500, owned: [...BASE], equip: { w: 'gs0', g: 'g0', b: 'b0', k: 'k0', f: 'f0' }, lv: {}, ap: { s: 'f', h: 'long', c: '#e8e8f0' }, potG: 0, hname: '', gems: [], sock: {}, book: {}, rooms: [], pouch: { 'ポーション': 10 },
+  zenny: 500, owned: [...BASE], equip: { w: 'gs0', g: 'g0', b: 'b0', k: 'k0', f: 'f0' }, lv: {}, ap: { s: 'f', h: 'long', c: '#e8e8f0' }, potG: 0, hname: '', gems: [], sock: {}, book: {}, rooms: [], pouch: { 'ポーション': 10 }, farm: [], sel: '',
 } });
 
 // 読み込んだデータを安全な形にそろえる
@@ -57,6 +57,9 @@ function norm(d) {
     const br = {}; if (r.br && typeof r.br === 'object') for (const [k, v] of Object.entries(r.br)) if (k.length < 20) br[k] = Math.max(0, v | 0);
     b.stats.book[id] = { seen: r.seen ? 1 : 0, hunts: Math.max(0, r.hunts | 0), fails: Math.max(0, r.fails | 0), br, best: Number.isFinite(r.best) ? r.best : null };
   }
+  // 農場の畑(植えた種と植えた時刻)
+  if (Array.isArray(s.farm)) b.stats.farm = s.farm.slice(0, 12).map(p => p && typeof p.s === 'string' && Number.isFinite(p.at) ? { s: p.s.slice(0, 20), at: p.at } : null);
+  if (typeof s.sel === 'string') b.stats.sel = s.sel.slice(0, 20);
   // 集会所の入室履歴(新しい順に最大8件)
   if (Array.isArray(s.rooms)) b.stats.rooms = s.rooms.filter(r => r && /^[A-Z0-9]{4}$/.test(r.code)).slice(0, 8).map(r => ({ code: r.code, at: Number.isFinite(r.at) ? r.at : 0, host: typeof r.host === 'string' ? r.host.slice(0, 12) : '' }));
   return b;

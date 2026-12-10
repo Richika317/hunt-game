@@ -1,10 +1,10 @@
 // 村と集会所。歩き回って施設や人に話しかける。集会所では他のハンターと同じ部屋にいる。
 import { ctx, TAU, YS, cl, ell, seeded, inp, running, follow, beginWorld, view, nameTag, bubble, stepFX, drawFXAir } from './core.js';
 import { drawHunter } from './sprites.js';
-import { lookOf } from './data.js';
+import { lookOf, CROPS, PLOTS } from './data.js';
 
 let map = null, T = null, net = null, remotes = new Map(), bubbles = new Map(), sendT = 0, near = null;
-export const town = { onInteract: () => {} };
+export const town = { onInteract: () => {}, farm: () => [] }; // farm: 畑の状態(main.js が入れる)
 
 // ---------- 地図 ----------
 const rnd = seeded(5);
@@ -22,11 +22,25 @@ const VILLAGE = {
     { id: 'shop', x: 1200, y: 410, r: 60, label: 'アイテム屋', npc: { ap: { s: 'f', h: 'bob', c: '#c8742a' }, g: 'g0', b: 'b0', k: 'k0', f: 'f0' } },
     { id: 'home', x: 380, y: 880, r: 60, label: '自宅' },
     { id: 'chest', x: 520, y: 900, r: 50, label: 'アイテムチェスト', chest: 1 },
+    { id: 'tofarm', x: 1555, y: 640, r: 60, label: '農場へ行く', sign: 1 },
     { id: 'gem', x: 1010, y: 700, r: 60, label: '宝石鑑定士', npc: { ap: { s: 'm', h: 'long', c: '#9a6ae0' }, g: 'g3', b: 'b3', k: 'k0', f: 'f0' } },
     { id: 'quest', x: 1200, y: 850, r: 60, label: 'クエスト受付', npc: { ap: { s: 'f', h: 'pony', c: '#2a2420' }, g: 'g3', b: 'b3', k: 'k3', f: 'f3' }, board: 1 },
   ],
   props: [],
 };
+const FARM = {
+  id: 'farm', name: '農場', W: 1200, H: 820, spawn: { x: 120, y: 560 }, ground: '#7a9a46',
+  buildings: [{ x: 960, y: 260, w: 240, d: 90, h: 100, roof: '#6a4a2a', wall: '#d8c09a', label: '納屋' }],
+  spots: [
+    ...Array.from({ length: PLOTS }, (_, i) => ({ id: 'plot' + i, i, x: 300 + (i % 3) * 170, y: 380 + Math.floor(i / 3) * 190, r: 60, label: '畑 ' + (i + 1), plot: 1 })),
+    { id: 'craft', x: 960, y: 330, r: 60, label: '調合台', table: 1 },
+    { id: 'chest', x: 1080, y: 520, r: 50, label: 'アイテムチェスト', chest: 1 },
+    { id: 'tovillage', x: 50, y: 560, r: 60, label: '村へ戻る', sign: 1 },
+  ],
+  props: [],
+};
+for (let i = 0; i < 26; i++) { const t = i / 26; FARM.props.push({ k: 'tree', x: 40 + t * 1120, y: 70 + Math.sin(i) * 12, r: 40 + (i % 3) * 8, solid: 30 }); }
+for (const [x, y] of [[700, 560], [740, 580], [1100, 640]]) FARM.props.push({ k: 'barrel', x, y, solid: 14 });
 const HALL = {
   id: 'hall', name: '集会所', W: 1100, H: 760, spawn: { x: 550, y: 600 }, ground: '#7a5a3a', indoor: 1,
   buildings: [],
@@ -52,9 +66,9 @@ HALL.props.push({ k: 'table', x: 1000, y: 420, solid: 50 });
 
 // ---------- 入る ----------
 export function enterTown(which, o) {
-  map = which === 'hall' ? HALL : VILLAGE;
+  map = which === 'hall' ? HALL : which === 'farm' ? FARM : VILLAGE;
   net = o.net || null; remotes = new Map(); bubbles = new Map();
-  const sp = o.from === 'hall' ? { x: 800, y: 340 } : map.spawn;
+  const sp = o.from === 'hall' ? { x: 800, y: 340 } : o.from === 'farm' ? { x: 1480, y: 660 } : map.spawn;
   T = { x: sp.x + (Math.random() - .5) * 40, y: sp.y, a: Math.PI / 2, face: -1, walk: 0, moving: false, act: null, look: lookOf(o.ap, o.gear), name: o.name, r: 15 };
   follow(T.x, T.y, map.W, map.H, true);
   if (net && map === HALL) {
@@ -201,6 +215,24 @@ function drawProp(p) {
 }
 function drawNPC(s) {
   const y = s.y * YS;
+  if (s.plot) { // 畑: 植えた物の育ち具合を描く
+    const f = town.farm()[s.i], c = f && CROPS[f.s];
+    ctx.fillStyle = '#5a3e22'; ctx.strokeStyle = '#3a2814'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(s.x - 62, y - 34, 124, 50, 8); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#4a3218'; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(s.x - 54, y - 22 + k * 14); ctx.lineTo(s.x + 54, y - 22 + k * 14); ctx.stroke(); }
+    if (c) {
+      const p = Math.min(1, (Date.now() - f.at) / (c.min * 60000));
+      for (let k = 0; k < 6; k++) { const px = s.x - 45 + (k % 3) * 45, py = y - 20 + Math.floor(k / 3) * 22, h = 4 + p * 18;
+        ctx.strokeStyle = '#3a8a2a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py - h); ctx.stroke();
+        ctx.fillStyle = '#5ac44a'; ell(px - 4, py - h * .7, 4, 2); ell(px + 4, py - h * .8, 4, 2);
+        if (p >= 1) { ctx.fillStyle = c.color; ell(px, py - h - 3, 5, 5); } }
+      if (p >= 1) { ctx.fillStyle = '#ffe28a'; ctx.font = '700 13px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center'; ctx.fillText('収穫できる!', s.x, y - 62); }
+    }
+    return;
+  }
+  if (s.table) { ctx.fillStyle = '#6a4424'; ctx.fillRect(s.x - 40, y - 26, 8, 26); ctx.fillRect(s.x + 32, y - 26, 8, 26); ctx.fillStyle = '#8a5c30'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2; ctx.fillRect(s.x - 46, y - 34, 92, 12); ctx.strokeRect(s.x - 46, y - 34, 92, 12);
+    ctx.fillStyle = '#6fd36a'; ell(s.x - 22, y - 42, 6, 8); ctx.fillStyle = '#5a8ae0'; ell(s.x, y - 44, 5, 10); ctx.fillStyle = '#d8c8a8'; ell(s.x + 22, y - 40, 9, 5); return; }
+  if (s.sign) { ctx.fillStyle = '#5a3e22'; ctx.fillRect(s.x - 3, y - 50, 6, 50); ctx.fillStyle = '#8a5c30'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2; ctx.fillRect(s.x - 34, y - 62, 68, 22); ctx.strokeRect(s.x - 34, y - 62, 68, 22);
+    ctx.fillStyle = '#ffe2a8'; ctx.font = '700 12px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center'; ctx.fillText(s.id === 'tofarm' ? '農場 →' : '← 村', s.x, y - 46); return; }
   if (s.chest) { // 宝箱
     ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(s.x + 4, y + 2, 34, 9);
     ctx.fillStyle = '#7a4a22'; ctx.strokeStyle = '#2a1608'; ctx.lineWidth = 2; ctx.fillRect(s.x - 30, y - 30, 60, 30); ctx.strokeRect(s.x - 30, y - 30, 60, 30);
@@ -221,12 +253,13 @@ export function drawTown() {
   const vw = view();
   ctx.save(); ctx.scale(1, YS);
   ctx.fillStyle = map.ground; ctx.fillRect(0, 0, map.W, map.H);
+  if (map === FARM) { ctx.fillStyle = '#9a8060'; ctx.fillRect(0, 520, 1200, 80); ctx.fillStyle = 'rgba(255,255,255,.06)'; for (let i = 0; i < 40; i++) ell((i * 211) % 1200, (i * 137) % 820, 30, 14); }
   if (map === VILLAGE) {
     ctx.fillStyle = '#a89070'; ell(800, 640, 260, 220);
     ctx.strokeStyle = 'rgba(80,60,40,.25)'; ctx.lineWidth = 2; for (let r = 40; r < 260; r += 36) { ctx.beginPath(); ctx.ellipse(800, 640, r, r * .85, 0, 0, TAU); ctx.stroke(); }
     ctx.strokeStyle = '#9a8060'; ctx.lineWidth = 60; ctx.lineCap = 'round';
-    for (const [x, y] of [[400, 440], [1200, 440], [380, 900], [1200, 900], [800, 300]]) { ctx.beginPath(); ctx.moveTo(800, 640); ctx.lineTo(x, y); ctx.stroke(); }
-  } else {
+    for (const [x, y] of [[400, 440], [1200, 440], [380, 900], [1200, 900], [800, 300], [1600, 640]]) { ctx.beginPath(); ctx.moveTo(800, 640); ctx.lineTo(x, y); ctx.stroke(); }
+  } else if (map === HALL) {
     ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 2; for (let y = 0; y < map.H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(map.W, y); ctx.stroke(); }
     ctx.fillStyle = '#8a2a22'; ctx.fillRect(470, 250, 160, 470);
   }
@@ -241,7 +274,7 @@ export function drawTown() {
   const list = [];
   for (const b of map.buildings) list.push({ y: b.y, d: () => drawBuilding(b) });
   for (const p of map.props) if (p.x > vw.x - 100 && p.x < vw.x + vw.w + 100) list.push({ y: p.y, d: () => drawProp(p) });
-  for (const s of map.spots) if (s.npc || s.board || s.chest) list.push({ y: s.y, d: () => drawNPC(s) });
+  for (const s of map.spots) if (s.npc || s.board || s.chest || s.plot || s.table || s.sign) list.push({ y: s.y, d: () => drawNPC(s) });
   for (const r of remotes.values()) list.push({ y: r.y, d: () => { drawHunter(r.x, r.y * YS, r, r.look); nameTag(r.x, r.y * YS - 104, r.name); const b = bubbles.get(r.id); if (b && b.until > now) bubble(r.x, r.y * YS - 122, b.text); } });
   list.push({ y: T.y, d: () => { drawHunter(T.x, T.y * YS, T, T.look); if (net) nameTag(T.x, T.y * YS - 104, T.name, '#ffd98a'); const b = net && bubbles.get(net.myId); if (b && b.until > now) bubble(T.x, T.y * YS - 122, b.text); } });
   list.sort((a, b) => a.y - b.y); for (const o of list) o.d();

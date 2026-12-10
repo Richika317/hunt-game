@@ -6,7 +6,7 @@ import { $, ctx, TAU, YS, V, cl, ad, ell, fmt, seeded, inp, running, K, say, cle
 import { drawHunter, drawGolem, golemHitParts, GOLEM_PARTS } from './sprites.js';
 import { aimFrom } from './controls.js';
 import { sfx } from './audio.js';
-import { gear, MAT, atkOf, totalDef, lookOf, gearOf } from './data.js';
+import { gear, MAT, atkOf, totalDef, lookOf, gearOf, itemInfo } from './data.js';
 import { ACTS, MOVES, isHold, typeOf } from './weapons.js';
 import { skillsOf, UNKNOWN } from './gems.js';
 import { MONSTERS, DMG_OF, STATUS_THR, rollRewards, rollOne } from './monsters.js';
@@ -42,7 +42,7 @@ export function startHunt(o) {
   P = { x: CAMP.x + (slot % 4) * 30, y: CAMP.y + Math.floor(slot / 4) * 30, r: 15, a: 0, face: 1, hp: 100, red: 0, st: 100, sh: 100,
     pot: s.pouch['ポーション'] || 0, potG: s.pouch['ハイポーション'] || 0, pouch: { ...s.pouch }, act: null, inv: 0, buf: null, walk: 0, moving: false,
     atk: atkOf(wpn, s.lv[wpn.id]) * (1 + .05 * L('atk')), def: Math.min(.75, totalDef(s) + .03 * L('def')), sk, maxHp: 100 + 10 * L('hp'), name: o.name, look: lookOf(s.ap, gearOf(s)),
-    wt: typeOf(wpn.id), elem: wpn.elem, stat: wpn.stat, mp: 100, sp: 0, spl: 0, splT: 0, jbuf: 0 };
+    wt: typeOf(wpn.id), buffs: {}, sel: s.sel || '', elem: wpn.elem, stat: wpn.stat, mp: 100, sp: 0, spl: 0, splT: 0, jbuf: 0 };
   M = { x: 1400, y: 850, r: 52, a: Math.PI, face: -1, hp: MON.hp * (o.quest.hpMul || 1) * (net ? 1 + .35 * (o.party - 1) : 1), max: 0, mode: 'idle', t: 1, atk: null, atkId: 0,
     fl: 0, stun: 0, enr: 0, calm: 0, limp: 0, seen: 0, legT: 0, wa: Math.PI, moving: false, hitT: 0, deadT: 0,
     dmg: { head: 0, arm: 0, crystal: 0 }, broken: { head: 0, arm: 0, crystal: 0 },
@@ -111,8 +111,12 @@ export function huntPress(k) {
   if (A) return;
   if (k === 'drink') { if (P.pot <= 0) { say('ポーションがない!'); return; } P.pot--; act('drink', { dur: 1.1, heal: 40 }); }
   else if (k === 'drinkG') { if (P.potG <= 0) { say('ハイポーションがない!'); return; } P.potG--; act('drink', { dur: 1.1, heal: 75 }); }
+  else if (k === 'itemNext') { const L = selList(); if (!L.length) { say('使えるアイテムを持っていない'); return; } P.sel = L[(L.indexOf(P.sel) + 1) % L.length]; say(P.sel + ' ×' + P.pouch[P.sel]); }
+  else if (k === 'item') { const L = selList(); if (!L.includes(P.sel)) P.sel = L[0] || ''; if (!P.sel) { say('使えるアイテムを持っていない'); return; } act('drink', { dur: 1.1, item: P.sel }); P.pouch[P.sel]--; }
   else if (k === 'whet') act('whet', { dur: Math.max(.6, 1.8 * (1 - .2 * (P.sk.whet || 0))) });
 }
+// 選んで使えるアイテム(ポーション以外の、手持ちの使う物)
+const selList = () => Object.keys(P.pouch).filter(n => P.pouch[n] > 0 && n !== 'ポーション' && n !== 'ハイポーション' && itemInfo(n).cat === 'use');
 // 特殊操作のボタンを離した
 export function huntRelease(k) {
   const A = P.act;
@@ -155,6 +159,7 @@ function hitPart(best, dmg, lv, k, weak, melee) {
   if (!melee) mul *= 1 + .08 * (P.sk.range || 0);
   if (P.wt === 'kt') mul *= 1 + .1 * P.spl;
   if (P.jbuf > 0) mul *= 1.25; // ジャスト成功のあとの強化
+  if (P.buffs.atk) mul *= 1.1; // 鬼人薬
   const sharpEl = !melee ? 1 : P.sh > 40 ? 1 : .75;
   const el = P.elem ? Math.round(P.elem[1] * (1 + .1 * (P.atk - 1) * 2) * (part.el[P.elem[0]] || 0) / 100 * EMOT[P.wt] * 5 * sharpEl) : 0; // 属性ダメージ
   const d = Math.round(dmg * P.atk * sm * mul * (.92 + Math.random() * .16)) + el;
@@ -260,7 +265,7 @@ function hurt(d, kb, sx, sy) {
     if (best) { FX.rings.push({ x: best.x, y: best.y, t: .5 }); burst(best.x, best.y, 90, 30, '#c8a0ff', 300); hitPart(best, 90, 3, 'mgF', 0, false); }
     return;
   }
-  d = Math.round(d * (M.enr > 0 ? 1.15 : 1) * (G.quest.dmgMul || 1) * (1 - P.def));
+  d = Math.round(d * (M.enr > 0 ? 1.15 : 1) * (G.quest.dmgMul || 1) * (1 - P.def) * (P.buffs.def ? .85 : 1));
   P.hp -= d; P.red = Math.min(P.red + d * .5, Math.max(0, P.maxHp - P.hp)); P.inv = .9; sfx('hurt');
   FX.shake = Math.max(FX.shake, 9); FX.flash = .3; P.buf = null;
   const a = Math.atan2(P.y - sy, P.x - sx);
@@ -301,6 +306,8 @@ function upP(dt) {
   const v = inp(), A = P.act, mv = MOVES[P.wt], spd = mv.speed || 1;
   if (P.inv > 0) P.inv -= dt;
   if (P.jbuf > 0) P.jbuf -= dt;
+  for (const k in P.buffs) { P.buffs[k] -= dt; if (P.buffs[k] <= 0) delete P.buffs[k]; }
+  if (P.buffs.stam) P.st = 100; // 強走薬
   if (P.red > 0 && P.hp > 0) { const g = Math.min(P.red, 3.5 * dt); P.red -= g; P.hp = Math.min(P.maxHp, P.hp + g); }
   if (P.wt === 'mg') P.mp = Math.min(100, P.mp + 11 * dt);
   if (P.splT > 0) { P.splT -= dt; if (P.splT <= 0 && P.spl > 0) { P.spl--; P.splT = P.spl ? 40 : 0; } }
@@ -333,7 +340,8 @@ function upP(dt) {
     else if (k === 'barrier') { /* 魔法の障壁: 少しの間だけ */ }
     else if (k === 'drink') {
       P.x += v.x * 55 * dt; P.y += v.y * 55 * dt;
-      if (A.t >= A.dur) { P.hp = Math.min(P.maxHp, P.hp + A.heal * (1 + .15 * (P.sk.heal || 0))); P.red = Math.max(0, P.red - A.heal); burst(P.x, P.y, 40, 14, '#7fe07a', 90); sfx('potion'); }
+      if (A.t >= A.dur && A.item) { const it = itemInfo(A.item); if (it.heal) { P.hp = P.maxHp; P.red = 0; } if (it.buff) { P.buffs[it.buff[0]] = it.buff[1]; say(A.item + ' の効果!'); } burst(P.x, P.y, 40, 14, '#ffd98a', 90); sfx('potion'); }
+      else if (A.t >= A.dur) { P.hp = Math.min(P.maxHp, P.hp + A.heal * (1 + .15 * (P.sk.heal || 0))); P.red = Math.max(0, P.red - A.heal); burst(P.x, P.y, 40, 14, '#7fe07a', 90); sfx('potion'); }
     } else if (k === 'whet') { if (!A.snd) { A.snd = 1; sfx('whet'); } if (A.t >= A.dur) { P.sh = 100; G.warnSh = 0; say('切れ味が回復した'); burst(P.x, P.y, 30, 10, '#fff', 90); } }
     else if (k === 'down') { const f = Math.pow(.02, dt); P.x += A.vx * dt; P.y += A.vy * dt; A.vx *= f; A.vy *= f; }
     else if (k === 'dead' && A.t >= A.dur) {
@@ -493,7 +501,7 @@ function finish(m) {
     const q = G.quest; if (q.gems && Math.random() < (q.gemP || 0)) rw.push([UNKNOWN, q.gems[0] + Math.floor(Math.random() * (q.gems[1] - q.gems[0] + 1))]);
   }
   G.result = { mon: MON.id, clear: m.clear, why: m.why, time: m.time, broken: m.br, carts: m.carts, dodge: G.dodge,
-    items: rw.filter(r => r[1] > 0), zenny: m.clear ? G.quest.reward : 0, pouch: { ...P.pouch, 'ポーション': P.pot, 'ハイポーション': P.potG } };
+    items: rw.filter(r => r[1] > 0), zenny: m.clear ? G.quest.reward : 0, pouch: { ...P.pouch, 'ポーション': P.pot, 'ハイポーション': P.potG }, sel: P.sel };
   setTimeout(() => onEnd(G.result), m.clear ? 1500 : 600);
 }
 
@@ -607,7 +615,7 @@ export function huntHud() {
   el.hp.style.width = hp + '%'; el.red.style.left = hp + '%'; el.red.style.width = rd + '%'; el.st.style.width = Math.max(0, P.st) + '%';
   el.sh.style.width = P.sh + '%'; el.sh.style.background = P.sh > 70 ? '#f4f4f4' : P.sh > 40 ? '#5ad05a' : P.sh > 15 ? '#f0d040' : '#e04030';
   el.tm.textContent = fmt(G.limit - G.time); el.ct.textContent = '力尽き ' + G.carts + '/3';
-  el.pot.textContent = 'ポーション ×' + P.pot + '  ハイポーション ×' + P.potG;
+  el.pot.textContent = 'ポーション ×' + P.pot + '  ハイポーション ×' + P.potG + (P.sel && P.pouch[P.sel] ? '  [' + P.sel + ' ×' + P.pouch[P.sel] + ']' : '') + (Object.keys(P.buffs).length ? '  ' + Object.keys(P.buffs).map(k => ({ stam: '強走', atk: '鬼人', def: '硬化' })[k]).join('・') : '');
   // 武器ごとの追加ゲージ(刀: 気刃 / 魔法: MP)と、遠距離武器では切れ味を隠す
   el.exw = el.exw || $('exw'); el.ex = el.ex || $('ex'); el.exl = el.exl || $('exl'); el.shw = el.shw || $('shw');
   const ex = P.wt === 'kt' ? ['気刃' + (P.spl ? ' Lv' + P.spl : ''), P.sp, ['#e8e8f0', '#f0f0f0', '#f0d040', '#e04030'][P.spl]] : P.wt === 'mg' ? ['MP', P.mp, '#8a6aff'] : null;
