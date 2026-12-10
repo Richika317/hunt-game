@@ -96,7 +96,7 @@ function upRemote(id, m) {
   const pl = net.players.get(id) || {};
   if (!r) { r = { id, x: m.x, y: m.y, walk: 0, act: null }; remotes.set(id, r); }
   r.name = pl.name || 'ハンター'; r.look = lookOf(pl.ap, pl.gear);
-  Object.assign(r, { tx: m.x, ty: m.y, face: m.f, moving: !!m.mv });
+  Object.assign(r, { tx: m.x, ty: m.y, face: m.f, moving: !!m.mv, run: m.mv === 2 });
 }
 export function showBubble(id, text) { bubbles.set(id, { text, until: performance.now() + 4000 }); }
 export function sendChat(msg) {
@@ -151,6 +151,7 @@ export function stepTown(dt) {
     else v = { x: dx / d, y: dy / d, l: 1 };
   }
   T.moving = v.l > .1;
+  T.run = run;
   if (T.moving) { const sp = run ? 260 : 180; T.x += v.x * sp * dt; T.y += v.y * sp * dt; T.walk += dt * (run ? 1.5 : 1); if (Math.abs(v.x) > .2) T.face = v.x > 0 ? 1 : -1; }
   collide(T);
   near = null; let bd = 1e9;
@@ -159,8 +160,8 @@ export function stepTown(dt) {
     sendT -= dt;
     if (sendT <= 0) {
       sendT = 1 / 8;
-      const me = { x: Math.round(T.x), y: Math.round(T.y), f: T.face, mv: T.moving ? 1 : 0 };
-      if (net.isHost) net.broadcast({ t: 'lsnap', ps: [{ id: net.myId, ...me }, ...[...remotes.values()].map(r => ({ id: r.id, x: Math.round(r.tx), y: Math.round(r.ty), f: r.face, mv: r.moving ? 1 : 0 }))] });
+      const me = { x: Math.round(T.x), y: Math.round(T.y), f: T.face, mv: T.moving ? (T.run ? 2 : 1) : 0 };
+      if (net.isHost) net.broadcast({ t: 'lsnap', ps: [{ id: net.myId, ...me }, ...[...remotes.values()].map(r => ({ id: r.id, x: Math.round(r.tx), y: Math.round(r.ty), f: r.face, mv: r.moving ? (r.run ? 2 : 1) : 0 }))] });
       else net.send({ t: 'lp', ...me });
     }
     for (const r of remotes.values()) { r.x += (r.tx - r.x) * Math.min(1, dt * 10); r.y += (r.ty - r.y) * Math.min(1, dt * 10); if (r.moving) r.walk += dt; }

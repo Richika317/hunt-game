@@ -548,6 +548,7 @@ function upP(dt) {
   if (!A) {
     const run = running() && v.l > .1 && P.st > 1, sp = (run ? 250 : 165) * spd;
     P.x += v.x * sp * dt; P.y += v.y * sp * dt;
+    P.run = run;
     if (v.l > .1) { P.a = Math.atan2(v.y, v.x); P.walk += dt * v.l * (run ? 1.5 : 1); P.moving = true; }
     P.st = run ? P.st - 20 * dt : Math.min(100, P.st + 30 * (1 + .2 * (P.sk.stam || 0)) * dt);
   } else {
@@ -694,16 +695,16 @@ function rushContact() {
 }
 
 // ---------- マルチ: 同期 ----------
-function myState() { const A = P.act; return { x: Math.round(P.x), y: Math.round(P.y), a: +P.a.toFixed(2), f: P.face, k: A ? A.k : '', at: A ? +A.t.toFixed(2) : 0, lv: A && A.lv || 0, hp: Math.round(P.hp / P.maxHp * 100), mv: P.moving ? 1 : 0 }; }
+function myState() { const A = P.act; return { x: Math.round(P.x), y: Math.round(P.y), a: +P.a.toFixed(2), f: P.face, k: A ? A.k : '', at: A ? +A.t.toFixed(2) : 0, lv: A && A.lv || 0, hp: Math.round(P.hp / P.maxHp * 100), mv: P.moving ? (P.run ? 2 : 1) : 0 }; }
 function upRemote(id, m) {
   let r = remotes.get(id);
   if (!r) { const pl = net.players.get(id) || {}; r = { id, x: m.x, y: m.y, walk: 0, name: pl.name || 'ハンター', look: lookOf(pl.ap, pl.gear) }; remotes.set(id, r); }
-  Object.assign(r, { tx: m.x, ty: m.y, a: m.a, face: m.f, hp: m.hp, moving: !!m.mv, act: m.k ? Object.assign({}, ACTS[m.k] || {}, { k: m.k, t: m.at, lv: m.lv, dur: 1 }) : null });
+  Object.assign(r, { tx: m.x, ty: m.y, a: m.a, face: m.f, hp: m.hp, moving: !!m.mv, run: m.mv === 2, act: m.k ? Object.assign({}, ACTS[m.k] || {}, { k: m.k, t: m.at, lv: m.lv, dur: 1 }) : null });
 }
 function snapshot() {
   const A = M.atk;
   const ps = [{ id: net.myId, ...myState() }];
-  for (const r of remotes.values()) ps.push({ id: r.id, x: Math.round(r.tx), y: Math.round(r.ty), a: r.a, f: r.face, k: r.act ? r.act.k : '', at: r.act ? r.act.t : 0, lv: r.act ? r.act.lv : 0, hp: r.hp, mv: r.moving ? 1 : 0 });
+  for (const r of remotes.values()) ps.push({ id: r.id, x: Math.round(r.tx), y: Math.round(r.ty), a: r.a, f: r.face, k: r.act ? r.act.k : '', at: r.act ? r.act.t : 0, lv: r.act ? r.act.lv : 0, hp: r.hp, mv: r.moving ? (r.run ? 2 : 1) : 0 });
   return { t: 'snap', time: +G.time.toFixed(1), carts: G.carts, ps,
     m: { x: Math.round(M.x), y: Math.round(M.y), a: +M.a.toFixed(2), f: M.face, mode: M.mode, ak: A ? A.k : '', at: A ? +A.t.toFixed(2) : 0, id: M.atkId, air: M.air ? 1 : 0, lx: A && A.lx != null ? Math.round(A.lx) : null, ly: A && A.ly != null ? Math.round(A.ly) : null,
       enr: +M.enr.toFixed(1), br: M.broken, pz: M.poisonT > 0 ? 1 : 0, hr: +(M.hp / M.max).toFixed(3), mv: M.moving ? 1 : 0, hp: M.hp > 0 ? 1 : 0, dt: +M.deadT.toFixed(1) } };
