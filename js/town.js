@@ -152,7 +152,7 @@ export function stepTown(dt) {
   }
   T.moving = v.l > .1;
   T.run = run;
-  if (T.moving) { const sp = run ? 260 : 180; T.x += v.x * sp * dt; T.y += v.y * sp * dt; T.walk += dt * (run ? 1.5 : 1); if (Math.abs(v.x) > .2) T.face = v.x > 0 ? 1 : -1; }
+  if (T.moving) { const sp = run ? 340 : 235; T.x += v.x * sp * dt; T.y += v.y * sp * dt; T.walk += dt * (run ? 1.5 : 1) * 1.3; if (Math.abs(v.x) > .2) T.face = v.x > 0 ? 1 : -1; }
   collide(T);
   near = null; let bd = 1e9;
   for (const s of map.spots) { const d = Math.hypot(T.x - s.x, T.y - (s.y + 30)); if (d < s.r + 30 && d < bd) { bd = d; near = s; } }

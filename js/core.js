@@ -73,8 +73,8 @@ export function tickLog() { if (logs.length && performance.now() - logs[logs.len
 export function clearLog() { logs.length = 0; renderLog(); }
 
 // ---- エフェクト(ワールド座標 x,y と高さ z) ----
-export const FX = { p: [], arcs: [], rings: [], nums: [], shake: 0, flash: 0, hitstop: 0, zoom: 1 };
-export function resetFX() { FX.p = []; FX.arcs = []; FX.rings = []; FX.nums = []; FX.shake = 0; FX.flash = 0; FX.hitstop = 0; FX.zoom = 1; }
+export const FX = { p: [], arcs: [], rings: [], nums: [], lines: [], shake: 0, flash: 0, hitstop: 0, zoom: 1 };
+export function resetFX() { FX.p = []; FX.arcs = []; FX.rings = []; FX.nums = []; FX.lines = []; FX.shake = 0; FX.flash = 0; FX.hitstop = 0; FX.zoom = 1; }
 export function burst(x, y, z, n, c, s) {
   for (let i = 0; i < n; i++) {
     const a = Math.random() * TAU, v = s * (.3 + Math.random() * .7);
@@ -86,7 +86,8 @@ export function stepFX(dt) {
   for (const p of FX.p) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z = Math.max(0, p.z + p.vz * dt); p.vz -= 500 * dt; p.vx *= .94; p.vy *= .94; }
   FX.p = FX.p.filter(p => p.t < p.l);
   for (const a of FX.arcs) a.t += dt; FX.arcs = FX.arcs.filter(a => a.t < .2);
-  for (const r of FX.rings) r.t += dt; FX.rings = FX.rings.filter(r => r.t < .9);
+  for (const r of FX.rings) r.t += dt; FX.rings = FX.rings.filter(r => r.t < (r.l || .9));
+  for (const l of FX.lines) l.t += dt; FX.lines = FX.lines.filter(l => l.t < l.l);
   for (const n of FX.nums) n.t += dt; FX.nums = FX.nums.filter(n => n.t < (n.big ? 1.6 : .9));
   FX.shake = Math.max(0, FX.shake - 40 * dt); FX.flash = Math.max(0, FX.flash - dt);
 }
@@ -99,9 +100,22 @@ export function drawFXGround() {
     ctx.beginPath(); ctx.ellipse(a.x, a.y * YS, a.r * .85, a.r * .85 * YS, 0, a.a - a.arc / 2, a.a + a.arc / 2); ctx.stroke();
   }
   for (const r of FX.rings) {
-    ctx.strokeStyle = 'rgba(255,240,210,' + (1 - r.t / .9) * .7 + ')'; ctx.lineWidth = 6;
-    const R = Math.max(1, 60 + r.t * 520); ctx.beginPath(); ctx.ellipse(r.x, r.y * YS, R, R * YS, 0, 0, TAU); ctx.stroke();
+    const L = r.l || .9, f = r.t / L; ctx.globalAlpha = (1 - f) * .75; ctx.strokeStyle = r.c || 'rgb(255,240,210)'; ctx.lineWidth = r.w || 6;
+    const R = r.R ? r.R * (.35 + .65 * Math.sqrt(f)) : Math.max(1, 60 + r.t * 520);
+    if (r.fill) { ctx.fillStyle = r.fill; ctx.beginPath(); ctx.ellipse(r.x, r.y * YS, R, R * YS, 0, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1 - f; ctx.beginPath(); ctx.ellipse(r.x, r.y * YS, R, R * YS, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
   }
+}
+// 線のエフェクト(雷・光線・切り抜けの軌跡)。z は高さ
+export function drawFXLines() {
+  ctx.lineCap = 'round';
+  for (const l of FX.lines) {
+    const f = 1 - l.t / l.l, z = l.z ?? 40, y1 = l.y1 * YS - z, y2 = l.y2 * YS - z;
+    ctx.globalAlpha = f; ctx.strokeStyle = l.c; ctx.lineWidth = (l.w || 6) * (l.grow ? 1 : .4 + .6 * f);
+    if (l.zig) { ctx.beginPath(); ctx.moveTo(l.x1, y1); const n = 9; for (let i = 1; i <= n; i++) { const u = i / n, j = i < n ? (Math.random() - .5) * l.zig : 0; ctx.lineTo(l.x1 + (l.x2 - l.x1) * u - (y2 - y1) / Math.hypot(l.x2 - l.x1, y2 - y1 || 1) * j, y1 + (y2 - y1) * u + (l.x2 - l.x1) / Math.hypot(l.x2 - l.x1, y2 - y1 || 1) * j); } ctx.stroke(); }
+    else { ctx.beginPath(); ctx.moveTo(l.x1, y1); ctx.lineTo(l.x2, y2); ctx.stroke(); }
+    if (l.core) { ctx.strokeStyle = '#fff'; ctx.lineWidth *= .35; ctx.stroke(); }
+  }
+  ctx.globalAlpha = 1; ctx.lineCap = 'butt';
 }
 // 空中のエフェクト(火花、ダメージ数値)
 export function drawFXAir() {

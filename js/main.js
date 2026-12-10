@@ -37,7 +37,7 @@ function helpHTML() {
   const row = (name, ids) => '<dt>' + name + '</dt><dd>' + ids.map(id => { const b = settings.bind[id]; return [b.key, b.alt].filter(Boolean).map(codeName).join(' / '); }).join(' ') + '</dd>';
   return '<dl class="keys">' + row('移動', ['up', 'left', 'down', 'right']) + row('ダッシュ', ['run']) + row('攻撃', ['attack']) + row('サブ攻撃', ['sub']) + row('回避', ['roll']) +
     row('ポーション', ['potion']) + row('ハイポーション', ['hipotion']) + row('アイテム使用/切替', ['item', 'itemNext']) + row('話す・調べる', ['interact']) + row('メニュー', ['menu']) +
-    '<dt>左長押し</dt><dd>溜め斬り・乱舞・溜め撃ちなど(武器ごと)</dd><dt>右長押し</dt><dd>ガード・見極め・障壁(構えた直後に受けるとジャスト)</dd><dt>左右同時</dt><dd>武器技(スタミナを使う)</dd><dt>左右同時長押し</dt><dd>奥義(技ゲージが満タンのとき)</dd>' +
+    '<dt>左長押し / 右長押し</dt><dd>武器ごとの大技(鍛冶屋の武器の説明を見てね)</dd><dt>左右同時長押し</dt><dd>奥義(技ゲージが満タンのとき)</dd>' +
     '<dt>マウス</dt><dd>' + (settings.mouseAim ? 'キャラがマウスの方を向く' : '向きは移動の方向') + '</dd><dt>村・ギルド酒場</dt><dd>クリックした場所へ歩く/人や建物をクリックで話しかける</dd></dl>' +
     '<p class="note">割り当ては「設定」で変えられます。コントローラーも使えます</p>';
 }

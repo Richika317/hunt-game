@@ -1,98 +1,99 @@
-// 武器の種類と、それぞれの技(コンボ・特殊操作)。
-// 技の値: dur 長さ / hit 当たる瞬間 / dmg 威力 / rng 届く距離 / arc 当たる角度の幅 / lg 踏み込み / anim 見た目の動き
-//   every: 押している間、この間隔で何度も当たる / proj: 弾を撃つ / stam: 1秒あたりのスタミナ消費
+// 武器の種類と、それぞれの技。操作の細かい分岐は hunt.js(weaponDown など)にある。
+// 共通: 左右同時長押しで奥義(技ゲージが満タンのとき)。スペースで回避。
 export const TYPES = [
-  { id: 'gs', name: '大剣', spec: '左長押しで溜め斬り / 右長押しでガード', tip: '一撃が重い。溜めるほど強い' },
-  { id: 'db', name: '短剣', spec: '左長押しで乱舞 / 右長押しで見極め', tip: '手数が多く、回避が軽い' },
-  { id: 'kt', name: '刀', spec: '左長押しで剣気斬り / 右クリックで受け流し斬り', tip: '当てるほどゲージがたまり、剣気斬りで刃が強くなる' },
-  { id: 'ax', name: '斧', spec: '左長押しで大回転 / 右長押しでガード', tip: '遅いが重い。回転で周りをまとめて斬る' },
-  { id: 'mg', name: '魔法', spec: '左長押しで大魔法 / 右長押しで障壁', tip: '離れて魔弾を撃つ。回避は瞬間移動' },
-  { id: 'bw', name: '弓', spec: '左長押しで溜め撃ち / 右クリックで拡散矢', tip: '離れて矢を射る。溜めると貫く強い矢' },
-  { id: 'rp', name: 'レイピア', spec: '左長押しで突進突き / 右長押しで見極め', tip: '素早い突き。弱点に当てると威力が上がる' },
-  { id: 'sp', name: '槍', spec: '左長押しで突撃 / 右長押しでガード(中に左でカウンター)', tip: '長い間合いの突き。ガード中に攻撃でカウンター' },
+  { id: 'gs', name: '大剣', spec: '左:大振り / 左長押し:溜め斬り(3段階・溜まった瞬間に離すと強い) / 右:ガード(合わせるとジャストガード) / 右を押したまま左:相殺斬り', tip: '一撃が重い。相殺で敵の攻撃を弾いて斬る' },
+  { id: 'db', name: '短剣', spec: '左:連続斬り / 右:踏み込み斬り / 左長押し:十連乱舞(回避ストック2) / 右長押し:瞬影斬り(回避ストック1)', tip: 'ジャスト回避で回避ストックがたまる(最大5)' },
+  { id: 'kt', name: '刀', spec: '左:二連・二連・切り抜け・切り返し / 右:踏み込み切り抜け / 右長押し:構え(右で受け流し、左で三連) / 左長押し:納刀乱斬(カウンターストックを全部)', tip: '構えから受け流すとカウンターストックがたまる(最大5)' },
+  { id: 'ax', name: '斧', spec: '左:重い一撃 / 左長押し:溜め(歩ける・5段階で範囲が広がる) / 右:ガード(合わせるとジャストガード) / 右を押したまま左:相殺', tip: '遅いが重い。5段階溜めは超広範囲' },
+  { id: 'mg', name: '魔法', spec: '左:杖で3連撃(MP回復) / 右:火球 / 左長押し:氷のブレス / 右長押し:雷光 / 右の最大溜め中に左:ヒール(MP満タンのとき)', tip: '殴ってMPを回復しながら魔法を撃つ。回避は瞬間移動' },
+  { id: 'bw', name: '弓', spec: '左:射撃(連打で弱・中・強) / 左長押し:チャージ(3段階) / 右:飛び退き撃ち / 右長押し:光の一閃(回避ストックを全部)', tip: 'ジャスト回避で回避ストックがたまる(最大5)' },
+  { id: 'rp', name: 'レイピア', spec: '左:突き / 右:突進突き / 右長押し:飛び退いて戻り突き / 左長押し:四方切り抜け(回避ストックの数だけ)', tip: 'ジャスト回避で回避ストックがたまる(最大5)' },
+  { id: 'sp', name: '槍', spec: '左:突き / 右:槍投げ(戻るまで投げられない) / 左長押し:連続突き / 右長押し:溜め投げ(当たると敵のもとへ飛ぶ)', tip: '長い間合い。投げた槍は自動で手元に戻る' },
 ];
 export const typeOf = wid => (wid || 'gs0').slice(0, 2);
 export const typeName = t => (TYPES.find(x => x.id === t) || TYPES[0]).name;
 
+// 技の値: dur 長さ / hit 当たる瞬間(hits なら複数回) / dmg 威力 / rng 届く距離 / arc 当たる角度の幅 / lg 踏み込み / anim 見た目の動き
+//   cut: 切り抜け(t0〜t1 の間に d だけ進み、通り道の敵に当たる。back なら振り返って戻る) / proj: 弾 / beam: 光線
+//   every: 押している間、この間隔で当たる / stam: 1秒あたりのスタミナ / cost: 使うときのスタミナ / mp: MP
+//   iframe: 無敵 / just: この間に攻撃を受けるとジャスト回避 / parry: 相殺 / counter: 受け流し / hold: ボタンを押している間続く
+//   seq: 決まった道筋を動く大技 / stock: 使うのに必要なストック
 export const ACTS = {
   // 大剣
-  gs1: { dur: .4, hit: .14, dmg: 16, rng: 74, arc: 2.1, lg: 55, anim: 'swing' },
-  gs2: { dur: .4, hit: .14, dmg: 18, rng: 74, arc: 2.1, lg: 55, anim: 'swingUp' },
-  gs3: { dur: .62, hit: .25, dmg: 32, rng: 84, arc: 2.7, lg: 85, anim: 'swingWide' },
-  gsC: { dur: 99, anim: 'charge', hold: 1 },
-  gsChop: { dur: .7, hit: .27, dmg: [36, 58, 84, 118], rng: 92, arc: 1.7, lg: 45, anim: 'chop' },
-  // 短剣
-  db1: { dur: .22, hit: .08, dmg: 7, rng: 58, arc: 1.8, lg: 30, anim: 'swing' },
-  db2: { dur: .22, hit: .08, dmg: 7, rng: 58, arc: 1.8, lg: 30, anim: 'swingUp' },
-  db3: { dur: .22, hit: .08, dmg: 8, rng: 58, arc: 1.8, lg: 30, anim: 'swing' },
-  db4: { dur: .36, hit: .13, dmg: 14, rng: 64, arc: 2.4, lg: 50, anim: 'swingWide' },
-  dbF: { dur: 99, every: .11, dmg: 6, rng: 62, arc: 2.6, anim: 'spin', hold: 1, stam: 26, slow: .45 },
+  gs1: { dur: .82, hit: .36, dmg: 34, rng: 86, arc: 2.3, lg: 34, anim: 'gsChop' },
+  gs2: { dur: .82, hit: .34, dmg: 34, rng: 86, arc: 2.6, lg: 34, anim: 'gsUp' },
+  gsC: { dur: 99, anim: 'gsCharge', hold: 1 },
+  gsR: { dur: .9, hit: .26, dmg: [40, 62, 90, 125, 170], rng: 98, arc: 1.9, lg: 46, anim: 'gsChop' },
+  gsO: { dur: .8, hit: .4, dmg: 46, rng: 90, arc: 2.3, lg: 24, anim: 'parry', parry: [0, .34] },
+  // 短剣(二刀)
+  db1: { dur: .2, hit: .07, dmg: 8, rng: 60, arc: 1.9, lg: 26, anim: 'dbA' },
+  db2: { dur: .2, hit: .07, dmg: 8, rng: 60, arc: 1.9, lg: 26, anim: 'dbB' },
+  db3: { dur: .2, hit: .07, dmg: 9, rng: 60, arc: 1.9, lg: 26, anim: 'dbA' },
+  db4: { dur: .34, hit: .13, dmg: 14, rng: 66, arc: 2.6, lg: 44, anim: 'dbC' },
+  dbD: { dur: .4, cut: { d: 170, t0: .04, t1: .2 }, dmg: 15, rng: 46, anim: 'cut', cost: 14 },
+  dbR: { dur: 1.5, anim: 'cut', seq: 1, cost: 26, stock: 2 },
+  dbT: { dur: .55, anim: 'cut', seq: 1, cost: 14, stock: 1 },
   // 刀
-  kt1: { dur: .32, hit: .11, dmg: 13, rng: 80, arc: 1.9, lg: 40, anim: 'swing' },
-  kt2: { dur: .32, hit: .11, dmg: 15, rng: 80, arc: 1.9, lg: 40, anim: 'swingUp' },
-  kt3: { dur: .5, hit: .2, dmg: 24, rng: 86, arc: 2.6, lg: 60, anim: 'swingWide' },
-  ktS: { dur: .62, hit: .26, dmg: 40, rng: 96, arc: 3.0, lg: 70, anim: 'swingWide', spirit: 1 },
+  kt1: { dur: .52, hits: [.12, .3], dmg: 12, rng: 84, arc: 2.1, lg: 30, anim: 'kt2a' },
+  kt2: { dur: .52, hits: [.12, .3], dmg: 13, rng: 84, arc: 2.1, lg: 30, anim: 'kt2b' },
+  kt3: { dur: .46, cut: { d: 210, t0: .06, t1: .24 }, dmg: 22, rng: 50, anim: 'cut' },
+  kt4: { dur: .5, cut: { d: 210, t0: .08, t1: .26 }, dmg: 26, rng: 50, anim: 'cut', back: 1 },
+  ktD: { dur: .52, cut: { d: 180, t0: .1, t1: .32 }, dmg: 18, rng: 50, anim: 'cut', cost: 14 },
+  ktK: { dur: 4, anim: 'stance' },
+  ktCt: { dur: .5, anim: 'stanceCt', counter: [0, .3] },
+  ktCs: { dur: .6, hit: .1, dmg: 58, rng: 104, arc: 2.6, lg: 70, anim: 'iai' },
+  kt3s: { dur: .66, hits: [.1, .26, .42], dmg: 16, rng: 88, arc: 2.3, lg: 36, anim: 'kt3s' },
+  ktU: { dur: 2, anim: 'cut', seq: 1, stock: 1 },
   // 斧
-  ax1: { dur: .6, hit: .3, dmg: 28, rng: 82, arc: 2.2, lg: 40, anim: 'chopLight' },
-  ax2: { dur: .72, hit: .32, dmg: 36, rng: 86, arc: 2.4, lg: 50, anim: 'swingWide' },
-  axS: { dur: 99, every: .3, dmg: 20, rng: 92, arc: 6.3, anim: 'spin', hold: 1, stam: 30, slow: .35 },
-  // 魔法(杖)
-  mg1: { dur: .34, hit: .12, anim: 'cast', proj: { k: 'bolt', spd: 560, life: .95, dmg: 13, r: 12 }, mp: 8 },
-  mgC: { dur: 99, anim: 'castC', hold: 1 },
-  mgF: { dur: .5, hit: .1, anim: 'cast', proj: { k: 'fire', spd: 420, life: 1.3, dmg: 75, r: 22, aoe: 120 }, mp: 40 },
-  // 弓
-  bw1: { dur: .3, hit: .1, anim: 'shoot', proj: { k: 'arrow', spd: 900, life: .7, dmg: 11, r: 6 } },
-  bwC: { dur: 99, anim: 'draw', hold: 1 },
-  bwS: { dur: .36, hit: .06, anim: 'shoot', proj: { k: 'arrow', spd: 1100, life: .75, dmg: [11, 18, 28, 42], r: 8, pierce: 1 }, cost: 15 },
-  // レイピア
-  rp1: { dur: .24, hit: .09, dmg: 11, rng: 96, arc: .7, lg: 25, anim: 'thrust', weak: .25 },
-  rp2: { dur: .24, hit: .09, dmg: 11, rng: 96, arc: .7, lg: 25, anim: 'thrust', weak: .25 },
-  rp3: { dur: .4, hit: .16, dmg: 20, rng: 104, arc: .7, lg: 60, anim: 'thrust', weak: .25 },
-  rpL: { dur: .45, hit: .22, dmg: 34, rng: 104, arc: .8, lg: 220, anim: 'thrust', weak: .25, iframe: [.0, .22], cost: 18 },
-  // 槍
-  sp1: { dur: .32, hit: .12, dmg: 15, rng: 116, arc: .8, lg: 20, anim: 'thrust' },
-  sp2: { dur: .32, hit: .12, dmg: 15, rng: 116, arc: .8, lg: 20, anim: 'thrust' },
-  sp3: { dur: .46, hit: .18, dmg: 24, rng: 124, arc: .9, lg: 40, anim: 'thrust' },
-  spG: { dur: 99, anim: 'guard', hold: 1 },
-  spK: { dur: .42, hit: .14, dmg: 32, rng: 124, arc: 1.0, lg: 50, anim: 'thrust' },
-  // ジャスト行動(右長押し)
+  ax1: { dur: 1.05, hit: .52, dmg: 52, rng: 88, arc: 2.0, lg: 30, anim: 'axSlam' },
+  axC: { dur: 99, anim: 'axCharge', hold: 1, stam: 8 },
+  axR: { dur: 1, hit: .42, dmg: [45, 70, 100, 140, 190, 300], rng: [88, 112, 142, 182, 232, 340], arc: [2.0, 2.6, 3.4, 4.6, 6.3, 6.3], anim: 'axSlam' },
+  axO: { dur: .9, hit: .44, dmg: 60, rng: 90, arc: 2.3, lg: 20, anim: 'parry', parry: [0, .36] },
+  // ガード(大剣・斧)。押した瞬間から .25 秒はジャストガード
   jg: { dur: 99, anim: 'guard', hold: 1 },
-  mgB: { dur: 99, anim: 'cast', hold: 1 },
-  mk: { dur: 99, anim: 'guard', hold: 1 },
-  barrier: { dur: .5, anim: 'cast' },
-  blink: { dur: .25, anim: 'blink' },
-  // サブ攻撃(右クリック)
-  gsT: { dur: .5, hit: .2, dmg: 12, rng: 62, arc: 1.6, lg: 90, anim: 'thrust', armor: 1 },
-  dbS: { dur: .35, hit: .15, dmg: 11, rng: 64, arc: 2.0, lg: 110, anim: 'swing', iframe: [0, .15] },
-  ktM: { dur: .5, hit: .3, dmg: 20, rng: 84, arc: 2.2, lg: -50, anim: 'swingWide', iframe: [0, .25] },
-  axT: { dur: .8, hit: .4, dmg: 44, rng: 82, arc: 1.4, lg: 20, anim: 'chop' },
-  mgI: { dur: .36, hit: .12, anim: 'cast', proj: { k: 'ice', spd: 400, life: 1.2, dmg: 20, r: 14 }, mp: 12 },
-  bwX: { dur: .4, hit: .1, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .6, dmg: 9, r: 6, spread: 3 }, cost: 10 },
-  rpW: { dur: .32, hit: .12, dmg: 14, rng: 82, arc: 2.4, lg: 20, anim: 'swingWide' },
-  spW: { dur: .46, hit: .2, dmg: 20, rng: 122, arc: 2.6, lg: 10, anim: 'swingWide' },
-  spD: { dur: .9, every: .18, dmg: 12, rng: 100, arc: 1.0, anim: 'thrust', dash: 330, cost: 20 },
-  // 武器技(左右同時押し)
-  gsX: { dur: 1.0, hit: .48, dmg: 130, rng: 104, arc: 1.9, lg: 40, anim: 'chop', cost: 30, skill: '剛・断頭斬り' },
-  dbX: { dur: 1.2, every: .08, dmg: 7, rng: 72, arc: 6.3, anim: 'spin', dash: 160, cost: 30, skill: '旋風乱舞' },
-  ktX: { dur: .6, hit: .3, dmg: 72, rng: 110, arc: 1.2, lg: 240, anim: 'swingWide', iframe: [0, .35], cost: 30, skill: '居合・一閃' },
-  axX: { dur: 1.1, every: .24, dmg: 26, rng: 96, arc: 6.3, anim: 'spin', cost: 30, skill: '大車輪' },
-  mgX: { dur: .6, hit: .3, anim: 'cast', strike: { dmg: 62, r: 140 }, mp: 30, skill: '雷撃' },
-  bwP: { dur: .6, hit: .25, anim: 'shoot', proj: { k: 'arrow', spd: 1300, life: .8, dmg: 60, r: 12, pierce: 1 }, lv: 3, cost: 30, skill: '剛射' },
-  rpX: { dur: .95, every: .07, dmg: 6, rng: 102, arc: .8, anim: 'thrust', cost: 30, weak: .25, skill: '百烈突き' },
-  spX: { dur: .85, every: .15, dmg: 14, rng: 110, arc: 1.0, anim: 'thrust', dash: 420, cost: 30, skill: '突撃' },
+  // 魔法(杖)
+  mg1: { dur: .4, hit: .15, dmg: 9, rng: 66, arc: 2.0, lg: 18, anim: 'staff1', mpGain: 9 },
+  mg2: { dur: .4, hit: .15, dmg: 9, rng: 66, arc: 2.0, lg: 18, anim: 'staff2', mpGain: 9 },
+  mg3: { dur: .52, hit: .2, dmg: 13, rng: 76, arc: 1.2, lg: 30, anim: 'staff3', mpGain: 12 },
+  mgF: { dur: .4, hit: .14, anim: 'cast', proj: { k: 'fb', spd: 600, life: 1.0, dmg: 15, r: 10 }, mp: 7 },
+  mgI: { dur: 99, anim: 'breath', hold: 1, every: .12, mpDrain: 22, cone: { rng: 180, arc: 1.0, dmg: 5 } },
+  mgT: { dur: 99, anim: 'castUp', hold: 1 },
+  mgB: { dur: .7, hit: .12, anim: 'castF', beam: { len: 640, w: 44, dmg: 90 }, mp: 35 },
+  mgH: { dur: 1.0, hit: .35, anim: 'castUp' },
+  // 弓
+  bw1: { dur: .28, hit: .08, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .75, dmg: 9, r: 6 } },
+  bw2: { dur: .3, hit: .08, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .75, dmg: 13, r: 6 } },
+  bw3: { dur: .44, hit: .12, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .8, dmg: 20, r: 7 } },
+  bwB: { dur: .5, hit: .2, anim: 'backshot', proj: { k: 'arrow', spd: 900, life: .75, dmg: 14, r: 6 }, back: 190, iframe: [0, .3], just: [0, .22], cost: 15 },
+  bwC: { dur: 99, anim: 'draw', hold: 1 },
+  bwL: { dur: 1.75, anim: 'beamC', beamAt: 1.0 },
+  // レイピア
+  rp1: { dur: .26, hit: .09, dmg: 10, rng: 102, arc: .7, lg: 22, anim: 'lunge', weak: .25 },
+  rp2: { dur: .26, hit: .09, dmg: 10, rng: 102, arc: .7, lg: 22, anim: 'lunge', weak: .25 },
+  rp3: { dur: .42, hit: .16, dmg: 19, rng: 108, arc: .7, lg: 56, anim: 'lunge', weak: .25 },
+  rpD: { dur: .42, cut: { d: 240, t0: .05, t1: .2 }, dmg: 20, rng: 46, anim: 'lunge', weak: .25, cost: 12 },
+  rpE: { dur: .66, anim: 'rpE', iframe: [0, .3], just: [0, .22], cost: 12, hit: .44, dmg: 26, rng: 70, arc: 1.2, weak: .25 },
+  rpU: { dur: 2, anim: 'lunge', seq: 1, stock: 1 },
+  // 槍
+  sp1: { dur: .34, hit: .13, dmg: 15, rng: 122, arc: .8, lg: 20, anim: 'spThrust' },
+  sp2: { dur: .34, hit: .13, dmg: 15, rng: 122, arc: .8, lg: 20, anim: 'spThrust' },
+  sp3: { dur: .5, hit: .2, dmg: 25, rng: 132, arc: .9, lg: 44, anim: 'spThrust' },
+  spR: { dur: 99, anim: 'rapid', hold: 1, every: .1, dmg: 7, rng: 120, arc: .8, stam: 22 },
+  spC: { dur: 99, anim: 'throwC', hold: 1, stam: 9 },
+  spT: { dur: .42, hit: .16, anim: 'throw' },
+  spW: { dur: .3, anim: 'cut' }, // 投げた槍のもとへ飛ぶ
   // 奥義(左右同時長押し。技ゲージを全部使う)
   ult: { dur: 1.8, anim: 'charge', ult: 1 },
 };
-// 種類ごとの操作
-//   combo: 左クリック / hold: 左長押し(release: 離したとき) / sub: 右クリック / guard: 右長押し / skill: 左右同時 / ult: 奥義の名前
+// 種類ごとの基本(左クリックの連撃・移動の速さ・回避の軽さ・ストックの種類)
 export const MOVES = {
-  gs: { combo: ['gs1', 'gs2', 'gs3'], hold: 'gsC', release: 'gsChop', sub: 'gsT', guard: 'jg', skill: 'gsX', ult: '覇王断' },
-  db: { combo: ['db1', 'db2', 'db3', 'db4'], hold: 'dbF', sub: 'dbS', guard: 'mk', skill: 'dbX', ult: '影縫い・千鳥', speed: 1.15, rollCost: 12 },
-  kt: { combo: ['kt1', 'kt2', 'kt3'], hold: 'ktS', sub: 'ktM', guard: 'mk', skill: 'ktX', ult: '天昇一閃' },
-  ax: { combo: ['ax1', 'ax2'], hold: 'axS', sub: 'axT', guard: 'jg', skill: 'axX', ult: '大地砕き', speed: .9 },
-  mg: { combo: ['mg1'], hold: 'mgC', release: 'mgF', sub: 'mgI', guard: 'mgB', skill: 'mgX', ult: 'メテオ', blink: 1, ranged: 1 },
-  bw: { combo: ['bw1'], hold: 'bwC', release: 'bwS', sub: 'bwX', guard: 'mk', skill: 'bwP', ult: '流星群', ranged: 1 },
-  rp: { combo: ['rp1', 'rp2', 'rp3'], hold: 'rpL', sub: 'rpW', guard: 'mk', skill: 'rpX', ult: 'グランフェイト', speed: 1.05 },
-  sp: { combo: ['sp1', 'sp2', 'sp3'], hold: 'spD', sub: 'spW', guard: 'spG', counter: 'spK', skill: 'spX', ult: '神槍ガイアスパイア' },
+  gs: { combo: ['gs1', 'gs2'], ult: '覇王断' },
+  db: { combo: ['db1', 'db2', 'db3', 'db4'], ult: '影縫い・千鳥', speed: 1.15, rollCost: 12, stock: '回避' },
+  kt: { combo: ['kt1', 'kt2', 'kt3', 'kt4'], ult: '天昇一閃', stock: 'カウンター' },
+  ax: { combo: ['ax1'], ult: '大地砕き', speed: .9 },
+  mg: { combo: ['mg1', 'mg2', 'mg3'], ult: 'メテオ', blink: 1, ranged: 1 },
+  bw: { combo: ['bw1', 'bw2', 'bw3'], ult: '流星群', ranged: 1, stock: '回避' },
+  rp: { combo: ['rp1', 'rp2', 'rp3'], ult: 'グランフェイト', speed: 1.05, stock: '回避' },
+  sp: { combo: ['sp1', 'sp2', 'sp3'], ult: '神槍ガイアスパイア' },
 };
 export const isHold = k => !!(ACTS[k] && ACTS[k].hold);

@@ -65,6 +65,8 @@ const SFX = {
   craft: () => { const t = ac.currentTime; for (const d of [0, .18]) { tone('triangle', 640, 600, .5, .35, seG, t + d); tone('sine', 1290, 1250, .45, .18, seG, t + d); } },
   clear: () => { const t = ac.currentTime; [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, .5, .3, seG, t + i * .14)); },
   fail: () => { const t = ac.currentTime; [392, 330, 262].forEach((f, i) => tone('triangle', f, f * .97, .5, .28, seG, t + i * .22)); },
+  clang: () => { const t = ac.currentTime; tone('square', 1900, 1500, .25, .25, seG, t); tone('sine', 2900, 2700, .4, .2, seG, t); hiss('highpass', 5000, 3000, .08, .5); },
+  ice: () => hiss('highpass', 3000, 4000, .14, .22),
   step: () => hiss('lowpass', 500, 200, .05, .08),
 };
 // ファイルも合成音も無い名前は、近い音で代用
