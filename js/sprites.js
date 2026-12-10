@@ -124,13 +124,15 @@ function drawCape(look, aid, sway) {
 const HK = .045, HS = 560 * HK;
 const headRect = im => ctx.drawImage(im, -275 * HK, 4 - 404 * HK, HS, HS);
 // 髪は頭のてっぺん付近を中心に少し大きく、ほんの少し前へ(地肌が見えないように)
-const HAIR_S = 1.08, HAIR_DX = -.6, HPX = (250 - 275) * HK, HPY = 4 + (200 - 404) * HK;
+const HAIR_S = 1.05, HAIR_DX = -.3, HPX = (178 - 275) * HK, HPY = 4 + (195 - 404) * HK; // 額の前を中心に広げる(顔の形に合わせた切り抜きはそのまま、後ろだけ広がる)
 const hairRect = im => { ctx.save(); ctx.translate(HPX + HAIR_DX, HPY); ctx.scale(HAIR_S, HAIR_S); ctx.translate(-HPX, -HPY); headRect(im); ctx.restore(); };
 // 髪の画像に色を付ける(明るい灰色で描いた髪に、選んだ色を掛け合わせる)
 const tinted = {};
+// back: true=後ろ髪 / 'under'=顔の後ろに回る部分(もみあげ・奥のツインテ)も含む全体
 function hairImg(h, c, back) {
-  const im = img('assets/hair/' + h + (back ? '_back' : '') + '.png'); if (!im) return null;
-  const key = h + c + (back ? 'b' : '');
+  const suf = back === 'under' ? '_under' : back ? '_back' : '';
+  const im = img('assets/hair/' + h + suf + '.png'); if (!im) return null;
+  const key = h + c + suf;
   if (!tinted[key]) {
     const t = document.createElement('canvas'); t.width = im.width; t.height = im.height; const g = t.getContext('2d');
     g.drawImage(im, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = c; g.fillRect(0, 0, t.width, t.height);
@@ -153,7 +155,8 @@ function drawHairBack(ap, tilt) {
 }
 function drawHead(ap, tilt) {
   ctx.save(); ctx.translate(0, SHOULDER - 2); ctx.rotate(tilt);
-  const face = img('assets/head/face_' + ap.s + '.png'), hair = hairImg(ap.h, ap.c, false);
+  const face = img('assets/head/face_' + ap.s + '.png'), hair = hairImg(ap.h, ap.c, false), under = face && hairImg(ap.h, ap.c, 'under');
+  if (under) hairRect(under); // 顔より奥の髪(もみあげ・奥のツインテ)
   if (face) headRect(face);
   else {
     ctx.fillStyle = '#f2d6b8'; ctx.beginPath(); ctx.arc(0, -12, 10, 0, TAU); ctx.fill(); ctx.stroke();
