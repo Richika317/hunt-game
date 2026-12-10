@@ -400,7 +400,7 @@ function ultStep(dt) {
   const fin = U.plan[U.plan.length - 1];
   FX.zoom = t < .8 ? 1 + .22 * (t / .8) : t < fin ? 1.22 : t < fin + .15 ? 1.22 - .3 * ((t - fin) / .15) : Math.min(1, .92 + (t - fin - .15) * .2);
   if (t >= UEND) { FX.zoom = 1; G.ult = null; P.z = 0; return; }
-  if (U.wt === 'ax') { const H = [.8, 1.05, 1.33, 1.61, 1.89, 2.35]; P.z = 0; for (let i = 1; i < H.length; i++) if (t >= H[i - 1] && t < H[i]) { const u = (t - H[i - 1]) / (H[i] - H[i - 1]); P.z = (i === 5 ? 300 : 95) * Math.sin(Math.PI * Math.pow(u, .8)); } } // 斧: 跳んでは叩きつける
+  if (U.wt === 'ax') { const H = [.8, 1.05, 1.33, 1.61, 1.89, 2.35]; P.z = 0; for (let i = 1; i < H.length; i++) if (t >= H[i - 1] && t < H[i]) { const u = (t - H[i - 1]) / (H[i] - H[i - 1]); P.z = i === 5 ? 300 * Math.sin(Math.PI * Math.pow(u, .8)) : 0; } } // 斧: 大振り4回のあと、最後だけ高く跳んで叩きつける
   if (U.wt === 'gs') { P.z = t >= 1.5 && t < 2.05 ? 170 * Math.sin(Math.PI * (t - 1.5) / .55) : 0; if (t0 < 1.5 && t >= 1.5) { sfx('roll'); sfx('bigswing'); } } // 大剣: 跳んで縦回転
   if (U.wt === 'sp') { // 槍: しゃがんで跳び上がり、敵の真上から落ちてくる
     if (t0 < .55 && t >= .55) { sfx('roll'); burst(P.x, P.y, 5, 20, '#a89878', 260); FX.rings.push({ x: P.x, y: P.y, t: 0, R: 120, l: .4 }); }

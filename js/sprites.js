@@ -63,8 +63,11 @@ defKF('guard', [[0, { w: -1.62, nU: .9, nF: 1.1, fU: .7, fF: 1.2, lean: -.12, hi
 defKF('parry', [[0, { w: -1.62, nU: .9, nF: 1.1, fU: .7, fF: 1.2, lean: -.1, hip: 5 }], [.3, { w: -2.25, ao: -.2, lean: .1, wx: 5, hip: 4 }],
   [.5, { w: -3.8, lean: .45, hip: 7, ...LUNGE, wx: 6 }], [1, { w: -3.5, lean: .22, hip: 4, wx: 2 }]]);
 // 斧: 大きく後ろへ振りかぶって反り、全体重で地面に叩きつけ、少し止まる
-defKF('axSlam', [[0, { w: -2.0, lean: .05 }], [.36, { w: -.25, ao: .95, lean: -.26, chest: .22, hip: 1, head: .12, nT: .2, nS: -.15, fT: -.35, fS: -.2 }],
-  [.5, { w: -4.0, ao: 0, lean: .52, chest: -.12, hip: 9, nT: .95, nS: -.75, fT: -.62, fS: 0, head: -.12 }], [.8, { w: -4.08, lean: .5, hip: 9 }], [1, { w: -3.3, lean: .2, hip: 4, nT: .55, nS: -.4, fT: -.45, fS: -.2, head: 0 }]]);
+defKF('axSlam', [[0, { w: -2.0, lean: .05 }], [.36, { w: 1.0, nU: -2.85, nF: .45, lean: -.26, chest: .22, hip: 1, head: .12, nT: .2, nS: -.15, fT: -.35, fS: -.2 }],
+  [.5, { w: -3.45, ao: -.1, lean: .48, chest: -.12, hip: 8, nT: .95, nS: -.75, fT: -.62, fS: 0, head: -.1 }], [.8, { w: -3.5, lean: .46, hip: 8 }], [1, { w: -3.0, ao: 0, lean: .2, hip: 4, nT: .55, nS: -.4, fT: -.45, fS: -.2, head: 0 }]]);
+// 斧の打ち上げ(相殺): 受けた刃を下へ払い、そのまま前下から上へかち上げる
+defKF('axUp', [[0, { w: TAU - 1.62, nU: .9, nF: 1.1, fU: .7, fF: 1.2, lean: -.1, hip: 5 }], [.3, { w: 2.35, ao: -.2, lean: .3, chest: -.12, hip: 7, nT: .7, nS: -.6, fT: -.55, fS: -.2 }],
+  [.5, { w: 3.95, ao: .25, lean: -.08, chest: .16, hip: 2, head: .15, nT: .55, nS: -.25, fT: -.6, fS: -.1, wx: 4 }], [.72, { w: 4.2, ao: .3, lean: -.12, hip: 1 }], [1, { w: 3.7, ao: 0, lean: .05, hip: 3, head: 0, chest: 0, wx: 0 }]]);
 // 短剣(盗賊): 片手の逆手持ち。刃は腕の向きから自動で決まるので、腕の角度だけ書く。空いた手は前に出して構える
 const DBH = { fU: .85, fF: 1.0 };
 // 1: 後ろ下から前へ振り上げ、拳の下の刃で斬り上げる / 2: 頭上から振り下ろして突き刺す(アイスピック) / 3: 胸の前から拳ごと突き出す / 4: その場で一回転して斬る
@@ -80,16 +83,18 @@ defKF('dbCut', [[0, { w: 0, nU: .3, nF: 1.8, ...DBH, lean: .35, hip: 8, nT: .75,
 defKF('cut', [[0, { w: -3.2, lean: .3, hip: 7, nT: .7, nS: -.8, fT: -.5, fS: -.45 }], [.3, { w: -3.4, lean: .5, hip: 8 }],
   [.45, { w: .45, ao: -.5, lean: .62, hip: 6, nT: 1.0, nS: -1.1, fT: -.95, fS: -.3, head: .45 }], [.7, { w: .55, lean: .55, hip: 6 }],
   [1, { w: .3, ao: -.3, lean: .25, hip: 4, nT: .6, nS: -.5, fT: -.5, fS: -.2, head: .1 }]]);
-// 刀: 中段(切っ先を少し上げて前へ)から振りかぶって斬り、振り抜いたら中段に戻る。時間の割合で進める
-// 一の型: 袈裟斬り(右肩から斜め下へ)→ 逆袈裟(下から斜め上へ斬り上げ) / 二の型: 突き → 唐竹割り(真上から)
-const CHU = { w: -2.65, ao: 0, lean: .08, hip: 3, chest: 0, wx: 0, nT: .45, nS: -.35, fT: -.4, fS: -.3 };
-defKF('kt2a', [[0, CHU], [.12, { w: -1.15, ao: .55, lean: -.04, chest: .12, hip: 2 }], [.23, { w: -3.9, ao: 0, lean: .36, chest: -.1, hip: 5, ...LUNGE }], [.33, { w: -4.35, lean: .38, hip: 6 }],
-  [.58, { w: -2.45, ao: .15, lean: .1, chest: .08, hip: 3, nT: .55, nS: -.35, fT: -.5, fS: -.2 }], [.72, { w: -2.1, ao: .2, lean: .04 }], [1, CHU]], { abs: 1 });
-defKF('kt2b', [[0, CHU], [.1, { w: Math.PI - .05 - TAU, wx: -6, lean: .02 }], [.23, { w: -Math.PI, wx: 10, lean: .34, hip: 5, ...LUNGE }], [.42, { w: -1.35, ao: .45, wx: 0, lean: -.05, chest: .12, hip: 2, nT: .5, nS: -.3, fT: -.45, fS: -.25 }],
-  [.58, { w: -3.95, ao: 0, lean: .4, chest: -.1, hip: 6, ...LUNGE }], [.74, { w: -4.25, lean: .4 }], [1, CHU]], { abs: 1 });
+// 刀(通常): 片手で大きく振り抜く。振りかぶり → 腕を伸ばして斬る → 刃が体の後ろまで抜ける。空いた手は後ろへ流して釣り合いをとる
+// 一の型: 頭上から斜めに斬り下ろして後ろまで振り抜き → 下から斬り上げ / 二の型: 下から斬り上げて頭上へ → 斜めに斬り下ろす
+const CHU1 = { w: 3.4, nU: 1.3, nF: .3, fU: -.3, fF: .6, lean: .1, hip: 3, chest: 0, wx: 0, nT: .45, nS: -.35, fT: -.4, fS: -.3, head: 0 };
+defKF('kt2a', [[0, CHU1], [.12, { w: .5 + TAU, nU: -2.6, nF: -.35, fU: .6, fF: 1.0, lean: -.05, chest: .14, hip: 2 }],
+  [.23, { w: 2.45, nU: .9, nF: 0, fU: -1.6, fF: -.5, lean: .42, chest: -.15, hip: 6, ...LUNGE }], [.33, { w: 1.3, nU: -.35, nF: .1, lean: .45, hip: 7 }], [.45, { w: .75, nU: -.8, nF: .15, fU: -1.2, fF: -.3 }],
+  [.58, { w: 3.85, nU: 2.3, nF: -.1, fU: -1.3, fF: -.4, lean: .05, chest: .15, hip: 3, nT: .55, nS: -.3, fT: -.55, fS: -.15 }], [.72, { w: 4.5, nU: 2.9, nF: -.1, lean: 0 }], [1, CHU1]], { abs: 1, one: 1 });
+defKF('kt2b', [[0, CHU1], [.1, { w: 1.0, nU: -.7, nF: .1, fU: .7, fF: .9, lean: .25, chest: -.1, hip: 6, nT: .6, nS: -.6, fT: -.5, fS: -.35 }],
+  [.23, { w: 3.9, nU: 2.35, nF: -.1, fU: -1.4, fF: -.4, lean: .08, chest: .15, hip: 3, nT: .55, nS: -.3, fT: -.55, fS: -.15 }], [.4, { w: 4.85, nU: 3.0, nF: -.25, lean: -.04, chest: .12, hip: 2 }],
+  [.58, { w: 2.4, nU: .85, nF: 0, fU: -1.7, fF: -.5, lean: .45, chest: -.15, hip: 7, ...LUNGE }], [.72, { w: 1.3, nU: -.4, nF: .1, lean: .45 }], [1, CHU1]], { abs: 1, one: 1 });
 defKF('kt3s', [[0, { w: .32, nU: .35, nF: 1.55, lean: .32, hip: 9, nT: .75, nS: -1.05, fT: -.65, fS: -.55, head: .3 }], [.15, { w: 3.9, ao: .1, lean: .3, hip: 6, ...LUNGE, head: .1 }],
   [.27, { w: 5.0, ao: .5, lean: -.02, chest: .12, hip: 3 }], [.39, { w: 2.4, ao: 0, lean: .42, chest: -.1, hip: 6, ...LUNGE }], [.5, { w: 2.1, lean: .4 }],
-  [.64, { w: Math.PI, wx: 9, lean: .4, hip: 6 }], [1, { ...CHU, w: 3.63 }]], { abs: 1 });
+  [.64, { w: Math.PI, wx: 9, lean: .4, hip: 6 }], [1, { w: 3.63, ao: 0, lean: .08, hip: 3, chest: 0, wx: 0, nT: .45, nS: -.35, fT: -.4, fS: -.3 }]], { abs: 1 });
 // 構え(居合): 低く沈み、刀は腰に。手は柄に添える
 defKF('stance', [[0, { w: .32, nU: .35, nF: 1.55, fU: .15, fF: 1.3, lean: .32, hip: 9, nT: .75, nS: -1.05, fT: -.65, fS: -.55, head: .3 }], [1, {}]], { one: 1 });
 defKF('stanceCt', [[0, { w: .32, nU: .35, nF: 1.55, fU: .15, fF: 1.3, lean: .32, hip: 9, nT: .75, nS: -1.05, fT: -.65, fS: -.55, head: .3 }],
@@ -147,7 +152,7 @@ function legIK([f, z], dg) {
 const ULT_HITS = {
   gs: [[1.0, 'gsChop'], [1.3, 'gsUp'], [2.05, 'gsChop']], // 1、2と斬って、跳んで回転してから叩き割る
   db: [[.95, 'dbA'], [1.07, 'dbB'], [1.19, 'dbA'], [1.31, 'dbB'], [1.43, 'dbA'], [1.55, 'dbB'], [1.67, 'dbA'], [2.0, 'dbC']],
-  ax: [[1.05, 'axSlam'], [1.33, 'axSlam'], [1.61, 'axSlam'], [1.89, 'axSlam'], [2.35, 'axSlam']], // 跳んでは叩きつけ、最後は高く跳んで渾身の一撃
+  ax: [[1.05, 'axSlam'], [1.33, 'axUp'], [1.61, 'axSlam'], [1.89, 'axUp'], [2.35, 'axSlam']], // 大振り4回、最後だけ高く跳んで渾身の一撃
   mg: [[1.0, 'cast'], [1.2, 'cast'], [1.4, 'cast'], [2.15, 'castF']],
   bw: [[1.0, 'shoot'], [1.2, 'shoot'], [1.4, 'shoot'], [1.6, 'shoot'], [2.05, 'shoot']],
   rp: [[.95, 'lunge'], [1.04, 'lunge'], [1.13, 'lunge'], [1.22, 'lunge'], [1.31, 'lunge'], [1.4, 'lunge'], [1.49, 'lunge'], [2.0, 'lunge']],
@@ -472,7 +477,7 @@ export function drawHunter(x, y, h, look) {
     const hx = ex - Math.sin(p.nU + p.nF) * (LEN.fore + 2), hy = ey + Math.cos(p.nU + p.nF) * (LEN.fore + 2);
     // 短剣は逆手持ち: 刃は前腕に対して小指側(直角より少し後ろ)へ出る
     const wa = (look.w || '').startsWith('db') && !p.wFix ? Math.atan2(Math.cos(p.nU + p.nF), -Math.sin(p.nU + p.nF)) + (p.gd ?? -2.0) : p.w
-    const wt0 = (look.w || '').slice(0, 2), wfix = wt0 === 'rp' || wt0 === 'sp' || wt0 === 'bw' || wt0 === 'mg' && ['breath', 'cast', 'castF'].includes(A && (A.anim || (ACTS[k] && ACTS[k].anim))) ? p.lean - (p.chest || 0) : 0; // 突く武器と弓は上体の傾きを打ち消して、狙った向きのまま(先端が真横)
+    const wt0 = (look.w || '').slice(0, 2), wfix = wt0 === 'rp' || wt0 === 'sp' || wt0 === 'bw' || wt0 === 'ax' || wt0 === 'mg' && ['breath', 'cast', 'castF'].includes(A && (A.anim || (ACTS[k] && ACTS[k].anim))) ? p.lean - (p.chest || 0) : 0; // 突く武器と弓は上体の傾きを打ち消して、狙った向きのまま(先端が真横)
     ctx.save(); ctx.translate(hx, hy); ctx.rotate(wa + wfix); drawWeapon(look.w, wl, (look.w || '').startsWith('db') ? .72 : 1); ctx.restore();
   }
   ctx.save(); ctx.translate(sh.nx, sh.ny); drawLimb(true, p.nU, p.nF, 0, true, lg, G); ctx.restore();
