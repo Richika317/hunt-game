@@ -773,7 +773,7 @@ function upP(dt) {
     }
     else if (k === 'spW') { const u = cl(A.t / .2, 0, 1), e = u * (2 - u); P.x = A.sx + (A.tx - A.sx) * e; P.y = A.sy + (A.ty - A.sy) * e; if (u >= 1 && P.spCatch) { P.spCatch = 0; P.spOut = 0; G.proj = G.proj.filter(p => p.k !== 'spear'); } }
     else if (k === 'bwB') { // 飛び退きながら撃つ
-      if (A.t < .3) { const s = A.back / .3 * 2 * (1 - A.t / .3); P.x -= Math.cos(P.a) * s * dt; P.y -= Math.sin(P.a) * s * dt; }
+      if (A.t < .38) { const s = A.back / .38 * 2 * (1 - A.t / .38); P.x -= Math.cos(P.a) * s * dt; P.y -= Math.sin(P.a) * s * dt; if (Math.random() < .7) FX.p.push({ x: P.x + (Math.random() - .5) * 16, y: P.y + 2, z: 2, vx: Math.cos(P.a) * (30 + Math.random() * 60), vy: (Math.random() - .5) * 30, vz: 20 + Math.random() * 40, t: 0, l: .4, c: 'rgba(200,185,150,.75)' }); } // 地面を滑る砂ぼこり
       if (A.t >= A.hit && !A.done) { A.done = 1; shoot(A); }
     }
     else if (k === 'bwL') { // その場で溜めて、光の一閃を5回

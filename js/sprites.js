@@ -121,8 +121,9 @@ defKF('shoot', [[0, { w: Math.PI, nU: 1.25, nF: .25, fU: 1.15, fF: -.6, hip: 3, 
   [.5, { fU: -1.4, fF: 2.95 }], [.6, { fU: -1.75, fF: 1.2, wx: -4, hip: 11, chest: .2 }], // 放った反動で引き手が後ろへ抜け、体が少し押し戻される
   [.82, { fU: -.9, fF: 1.0, wx: -1, hip: 6, chest: .06 }], [1, { nU: 1.4, nF: .1, fU: 1.0, fF: -.5, wx: 0, hip: 3, nT: .5, nS: -.4, fT: -.45, fS: -.3, chest: 0, lean: .04, head: 0 }]], { one: 1 });
 defKF('shootUp', [[0, { w: -2.0, nU: 2.5, nF: 0, fU: 2.3, fF: -1.4, lean: -.2, chest: .15, hip: 4, head: .45, nT: .5, nS: -.5, fT: -.4, fS: -.3 }], [.4, { fF: -2.4, hip: 7 }], [.55, { fU: 1.6, fF: -.5, wx: -3 }], [1, { wx: 0 }]], { one: 1 });
-defKF('backshot', [[0, { w: Math.PI, nU: 1.5, nF: 0, fU: 1.45, fF: -1.8, lean: -.1, hip: 2 }], [.3, { fF: -2.3, lean: -.25, hip: -6, nT: .7, nS: -1.3, fT: .25, fS: -1.1, head: .1 }],
-  [.5, { fU: 1.0, fF: -.4, lean: -.2, hip: -3 }], [1, { fU: .9, fF: -.6, lean: 0, hip: 4, nT: .5, nS: -.5, fT: -.45, fS: -.3, head: 0 }]], { one: 1 });
+defKF('backshot', [[0, { w: Math.PI, nU: 1.5, nF: 0, fU: -1.35, fF: 2.95, lean: .05, hip: 5, nT: .6, nS: -.6, fT: -.5, fS: -.3 }], // 低く構えたまま後ろへ滑りながら(ずさーっ)撃つ
+  [.3, { lean: .14, hip: 11, nT: .95, nS: -1.25, fT: -1.0, fS: -.05, chest: .1, head: .05 }], [.5, { fU: -1.75, fF: 1.2, wx: -3 }], [.75, { fU: -.9, fF: 1.0, hip: 9, wx: 0 }],
+  [1, { hip: 4, lean: .04, nT: .5, nS: -.4, fT: -.45, fS: -.3, chest: 0, head: 0 }]], { one: 1 });
 defKF('beamC', [[0, { w: Math.PI, nU: 1.5, nF: 0, fU: 1.45, fF: -1.3, hip: 4 }], [.3, { fF: -2.4, hip: 12, nT: 1.25, nS: -2.0, fT: -.35, fS: -1.7, lean: .08 }],
   [.55, { fU: 1.0, fF: -.4, wx: -6, lean: -.05 }], [1, { wx: -3 }]], { one: 1 });
 // レイピア: 半身で構え、腕を伸ばして深く踏み込む。空いた手は後ろに上げて釣り合いをとる
