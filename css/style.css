@@ -126,3 +126,24 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Goth
 .top h1 .sub1{display:block;font-size:.5em;margin-top:6px;color:var(--acc)}
 .card h2.title{line-height:1.05}
 .card h2.title small{display:block;font-size:.5em;margin-top:6px;color:#e8d6ae}
+/* タイトル画面 */
+#titlebox{display:none;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:space-between;padding:clamp(18px,5vh,48px) 16px 14px;text-align:center;color:#f6ecd6;z-index:4}
+[data-scene=title] #titlebox{display:flex}
+.logo{margin-top:clamp(0px,3vh,30px)}
+#logoimg{max-width:min(620px,86%);max-height:34vh;filter:drop-shadow(0 6px 18px #000a)}
+.logo.has-img .logotext{display:none}
+.logotext{display:grid;gap:4px;text-shadow:0 3px 0 #3a1a08,0 0 24px #000c}
+.logotext .en{font:400 clamp(12px,1.8vw,16px)/1 "Dela Gothic One",sans-serif;letter-spacing:.35em;color:#ffcf7a}
+.logotext b{white-space:nowrap;font:400 clamp(22px,6.6vw,64px)/1.05 "Dela Gothic One",sans-serif;background:linear-gradient(#fff6dc,#ffc46a 55%,#d8741a);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1px #5a2a08;filter:drop-shadow(0 4px 0 #2a1204) drop-shadow(0 0 18px rgba(255,150,60,.35))}
+.logotext .sub{font:700 clamp(15px,2.4vw,22px)/1.2 "Zen Kaku Gothic New",sans-serif;letter-spacing:.2em;color:#ffe2a8}
+.press{margin-top:auto;margin-bottom:6vh;background:none;border:0;color:#fff4d8;font:700 clamp(15px,2vw,19px) "Zen Kaku Gothic New",sans-serif;letter-spacing:.12em;text-shadow:0 2px 6px #000;cursor:pointer;min-height:48px;padding:0 24px;animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{50%{opacity:.35}}
+.tmenu{margin-top:auto;margin-bottom:3vh;display:grid;gap:10px;width:min(300px,82%)}
+.tmenu[hidden]{display:none}
+.tbtn{min-height:46px;border-radius:12px;border:1px solid #ffd9a066;background:linear-gradient(#2a1c10e6,#140c06e6);color:#f6ecd6;font:700 16px "Zen Kaku Gothic New",sans-serif;letter-spacing:.06em;cursor:pointer;box-shadow:0 4px 12px #0008;transition:transform .12s,border-color .12s}
+.tbtn:hover,.tbtn:focus-visible{border-color:#ffcf7a;transform:translateY(-1px);outline:none}
+.tbtn.main{background:linear-gradient(#f0a040,#c8661a);color:#1a0c04;border-color:#ffe0a0;font-size:18px}
+.tfoot{display:flex;justify-content:space-between;width:100%;font-size:12px;color:#e8dcc0;opacity:.85;text-shadow:0 1px 3px #000}
+/* UI画像があれば使う(assets/ui/panel.png, button.png) */
+.ui-skin .card{border:28px solid transparent;border-image:url(../assets/ui/panel.png) 30% fill / 28px stretch;padding:8px 6px}
+.ui-skin .btn,.ui-skin .tbtn{background:url(../assets/ui/button.png) center/100% 100% no-repeat;border:0;box-shadow:none;color:#fff4d8;text-shadow:0 1px 2px #000}

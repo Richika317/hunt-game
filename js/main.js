@@ -2,6 +2,7 @@
 import * as S from './save.js';
 import { $, stage, useCtx, input, keys, vdown, vup, joy, say, tickLog, clearLog, esc, fmt } from './core.js';
 import { drawHunter } from './sprites.js';
+import { drawTitle } from './title.js';
 import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease } from './hunt.js';
 import { enterTown, leaveTown, stepTown, drawTown, townPress, town, nearSpot, sendChat, setTownLook, showBubble } from './town.js';
 import { Net, MAX_PLAYERS } from './net.js';
@@ -26,15 +27,15 @@ keys.block = () => !ov.hidden;
 // ---------- タイトル ----------
 const HELP = '<details class="help"><summary>操作方法</summary><dl><dt>移動</dt><dd>WASD・矢印 (Shiftでダッシュ)</dd><dt>話す・調べる</dt><dd>F / Enter</dd><dt>攻撃コンボ</dt><dd>J 連打</dd><dt>溜め斬り</dt><dd>K 長押し→離す</dd><dt>回避</dt><dd>Space</dd><dt>ポーション / ハイポーション</dt><dd>E / Q</dd><dt>砥石</dt><dd>R</dd><dt>一時停止</dt><dd>P・Esc(ソロのみ)</dd></dl></details>';
 function renderTitle() {
-  const s = S.state();
-  if (!s.ready) { show('<h2 class="title">ハント・トゥ・アセンド<small>メニー・フェイツ</small></h2><p class="note">セーブデータを読み込み中…</p>'); return; }
-  const d = s.data;
-  const acct = !s.cloud ? '<p class="note">オフラインモード(この端末に保存)</p>'
-    : s.user ? '<p class="who">' + esc(s.user.name) + ' でログイン中 <button class="lnk" data-act="logout">ログアウト</button></p>'
-      : '<p class="who"><button class="btn g" data-act="login">Googleでログイン</button></p><p class="note">ログインすると素材と記録がクラウドに保存されます</p>';
-  show('<h2 class="title">ハント・トゥ・アセンド<small>メニー・フェイツ</small></h2><p class="sub">ハンター ' + esc(hname()) + ' / 所持金 ' + d.stats.zenny + ' z</p>' + acct +
-    '<button class="btn" data-act="village">村へ行く</button>' +
-    '<h3>ハンター記録</h3><dl><dt>討伐数</dt><dd>' + d.stats.clears + '</dd><dt>失敗</dt><dd>' + d.stats.fails + '</dd><dt>最速タイム</dt><dd>' + (d.stats.best != null ? fmt(d.stats.best) : '—') + '</dd></dl>' + HELP);
+  const st = S.state(), d = st.data;
+  $('tacct').textContent = !st.ready ? '読み込み中…' : !st.cloud ? 'オフラインモード(この端末に保存)' : st.user ? st.user.name + ' でログイン中' : 'ゲストで遊んでいます(ログインでクラウド保存)';
+  const ab = $('acctbtn'); ab.hidden = !st.cloud; ab.textContent = st.user ? 'ログアウト' : 'Googleでログイン';
+  $('press').disabled = !st.ready;
+}
+function openMenu() { $('press').hidden = true; $('tmenu').hidden = false; setTimeout(() => { const b = $('tmenu').querySelector('button'); if (b && scene === 'title') b.focus(); }, 250); } // すぐにフォーカスすると押したキーで決定されてしまう
+function recordsPanel() {
+  const d = data();
+  show('<h2>ハンター記録</h2><p class="sub">' + esc(hname()) + ' / 所持金 ' + d.stats.zenny + ' z</p><dl><dt>討伐数</dt><dd>' + d.stats.clears + '</dd><dt>失敗</dt><dd>' + d.stats.fails + '</dd><dt>最速タイム</dt><dd>' + (d.stats.best != null ? fmt(d.stats.best) : '—') + '</dd></dl><button class="btn" data-act="close">閉じる</button>');
 }
 function goVillage(from) {
   leaveTown(); setScene('village');
@@ -203,14 +204,17 @@ function togglePause() {
 
 // ---------- ボタン ----------
 function pay(d, c) { for (const [k, n] of Object.entries(c.cost)) { d.items[k] -= n; if (d.items[k] <= 0) delete d.items[k]; } d.stats.zenny -= c.z; }
-ov.addEventListener('click', async e => {
+async function onButton(e) {
   const b = e.target.closest('button'); if (!b) return;
   const a = b.dataset.act;
   if (a === 'village') goVillage();
   else if (a === 'close') hide();
   else if (a === 'login') S.login().catch(err => { console.error(err); say('ログインに失敗しました'); });
   else if (a === 'logout') S.logout();
-  else if (a === 'title') { if (net) { net.leave(); net = null; } setScene('title'); renderTitle(); }
+  else if (a === 'title') { if (net) { net.leave(); net = null; } hide(); setScene('title'); renderTitle(); openMenu(); }
+  else if (a === 'records') recordsPanel();
+  else if (a === 'help') show('<h2>操作方法</h2>' + HELP.replace('<details class="help">', '<div class="help">').replace('<summary>操作方法</summary>', '').replace('</details>', '</div>') + '<button class="btn" data-act="close">閉じる</button>');
+  else if (a === 'account') { if (S.state().user) S.logout(); else S.login().catch(err => { console.error(err); say('ログインに失敗しました'); }); }
   else if (a === 'host') hostRoom();
   else if (a === 'join') joinRoom($('code').value);
   else if (a === 'hallmenu') hallMenu();
@@ -238,7 +242,10 @@ ov.addEventListener('click', async e => {
     const it = SHOP.find(s => s.id === b.dataset.buy);
     await S.update(d => { if (d.stats.zenny < it.z || d.stats.potG >= it.max) return false; d.stats.zenny -= it.z; d.stats.potG++; }); shopPanel();
   } else if (b.dataset.quest) { hide(); departFromBoard(b.dataset.quest); }
-});
+}
+ov.addEventListener('click', onButton);
+$('titlebox').addEventListener('click', onButton);
+$('press').addEventListener('click', openMenu);
 ov.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'code') { e.preventDefault(); joinRoom(e.target.value); } });
 $('mapbtn').addEventListener('click', () => { if (scene === 'hall') leaveRoom(); else menuPanel(); });
 $('pzb').addEventListener('click', togglePause);
@@ -255,7 +262,7 @@ input.onDown = c => {
     if (!ov.hidden) { if (c === 'Escape') hide(); return; }
     if (c === 'Escape') { if (scene === 'village') menuPanel(); return; }
     if (['KeyF', 'KeyJ', 'Enter', 'Space', 'KeyE'].includes(c)) townPress('act');
-  } else if (scene === 'title' && c === 'Enter' && S.state().ready && !document.activeElement.closest('button')) goVillage();
+  } else if (scene === 'title' && ov.hidden && !$('press').hidden && S.state().ready && ['Enter', 'Space', 'KeyJ', 'KeyF'].includes(c)) openMenu();
 };
 input.onUp = c => { if (scene === 'hunt' && c === 'KeyK') huntRelease('charge'); };
 
@@ -294,12 +301,14 @@ function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (scene === 'hunt') { if (!paused) stepHunt(dt); drawHunt(); huntHud(); }
   else if (scene === 'village' || scene === 'hall') { if (ov.hidden) stepTown(dt); drawTown(); townHud(); }
-  else drawTown();
+  else drawTitle(now);
   tickLog();
   requestAnimationFrame(frame);
 }
-enterTown('village', { ap: null, gear: null, name: '' });
 setScene('title'); renderTitle(); S.init();
+// ロゴとUIの画像があれば使う
+{ const lg = new Image(); lg.onload = () => { $('logoimg').src = lg.src; $('logoimg').hidden = false; document.querySelector('.logo').classList.add('has-img'); }; lg.src = 'assets/ui/logo.png'; }
+{ let n = 0; for (const f of ['panel', 'button']) { const im = new Image(); im.onload = () => { if (++n === 2) document.documentElement.classList.add('ui-skin'); }; im.src = 'assets/ui/' + f + '.png'; } }
 requestAnimationFrame(frame);
 // 試験用(?local のときだけ)
 if (new URLSearchParams(location.search).has('local')) window.__hg = { hostRoom, joinRoom, departFromBoard, get net() { return net; }, get scene() { return scene; }, showBubble };
