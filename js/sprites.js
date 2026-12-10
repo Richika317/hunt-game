@@ -127,7 +127,10 @@ defKF('lunge', [[0, { w: Math.PI, nU: 1.05, nF: .45, fU: -1.7, fF: -1.1, wx: -4,
 defKF('rpE', [[0, { w: Math.PI, nU: 1.05, nF: .45, fU: -1.7, fF: -1.1, lean: .06 }], [.3, { lean: -.22, hip: -5, nT: .55, nS: -1.25, fT: .2, fS: -1.0, wx: -3 }],
   [.5, { w: Math.PI, nU: 1.62, nF: 0, fU: -1.2, fF: -.3, wx: 9, lean: .32, hip: 7, nT: 1.05, nS: -.5, fT: -.85, fS: 0 }], [1, { nU: 1.35, nF: .2, wx: 3, lean: .15, hip: 4, nT: .6, nS: -.4, fT: -.5, fS: -.2 }]], { one: 1 });
 // 槍: 前の手で穂先を導き、後ろの手で石突きを押し出す
-defKF('spThrust', [[0, { w: Math.PI, nU: 1.15, nF: .25, fU: .55, fF: 1.1, wx: -10, lean: .04, hip: 4 }], [.5, { w: Math.PI, nU: 1.5, nF: .02, fU: 1.0, fF: .7, wx: 15, lean: .32, hip: 6, ...LUNGE }], [1, { w: Math.PI, nU: 1.3, nF: .15, fU: .7, fF: .95, wx: 4, lean: .15, hip: 4, nT: .55, nS: -.4, fT: -.5, fS: -.2 }]], { one: 1 });
+defKF('spThrust', [[0, { w: Math.PI, nU: 1.15, nF: .25, fU: .55, fF: 1.1, wx: -4, lean: .06, hip: 4 }], // 後ろ足に体重を乗せて腰をひねり、槍を引き込む → 後ろ足で蹴って腰から前へ、前の膝を深く曲げて全身で突き出す
+  [.3, { nU: .75, nF: .7, fU: .25, fF: 1.3, wx: -16, lean: -.12, chest: .24, hip: 6, nT: .3, nS: -.2, fT: -.3, fS: -.75 }],
+  [.5, { nU: 1.55, nF: 0, fU: 1.15, fF: .45, wx: 22, lean: .48, chest: -.22, hip: 10, nT: 1.15, nS: -.95, fT: -.95, fS: 0, head: -.05 }], [.7, { wx: 20, lean: .45 }],
+  [1, { nU: 1.3, nF: .15, fU: .7, fF: .95, wx: 4, lean: .15, chest: 0, hip: 4, nT: .55, nS: -.4, fT: -.5, fS: -.2, head: 0 }]], { one: 1 });
 // 槍投げ: 肩の上に担いで反り、前の手で狙って、全身で投げる
 defKF('throw', [[0, { w: -2.95, nU: -2.35, nF: .75, fU: 1.45, fF: -.1, lean: -.18, chest: .15, hip: 2, nT: .55, nS: -.3, fT: -.55, fS: -.15, head: .1 }],
   [.5, { w: -3.0, nU: 1.25, nF: .15, fU: -.6, fF: .3, lean: .38, chest: -.15, hip: 5, ...LUNGE, head: 0 }], [1, { nU: .6, nF: .4, fU: -.3, fF: .4, lean: .2, hip: 4 }]], { one: 1 });
