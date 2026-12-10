@@ -35,11 +35,11 @@ function hunterPose(h) {
       p.nT = .95 * s + .32; p.fT = -.95 * s + .32;
       p.nS = -.3 - 1.7 * sw(co); p.fS = -.3 - 1.7 * sw(-co); // 前へ振り出している脚(cos>0)ほどひざを曲げ、地面を蹴る脚は伸ばす
       p.nU = -.95 * s; p.fU = .95 * s; p.nF = 1.35 + .25 * s; p.fF = 1.35 - .25 * s;
-      p.hip = 2.6 * Math.abs(s) + 1.2; p.lean = .36; p.head = -.62 + .04 * Math.abs(co); // 腰を落として上体を前に倒し、顔は前を向く
+      p.hip = 2.6 * Math.abs(s) + 1.2; p.lean = .36 + .06 * Math.sin(2 * c); p.head = -.62 - .06 * Math.sin(2 * c) + .04 * Math.abs(co); p.pelvis = .2 * s; p.chest = -.07 * s; p.bodyX = 1.2 * Math.sin(2 * c); // 腰を落として上体を前に倒し、顔は前を向く
     } else if (h.moving) { // 歩き
       const c = h.walk * 12, s = Math.sin(c), co = Math.cos(c);
       p.nT = .5 * s + .05; p.fT = -.5 * s + .05; p.nS = -.1 - .7 * Math.max(0, co); p.fS = -.1 - .7 * Math.max(0, -co);
-      p.nU = -.4 * s + .08; p.fU = .4 * s + .08; p.nF = .35; p.fF = .35; p.hip = 1.4 * Math.abs(s) - .6; p.lean = .07;
+      p.nU = -.4 * s + .08; p.fU = .4 * s + .08; p.nF = .35; p.fF = .35; p.hip = 1.4 * Math.abs(s) - .6; p.lean = .07 + .025 * Math.sin(2 * c); p.pelvis = .1 * s; p.chest = -.04 * s;
     } else { p.hip = Math.sin(t / 400) * .8; p.nU += Math.sin(t / 400) * .03; }
     return p;
   }
@@ -254,7 +254,7 @@ export function drawHunter(x, y, h, look) {
   ctx.translate(0, p.hip);
   ctx.strokeStyle = '#2a1c10'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
   const sway = Math.sin(performance.now() / 160 + (h.walk || 0) * 14) * 3;
-  const upper = () => { ctx.translate(0, HIP); ctx.rotate(-p.lean); ctx.translate(0, -HIP); };
+  const upper = () => { ctx.translate(0, HIP); ctx.rotate(-p.lean); if (p.bodyX) ctx.translate(-p.bodyX, 0); ctx.translate(0, -HIP); if (p.chest) { ctx.translate(0, HIP - 8); ctx.rotate(p.chest); ctx.translate(0, -(HIP - 8)); } };
   // 攻撃していないとき(立ち・走り・回避)は武器を背中に斜めに背負う。一番奥に描く
   if (p.w == null && look.w) { ctx.save(); ctx.translate(0, HIP); ctx.rotate(-p.lean); ctx.translate(0, -HIP); const wt = look.w.slice(0, 2);
     if (wt === 'kt') { ctx.translate(7, SHOULDER + 2); ctx.rotate(1.15); drawWeapon(look.w, wl, .9, true); } // 刀は肩口から背中に沿って斜め下へ
@@ -273,7 +273,9 @@ export function drawHunter(x, y, h, look) {
   // 手前の脚
   ctx.save(); ctx.translate(-3, HIP); drawLimb(true, p.nT, p.nS, 0, false, lf, F); ctx.restore();
   ctx.save(); upper();
+  if (p.pelvis) { ctx.translate(0, HIP); ctx.rotate(p.pelvis - (p.chest || 0)); ctx.translate(0, -HIP); } // 腰は脚の振りに合わせて回る(胸のひねりは戻す)
   drawWaist(lk, Kw); // 腰は脚と体より手前
+  if (p.pelvis) { ctx.translate(0, HIP); ctx.rotate(-(p.pelvis - (p.chest || 0))); ctx.translate(0, -HIP); }
   // 手に持った武器(手の位置を計算)
   if (p.w != null && look.w) {
     const ex = sh.nx - Math.sin(p.nU) * LEN.upper, ey = sh.ny + Math.cos(p.nU) * LEN.upper;
