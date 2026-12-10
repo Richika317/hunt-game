@@ -109,7 +109,7 @@ export function drawFXGround() {
 export function drawFXLines() {
   ctx.lineCap = 'round';
   for (const l of FX.lines) {
-    const f = 1 - l.t / l.l, z = l.z ?? 40, y1 = l.y1 * YS - z, y2 = l.y2 * YS - z;
+    const f = 1 - l.t / l.l, z = l.z ?? 40, y1 = l.y1 * YS - z, y2 = l.y2 * YS - (l.z2 ?? z);
     ctx.globalAlpha = f; ctx.strokeStyle = l.c; ctx.lineWidth = (l.w || 6) * (l.grow ? 1 : .4 + .6 * f);
     if (l.zig) { ctx.beginPath(); ctx.moveTo(l.x1, y1); const n = 9; for (let i = 1; i <= n; i++) { const u = i / n, j = i < n ? (Math.random() - .5) * l.zig : 0; ctx.lineTo(l.x1 + (l.x2 - l.x1) * u - (y2 - y1) / Math.hypot(l.x2 - l.x1, y2 - y1 || 1) * j, y1 + (y2 - y1) * u + (l.x2 - l.x1) / Math.hypot(l.x2 - l.x1, y2 - y1 || 1) * j); } ctx.stroke(); }
     else { ctx.beginPath(); ctx.moveTo(l.x1, y1); ctx.lineTo(l.x2, y2); ctx.stroke(); }

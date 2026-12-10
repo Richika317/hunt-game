@@ -30,7 +30,7 @@ const armTo = w => Math.atan2(-Math.cos(w), Math.sin(w));
 // w: 武器の向き(π=前、-π/2=上、0=後ろ、π/2=下) / ao: 腕を武器の向きからずらす量 / nU,nF: 手前の腕(上腕・前腕) / fU,fF: 奥の腕
 // nT,nS,fT,fS: 手前・奥の脚(もも・すね) / hip: 腰の沈み / lean: 前傾 / chest: 胸のひねり(+で反る) / head: 顔の上下 / wx: 体の前後移動
 // one: 片手で持つ(奥の腕は自由に動かす)。abs: 何回も当たる技は時間の割合 t/dur で進める
-const KBASE = { w: -1.7, ao: 0, gd: -2.0, nT: .45, nS: -.35, fT: -.4, fS: -.3, hip: 3, lean: .1, chest: 0, head: 0, wx: 0 };
+const KBASE = { w: -1.7, ao: 0, gd: -2.0, spin: 0, nT: .45, nS: -.35, fT: -.4, fS: -.3, hip: 3, lean: .1, chest: 0, head: 0, wx: 0 };
 const LUNGE = { nT: .85, nS: -.6, fT: -.6, fS: -.05 }; // 前の足を大きく踏み込む
 const KFS = {};
 function defKF(name, keys, o = {}) {
@@ -43,7 +43,7 @@ function defKF(name, keys, o = {}) {
     pn = c; pf = c; return c;
   }) };
 }
-const KEYS = ['gd', 'w', 'nU', 'nF', 'fU', 'fF', 'nT', 'nS', 'fT', 'fS', 'hip', 'lean', 'chest', 'head', 'wx'];
+const KEYS = ['spin', 'gd', 'w', 'nU', 'nF', 'fU', 'fF', 'nT', 'nS', 'fT', 'fS', 'hip', 'lean', 'chest', 'head', 'wx'];
 function sampleKF(name, u) {
   const K = KFS[name].keys; let i = 0; while (i < K.length - 2 && u > K[i + 1].u) i++;
   const a = K[i], b = K[i + 1] || a, f0 = b === a ? 0 : cl((u - a.u) / (b.u - a.u), 0, 1), f = f0 * f0 * (3 - 2 * f0), o = { pelvis: 0 };
@@ -67,9 +67,11 @@ defKF('axSlam', [[0, { w: -2.0, lean: .05 }], [.36, { w: -.25, ao: .95, lean: -.
   [.5, { w: -4.0, ao: 0, lean: .52, chest: -.12, hip: 9, nT: .95, nS: -.75, fT: -.62, fS: 0, head: -.12 }], [.8, { w: -4.08, lean: .5, hip: 9 }], [1, { w: -3.3, lean: .2, hip: 4, nT: .55, nS: -.4, fT: -.45, fS: -.2, head: 0 }]]);
 // 短剣(盗賊): 片手の逆手持ち。刃は腕の向きから自動で決まるので、腕の角度だけ書く。空いた手は前に出して構える
 const DBH = { fU: .85, fF: 1.0 };
-defKF('dbA', [[0, { w: 0, nU: .15, nF: 2.0, ...DBH, lean: .18, hip: 5, nT: .6, nS: -.6, fT: -.5, fS: -.4 }], [.5, { nU: 1.55, nF: .05, fU: .4, fF: 1.3, lean: .34, hip: 6, nT: .8, nS: -.6, fT: -.6, fS: -.1, wx: 5, chest: -.1 }], [1, { nU: 1.2, nF: .5, ...DBH, lean: .24, wx: 2, chest: 0 }]], { one: 1 });
-defKF('dbB', [[0, { w: 0, nU: 1.5, nF: .1, ...DBH, lean: .3, hip: 6, nT: .7, nS: -.6, fT: -.55, fS: -.2 }], [.5, { nU: 2.65, nF: -.45, fU: .5, fF: 1.4, lean: .06, chest: .14, hip: 3, wx: 3 }], [1, { nU: 2.0, nF: .35, ...DBH, lean: .16, chest: 0 }]], { one: 1 });
-defKF('dbC', [[0, { w: 0, nU: 2.9, nF: .35, fU: .3, fF: 1.5, lean: -.05, chest: .16, hip: 3 }], [.5, { nU: 1.05, nF: .25, fU: -.8, fF: -.4, lean: .52, chest: -.12, hip: 8, ...LUNGE, wx: 6 }], [1, { nU: .9, nF: .55, ...DBH, lean: .3, hip: 5, wx: 2, chest: 0 }]], { one: 1 });
+// 1: 後ろ下から前へ振り上げ、拳の下の刃で斬り上げる / 2: 頭上から振り下ろして突き刺す(アイスピック) / 3: 胸の前から拳ごと突き出す / 4: その場で一回転して斬る
+defKF('dbA', [[0, { w: 0, gd: -1.9, nU: -.6, nF: .4, ...DBH, lean: .2, hip: 6, nT: .6, nS: -.6, fT: -.5, fS: -.4 }], [.5, { nU: 1.7, nF: -.15, fU: .3, fF: 1.4, lean: .32, hip: 5, nT: .8, nS: -.55, fT: -.6, fS: -.1, wx: 5, chest: -.1 }], [1, { nU: 1.5, nF: .2, ...DBH, lean: .22, wx: 2, chest: 0 }]], { one: 1 });
+defKF('dbB', [[0, { w: 0, gd: -1.9, nU: 2.95, nF: .25, fU: .5, fF: 1.3, lean: .02, chest: .14, hip: 3, head: .1 }], [.5, { nU: .95, nF: .15, fU: -.5, fF: -.3, lean: .45, chest: -.1, hip: 8, nT: .85, nS: -.7, fT: -.6, fS: -.1, wx: 5, head: -.1 }], [1, { nU: .8, nF: .5, ...DBH, lean: .3, hip: 6, wx: 2, head: 0, chest: 0 }]], { one: 1 });
+defKF('dbS', [[0, { w: 0, gd: -.63, nU: .3, nF: 1.9, ...DBH, lean: .15, hip: 5, chest: .12 }], [.5, { nU: 1.62, nF: 0, fU: .2, fF: 1.5, lean: .38, hip: 6, ...LUNGE, wx: 8, chest: -.1 }], [1, { nU: 1.35, nF: .3, ...DBH, lean: .22, wx: 3, chest: 0 }]], { one: 1 });
+defKF('dbC', [[0, { w: 0, gd: -1.9, nU: 1.2, nF: .6, ...DBH, lean: .15, hip: 5, spin: 0 }], [.3, { spin: Math.PI, nU: .3, nF: 1.8, hip: 7, lean: .2 }], [.5, { spin: TAU, nU: 1.8, nF: -.1, lean: .5, hip: 8, ...LUNGE, wx: 8 }], [1, { nU: 1.4, nF: .3, ...DBH, lean: .3, hip: 5, wx: 3 }]], { one: 1 });
 // 短剣の切り抜け: 低く飛び込み、すれ違いざまに腕を後ろへ振り抜く
 defKF('dbCut', [[0, { w: 0, nU: .3, nF: 1.8, ...DBH, lean: .35, hip: 8, nT: .75, nS: -.9, fT: -.55, fS: -.5 }], [.3, { lean: .5, hip: 9 }],
   [.45, { nU: -1.25, nF: .05, gd: 1.5, fU: .9, fF: .6, lean: .65, hip: 7, nT: 1.0, nS: -1.1, fT: -.95, fS: -.3, head: .45 }], [.7, { nU: -1.3, nF: .1, lean: .55 }],
@@ -103,15 +105,18 @@ defKF('castF', [[0, { w: -1.55, nU: 2.8, nF: -.15, fU: 2.3, fF: .3, lean: -.08, 
 defKF('castUp', [[0, { w: -1.9, nU: 1.2, nF: .3, fU: .6, fF: 1.0, lean: .05 }], [1, { w: -1.52, nU: 2.85, nF: -.15, fU: 2.3, fF: .35, lean: -.1, chest: .12, hip: 2, head: .32, nT: .3, nS: -.15, fT: -.3, fS: -.1 }]], { one: 1 });
 defKF('breath', [[0, { w: 3.05, nU: 1.45, nF: -.1, fU: 1.15, fF: .25, lean: .22, hip: 4, nT: .6, nS: -.45, fT: -.5, fS: -.25 }], [1, {}]], { one: 1 });
 // 弓: 弓手はまっすぐ前、引き手は顔の横まで引いて離す
-defKF('shoot', [[0, { w: Math.PI, nU: 1.5, nF: 0, fU: 1.45, fF: -1.3, lean: .04, hip: 3 }], [.2, { fF: -2.2 }], [.5, { fF: -2.35, lean: .02 }], [.62, { fU: 1.0, fF: -.4, wx: -2 }], [1, { fU: .9, fF: -.6, wx: 0 }]], { one: 1 });
+defKF('shoot', [[0, { w: Math.PI, nU: 1.25, nF: .25, fU: 1.15, fF: -.6, hip: 3, lean: .05, nT: .5, nS: -.4, fT: -.45, fS: -.3 }],
+  [.28, { nU: 1.57, nF: 0, fU: -1.35, fF: 2.95, hip: 10, nT: .8, nS: -1.05, fT: -.62, fS: -.65, chest: .14, lean: -.02, head: .06 }], // 膝を曲げて沈み、胸を開いて耳まで引く
+  [.5, { fU: -1.4, fF: 2.95 }], [.6, { fU: -1.75, fF: 1.2, wx: -4, hip: 11, chest: .2 }], // 放った反動で引き手が後ろへ抜け、体が少し押し戻される
+  [.82, { fU: -.9, fF: 1.0, wx: -1, hip: 6, chest: .06 }], [1, { nU: 1.4, nF: .1, fU: 1.0, fF: -.5, wx: 0, hip: 3, nT: .5, nS: -.4, fT: -.45, fS: -.3, chest: 0, lean: .04, head: 0 }]], { one: 1 });
 defKF('backshot', [[0, { w: Math.PI, nU: 1.5, nF: 0, fU: 1.45, fF: -1.8, lean: -.1, hip: 2 }], [.3, { fF: -2.3, lean: -.25, hip: -6, nT: .7, nS: -1.3, fT: .25, fS: -1.1, head: .1 }],
   [.5, { fU: 1.0, fF: -.4, lean: -.2, hip: -3 }], [1, { fU: .9, fF: -.6, lean: 0, hip: 4, nT: .5, nS: -.5, fT: -.45, fS: -.3, head: 0 }]], { one: 1 });
 defKF('beamC', [[0, { w: Math.PI, nU: 1.5, nF: 0, fU: 1.45, fF: -1.3, hip: 4 }], [.3, { fF: -2.4, hip: 12, nT: 1.25, nS: -2.0, fT: -.35, fS: -1.7, lean: .08 }],
   [.55, { fU: 1.0, fF: -.4, wx: -6, lean: -.05 }], [1, { wx: -3 }]], { one: 1 });
 // レイピア: 半身で構え、腕を伸ばして深く踏み込む。空いた手は後ろに上げて釣り合いをとる
-defKF('lunge', [[0, { w: Math.PI - .12, nU: 1.05, nF: .45, fU: -1.7, fF: -1.1, wx: -4, lean: .06, hip: 3 }], [.5, { w: Math.PI, nU: 1.62, nF: 0, fU: -1.2, fF: -.3, wx: 9, lean: .3, hip: 7, nT: 1.05, nS: -.5, fT: -.85, fS: 0 }],
-  [1, { w: Math.PI - .05, nU: 1.35, nF: .2, fU: -1.5, fF: -.8, wx: 3, lean: .15, hip: 4, nT: .6, nS: -.4, fT: -.5, fS: -.2 }]], { one: 1 });
-defKF('rpE', [[0, { w: Math.PI - .12, nU: 1.05, nF: .45, fU: -1.7, fF: -1.1, lean: .06 }], [.3, { lean: -.22, hip: -5, nT: .55, nS: -1.25, fT: .2, fS: -1.0, wx: -3 }],
+defKF('lunge', [[0, { w: Math.PI, nU: 1.05, nF: .45, fU: -1.7, fF: -1.1, wx: -4, lean: .06, hip: 3 }], [.5, { w: Math.PI, nU: 1.62, nF: 0, fU: -1.2, fF: -.3, wx: 9, lean: .3, hip: 7, nT: 1.05, nS: -.5, fT: -.85, fS: 0 }],
+  [1, { w: Math.PI, nU: 1.35, nF: .2, fU: -1.5, fF: -.8, wx: 3, lean: .15, hip: 4, nT: .6, nS: -.4, fT: -.5, fS: -.2 }]], { one: 1 });
+defKF('rpE', [[0, { w: Math.PI, nU: 1.05, nF: .45, fU: -1.7, fF: -1.1, lean: .06 }], [.3, { lean: -.22, hip: -5, nT: .55, nS: -1.25, fT: .2, fS: -1.0, wx: -3 }],
   [.5, { w: Math.PI, nU: 1.62, nF: 0, fU: -1.2, fF: -.3, wx: 9, lean: .32, hip: 7, nT: 1.05, nS: -.5, fT: -.85, fS: 0 }], [1, { nU: 1.35, nF: .2, wx: 3, lean: .15, hip: 4, nT: .6, nS: -.4, fT: -.5, fS: -.2 }]], { one: 1 });
 // 槍: 前の手で穂先を導き、後ろの手で石突きを押し出す
 defKF('spThrust', [[0, { w: Math.PI, nU: 1.15, nF: .25, fU: .55, fF: 1.1, wx: -10, lean: .04, hip: 4 }], [.5, { w: Math.PI, nU: 1.5, nF: .02, fU: 1.0, fF: .7, wx: 15, lean: .32, hip: 6, ...LUNGE }], [1, { w: Math.PI, nU: 1.3, nF: .15, fU: .7, fF: .95, wx: 4, lean: .15, hip: 4, nT: .55, nS: -.4, fT: -.5, fS: -.2 }]], { one: 1 });
@@ -134,8 +139,45 @@ function legIK([f, z], dg) {
   const al = Math.atan2(dx, dy), be = Math.acos(cl((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1)), ga = Math.acos(cl((L1 * L1 + L2 * L2 - D * D) / (2 * L1 * L2), -1, 1));
   return [al + be, -(Math.PI - ga)];
 }
+// ---- 奥義の動き(hunt.js の UPLAN と同じ時刻に合わせる) ----
+// 溜め(〜0.8秒)は武器ごとの力をためる構え、そのあとは連撃の時刻ごとに技の動きを1回ずつ振る
+const ULT_HITS = {
+  gs: [[1.0, 'gsChop'], [1.3, 'gsUp'], [2.05, 'gsChop']], // 1、2と斬って、跳んで回転してから叩き割る
+  db: [[.95, 'dbA'], [1.07, 'dbB'], [1.19, 'dbA'], [1.31, 'dbB'], [1.43, 'dbA'], [1.55, 'dbB'], [1.67, 'dbA'], [2.0, 'dbC']],
+  ax: [[1.0, 'axSlam'], [1.35, 'axSlam'], [1.7, 'axSlam'], [2.1, 'axSlam']],
+  mg: [[1.0, 'cast'], [1.2, 'cast'], [1.4, 'cast'], [2.15, 'castF']],
+  bw: [[1.0, 'shoot'], [1.2, 'shoot'], [1.4, 'shoot'], [1.6, 'shoot'], [2.05, 'shoot']],
+  rp: [[.95, 'lunge'], [1.04, 'lunge'], [1.13, 'lunge'], [1.22, 'lunge'], [1.31, 'lunge'], [1.4, 'lunge'], [1.49, 'lunge'], [2.0, 'lunge']],
+};
+const ULT_CH = { gs: ['gsCharge', 0], ax: ['axCharge', 0], kt: ['stance', 0], mg: ['castUp', 1], bw: ['shoot', .28], db: ['dbCut', 0], rp: ['lunge', 0], sp: ['cut', 0] };
+function ultPose(p, A, wt, h) {
+  const t = A.t, tr = Math.sin(t * 60) * .015;
+  if (wt === 'sp') { // 跳び上がって、上から敵に突き刺さる
+    if (t < .55) { Object.assign(p, sampleKF('cut', Math.min(.3, t))); p.hip = 4 + 8 * Math.min(1, t / .5); p.w = -1.75; return; }
+    if (t < 1.85) { Object.assign(p, { w: 2.0, nU: 2.75, nF: .35, fU: 2.65, fF: .45, nT: 1.2, nS: -1.8, fT: .6, fS: -1.6, hip: -4, lean: .15, head: -.2, chest: 0, pelvis: 0, wx: 0 }); return; }
+    if (t < 2.05) { Object.assign(p, { w: 1.85, nU: .9, nF: -.15, fU: .8, fF: -.05, nT: .25, nS: -.2, fT: -.1, fS: -.15, hip: -2, lean: .35, head: -.35, chest: 0, pelvis: 0, wx: 0 }); return; }
+    Object.assign(p, { w: 1.8, nU: 1.0, nF: .2, fU: .9, fF: .3, nT: .9, nS: -1.3, fT: -.6, fS: -.8, hip: 11, lean: .45, head: -.15, chest: 0, pelvis: 0, wx: 4 }); return;
+  }
+  if (t < .8) { const c = ULT_CH[wt] || ULT_CH.gs; Object.assign(p, sampleKF(c[0], c[1] * Math.min(1, t / .4))); p.nU += tr; p.hip += 1; return; }
+  if (wt === 'kt') { // 居合で駆け抜け、刀を収めると斬撃が入る
+    if (t < .95) { Object.assign(p, sampleKF('iai', .3 + .7 * (t - .8) / .15)); return; }
+    Object.assign(p, sampleKF('sheathe', Math.min(1, (t - .95) / .7))); if (t > 1.7) p.head = -.05; return;
+  }
+  if (wt === 'gs' && t >= 1.5 && t < 2.05) { // 大剣のとどめ: 跳んで縦に一回転し、真上から叩き割る
+    const u = (t - 1.5) / .55; Object.assign(p, sampleKF('gsChop', .3)); p.rot = -u * TAU; p.nT = 1.2; p.nS = -1.9; p.fT = .9; p.fS = -1.8; p.hip = 2; p.lean = .1; return;
+  }
+  const L = ULT_HITS[wt] || ULT_HITS.gs; let prev = .8;
+  for (let i = 0; i < L.length; i++) {
+    const [hT, an] = L[i], nx = L[i + 1] ? L[i + 1][0] : hT + 1, bef = Math.min(.25, (hT - prev) * .6), aft = Math.min(.3, (nx - hT) * .4);
+    if (t < hT + aft || i === L.length - 1) {
+      if (t < hT - bef) { if (i) Object.assign(p, sampleKF(L[i - 1][1], 1)); else { const c = ULT_CH[wt]; Object.assign(p, sampleKF(c[0], c[1])); } return; }
+      Object.assign(p, sampleKF(an, t < hT ? .5 * (t - hT + bef) / bef : .5 + .5 * Math.min(1, (t - hT) / (i === L.length - 1 ? .35 : aft)))); return;
+    }
+    prev = hT;
+  }
+}
 // 行動から関節の角度を決める(武器の種類ごとの動きは anim で分ける)
-function hunterPose(h) {
+function hunterPose(h, look) {
   const A = h.act, k = A && A.k, t = performance.now();
   const p = { rot: 0, hip: 0, lean: 0, head: 0, nT: 0, nS: -.08, fT: .05, fS: -.08, nU: .12, nF: .35, fU: .02, fF: .3, w: null, spin: 0, wx: 0 };
   if (!A) {
@@ -170,6 +212,10 @@ function hunterPose(h) {
   }
   if (an === 'gsCharge' || an === 'axCharge') { // 溜め: 担いで力をためる(斧は歩ける)。段階が上がるほど震える
     Object.assign(p, sampleKF(an, 0)); const lv = A.lv || 0, j = lv ? Math.sin(t / 25) * .02 * lv : 0; p.w += j; p.nU += j;
+    { // 段階が上がるたびに、後ろへ「ぐっ」と引き込む(少し行きすぎて戻る)。斧は5段階なので1段の量を小さく
+      const ax = an === 'axCharge', ts = A.t - lv * (ax ? .5 : .55), e = lv ? Math.min(1, ts / .14) : 0, Lf = Math.max(0, lv - 1) + (lv ? e * e * (3 - 2 * e) + .35 * Math.sin(Math.PI * Math.min(1, ts / .3)) * (ts < .3 ? 1 : 0) : 0);
+      const K = ax ? .65 : 1; p.w += .22 * Lf * K; p.nU -= .12 * Lf * K; p.lean -= .07 * Lf * K; p.chest += .05 * Lf * K; p.wx -= 2.2 * Lf * K; p.hip += 1.3 * Lf * K; if (!(ax && A.mv)) { p.nT += .06 * Lf * K; p.fT -= .1 * Lf * K; p.fS -= .08 * Lf * K; } p.head -= .03 * Lf * K;
+    }
     if (an === 'axCharge' && A.mv) { const c = (h.walk || 0) * 8, s = Math.sin(c), co = Math.cos(c); p.nT = .45 * s + .1; p.fT = -.45 * s + .05; p.nS = -.15 - .6 * Math.max(0, co); p.fS = -.15 - .6 * Math.max(0, -co); p.hip = 2 + .8 * Math.abs(s); }
     return p;
   }
@@ -177,10 +223,11 @@ function hunterPose(h) {
   if (an === 'stance') { Object.assign(p, sampleKF('stance', 0)); p.hip += Math.sin(t / 300) * .4; return p; }
   if (an === 'castUp') { Object.assign(p, sampleKF('castUp', Math.min(1, A.t / .3))); return p; }
   if (an === 'breath') { Object.assign(p, sampleKF('breath', 0)); p.wx = Math.sin(t / 30) * 1.2; return p; }
-  if (an === 'draw') { Object.assign(p, sampleKF('shoot', .2)); p.fF = -1.5 - Math.min(.9, A.t * 1.6); p.lean = .02; return p; } // 弓を引き絞る
+  if (an === 'draw') { Object.assign(p, sampleKF('shoot', .28)); const d = Math.min(1, A.t / .5); p.fU = -.6 - .75 * d; p.fF = 1.6 + 1.35 * d; p.hip = 6 + 4 * d + (A.lv || 0) * 1.2; p.nS = -.6 - .5 * d; p.fS = -.4 - .3 * d; p.chest = .08 + .08 * d; return p; } // 弓を引き絞る: 溜めるほど深く沈む
   if (an === 'beamC') { Object.assign(p, sampleKF('beamC', A.t < (A.beamAt || 1) ? .3 * A.t / (A.beamAt || 1) : .5 + .5 * Math.min(1, (A.t - (A.beamAt || 1)) / .6))); return p; }
   if (an === 'rapid') { Object.assign(p, sampleKF('spThrust', .5)); const s = Math.sin(A.t * 62); p.wx = 4 + 9 * s; p.lean = .28 + .04 * s; p.w = Math.PI + Math.sin(A.t * 23) * .08; return p; }
   if (an === 'throwC') { Object.assign(p, sampleKF('throw', 0)); p.wx = -(A.lv || 0) * 1.5; return p; }
+  if (k === 'ult') { ultPose(p, A, (look && look.w || 'gs').slice(0, 2), h); return p; }
   if (an === 'charge') { hold(-1.75); stance(); p.hip = 5; p.nS = -.6; p.fS = -.5; p.lean = -.1; return p; }
   if (an === 'blink') { p.rot = 0; return p; }
   if (k === 'roll') { const r = A.t / A.dur; p.rot = -r * TAU; p.nT = p.fT = 1.7; p.nS = p.fS = -2.3; p.nU = p.fU = 1.3; p.nF = p.fF = 1.4; p.hip = 10; return p; }
@@ -365,7 +412,7 @@ export function drawWeapon(wid, lv, scale = 1, onBack = false) {
 
 // ハンターを描く。x,y は足元(投影後の座標)。h は状態、look は { ap, w, wl, g, b, k, f }
 export function drawHunter(x, y, h, look) {
-  const A = h.act, k = A && A.k, p = hunterPose(h);
+  const A = h.act, k = A && A.k, p = hunterPose(h, look);
   const ap = look.ap, wl = look.wl || 0;
   const G = look.g || 'g0', B = look.b || 'b0', Kw = look.k || 'k0', F = look.f || 'f0';
   const lg = lookA(G), lb = lookA(B), lk = lookA(Kw), lf = lookA(F), sh = shoulderOf(B);
@@ -391,11 +438,13 @@ export function drawHunter(x, y, h, look) {
   ctx.save(); ctx.translate(3, HIP); drawLimb(false, p.fT, p.fS, 0, false, lf, F); ctx.restore();
   // 上半身(傾き込み)
   ctx.save(); upper();
-  ctx.save(); ctx.translate(sh.fx, sh.fy); drawLimb(false, p.fU, p.fF, 0, true, lg, G); ctx.restore();
+  const an0 = A && (A.anim || (ACTS[k] && ACTS[k].anim)), farFront = ['shoot', 'backshot', 'beamC', 'draw'].includes(an0); // 弓を引く手は体の前に見せる
+  if (!farFront) { ctx.save(); ctx.translate(sh.fx, sh.fy); drawLimb(false, p.fU, p.fF, 0, true, lg, G); ctx.restore(); }
   drawCape(lb, B, sway, p.run);
   drawHairBack(ap, p.head);
   drawHead(ap, p.head); // 顔と髪は防具より奥(襟や肩が前に重なる)
   drawTorso(lb, B);
+  if (farFront) { ctx.save(); ctx.translate(sh.fx, sh.fy); drawLimb(false, p.fU, p.fF, 0, true, lg, G); ctx.restore(); }
   ctx.restore();
   // 手前の脚
   ctx.save(); ctx.translate(-3, HIP); drawLimb(true, p.nT, p.nS, 0, false, lf, F); ctx.restore();
@@ -408,8 +457,9 @@ export function drawHunter(x, y, h, look) {
     const ex = sh.nx - Math.sin(p.nU) * LEN.upper, ey = sh.ny + Math.cos(p.nU) * LEN.upper;
     const hx = ex - Math.sin(p.nU + p.nF) * (LEN.fore + 2), hy = ey + Math.cos(p.nU + p.nF) * (LEN.fore + 2);
     // 短剣は逆手持ち: 刃は前腕に対して小指側(直角より少し後ろ)へ出る
-    const wa = (look.w || '').startsWith('db') && !p.wFix ? Math.atan2(Math.cos(p.nU + p.nF), -Math.sin(p.nU + p.nF)) + (p.gd ?? -2.0) : p.w;
-    ctx.save(); ctx.translate(hx, hy); ctx.rotate(wa); drawWeapon(look.w, wl, (look.w || '').startsWith('db') ? .72 : 1); ctx.restore();
+    const wa = (look.w || '').startsWith('db') && !p.wFix ? Math.atan2(Math.cos(p.nU + p.nF), -Math.sin(p.nU + p.nF)) + (p.gd ?? -2.0) : p.w
+    const wt0 = (look.w || '').slice(0, 2), wfix = wt0 === 'rp' || wt0 === 'sp' || wt0 === 'bw' ? p.lean - (p.chest || 0) : 0; // 突く武器と弓は上体の傾きを打ち消して、狙った向きのまま(先端が真横)
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate(wa + wfix); drawWeapon(look.w, wl, (look.w || '').startsWith('db') ? .72 : 1); ctx.restore();
   }
   ctx.save(); ctx.translate(sh.nx, sh.ny); drawLimb(true, p.nU, p.nF, 0, true, lg, G); ctx.restore();
   if (k === 'drink') { const ex = sh.nx - Math.sin(p.nU) * LEN.upper, ey = sh.ny + Math.cos(p.nU) * LEN.upper; ctx.fillStyle = '#6fd36a'; ell(ex - Math.sin(p.nU + p.nF) * 15, ey + Math.cos(p.nU + p.nF) * 15, 3.5, 5); }

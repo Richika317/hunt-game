@@ -28,8 +28,8 @@ export const ACTS = {
   // 短剣(片手・逆手持ち)
   db1: { dur: .2, hit: .07, dmg: 8, rng: 60, arc: 1.9, lg: 26, anim: 'dbA' },
   db2: { dur: .2, hit: .07, dmg: 8, rng: 60, arc: 1.9, lg: 26, anim: 'dbB' },
-  db3: { dur: .2, hit: .07, dmg: 9, rng: 60, arc: 1.9, lg: 26, anim: 'dbA' },
-  db4: { dur: .34, hit: .13, dmg: 14, rng: 66, arc: 2.6, lg: 44, anim: 'dbC' },
+  db3: { dur: .22, hit: .08, dmg: 9, rng: 64, arc: 1.4, lg: 30, anim: 'dbS' },
+  db4: { dur: .44, hit: .2, dmg: 15, rng: 70, arc: 6.3, lg: 44, anim: 'dbC' },
   dbD: { dur: .4, cut: { d: 170, t0: .04, t1: .2 }, dmg: 15, rng: 46, anim: 'dbCut', cost: 14 },
   dbR: { dur: 1.5, anim: 'dbCut', seq: 1, cost: 26, stock: 2 },
   dbT: { dur: .55, anim: 'dbCut', seq: 1, cost: 14, stock: 1 },
@@ -61,9 +61,9 @@ export const ACTS = {
   mgB: { dur: .7, hit: .12, anim: 'castF', beam: { len: 640, w: 44, dmg: 90 }, mp: 35 },
   mgH: { dur: 1.0, hit: .35, anim: 'castUp' },
   // 弓
-  bw1: { dur: .28, hit: .08, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .75, dmg: 9, r: 6 } },
-  bw2: { dur: .3, hit: .08, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .75, dmg: 13, r: 6 } },
-  bw3: { dur: .44, hit: .12, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .8, dmg: 20, r: 7 } },
+  bw1: { dur: .36, hit: .12, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .75, dmg: 9, r: 6 } },
+  bw2: { dur: .38, hit: .12, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .75, dmg: 13, r: 6 } },
+  bw3: { dur: .52, hit: .16, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .8, dmg: 20, r: 7 } },
   bwB: { dur: .5, hit: .2, anim: 'backshot', proj: { k: 'arrow', spd: 900, life: .75, dmg: 14, r: 6 }, back: 190, iframe: [0, .3], just: [0, .22], cost: 15 },
   bwC: { dur: 99, anim: 'draw', hold: 1 },
   bwL: { dur: 1.75, anim: 'beamC', beamAt: 1.0 },

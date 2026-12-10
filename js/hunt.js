@@ -382,10 +382,10 @@ function strikeAt(A) {
 const UCOL = { gs: ['#ffd040', '#fff3b0'], db: ['#b06aff', '#f0d8ff'], kt: ['#ff3a4a', '#ffffff'], ax: ['#ff8a2a', '#ffe0a0'], mg: ['#9a6aff', '#ffb060'], bw: ['#4ad8ff', '#e0fbff'], rp: ['#ff6ab0', '#ffe0f0'], sp: ['#4a8aff', '#d8e8ff'] };
 const UPLAN = { // 連撃の時刻(最後がとどめ)
   gs: [1.0, 1.3, 2.05], db: [.95, 1.07, 1.19, 1.31, 1.43, 1.55, 1.67, 2.0], kt: [1.75, 1.82, 1.89, 2.05], ax: [1.0, 1.35, 1.7, 2.1],
-  mg: [1.0, 1.2, 1.4, 2.15], bw: [1.0, 1.2, 1.4, 1.6, 2.05], rp: [.95, 1.04, 1.13, 1.22, 1.31, 1.4, 1.49, 2.0], sp: [1.0, 1.25, 1.5, 2.1] };
+  mg: [1.0, 1.2, 1.4, 2.15], bw: [1.0, 1.2, 1.4, 1.6, 2.05], rp: [.95, 1.04, 1.13, 1.22, 1.31, 1.4, 1.49, 2.0], sp: [2.05] }; // 槍は跳んで上から一撃
 const UEND = 2.9;
 function ultStart() {
-  const ranged = MOVES[P.wt].ranged, near = M.mode !== 'dead' && Math.hypot(M.x - P.x, M.y - P.y) < (ranged ? 800 : 480);
+  const ranged = MOVES[P.wt].ranged, near = M.mode !== 'dead' && !M.air && (P.wt === 'sp' || Math.hypot(M.x - P.x, M.y - P.y) < (ranged ? 800 : 480)); // 槍はどこからでも跳んでいく
   const p = near ? { x: M.x, y: M.y } : aimPoint(ranged ? 700 : 240);
   P.a = Math.atan2(p.y - P.y, p.x - P.x); P.face = Math.cos(P.a) >= 0 ? 1 : -1;
   G.ult = { wt: P.wt, t: 0, x: p.x, y: p.y, sx: P.x, sy: P.y, n: 0, fx: [], plan: UPLAN[P.wt], col: UCOL[P.wt] };
@@ -399,19 +399,27 @@ function ultStep(dt) {
   // カメラ: 溜めで寄って、とどめで少し引く
   const fin = U.plan[U.plan.length - 1];
   FX.zoom = t < .8 ? 1 + .22 * (t / .8) : t < fin ? 1.22 : t < fin + .15 ? 1.22 - .3 * ((t - fin) / .15) : Math.min(1, .92 + (t - fin - .15) * .2);
-  if (t >= UEND) { FX.zoom = 1; G.ult = null; return; }
+  if (t >= UEND) { FX.zoom = 1; G.ult = null; P.z = 0; return; }
+  if (U.wt === 'gs') { P.z = t >= 1.5 && t < 2.05 ? 170 * Math.sin(Math.PI * (t - 1.5) / .55) : 0; if (t0 < 1.5 && t >= 1.5) { sfx('roll'); sfx('bigswing'); } } // 大剣: 跳んで縦回転
+  if (U.wt === 'sp') { // 槍: しゃがんで跳び上がり、敵の真上から落ちてくる
+    if (t0 < .55 && t >= .55) { sfx('roll'); burst(P.x, P.y, 5, 20, '#a89878', 260); FX.rings.push({ x: P.x, y: P.y, t: 0, R: 120, l: .4 }); }
+    P.z = t < .55 ? 0 : t < .8 ? 900 * Math.pow((t - .55) / .25, .7) : t < 1.85 ? 900 : t < 2.05 ? 900 * (1 - Math.pow((t - 1.85) / .2, 2)) : 0;
+    if (t0 < .8 && t >= .8) { const d = Math.hypot(U.x - P.x, U.y - P.y) || 1; P.x = U.x - (U.x - P.x) / d * 30; P.y = U.y - (U.y - P.y) / d * 30 + 1; }
+    if (t > .8 && t < 1.85 && Math.random() < .5) ufx('ring', { x: U.x, y: U.y, R: 160 - (t - .8) * 100, life: .2, c: U.col[0] });
+    if (t > 1.85 && t < 2.05) FX.lines.push({ x1: P.x, y1: P.y, x2: P.x, y2: P.y, t: 0, l: .15, c: 'rgba(160,200,255,.8)', w: 14, z: P.z + 60, z2: P.z + 300 });
+  }
   if (t < .8) { // 溜め: 光の粒が吸い込まれる
     for (let i = 0; i < 3; i++) { const a = Math.random() * TAU, r = 160 + Math.random() * 140; FX.p.push({ x: P.x + Math.cos(a) * r, y: P.y + Math.sin(a) * r * .6, z: 40 + Math.random() * 80, vx: -Math.cos(a) * r * 2.2, vy: -Math.sin(a) * r * 1.3, vz: 120, t: 0, l: .4, c: Math.random() < .5 ? c[0] : c[1] }); }
   }
   if (t0 < .02 && t >= 0) { ufx('pillar', { x: P.x, y: P.y, w: 70, life: 1.0, c: c[0] }); ufx('ring', { x: P.x, y: P.y, R: 260, life: .8, c: c[1], inward: 1 }); }
   if (t0 < .8 && t >= .8) { // 解放
     FX.shake = 14; ufx('flash', { life: .18, c: '#fff' }); ufx('speed', { life: .45, x: P.x, y: P.y, c: c[1] }); ufx('ring', { x: P.x, y: P.y, R: 420, life: .5, c: c[0] }); sfx('roll'); sfx('bigswing');
-    if (!MOVES[P.wt].ranged) { // 近接は相手の目の前へ一気に詰める
+    if (!MOVES[P.wt].ranged && U.wt !== 'sp') { // 近接は相手の目の前へ一気に詰める
       const d = Math.hypot(U.x - P.x, U.y - P.y), stop = P.wt === 'sp' || P.wt === 'rp' ? 120 : 95;
       if (d > stop) { ufx('ghostline', { x1: P.x, y1: P.y, x2: U.x - (U.x - P.x) / d * stop, y2: U.y - (U.y - P.y) / d * stop, life: .35, c: c[0] }); P.x = U.x - (U.x - P.x) / d * stop; P.y = U.y - (U.y - P.y) / d * stop; }
     }
     if (U.wt === 'mg') ufx('circle', { x: U.x, y: U.y, R: 210, life: fin - .8 + .4, c: c[0] });
-    if (U.wt === 'gs' || U.wt === 'sp') ufx('blade', { x: U.x, y: U.y, life: fin - .8, c: c[0], spear: U.wt === 'sp' });
+    if (U.wt === 'gs') ufx('blade', { x: U.x, y: U.y, life: fin - .8, c: c[0] });
     if (U.wt === 'mg') ufx('meteor', { x: U.x, y: U.y, life: fin - .8, c: '#ff7a1a' });
     if (U.wt === 'kt') { ufx('ghostline', { x1: P.x, y1: P.y, x2: U.x + Math.cos(P.a) * 160, y2: U.y + Math.sin(P.a) * 160, life: .5, c: '#fff' }); P.x = U.x + Math.cos(P.a) * 150; P.y = U.y + Math.sin(P.a) * 150; ufx('dark', { life: 1.0 }); }
   }
@@ -443,7 +451,7 @@ function ultHit(final) {
     if (!net) G.slow = .55;
   }
   const best = M.mode !== 'dead' && bestIn(x, y, final ? 260 : 190);
-  if (best) { P.gaugeLock = 1; const per = 150 / (U.plan.length - 1); hitPart(best, final ? 130 : per, 3, final ? 'ultF' : 'ult', 0, false); P.gaugeLock = 0; }
+  if (best) { P.gaugeLock = 1; const per = 150 / (U.plan.length - 1); hitPart(best, final ? 130 + (U.plan.length === 1 ? 150 : 0) : per, 3, final ? 'ultF' : 'ult', 0, false); P.gaugeLock = 0; }
 }
 // 描画(layer: 'ground' 地面に貼るもの / 'air' 上に重ねるもの)
 function drawUlt(layer) {
@@ -1095,7 +1103,7 @@ export function drawHunt() {
     const y = b.y * YS, a = 1 - b.t / .35; ctx.strokeStyle = b.c || '#fff6a0'; ctx.globalAlpha = a; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(b.x + 30, y - 420);
     for (let i = 1; i <= 6; i++) ctx.lineTo(b.x + (Math.random() - .5) * 30 * (1 - i / 6), y - 420 + i * 70); ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.globalAlpha = 1; } });
   for (const r of remotes.values()) list.push({ y: r.y, d: () => { drawHunter(r.x, r.y * YS, { ...r, alpha: r.hp <= 0 ? .5 : 1 }, r.look); nameTag(r.x, r.y * YS - 104, r.name); drawBubble(r.id, r.x, r.y * YS - 122); } });
-  list.push({ y: P.y, d: () => { drawHunter(P.x, P.y * YS, { ...P, alpha: P.inv > 0 && P.act?.k !== 'dead' && Math.floor(P.inv * 16) % 2 ? .6 : 1 }, P.look); if (net) { nameTag(P.x, P.y * YS - 104, P.name, '#ffd98a'); drawBubble(net.myId, P.x, P.y * YS - 122); } } });
+  list.push({ y: P.y, d: () => { if (P.z > 0) { ctx.fillStyle = 'rgba(0,0,0,.3)'; ell(P.x, P.y * YS, 18 * Math.max(.3, 1 - P.z / 900), 7 * Math.max(.3, 1 - P.z / 900)); } drawHunter(P.x, P.y * YS - (P.z || 0), { ...P, alpha: P.inv > 0 && P.act?.k !== 'dead' && Math.floor(P.inv * 16) % 2 ? .6 : 1 }, P.look); if (net) { nameTag(P.x, P.y * YS - 104, P.name, '#ffd98a'); drawBubble(net.myId, P.x, P.y * YS - 122); } } });
   list.sort((a, b) => a.y - b.y); for (const o of list) o.d();
   drawFXLines(); drawFXAir(); drawUlt('air'); drawJustWorld();
   ctx.restore();
