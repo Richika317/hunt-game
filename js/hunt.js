@@ -53,7 +53,12 @@ export function startHunt(o) {
   remotes = new Map();
   resetFX(); clearLog();
   follow(P.x, P.y, W, H, true);
-  if (net) {
+  if (net) bindNet();
+  say(o.quest.name + ' 開始!');
+}
+
+// マルチの受信の登録(部屋主が引き継がれたときにも、新しい接続でもう一度呼ぶ)
+function bindNet() {
     net.on('pst', (m, from) => { if (net.isHost) upRemote(from, m); });
     net.on('snap', m => { if (!net.isHost) applySnap(m); });
     net.on('hit', (m, from) => { if (net.isHost) applyHit(m.k, m.d, m.lv, m.sk, from, m.pd, m.sv); });
@@ -64,8 +69,11 @@ export function startHunt(o) {
     net.on('faint', () => { if (net.isHost) addCart(); });
     net.on('end', m => { if (!net.isHost) finish(m); });
     net.on('peerleft', id => { remotes.delete(id); });
-  }
-  say(o.quest.name + ' 開始!');
+}
+// 部屋主が替わった: 新しい接続に付け替える。自分が新しい部屋主なら、モンスターの計算を引き継ぐ
+export function huntRebind(n) {
+  net = n; net.clear('hunt'); bindNet();
+  if (net.isHost) { M.hp = Math.max(1, (M.hpR ?? 1) * M.max); M.seen = 1; if (M.tx != null) { M.x = M.tx; M.y = M.ty; } remotes = new Map(); if (!M.atk && M.mode === 'atk') M.mode = 'idle'; M.t = .5; }
 }
 
 // ---------- 入力 ----------
@@ -136,13 +144,13 @@ export function huntPress(k) {
   if (k === 'guard') { if (A && !cancel) return; faceInput(); act(mv.guard); return; } // 右長押し
   if (k === 'skill') { // 左右同時: 武器技
     if (A && !cancel) return; if (P.skillCD > 0) { say('武器技はまだ使えない(あと' + Math.ceil(P.skillCD) + '秒)'); return; }
-    faceInput(); if (startMove(mv.skill)) { P.skillCD = 6; banner(ACTS[mv.skill].skill, false); }
+    faceInput(); if (startMove(mv.skill)) P.skillCD = 6;
     return;
   }
   if (k === 'ult') { // 左右同時長押し: 奥義
     if (A && !cancel) return;
     if (P.gauge < 100) { say('技ゲージがたまっていない(' + Math.floor(P.gauge) + '%)'); huntPress('skill'); return; }
-    faceInput(); P.gauge = 0; act('ult', { name: mv.ult }); P.inv = Math.max(P.inv, 1.9); banner(mv.ult, true); sfx('enrage');
+    faceInput(); P.gauge = 0; act('ult', { name: mv.ult }); P.inv = Math.max(P.inv, 1.9); sfx('charge', 3);
     if (!net) G.slow = .35;
     return;
   }
@@ -307,7 +315,8 @@ function stagger(t) { if (M.mode === 'dead') return; M.mode = 'flinch'; M.t = t;
 function matk(k) { M.mode = 'atk'; M.atk = { k, t: 0, done: 0 }; M.atkId++; monSound(k); }
 const ULT_NAME = { meteor: '必殺 岩石大噴火', cata: '必殺 地脈崩壊' };
 // 攻撃の始まりの声(ホストもほかの人も鳴らす)
-function monSound(k) { if (ULT_NAME[k]) { banner(ULT_NAME[k], true); sfx('enrage'); return; } if (k === 'roar') { if (M.enr > 27) sfx('enrage'); } else if (k !== 'jab') sfx('grunt'); }
+// 必殺技は名前を出さず、声と赤い範囲で知らせる
+function monSound(k) { if (ULT_NAME[k]) { sfx('enrage'); return; } if (k === 'roar') { if (M.enr > 27) sfx('enrage'); } else if (k !== 'jab') sfx('grunt'); }
 
 // 自分のハンターが攻撃を受ける
 function hurt(d, kb, sx, sy) {
@@ -565,14 +574,14 @@ function snapshot() {
   for (const r of remotes.values()) ps.push({ id: r.id, x: Math.round(r.tx), y: Math.round(r.ty), a: r.a, f: r.face, k: r.act ? r.act.k : '', at: r.act ? r.act.t : 0, lv: r.act ? r.act.lv : 0, hp: r.hp, mv: r.moving ? 1 : 0 });
   return { t: 'snap', time: +G.time.toFixed(1), carts: G.carts, ps,
     m: { x: Math.round(M.x), y: Math.round(M.y), a: +M.a.toFixed(2), f: M.face, mode: M.mode, ak: A ? A.k : '', at: A ? +A.t.toFixed(2) : 0, id: M.atkId, air: M.air ? 1 : 0, lx: A && A.lx != null ? Math.round(A.lx) : null, ly: A && A.ly != null ? Math.round(A.ly) : null,
-      enr: +M.enr.toFixed(1), br: M.broken, pz: M.poisonT > 0 ? 1 : 0, mv: M.moving ? 1 : 0, hp: M.hp > 0 ? 1 : 0, dt: +M.deadT.toFixed(1) } };
+      enr: +M.enr.toFixed(1), br: M.broken, pz: M.poisonT > 0 ? 1 : 0, hr: +(M.hp / M.max).toFixed(3), mv: M.moving ? 1 : 0, hp: M.hp > 0 ? 1 : 0, dt: +M.deadT.toFixed(1) } };
 }
 function applySnap(s) {
   G.time = s.time; G.carts = s.carts;
   const m = s.m;
   M.tx = m.x; M.ty = m.y; M.ta = m.a; M.face = m.f; M.mode = m.mode; M.enr = m.enr; M.broken = m.br; M.pz = m.pz; M.moving = !!m.mv; M.deadT = m.dt;
   if (m.mode === 'flinch' && M.mode !== 'flinch') sfx('flinch');
-  M.air = m.air;
+  M.air = m.air; M.hpR = m.hr;
   if (m.ak) { if (!M.atk || M.atkId !== m.id) { M.atk = { k: m.ak, t: m.at }; monSound(m.ak); } else M.atk.t = Math.max(M.atk.t, m.at); M.atkId = m.id; if (m.lx != null) { M.atk.lx = m.lx; M.atk.ly = m.ly; } } else M.atk = null;
   if (!m.hp && M.mode !== 'dead') M.mode = 'dead';
   const seen = new Set();

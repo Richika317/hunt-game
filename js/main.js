@@ -8,7 +8,7 @@ import { TYPES, typeOf } from './weapons.js';
 import { UNKNOWN, APPRAISE_COST, SKILLS, RARITY, appraise, gemName, gemLv, skill, slotsOf, skillsOf } from './gems.js';
 import { ACTIONS, settings, saveSettings, resetBinds, actionsOf, codeName, waitInput, isWaiting, mouse, mouseWorld, pollPad, pad } from './controls.js';
 import { sfx, playBgm, applyVolume } from './audio.js';
-import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease, huntButton, resetButtons, pouchNow } from './hunt.js';
+import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease, huntButton, resetButtons, pouchNow, huntRebind } from './hunt.js';
 import { enterTown, leaveTown, stepTown, drawTown, townPress, townClick, spotAt, town, nearSpot, sendChat, setTownLook, showBubble } from './town.js';
 import { Net, MAX_PLAYERS } from './net.js';
 import { CROPS, RECIPES, PLOTS, ITEMS, itemInfo, POUCH_SLOTS, SEXES, HAIRS, HAIR_COLORS, WEAPONS, ARMORS, SLOTS, SHOP, QUESTS, MAX_LV, quest, gear, upgradeCost, atkOf, defOf, totalDef, gearOf, lookOf } from './data.js';
@@ -211,7 +211,7 @@ function setupNet(n) {
   net.on('roster', () => renderMembers(), 'main');
   net.on('joined', (m, id) => { const p = net.players.get(id); if (p) say(p.name + ' が入室しました'); }, 'main');
   net.on('peerleft', id => say('ハンターが退出しました'), 'main');
-  net.on('hostlost', () => { const inHunt = scene === 'hunt'; net = null; goVillage('hall'); show('<h2>部屋が閉じられました</h2><p class="sub">部屋主との接続が切れました' + (inHunt ? '。狩りの報酬は受け取れませんでした' : '') + '</p><button class="btn" data-act="close">OK</button>'); }, 'main');
+  net.on('hostlost', () => migrate(), 'main');
   net.on('go', m => { if (!net.isHost) depart(m.q, m.seed, m.slots); }, 'main');
 }
 // 入室履歴に残す(新しい順に8件)
@@ -226,7 +226,30 @@ async function joinRoom(code) {
   if (code.length !== 4) { say('部屋番号は4文字です'); return; }
   show('<h2>部屋に参加中…</h2><p class="note">部屋番号 ' + esc(code) + '</p>');
   try { setupNet(await Net.join(code, { name: hname(), ap: data().stats.ap, gear: gearOf(data().stats) })); rememberRoom(code, false); enterHall(); say('部屋 ' + code + ' に参加しました'); }
-  catch (e) { console.error(e); show('<h2>参加できませんでした</h2><p class="sub">' + esc(e.message || '通信エラー') + '</p><button class="btn" data-act="hallmenu">もどる</button>'); }
+  catch (e) { console.error(e); show('<h2>参加できませんでした</h2><p class="sub">' + esc(e.message || '通信エラー') + '</p>' + (/見つかり/.test(e.message || '') ? '<p class="note">部屋がもう無いときは、同じ番号で部屋を作り直せます</p><div class="row"><button class="btn" data-act="hostsame" data-code="' + esc(code) + '">' + esc(code) + ' で部屋を作る</button></div>' : '') + '<button class="btn sub2" data-act="hallmenu">もどる</button>'); }
+}
+// 部屋主が抜けたら、残った人が同じ番号で部屋主を引き継ぐ。
+// 入った順で次の人が部屋主になり、ほかの人はその人につなぎ直す(次の人もいなければ、その次の人が引き継ぐ)
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let migrating = false;
+async function migrate() {
+  if (migrating || !net) return;
+  migrating = true;
+  const old = net, code = old.code, me = old.myId, order = [...old.players.keys()].filter(id => id !== old.hostId), idx = Math.max(0, order.indexOf(me));
+  net = null; old.closed = true; try { old.peer.destroy(); } catch { /* 無視 */ }
+  say('部屋主が抜けました。部屋 ' + code + ' を引き継いでいます…');
+  const info = { name: hname(), ap: data().stats.ap, gear: gearOf(data().stats) }, start = Date.now();
+  let n = null;
+  while (!n && Date.now() - start < 30000) {
+    const myTurn = Date.now() - start >= idx * 6000; // 自分の順番が来たら部屋主になってみる
+    try { n = myTurn ? await Net.host(info, code, true) : await Net.join(code, info); }
+    catch (e) { try { n = await Net.join(code, info); } catch { await sleep(1200); } }
+  }
+  migrating = false;
+  if (!n) { const inHunt = scene === 'hunt'; goVillage('hall'); show('<h2>部屋が閉じられました</h2><p class="sub">部屋を引き継げませんでした' + (inHunt ? '。狩りの報酬は受け取れませんでした' : '') + '</p><button class="btn" data-act="close">OK</button>'); return; }
+  setupNet(n); rememberRoom(code, n.isHost);
+  if (scene === 'hunt') huntRebind(n); else if (scene === 'hall') enterHall();
+  say(n.isHost ? 'あなたが部屋主になりました(部屋 ' + code + ')' : '新しい部屋主につながりました(部屋 ' + code + ')');
 }
 function enterHall() {
   leaveTown(); setScene('hall');
@@ -473,6 +496,7 @@ async function onButton(e) {
   else if (a === 'mouseaim') { settings.mouseAim = !settings.mouseAim; saveSettings(); settingsPanel(); }
   else if (a === 'account') { if (S.state().user) S.logout(); else S.login().catch(err => { console.error(err); say('ログインに失敗しました'); }); }
   else if (a === 'host') hostRoom();
+  else if (a === 'hostsame') hostRoom(b.dataset.code);
   else if (b.dataset.rejoin) { const r = data().stats.rooms.find(x => x.code === b.dataset.rejoin); if (r && r.host && !b.dataset.asguest) hostRoom(r.code); else joinRoom(b.dataset.rejoin); }
   else if (a === 'join') joinRoom($('code').value);
   else if (a === 'hallmenu') hallMenu();

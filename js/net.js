@@ -14,7 +14,7 @@ class LocalConn {
   constructor(me, other) { this.me = me; this.peer = other; this.h = {}; }
   on(e, f) { (this.h[e] = this.h[e] || []).push(f); }
   emit(e, a) { (this.h[e] || []).forEach(f => f(a)); }
-  send(d) { this.me.ch.postMessage({ k: 'data', from: this.me.id, to: this.peer, d }); }
+  send(d) { if (this.me.dead) return; this.me.ch.postMessage({ k: 'data', from: this.me.id, to: this.peer, d }); }
   close() { this.me.ch.postMessage({ k: 'close', from: this.me.id, to: this.peer }); this.me.conns.delete(this.peer); this.emit('close'); }
 }
 class LocalPeer {
@@ -34,7 +34,7 @@ class LocalPeer {
     else if (m.k === 'data' && c) c.emit('data', m.d);
     else if (m.k === 'close' && c) { this.conns.delete(m.from); c.emit('close'); }
   }
-  destroy() { for (const c of [...this.conns.values()]) c.close(); this.ch.close(); }
+  destroy() { for (const c of [...this.conns.values()]) c.close(); this.dead = true; this.ch.close(); }
 }
 
 // PeerJS を読み込む(必要になったときだけ)
@@ -66,18 +66,19 @@ export class Net {
   emit(type, m, from) { const hs = this.h.get(type); if (hs) for (const f of hs.values()) { try { f(m, from); } catch (e) { console.error(e); } } }
 
   // 部屋を作る
-  static async host(me, want) {
+  // strict: want の番号でしか作らない(部屋主の引き継ぎ用)
+  static async host(me, want, strict) {
     const Peer = await loadPeerJS(), n = new Net();
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < (strict ? 1 : 4); i++) {
       const code = i === 0 && /^[A-Z0-9]{4}$/.test(want || '') ? want : newCode(); // 前と同じ番号で作れれば作る
       try {
         n.peer = await openPeer(Peer, PREFIX + code);
-        n.code = code; n.isHost = true; n.myId = n.peer.id;
+        n.code = code; n.isHost = true; n.myId = n.peer.id; n.hostId = n.myId;
         n.players.set(n.myId, { name: clean(me.name, 12), ap: cleanAp(me.ap), gear: cleanGear(me.gear) });
         n.peer.on('connection', c => n.accept(c));
         n.peer.on('disconnected', () => { try { n.peer.reconnect(); } catch { /* 無視 */ } });
         return n;
-      } catch (e) { if (e.type !== 'unavailable-id') throw e; }
+      } catch (e) { if (e.type !== 'unavailable-id' || strict) throw e; }
     }
     throw new Error('部屋を作れませんでした');
   }
@@ -128,7 +129,7 @@ export class Net {
     return n;
   }
 
-  send(m) { if (this.isHost) this.emit(m.t, m, this.myId); else if (this.hostConn) this.hostConn.send(m); } // 参加者→ホスト
+  send(m) { if (this.closed) return; if (this.isHost) this.emit(m.t, m, this.myId); else if (this.hostConn) this.hostConn.send(m); } // 参加者→ホスト
   broadcast(m, except) { for (const [id, c] of this.conns) if (id !== except) { try { c.send(m); } catch { /* 切断中 */ } } } // ホスト→全員
   leave() {
     this.closed = true;
