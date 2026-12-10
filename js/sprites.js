@@ -124,13 +124,14 @@ function drawCape(look, aid, sway) {
 const HK = .045, HS = 560 * HK;
 const headRect = im => ctx.drawImage(im, -275 * HK, 4 - 404 * HK, HS, HS);
 // 髪は頭のてっぺん付近を中心に少し大きく、ほんの少し前へ(地肌が見えないように)
-const HAIR_S = 1.05, HAIR_DX = -.3, HPX = (178 - 275) * HK, HPY = 4 + (195 - 404) * HK; // 額の前を中心に広げる(顔の形に合わせた切り抜きはそのまま、後ろだけ広がる)
+const HAIR_S = 1.03, HAIR_DX = -.15, HPX = (178 - 275) * HK, HPY = 4 + (195 - 404) * HK; // 額の前を中心に広げる(顔の形に合わせた切り抜きはそのまま、後ろだけ広がる)
 const hairRect = im => { ctx.save(); ctx.translate(HPX + HAIR_DX, HPY); ctx.scale(HAIR_S, HAIR_S); ctx.translate(-HPX, -HPY); headRect(im); ctx.restore(); };
 // 髪の画像に色を付ける(明るい灰色で描いた髪に、選んだ色を掛け合わせる)
 const tinted = {};
-// back: true=後ろ髪 / 'under'=顔の後ろに回る部分(もみあげ・奥のツインテ)も含む全体
+// 髪は4枚: <髪型>_back(後ろ髪・体の奥) / _far(奥のもみあげ・顔の奥) / _side(手前のもみあげ) / <髪型>(前髪)。
+// part: true=後ろ髪、'far' / 'side'、なし=前髪
 function hairImg(h, c, back) {
-  const suf = back === 'under' ? '_under' : back ? '_back' : '';
+  const suf = back === true ? '_back' : back ? '_' + back : '';
   const im = img('assets/hair/' + h + suf + '.png'); if (!im) return null;
   const key = h + c + suf;
   if (!tinted[key]) {
@@ -155,9 +156,9 @@ function drawHairBack(ap, tilt) {
 }
 function drawHead(ap, tilt) {
   ctx.save(); ctx.translate(0, SHOULDER - 2); ctx.rotate(tilt);
-  const face = img('assets/head/face_' + ap.s + '.png'), hair = hairImg(ap.h, ap.c, false), under = face && hairImg(ap.h, ap.c, 'under');
-  if (under) hairRect(under); // 顔より奥の髪(もみあげ・奥のツインテ)
-  if (face) headRect(face);
+  const face = img('assets/head/face_' + ap.s + '.png'), hair = hairImg(ap.h, ap.c, false), far = face && hairImg(ap.h, ap.c, 'far'), side = face && hairImg(ap.h, ap.c, 'side');
+  if (far) hairRect(far); // 奥のもみあげ(顔に隠れる)
+  if (face) { headRect(face); const top = hairImg(ap.h, ap.c, 'top'); if (top) hairRect(top); if (side) hairRect(side); } // 後ろ髪のうち頭にかぶる部分と手前のもみあげは顔の上
   else {
     ctx.fillStyle = '#f2d6b8'; ctx.beginPath(); ctx.arc(0, -12, 10, 0, TAU); ctx.fill(); ctx.stroke();
     if (ap.s === 'm') { ctx.beginPath(); ctx.moveTo(-10, -10); ctx.lineTo(-9, -4); ctx.lineTo(-3, -2); ctx.stroke(); }
