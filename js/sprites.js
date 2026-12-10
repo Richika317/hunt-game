@@ -114,7 +114,7 @@ function drawCape(look, aid, sway) {
 }
 // 頭まわりの画像(顔・髪・後ろ髪)はどれも同じ大きさのキャンバス(560px角を半分に縮小)で、位置がそろえてある。
 // 首の付け根が (275, 404) の位置。HK は画像1pxあたりの大きさ
-const HK = .074, HS = 560 * HK;
+const HK = .06, HS = 560 * HK;
 const headRect = im => ctx.drawImage(im, -275 * HK, 4 - 404 * HK, HS, HS);
 // 髪の画像に色を付ける(明るい灰色で描いた髪に、選んだ色を掛け合わせる)
 const tinted = {};
