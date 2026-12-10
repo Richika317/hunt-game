@@ -187,6 +187,7 @@ function menuPanel() {
 
 // 施設に話しかけた
 town.onInteract = id => {
+  if (!/^(tofarm|tovillage|exit)$/.test(id)) sfx('open');
   if (id === 'smith') { smithType = typeOf(data().stats.equip.w); smithPanel(); }
   else if (id === 'shop') shopPanel();
   else if (id === 'home') homePanel();
@@ -358,7 +359,7 @@ async function doAppraise(n) {
   show('<div class="gacha r' + top + '"><div class="gemicon spin" style="--c:' + RARITY[top - 1].color + '"></div><p class="sub">鑑定中…</p></div>');
   sfx('charge', 1); setTimeout(() => sfx('charge', 2), 400); setTimeout(() => sfx('charge', 3), 800);
   setTimeout(() => {
-    sfx(top >= 3 ? 'clear' : 'craft');
+    sfx(top >= 3 ? 'rare' : 'gem');
     show('<h2>' + (top >= 4 ? 'レジェンド!!' : top >= 3 ? 'エピック!' : '鑑定結果') + '</h2><div class="gres">' + got.map((g, i) => { const k = skill(g.s), r = RARITY[g.r - 1];
       return '<div class="gcard r' + g.r + '" style="--c:' + r.color + ';animation-delay:' + i * .08 + 's"><div class="gemicon" style="--c:' + k.color + '"></div><b>' + esc(k.name) + '珠</b><span class="stars">' + '★'.repeat(g.r) + '</span><small>' + esc(k.desc) + '(Lv' + gemLv(g) + ')</small></div>'; }).join('') +
       '</div><div class="row"><button class="btn" data-act="gemshop">もどる</button><button class="btn sub2" data-act="jewels">宝石をはめる</button></div>');
@@ -415,7 +416,8 @@ function settingsPanel() {
 function pay(d, c) { for (const [k, n] of Object.entries(c.cost)) { d.items[k] -= n; if (d.items[k] <= 0) delete d.items[k]; } d.stats.zenny -= c.z; }
 async function onButton(e) {
   const b = e.target.closest('button'); if (!b) return;
-  const a = b.dataset.act; sfx('ui');
+  const a = b.dataset.act;
+  sfx(a === 'close' || a === 'cancel' ? 'cancel' : b.dataset.tab || b.dataset.ctab || b.dataset.cell || b.dataset.wtype || a === 'stab' ? 'tick' : a === 'host' || a === 'join' || b.dataset.quest || b.dataset.rejoin || a === 'village' ? 'decide' : 'ui');
   if (a === 'village') goVillage();
   else if (a === 'close') hide();
   else if (a === 'login') S.login().catch(err => { console.error(err); say('ログインに失敗しました'); });
@@ -573,6 +575,7 @@ function townHud() {
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   pollPad();
+  if (scene === 'farm' && Math.random() < dt / 25) sfx('piglet'); // 農場の動物の声
   cv.style.cursor = (isTown()) && mouse.on && ov.hidden && spotAt(mouseWorld().x, mouseWorld().y) ? 'pointer' : scene === 'hunt' && ov.hidden ? 'crosshair' : '';
   if (scene === 'hunt') { if (!paused) stepHunt(dt); drawHunt(); huntHud(); }
   else if (isTown()) { if (ov.hidden) stepTown(dt); drawTown(); townHud(); }

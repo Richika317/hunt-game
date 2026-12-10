@@ -59,7 +59,7 @@ export function startHunt(o) {
     net.on('hit', (m, from) => { if (net.isHost) applyHit(m.k, m.d, m.lv, m.sk, from, m.pd, m.sv); });
     net.on('strike', m => { if (!net.isHost) checkStrike(m); });
     net.on('stones', m => { if (!net.isHost) addStones(m); });
-    net.on('say', m => { if (!net.isHost) { const t = String(m.msg).slice(0, 60); say(t); if (/破壊/.test(t)) sfx('break'); } });
+    net.on('say', m => { if (!net.isHost) { const t = String(m.msg).slice(0, 60); say(t); if (/破壊/.test(t)) sfx('break'); if (/激突/.test(t)) sfx('crash'); } });
     net.on('drop', m => { if (!net.isHost) G.drops.push(m); });
     net.on('faint', () => { if (net.isHost) addCart(); });
     net.on('end', m => { if (!net.isHost) finish(m); });
@@ -167,6 +167,7 @@ function hitPart(best, dmg, lv, k, weak, melee) {
   FX.hitstop = melee ? .045 + lv * .03 : .02; FX.shake = Math.max(FX.shake, (melee ? 3 : 1) + lv * 3);
   burst(best.x, best.y, 90, 6 + lv * 3, el > 0 ? (P.elem[0] === 'fire' ? '#ff7a3a' : '#ffe04a') : best.k === 'head' ? '#ffb347' : '#f4ead6', 220);
   M.hitT = .08; sfx(lv >= 2 || k === 'gsChop' || k === 'ax2' ? 'heavy' : 'hit');
+  if (el > 0 && P.elem[0] === 'thunder' && performance.now() - (G.thT || 0) > 600) { G.thT = performance.now(); sfx('thunder'); }
   if (melee && P.sh <= 15 && !G.warnSh) { G.warnSh = 1; say('切れ味が落ちている — 砥石で研ごう'); }
   const sk = k === 'gsChop' || k === 'mgF' || k === 'bwS' ? 'chop' : k === 'gs3' || k === 'ax2' || k === 'ktS' ? 's3' : k;
   const pd = Math.round(d * (1 + .15 * (P.sk.break || 0))); // 部位へのダメージ
@@ -197,11 +198,11 @@ function stepProj(dt) {
   G.proj = G.proj.filter(p => p.life > 0);
 }
 function explode(p) {
-  FX.rings.push({ x: p.x, y: p.y, t: .55 }); burst(p.x, p.y, 40, 30, '#ff9a3a', 320); FX.shake = Math.max(FX.shake, 8); sfx('stone');
+  FX.rings.push({ x: p.x, y: p.y, t: .55 }); burst(p.x, p.y, 40, 30, '#ff9a3a', 320); FX.shake = Math.max(FX.shake, 8); sfx('explode');
   let best = null; for (const q of hitParts()) if (Math.hypot(q.x - p.x, q.y - p.y) < p.aoe + q.r) { const pr = GOLEM_PARTS[q.k].pr; if (!best || pr > best.pr) best = Object.assign({ pr }, q); }
   if (best && M.mode !== 'dead') hitPart(best, p.dmg, 2, 'mgF', 0, false);
 }
-function announce(msg) { say(msg); if (/破壊/.test(msg)) sfx('break'); if (net && net.isHost) net.broadcast({ t: 'say', msg }); }
+function announce(msg) { say(msg); if (/破壊/.test(msg)) sfx('break'); if (/激突/.test(msg)) sfx('crash'); if (net && net.isHost) net.broadcast({ t: 'say', msg }); }
 // モンスターにダメージを与える(ホストのみ)
 function applyHit(k, d, lv, sk, from, pd, sv) {
   if (M.mode === 'dead' || !MON.parts[k]) return;
@@ -234,8 +235,10 @@ function applyHit(k, d, lv, sk, from, pd, sv) {
   if (M.hp <= 0) { M.hp = 0; M.mode = 'dead'; M.atk = null; announce('ゴーレムを討伐した!'); G.endT = 3.2; FX.shake = 12; G.stones = []; }
   else if (!M.limp && M.hp < M.max * .2) { M.limp = 1; announce('ゴーレムが足を引きずっている…'); }
 }
-function stagger(t) { if (M.mode === 'dead') return; M.mode = 'flinch'; M.t = t; M.atk = null; }
-function matk(k) { M.mode = 'atk'; M.atk = { k, t: 0, done: 0 }; M.atkId++; }
+function stagger(t) { if (M.mode === 'dead') return; M.mode = 'flinch'; M.t = t; M.atk = null; sfx('flinch'); }
+function matk(k) { M.mode = 'atk'; M.atk = { k, t: 0, done: 0 }; M.atkId++; monSound(k); }
+// 攻撃の始まりの声(ホストもほかの人も鳴らす)
+function monSound(k) { if (k === 'roar') { if (M.enr > 27) sfx('enrage'); } else sfx('grunt'); }
 
 // 自分のハンターが攻撃を受ける
 function hurt(d, kb, sx, sy) {
@@ -456,7 +459,8 @@ function applySnap(s) {
   G.time = s.time; G.carts = s.carts;
   const m = s.m;
   M.tx = m.x; M.ty = m.y; M.ta = m.a; M.face = m.f; M.mode = m.mode; M.enr = m.enr; M.broken = m.br; M.pz = m.pz; M.moving = !!m.mv; M.deadT = m.dt;
-  if (m.ak) { if (!M.atk || M.atkId !== m.id) M.atk = { k: m.ak, t: m.at }; else M.atk.t = Math.max(M.atk.t, m.at); M.atkId = m.id; } else M.atk = null;
+  if (m.mode === 'flinch' && M.mode !== 'flinch') sfx('flinch');
+  if (m.ak) { if (!M.atk || M.atkId !== m.id) { M.atk = { k: m.ak, t: m.at }; monSound(m.ak); } else M.atk.t = Math.max(M.atk.t, m.at); M.atkId = m.id; } else M.atk = null;
   if (!m.hp && M.mode !== 'dead') M.mode = 'dead';
   const seen = new Set();
   for (const p of s.ps) { if (p.id === net.myId) continue; seen.add(p.id); upRemote(p.id, p); }

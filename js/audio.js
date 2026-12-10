@@ -15,6 +15,7 @@ export function unlock() {
   noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
   const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   if (wantBgm) playBgm(wantBgm, true);
+  for (const n of SE_FILES) loadFile('se_' + n); // 先に読み込んでおく
 }
 addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
 export function applyVolume() {
@@ -43,6 +44,10 @@ function hiss(type, f0, f1, dur, vol, q = 1, out = seG, t = ac.currentTime) {
   s.buffer = noise; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
   env(g, t, .004, vol, dur); s.connect(f).connect(g).connect(out); s.start(t, Math.random() * .5); s.stop(t + dur + .05);
 }
+// 用意した音声ファイル(assets/audio/se_<名前>.mp3)。無い名前は合成音で鳴らす
+const SE_FILES = ['ui', 'tick', 'open', 'cancel', 'decide', 'craft', 'gem', 'rare', 'clear', 'roar', 'enrage', 'grunt', 'flinch', 'stone', 'crash', 'break', 'roll', 'bigswing', 'swing', 'explode', 'thunder', 'howl', 'piglet'];
+// 何度も鳴る音は、毎回少しだけ高さを変えて単調にならないように
+const JITTER = { swing: .08, bigswing: .06, hit: .08, heavy: .05, roll: .06, stone: .08, grunt: .05, tick: .04, ui: .03 };
 const SFX = {
   swing: () => hiss('bandpass', 700, 2400, .16, .5, 1.5),
   bigswing: () => { hiss('bandpass', 400, 1600, .26, .6, 1.2); },
@@ -62,11 +67,18 @@ const SFX = {
   fail: () => { const t = ac.currentTime; [392, 330, 262].forEach((f, i) => tone('triangle', f, f * .97, .5, .28, seG, t + i * .22)); },
   step: () => hiss('lowpass', 500, 200, .05, .08),
 };
+// ファイルも合成音も無い名前は、近い音で代用
+const ALIAS = { tick: 'ui', open: 'ui', cancel: 'ui', decide: 'craft', gem: 'potion', rare: 'clear', enrage: 'roar', grunt: 'hurt', flinch: 'hurt', crash: 'stone', explode: 'stone', thunder: 'heavy', howl: 'roar', piglet: 'ui' };
 export function sfx(name, arg) {
   if (!ac || settings.se <= 0) return;
   const f = loadFile('se_' + name);
-  if (f && f !== 'loading') { const s = ac.createBufferSource(); s.buffer = f; s.connect(seG); s.start(); return; }
-  if (SFX[name]) try { SFX[name](arg); } catch { /* 無視 */ }
+  if (f && f !== 'loading') {
+    const s = ac.createBufferSource(); s.buffer = f;
+    const j = JITTER[name]; if (j) s.playbackRate.value = 1 + (Math.random() * 2 - 1) * j;
+    s.connect(seG); s.start(); return;
+  }
+  const n = SFX[name] ? name : ALIAS[name];
+  if (SFX[n]) try { SFX[n](arg); } catch { /* 無視 */ }
 }
 
 // ---- BGM ----
