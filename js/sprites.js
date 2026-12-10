@@ -72,7 +72,7 @@ function hunterPose(h) {
 // ---- 仮の絵の各パーツ(関節の位置が原点、下向きに伸びる) ----
 function segPart(part, aid, len, wid, col) {
   const im = img('assets/armor/' + aid + '/' + part + '.png');
-  if (im) { const H = len * 1.3, W = im.width * H / im.height; ctx.drawImage(im, -W / 2, -len * .12, W, H); return true; }
+  if (im) { const up = part === 'upper', H = len * (up ? 1.45 : 1.3), W = im.width * H / im.height; ctx.drawImage(im, -W / 2, -len * (up ? .3 : .12), W, H); return true; } // 上腕は肩の付け根を覆うよう少し上から
   ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(-wid / 2, -2, wid, len + 4, wid / 2); ctx.fill(); ctx.stroke();
   return false;
 }
