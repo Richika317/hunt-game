@@ -1,4 +1,4 @@
-// モンスターのデータ: 部位ごとの肉質、属性、状態異常の効きやすさ、部位破壊と討伐報酬の確率。
+// モンスターのデータ: 部位ごとの通りやすさ、属性、状態異常の効きやすさ、部位破壊と討伐報酬の確率。
 // 図鑑にもこのデータがそのまま表示される。
 import { MAT } from './data.js';
 
@@ -27,7 +27,7 @@ export const MONSTERS = {
     id: 'golem', name: '岩巨人ゴーレム', kind: '巨人型', size: '大型', habitat: '岩場',
     desc: '古代の魔力で動く岩の巨人。背中の魔晶石から力を得ており、怒ると割れ目のマグマが赤く燃える。動きは鈍いが一撃が重く、岩を投げてくる。',
     hp: 3000,
-    // 肉質: 数値が大きいほどダメージが通る(物理は 0〜100、属性は 0〜30 くらい)
+    // 通りやすさ: 数値が大きいほどダメージが通る(物理は 0〜100、属性は 0〜30 くらい)
     parts: {
       head: { name: '頭部', hz: { cut: 72, pierce: 75, shot: 60, magic: 58 }, el: { fire: 0, water: 25, thunder: 12, ice: 18, dragon: 10 }, brk: 320,
         reward: [{ item: MAT.head, p: 100 }], breakFx: '片目の光が消える' },
@@ -49,7 +49,7 @@ export const MONSTERS = {
 };
 export const monster = id => MONSTERS[id];
 
-// 弱点の★: 全部位の属性肉質の最大値から
+// 弱点の★: 全部位の属性通りやすさの最大値から
 export function elemStars(m, el) {
   const v = Math.max(...Object.values(m.parts).map(p => p.el[el] || 0));
   return v >= 25 ? 3 : v >= 18 ? 2 : v >= 10 ? 1 : 0;

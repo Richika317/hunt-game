@@ -1,4 +1,4 @@
-// 村と集会所。歩き回って施設や人に話しかける。集会所では他のハンターと同じ部屋にいる。
+// 村とギルド酒場。歩き回って施設や人に話しかける。ギルド酒場では他のハンターと同じ部屋にいる。
 import { ctx, TAU, YS, cl, ell, seeded, inp, running, follow, beginWorld, view, nameTag, bubble, stepFX, drawFXAir } from './core.js';
 import { drawHunter } from './sprites.js';
 import { lookOf, CROPS, PLOTS } from './data.js';
@@ -11,20 +11,20 @@ const rnd = seeded(5);
 const VILLAGE = {
   id: 'village', name: 'ナギの村', W: 1600, H: 1100, spawn: { x: 800, y: 700 }, ground: '#6f8f3e',
   buildings: [
-    { x: 800, y: 250, w: 380, d: 120, h: 150, roof: '#7a3a24', wall: '#c8a878', label: '集会所', big: 1 },
-    { x: 400, y: 360, w: 260, d: 100, h: 110, roof: '#3e4652', wall: '#9a8f80', label: '加工屋', chimney: 1 },
+    { x: 800, y: 250, w: 380, d: 120, h: 150, roof: '#7a3a24', wall: '#c8a878', label: 'ギルド酒場', big: 1 },
+    { x: 400, y: 360, w: 260, d: 100, h: 110, roof: '#3e4652', wall: '#9a8f80', label: '鍛冶屋', chimney: 1 },
     { x: 1200, y: 360, w: 220, d: 90, h: 90, roof: '#b8452e', wall: '#d8c09a', label: 'アイテム屋', stall: 1 },
     { x: 380, y: 860, w: 220, d: 100, h: 100, roof: '#8a6a3a', wall: '#e0cfa8', label: '自宅' },
   ],
   spots: [
-    { id: 'hall', x: 800, y: 270, r: 60, label: '集会所に入る' },
-    { id: 'smith', x: 400, y: 420, r: 60, label: '加工屋の親方', npc: { ap: { s: 'm', h: 'short', c: '#e8e8f0' }, g: 'g2', b: 'b0', k: 'k0', f: 'f2' } },
+    { id: 'hall', x: 800, y: 270, r: 60, label: 'ギルド酒場に入る' },
+    { id: 'smith', x: 400, y: 420, r: 60, label: '鍛冶屋の親方', npc: { ap: { s: 'm', h: 'short', c: '#e8e8f0' }, g: 'g2', b: 'b0', k: 'k0', f: 'f2' } },
     { id: 'shop', x: 1200, y: 410, r: 60, label: 'アイテム屋', npc: { ap: { s: 'f', h: 'bob', c: '#c8742a' }, g: 'g0', b: 'b0', k: 'k0', f: 'f0' } },
     { id: 'home', x: 380, y: 880, r: 60, label: '自宅' },
     { id: 'chest', x: 520, y: 900, r: 50, label: 'アイテムチェスト', chest: 1 },
     { id: 'tofarm', x: 1555, y: 640, r: 60, label: '農場へ行く', sign: 1 },
     { id: 'gem', x: 1010, y: 700, r: 60, label: '宝石鑑定士', npc: { ap: { s: 'm', h: 'long', c: '#9a6ae0' }, g: 'g3', b: 'b3', k: 'k0', f: 'f0' } },
-    { id: 'quest', x: 1200, y: 850, r: 60, label: 'クエスト受付', npc: { ap: { s: 'f', h: 'pony', c: '#2a2420' }, g: 'g3', b: 'b3', k: 'k3', f: 'f3' }, board: 1 },
+    { id: 'quest', x: 1200, y: 850, r: 60, label: '依頼受付', npc: { ap: { s: 'f', h: 'pony', c: '#2a2420' }, g: 'g3', b: 'b3', k: 'k3', f: 'f3' }, board: 1 },
   ],
   props: [],
 };
@@ -33,7 +33,7 @@ const FARM = {
   buildings: [{ x: 960, y: 260, w: 240, d: 90, h: 100, roof: '#6a4a2a', wall: '#d8c09a', label: '納屋' }],
   spots: [
     ...Array.from({ length: PLOTS }, (_, i) => ({ id: 'plot' + i, i, x: 300 + (i % 3) * 170, y: 380 + Math.floor(i / 3) * 190, r: 60, label: '畑 ' + (i + 1), plot: 1 })),
-    { id: 'craft', x: 960, y: 330, r: 60, label: '調合台', table: 1 },
+    { id: 'craft', x: 960, y: 330, r: 60, label: '錬金台', table: 1 },
     { id: 'chest', x: 1080, y: 520, r: 50, label: 'アイテムチェスト', chest: 1 },
     { id: 'tovillage', x: 50, y: 560, r: 60, label: '村へ戻る', sign: 1 },
   ],
@@ -42,17 +42,17 @@ const FARM = {
 for (let i = 0; i < 26; i++) { const t = i / 26; FARM.props.push({ k: 'tree', x: 40 + t * 1120, y: 70 + Math.sin(i) * 12, r: 40 + (i % 3) * 8, solid: 30 }); }
 for (const [x, y] of [[700, 560], [740, 580], [1100, 640]]) FARM.props.push({ k: 'barrel', x, y, solid: 14 });
 const HALL = {
-  id: 'hall', name: '集会所', W: 1100, H: 760, spawn: { x: 550, y: 600 }, ground: '#7a5a3a', indoor: 1,
+  id: 'hall', name: 'ギルド酒場', W: 1100, H: 760, spawn: { x: 550, y: 600 }, ground: '#7a5a3a', indoor: 1,
   buildings: [],
   spots: [
-    { id: 'hallquest', x: 550, y: 200, r: 70, label: 'クエストボード', board: 1 },
-    { id: 'hallnpc', x: 850, y: 210, r: 60, label: '受付嬢', npc: { ap: { s: 'f', h: 'pony', c: '#2a2420' }, g: 'g3', b: 'b3', k: 'k3', f: 'f3' } },
+    { id: 'hallquest', x: 550, y: 200, r: 70, label: '依頼掲示板', board: 1 },
+    { id: 'hallnpc', x: 850, y: 210, r: 60, label: '依頼係', npc: { ap: { s: 'f', h: 'pony', c: '#2a2420' }, g: 'g3', b: 'b3', k: 'k3', f: 'f3' } },
     { id: 'exit', x: 550, y: 730, r: 60, label: '村へ出る' },
     { id: 'chest', x: 220, y: 230, r: 50, label: 'アイテムチェスト', chest: 1 },
-    { id: 'smith', x: 110, y: 420, r: 55, label: '加工屋(出張)', npc: { ap: { s: 'm', h: 'spiky', c: '#3a2a20' }, g: 'g2', b: 'b2', k: 'k0', f: 'f2' } },
+    { id: 'smith', x: 110, y: 420, r: 55, label: '鍛冶屋(出張)', npc: { ap: { s: 'm', h: 'spiky', c: '#3a2a20' }, g: 'g2', b: 'b2', k: 'k0', f: 'f2' } },
     { id: 'gem', x: 110, y: 610, r: 55, label: '宝石鑑定士', npc: { ap: { s: 'm', h: 'long', c: '#9a6ae0' }, g: 'g3', b: 'b3', k: 'k0', f: 'f0' } },
     { id: 'shop', x: 1000, y: 610, r: 55, label: 'アイテム屋(出張)', npc: { ap: { s: 'f', h: 'bob', c: '#c8742a' }, g: 'g0', b: 'b0', k: 'k0', f: 'f0' } },
-    { id: 'craft', x: 1010, y: 250, r: 55, label: '調合台', table: 1 },
+    { id: 'craft', x: 1010, y: 250, r: 55, label: '錬金台', table: 1 },
     { id: 'farmmgr', x: 300, y: 720, r: 55, label: '農場の管理', sign: 1 },
   ],
   props: [],

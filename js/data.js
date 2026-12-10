@@ -105,7 +105,7 @@ export const ITEMS = {
   [MAT.crystal]: { key: 'crystal', cat: 'mat', desc: '背中の魔晶石を破壊すると手に入る結晶', icon: ['gem', '#b98cff'] },
   [MAT.gem]: { key: 'gem_earth', cat: 'mat', desc: 'まれに手に入る宝玉。中で炎が揺らめく', icon: ['orb', '#e03a2a', '#ffcf4a'] },
   '未鑑定の宝石': { key: 'gem_raw', cat: 'gem', desc: '宝石鑑定士に見せるとスキル付きの宝石になる', icon: ['rock', '#8a7a6a', '#d8c8a8'] },
-  // 調合で作る、狩りで使う物(アイテム選択で使う)
+  // 錬金で作る、狩りで使う物(アイテム選択で使う)
   'エクスポーション': { key: 'elixir', cat: 'use', max: 2, heal: 999, desc: '体力を全回復する', icon: ['bottle', '#e04a8a', '#ffd98a'] },
   'スタミナポーション': { key: 'stamina', cat: 'use', max: 3, buff: ['stam', 90], desc: '90秒間スタミナが減らない', icon: ['bottle', '#f0b030'] },
   'アタックポーション': { key: 'might', cat: 'use', max: 3, buff: ['atk', 120], desc: '120秒間 攻撃力 +10%', icon: ['bottle', '#d83a2a'] },
@@ -128,7 +128,7 @@ export const CROPS = {
   '魔力草の種': { yield: '魔力草', n: [2, 3], min: 40, color: '#9a6ae0' },
 };
 export const PLOTS = 6;
-// 調合のレシピ(作った物はチェストへ)
+// 錬金のレシピ(作った物はチェストへ)
 export const RECIPES = [
   { out: 'ポーション', n: 1, in: { '薬草': 1, '美味しいキノコ': 1 } },
   { out: 'ハイポーション', n: 1, in: { 'ポーション': 1, 'ハチミツ': 1 } },
@@ -153,7 +153,7 @@ export const SHOP = [
 // クエスト。monster が null のものは画像待ちで受注できない
 export const QUESTS = [
   { id: 'q_golem', name: '岩巨人ゴーレム討伐', stars: 3, monster: 'golem', limit: 900, reward: 800, desc: '岩場に現れた岩巨人を討伐せよ', gems: [0, 1], gemP: .25 },
-  { id: 'q_golem_hr', name: '【上位】岩巨人ゴーレム討伐', stars: 6, monster: 'golem', limit: 900, reward: 2000, hpMul: 2.2, dmgMul: 1.4, desc: '強くなった岩巨人。未鑑定の宝石が必ず手に入る', gems: [1, 2], gemP: 1 },
+  { id: 'q_golem_hr', name: '【上級】岩巨人ゴーレム討伐', stars: 6, monster: 'golem', limit: 900, reward: 2000, hpMul: 2.2, dmgMul: 1.4, desc: '強くなった岩巨人。未鑑定の宝石が必ず手に入る', gems: [1, 2], gemP: 1 },
   { id: 'q_dragon', name: '紅蓮竜討伐', stars: 5, monster: null, desc: '画像の準備中' },
   { id: 'q_orc', name: 'オーク族長討伐', stars: 4, monster: null, desc: '画像の準備中' },
   { id: 'q_wolf', name: '影狼討伐', stars: 4, monster: null, desc: '画像の準備中' },

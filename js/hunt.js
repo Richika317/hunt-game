@@ -101,7 +101,7 @@ function startMove(k, o) {
   const d = ACTS[k]; if (!d) return false;
   if (d.mp && P.mp < d.mp) { say('MPが足りない'); return false; }
   if (d.cost && P.st < d.cost) { say('スタミナが足りない'); return false; }
-  if (d.spirit) { if (P.sp < 30) { say('気刃ゲージが足りない(攻撃を当ててためる)'); return false; } P.sp -= 30; }
+  if (d.spirit) { if (P.sp < 30) { say('剣気ゲージが足りない(攻撃を当ててためる)'); return false; } P.sp -= 30; }
   if (d.mp) P.mp -= d.mp; if (d.cost) P.st -= d.cost;
   act(k, o); return true;
 }
@@ -215,14 +215,14 @@ function swing(A) {
   }
   if (!best) return;
   P.sh = Math.max(0, P.sh - (A.every ? .6 : 1.5) * (1 - .15 * (P.sk.sharp || 0)));
-  if (P.wt === 'kt') { if (A.spirit) { P.spl = Math.min(3, P.spl + 1); P.splT = 40; say('気刃レベル ' + P.spl + '!'); } else P.sp = Math.min(100, P.sp + 9); }
+  if (P.wt === 'kt') { if (A.spirit) { P.spl = Math.min(3, P.spl + 1); P.splT = 40; say('剣気レベル ' + P.spl + '!'); } else P.sp = Math.min(100, P.sp + 9); }
   hitPart(best, dmg, lv, A.k, A.weak || 0, true);
 }
 // 部位にダメージを与える(近接も弾も共通)
 function hitPart(best, dmg, lv, k, weak, melee) {
   const sm = !melee ? 1 : P.sh > 70 ? 1.2 : P.sh > 40 ? 1.05 : P.sh > 15 ? .9 : .6;
   const part = MON.parts[best.k];
-  let mul = part.hz[DMG_OF[P.wt]] / 50 * (M.mode === 'stun' || M.mode === 'para' ? 1.15 : 1); // 肉質(50が基準)
+  let mul = part.hz[DMG_OF[P.wt]] / 50 * (M.mode === 'stun' || M.mode === 'para' ? 1.15 : 1); // 通りやすさ(50が基準)
   if (best.k === 'head') mul += weak + .1 * (P.sk.weak || 0);
   if (!melee) mul *= 1 + .08 * (P.sk.range || 0);
   if (P.wt === 'kt') mul *= 1 + .1 * P.spl;
@@ -237,7 +237,7 @@ function hitPart(best, dmg, lv, k, weak, melee) {
   burst(best.x, best.y, 90, 6 + lv * 3, el > 0 ? (P.elem[0] === 'fire' ? '#ff7a3a' : '#ffe04a') : best.k === 'head' ? '#ffb347' : '#f4ead6', 220);
   M.hitT = .08; sfx(lv >= 2 || k === 'gsChop' || k === 'ax2' ? 'heavy' : 'hit');
   if (el > 0 && P.elem[0] === 'thunder' && performance.now() - (G.thT || 0) > 600) { G.thT = performance.now(); sfx('thunder'); }
-  if (melee && P.sh <= 15 && !G.warnSh) { G.warnSh = 1; say('切れ味が落ちている — 砥石で研ごう'); }
+  if (melee && P.sh <= 15 && !G.warnSh) { G.warnSh = 1; say('刃が鈍ってきた — 研いで直そう'); }
   const sk = k === 'gsChop' || k === 'mgF' || k === 'bwS' ? 'chop' : k === 'gs3' || k === 'ax2' || k === 'ktS' ? 's3' : k;
   const pd = Math.round(d * (1 + .15 * (P.sk.break || 0))); // 部位へのダメージ
   const sv = P.stat && Math.random() < .5 ? { [P.stat[0]]: Math.round(P.stat[1] * EMOT[P.wt] * (lv ? 1.5 : 1)) } : null; // 状態異常の蓄積
@@ -345,7 +345,7 @@ function hurt(d, kb, sx, sy) {
     return;
   }
   if (A && (A.k === 'roll' && A.t > .03 && A.t < .33 + .04 * (P.sk.evade || 0) || A.iframe && A.t >= A.iframe[0] && A.t < A.iframe[1] || A.k === 'blink')) { if (!A.ev) { A.ev = 1; G.dodge++; } return; }
-  // 見切り(短剣・刀・弓・レイピア): 構えた直後に受けると、横に跳んでジャスト回避
+  // 見極め(短剣・刀・弓・レイピア): 構えた直後に受けると、横に跳んでジャスト回避
   if (A && A.k === 'mk') {
     if (A.t < .25) { G.dodge++; justOK('ジャスト回避!'); if (P.wt === 'kt') P.sp = 100; if (P.wt === 'rp' || P.wt === 'db') P.st = 100; const a = P.a + Math.PI / 2; act('roll', { dur: .3, a, ev: 1 }); P.inv = .4; return; }
     P.act = null;
@@ -377,7 +377,7 @@ function hurt(d, kb, sx, sy) {
   FX.shake = Math.max(FX.shake, 9); FX.flash = .3; P.buf = null;
   const a = Math.atan2(P.y - sy, P.x - sx);
   if (P.hp <= 0) {
-    P.hp = 0; P.red = 0; P.act = { k: 'dead', t: 0, dur: 2.4 }; say('力尽きました');
+    P.hp = 0; P.red = 0; P.act = { k: 'dead', t: 0, dur: 2.4 }; say('倒れてしまった…');
     if (auth()) addCart(); else net.send({ t: 'faint' });
     return;
   }
@@ -390,8 +390,8 @@ function justOK(msg) {
   if (!net) G.slow = .45; // ソロのときだけ一瞬スローに
 }
 function addCart() {
-  G.carts++; announce('力尽きた ハンターがいる (' + G.carts + '/3)');
-  if (G.carts >= 3) endQuest(false, '3回力尽きました');
+  G.carts++; announce('仲間が倒れた (' + G.carts + '/3)');
+  if (G.carts >= 3) endQuest(false, '3回倒れてしまった');
 }
 
 // ホストから届いた攻撃(自分に当たるか確かめる)
@@ -451,7 +451,7 @@ function upP(dt) {
       if (A.t > (k === 'gsC' ? 2.4 : 4)) huntRelease('charge');
     } else if (k === 'spG' || k === 'jg') { turnTo(6); P.st = Math.max(0, P.st - (k === 'spG' ? 4 : 6) * dt); if (P.st <= 0) P.act = null; }
     else if (k === 'mgB') { turnTo(6); P.mp -= 15 * dt; if (P.mp <= 0) { P.mp = 0; P.act = null; } } // 魔法の障壁(MPを使う)
-    else if (k === 'mk') { turnTo(6); if (A.t > 1.2) P.act = null; } // 見切りの構え(長くは続かない)
+    else if (k === 'mk') { turnTo(6); if (A.t > 1.2) P.act = null; } // 見極めの構え(長くは続かない)
     else if (k === 'ult') { // 奥義: 溜めてから4回大きく当たる
       if (A.t < .7) { if (Math.random() < .6) burst(P.x, P.y, 40 + Math.random() * 60, 2, '#ffe28a', 120); }
       else { A.n = A.n || 0; A.nt = (A.nt || 0) - dt; if (A.n < 4 && A.nt <= 0) { A.nt = .12; A.n++; ultHit(A.n === 4); } }
@@ -461,7 +461,7 @@ function upP(dt) {
       P.x += v.x * 55 * dt; P.y += v.y * 55 * dt;
       if (A.t >= A.dur && A.item) { const it = itemInfo(A.item); if (it.heal) { P.hp = P.maxHp; P.red = 0; } if (it.buff) { P.buffs[it.buff[0]] = it.buff[1]; say(A.item + ' の効果!'); } burst(P.x, P.y, 40, 14, '#ffd98a', 90); sfx('potion'); }
       else if (A.t >= A.dur) { P.hp = Math.min(P.maxHp, P.hp + A.heal * (1 + .15 * (P.sk.heal || 0))); P.red = Math.max(0, P.red - A.heal); burst(P.x, P.y, 40, 14, '#7fe07a', 90); sfx('potion'); }
-    } else if (k === 'whet') { if (!A.snd) { A.snd = 1; sfx('whet'); } if (A.t >= A.dur) { P.sh = 100; G.warnSh = 0; say('切れ味が回復した'); burst(P.x, P.y, 30, 10, '#fff', 90); } }
+    } else if (k === 'whet') { if (!A.snd) { A.snd = 1; sfx('whet'); } if (A.t >= A.dur) { P.sh = 100; G.warnSh = 0; say('刃の鋭さが戻った'); burst(P.x, P.y, 30, 10, '#fff', 90); } }
     else if (k === 'down') { const f = Math.pow(.02, dt); P.x += A.vx * dt; P.y += A.vy * dt; A.vx *= f; A.vy *= f; }
     else if (k === 'dead' && A.t >= A.dur) {
       if (G.state !== 'play') return;
@@ -662,7 +662,7 @@ export function stepHunt(dt) {
   G.stones = G.stones.filter(s => s.t < s.land + .35);
   stepProj(dt);
   for (const b of G.bolts) b.t += dt; G.bolts = G.bolts.filter(b => b.t < .35);
-  for (const d of G.drops) if (!d.got && P.hp > 0 && Math.hypot(P.x - d.x, P.y - d.y) < 45) { d.got = 1; G.carved.push(d.item); say('剥ぎ取り: ' + d.item + 'を入手した'); burst(d.x, d.y, 10, 12, '#ffd35a', 90); }
+  for (const d of G.drops) if (!d.got && P.hp > 0 && Math.hypot(P.x - d.x, P.y - d.y) < 45) { d.got = 1; G.carved.push(d.item); say('回収: ' + d.item + 'を入手した'); burst(d.x, d.y, 10, 12, '#ffd35a', 90); }
   stepFX(dt);
   syncStep(dt);
   if (auth() && G.state === 'play') {
@@ -782,11 +782,11 @@ export function huntHud() {
   const hp = P.hp / P.maxHp * 100, rd = P.red / P.maxHp * 100;
   el.hp.style.width = hp + '%'; el.red.style.left = hp + '%'; el.red.style.width = rd + '%'; el.st.style.width = Math.max(0, P.st) + '%';
   el.sh.style.width = P.sh + '%'; el.sh.style.background = P.sh > 70 ? '#f4f4f4' : P.sh > 40 ? '#5ad05a' : P.sh > 15 ? '#f0d040' : '#e04030';
-  el.tm.textContent = fmt(G.limit - G.time); el.ct.textContent = '力尽き ' + G.carts + '/3';
-  el.pot.textContent = 'ポーション ×' + P.pot + '  ハイポーション ×' + P.potG + (P.sel && P.pouch[P.sel] ? '  [' + P.sel + ' ×' + P.pouch[P.sel] + ']' : '') + (Object.keys(P.buffs).length ? '  ' + Object.keys(P.buffs).map(k => ({ stam: '強走', atk: '鬼人', def: '硬化' })[k]).join('・') : '');
-  // 武器ごとの追加ゲージ(刀: 気刃 / 魔法: MP)と、遠距離武器では切れ味を隠す
+  el.tm.textContent = fmt(G.limit - G.time); el.ct.textContent = 'ダウン ' + G.carts + '/3';
+  el.pot.textContent = 'ポーション ×' + P.pot + '  ハイポーション ×' + P.potG + (P.sel && P.pouch[P.sel] ? '  [' + P.sel + ' ×' + P.pouch[P.sel] + ']' : '') + (Object.keys(P.buffs).length ? '  ' + Object.keys(P.buffs).map(k => ({ stam: 'スタミナ', atk: '攻撃UP', def: '防御UP' })[k]).join('・') : '');
+  // 武器ごとの追加ゲージ(刀: 剣気 / 魔法: MP)と、遠距離武器では鋭さを隠す
   el.exw = el.exw || $('exw'); el.ex = el.ex || $('ex'); el.exl = el.exl || $('exl'); el.shw = el.shw || $('shw');
-  const ex = P.wt === 'kt' ? ['気刃' + (P.spl ? ' Lv' + P.spl : ''), P.sp, ['#e8e8f0', '#f0f0f0', '#f0d040', '#e04030'][P.spl]] : P.wt === 'mg' ? ['MP', P.mp, '#8a6aff'] : null;
+  const ex = P.wt === 'kt' ? ['剣気' + (P.spl ? ' Lv' + P.spl : ''), P.sp, ['#e8e8f0', '#f0f0f0', '#f0d040', '#e04030'][P.spl]] : P.wt === 'mg' ? ['MP', P.mp, '#8a6aff'] : null;
   el.exw.hidden = !ex; if (ex) { el.exl.textContent = ex[0]; el.ex.style.width = ex[1] + '%'; el.ex.style.background = ex[2]; }
   el.shw.hidden = P.wt === 'bw' || P.wt === 'mg';
   el.buf = el.buf || $('jbuf'); el.buf.hidden = !(P.jbuf > 0);

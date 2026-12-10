@@ -63,7 +63,7 @@ function norm(d) {
   // 農場の畑(植えた種と植えた時刻)
   if (Array.isArray(s.farm)) b.stats.farm = s.farm.slice(0, 12).map(p => p && typeof p.s === 'string' && Number.isFinite(p.at) ? { s: p.s.slice(0, 20), at: p.at } : null);
   if (typeof s.sel === 'string') b.stats.sel = rn(s.sel.slice(0, 20));
-  // 集会所の入室履歴(新しい順に最大8件)
+  // ギルド酒場の入室履歴(新しい順に最大8件)
   if (Array.isArray(s.rooms)) b.stats.rooms = s.rooms.filter(r => r && /^[A-Z0-9]{4}$/.test(r.code)).slice(0, 8).map(r => ({ code: r.code, at: Number.isFinite(r.at) ? r.at : 0, host: typeof r.host === 'string' ? r.host.slice(0, 12) : '' }));
   return b;
 }

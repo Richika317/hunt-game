@@ -3,12 +3,12 @@
 //   every: 押している間、この間隔で何度も当たる / proj: 弾を撃つ / stam: 1秒あたりのスタミナ消費
 export const TYPES = [
   { id: 'gs', name: '大剣', spec: '左長押しで溜め斬り / 右長押しでガード', tip: '一撃が重い。溜めるほど強い' },
-  { id: 'db', name: '短剣', spec: '左長押しで乱舞 / 右長押しで見切り', tip: '手数が多く、回避が軽い' },
-  { id: 'kt', name: '刀', spec: '左長押しで気刃斬り / 右クリックで見切り斬り', tip: '当てるほどゲージがたまり、気刃斬りで刃が強くなる' },
+  { id: 'db', name: '短剣', spec: '左長押しで乱舞 / 右長押しで見極め', tip: '手数が多く、回避が軽い' },
+  { id: 'kt', name: '刀', spec: '左長押しで剣気斬り / 右クリックで受け流し斬り', tip: '当てるほどゲージがたまり、剣気斬りで刃が強くなる' },
   { id: 'ax', name: '斧', spec: '左長押しで大回転 / 右長押しでガード', tip: '遅いが重い。回転で周りをまとめて斬る' },
   { id: 'mg', name: '魔法', spec: '左長押しで大魔法 / 右長押しで障壁', tip: '離れて魔弾を撃つ。回避は瞬間移動' },
   { id: 'bw', name: '弓', spec: '左長押しで溜め撃ち / 右クリックで拡散矢', tip: '離れて矢を射る。溜めると貫く強い矢' },
-  { id: 'rp', name: 'レイピア', spec: '左長押しで突進突き / 右長押しで見切り', tip: '素早い突き。弱点に当てると威力が上がる' },
+  { id: 'rp', name: 'レイピア', spec: '左長押しで突進突き / 右長押しで見極め', tip: '素早い突き。弱点に当てると威力が上がる' },
   { id: 'sp', name: '槍', spec: '左長押しで突撃 / 右長押しでガード(中に左でカウンター)', tip: '長い間合いの突き。ガード中に攻撃でカウンター' },
 ];
 export const typeOf = wid => (wid || 'gs0').slice(0, 2);
@@ -73,7 +73,7 @@ export const ACTS = {
   spD: { dur: .9, every: .18, dmg: 12, rng: 100, arc: 1.0, anim: 'thrust', dash: 330, cost: 20 },
   // 武器技(左右同時押し)
   gsX: { dur: 1.0, hit: .48, dmg: 130, rng: 104, arc: 1.9, lg: 40, anim: 'chop', cost: 30, skill: '剛・断頭斬り' },
-  dbX: { dur: 1.2, every: .08, dmg: 7, rng: 72, arc: 6.3, anim: 'spin', dash: 160, cost: 30, skill: '鬼人乱舞' },
+  dbX: { dur: 1.2, every: .08, dmg: 7, rng: 72, arc: 6.3, anim: 'spin', dash: 160, cost: 30, skill: '旋風乱舞' },
   ktX: { dur: .6, hit: .3, dmg: 72, rng: 110, arc: 1.2, lg: 240, anim: 'swingWide', iframe: [0, .35], cost: 30, skill: '居合・一閃' },
   axX: { dur: 1.1, every: .24, dmg: 26, rng: 96, arc: 6.3, anim: 'spin', cost: 30, skill: '大車輪' },
   mgX: { dur: .6, hit: .3, anim: 'cast', strike: { dmg: 62, r: 140 }, mp: 30, skill: '雷撃' },

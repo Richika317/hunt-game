@@ -5,7 +5,7 @@ import { K, vdown, vup, hooks, padv, cv, cam, V, YS, gfx, resize } from './core.
 export const ACTIONS = [
   { id: 'up', name: '上へ移動' }, { id: 'down', name: '下へ移動' }, { id: 'left', name: '左へ移動' }, { id: 'right', name: '右へ移動' },
   { id: 'run', name: 'ダッシュ' }, { id: 'attack', name: '攻撃(長押しで溜めなど)' }, { id: 'sub', name: 'サブ攻撃(長押しでガード・構え)' }, { id: 'roll', name: '回避' },
-  { id: 'potion', name: 'ポーション' }, { id: 'hipotion', name: 'ハイポーション' }, { id: 'item', name: '選んだアイテムを使う' }, { id: 'itemNext', name: 'アイテムを切り替え' }, { id: 'whet', name: '砥石' },
+  { id: 'potion', name: 'ポーション' }, { id: 'hipotion', name: 'ハイポーション' }, { id: 'item', name: '選んだアイテムを使う' }, { id: 'itemNext', name: 'アイテムを切り替え' }, { id: 'whet', name: '研ぐ' },
   { id: 'interact', name: '話す・調べる' }, { id: 'menu', name: 'メニュー・一時停止' },
 ];
 // key: キーボード/マウスで変えられる割り当て、alt: いつも使える予備、pad: コントローラー

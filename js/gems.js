@@ -1,4 +1,4 @@
-// 宝石: 上位の敵から「未鑑定の宝石」が落ちる → 鑑定するとスキル付きの宝石になる(ガチャ)。
+// 宝石: 上級の敵から「未鑑定の宝石」が落ちる → 鑑定するとスキル付きの宝石になる(ガチャ)。
 // 装備にはスロットがあり、1つのスロットに宝石を1つはめられる。スロットの数は装備ごとに違う。
 import { WEAPONS, ARMORS } from './data.js';
 
@@ -7,17 +7,17 @@ export const APPRAISE_COST = 100;
 // スキル。lv はスキルの合計レベル(最大5)。効果は狩りの中で使う
 export const SKILLS = [
   { id: 'atk', name: '攻撃', desc: '攻撃力 +5%/Lv', color: '#ff6a4a' },
-  { id: 'weak', name: '弱点特効', desc: '頭へのダメージ +10%/Lv', color: '#ffb347' },
-  { id: 'hp', name: '体力増強', desc: '最大体力 +10/Lv', color: '#7ee06a' },
+  { id: 'weak', name: '弱点看破', desc: '頭へのダメージ +10%/Lv', color: '#ffb347' },
+  { id: 'hp', name: '体力アップ', desc: '最大体力 +10/Lv', color: '#7ee06a' },
   { id: 'def', name: '防御', desc: '受けるダメージ -3%/Lv', color: '#9aa6b4' },
-  { id: 'evade', name: '回避性能', desc: '回避の無敵時間がのびる', color: '#5ab4ff' },
-  { id: 'stam', name: 'スタミナ急速回復', desc: 'スタミナの回復 +20%/Lv', color: '#ffe266' },
-  { id: 'whet', name: '砥石高速化', desc: '研ぐ時間 -20%/Lv', color: '#cfd6dc' },
-  { id: 'heal', name: '回復量UP', desc: 'ポーションの回復 +15%/Lv', color: '#6fd36a' },
+  { id: 'evade', name: '身のこなし', desc: '回避の無敵時間がのびる', color: '#5ab4ff' },
+  { id: 'stam', name: '息切れ知らず', desc: 'スタミナの回復 +20%/Lv', color: '#ffe266' },
+  { id: 'whet', name: '研ぎ上手', desc: '研ぐ時間 -20%/Lv', color: '#cfd6dc' },
+  { id: 'heal', name: '回復上手', desc: 'ポーションの回復 +15%/Lv', color: '#6fd36a' },
   { id: 'just', name: 'ジャスト強化', desc: 'ジャスト成功後の強化 +2秒/Lv', color: '#ffd98a' },
-  { id: 'break', name: '部位破壊', desc: '部位へのダメージ +15%/Lv', color: '#c87a3a' },
+  { id: 'break', name: '破壊者', desc: '部位へのダメージ +15%/Lv', color: '#c87a3a' },
   { id: 'range', name: '遠距離強化', desc: '弓矢と魔法の威力 +8%/Lv', color: '#b48cff' },
-  { id: 'sharp', name: '匠', desc: '切れ味が落ちにくい -15%/Lv', color: '#e8e8f0' },
+  { id: 'sharp', name: '名工', desc: '刃が鈍りにくい -15%/Lv', color: '#e8e8f0' },
 ];
 export const skill = id => SKILLS.find(s => s.id === id);
 // レア度: ★1〜★4。★が高いほどスキルのレベルが高い

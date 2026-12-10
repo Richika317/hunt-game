@@ -2,7 +2,7 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ハント・トゥ・アセンド:メニー・フェイツ</title>
-<meta name="claude:search" content="ハント・トゥ・アセンド:メニー・フェイツ(Hunt to Ascend: Many Fates)。ブラウザで遊べる斜め見下ろし型のハンティングアクションRPGの試作版。村で装備を作り、集会所で最大8人の仲間と集まって、岩巨人ゴーレムなどの大型モンスターを協力して討伐する。部位破壊、溜め斬り、回避、ポーション、Googleログインでのクラウドセーブ付き。モンスターハンター風のゲーム。">
+<meta name="claude:search" content="ハント・トゥ・アセンド:メニー・フェイツ(Hunt to Ascend: Many Fates)。ブラウザで遊べる斜め見下ろし型のハンティングアクションRPGの試作版。村で装備を作り、ギルド酒場で最大8人の仲間と集まって、岩巨人ゴーレムなどの大型モンスターを協力して討伐する。部位破壊、溜め斬り、回避、ポーション、Googleログインでのクラウドセーブ付き。モンスターハンター風のゲーム。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
@@ -11,7 +11,7 @@
 
 <header class="band top"><div class="wrap">
 <h1>ハント・トゥ・アセンド<span class="sub1">メニー・フェイツ</span></h1>
-<p>村で装備を整え、集会所で仲間と集まり、大型モンスターを狩りに出よう。最大8人で協力プレイ。</p>
+<p>村で装備を整え、ギルド酒場で仲間と集まり、大型モンスターを狩りに出よう。最大8人で協力プレイ。</p>
 </div></header>
 
 <main class="band" style="padding-top:0"><div class="wrap">
@@ -21,16 +21,16 @@
 <div class="hud hunt-only">
  <div class="bar"><i id="hp"></i><i id="red"></i></div>
  <div class="bar s"><i id="st"></i></div>
- <div class="shw" id="shw"><span>切れ味</span><div class="bar"><i id="sh"></i></div></div>
- <div class="shw" id="exw" hidden><span id="exl">気刃</span><div class="bar"><i id="ex"></i></div></div>
- <div class="items"><span id="pot">ポーション ×10</span><span>砥石 ∞</span></div>
+ <div class="shw" id="shw"><span>鋭さ</span><div class="bar"><i id="sh"></i></div></div>
+ <div class="shw" id="exw" hidden><span id="exl">剣気</span><div class="bar"><i id="ex"></i></div></div>
+ <div class="items"><span id="pot">ポーション ×10</span></div>
  <div class="shw ugw"><span>技</span><div class="bar"><i id="ug"></i></div></div>
  <div id="jbuf" class="jbuf" hidden>ジャスト強化中 攻撃+25%</div>
  <div id="party"></div>
 </div>
-<div class="tr hunt-only"><span id="tm">15:00</span><span id="ct">力尽き 0/3</span></div>
-<!-- 村・集会所の表示 -->
-<div class="thud town-only"><b id="place">ナギの村</b><span id="zen">0 z</span><div id="members"></div></div>
+<div class="tr hunt-only"><span id="tm">15:00</span><span id="ct">ダウン 0/3</span></div>
+<!-- 村・ギルド酒場の表示 -->
+<div class="thud town-only"><b id="place">ナギの村</b><span id="zen">0 G</span><div id="members"></div></div>
 <button class="tb menu town-only" id="mapbtn">村へ</button>
 <div id="prompt" class="town-only"></div>
 <form id="chatbar" class="hall-only" autocomplete="off">
@@ -45,7 +45,7 @@
  <div id="joy"></div><div id="knob"><b></b></div>
  <div class="pad">
   <button class="tb hunt-only" data-c="T:potion" style="font-size:11px">ポーション</button><button class="tb hunt-only" data-c="T:sub">サブ</button><button class="tb big" data-c="T:attack" id="bigbtn">攻撃</button>
-  <button class="tb hunt-only" data-c="T:whet">砥石</button><button class="tb hunt-only" data-c="T:roll">回避</button><button class="tb hunt-only" data-c="T:hipotion" style="font-size:11px">ハイポ</button>
+  <button class="tb hunt-only" data-c="T:whet">研ぐ</button><button class="tb hunt-only" data-c="T:roll">回避</button><button class="tb hunt-only" data-c="T:hipotion" style="font-size:11px">ハイポ</button>
  </div>
  <button class="tb hunt-only" id="pzb" style="position:absolute;right:12px;top:58px">II</button>
 </div>
@@ -72,9 +72,9 @@
 </div></main>
 
 <section class="band" style="padding-top:0"><div class="wrap tips">
- <div class="tip"><h3>村で準備</h3><p>加工屋で素材から武器と防具を作り、アイテム屋でハイポーションを買い、自宅で見た目と名前を変えられる。</p></div>
- <div class="tip"><h3>集会所で仲間と</h3><p>部屋を作ると4文字の部屋番号が出る。仲間はその番号で参加でき、最大8人で同じクエストに出発できる。</p></div>
- <div class="tip"><h3>部位破壊</h3><p>ゴーレムの頭・剛腕・背中の魔晶石は壊せる。壊した部位は見た目が変わり、落ちた素材に触れると剥ぎ取れる。</p></div>
+ <div class="tip"><h3>村で準備</h3><p>鍛冶屋で素材から武器と防具を作り、アイテム屋でハイポーションを買い、自宅で見た目と名前を変えられる。</p></div>
+ <div class="tip"><h3>ギルド酒場で仲間と</h3><p>部屋を作ると4文字の部屋番号が出る。仲間はその番号で参加でき、最大8人で同じクエストに出発できる。</p></div>
+ <div class="tip"><h3>部位破壊</h3><p>ゴーレムの頭・剛腕・背中の魔晶石は壊せる。壊した部位は見た目が変わり、落ちた素材に触れると回収できる。</p></div>
  <div class="tip"><h3>回避と赤ゲージ</h3><p>転がり始めの一瞬は無敵。被弾した体力の一部は赤く残って少しずつ戻る。突進は岩に誘導すると激突して隙ができる。</p></div>
 </div></section>
 
