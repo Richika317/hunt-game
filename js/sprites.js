@@ -426,20 +426,19 @@ function golemPose(m, now) {
 }
 
 // ゴーレムを描く。x,y は足元(投影後の座標)
-// ---- 全身画像を部位ごとに切り分けたゴーレム(assets/golem/g_*.png、どれも全身画像と同じ 265×503 の枠) ----
-// 関節の位置は全身画像の中の座標(px)。GK = 1px あたりの大きさ、足元の中心が (150, 503)
-// 部品(右の分解図)を、全身図(左の完成図)と同じ配置で 405×583 の枠に並べてある(全身図の座標 +70,+40)
-const GK = .48, GPX = 70, GPY = 40, GW = 405 * GK, GH = 583 * GK;
-const GJ = { head: [100, 112], narm: [200, 140], farm: [72, 140], nleg: [195, 312], fleg: [86, 345], crystal: [185, 118], hip: [150, 370] };
+// 部品(分解図)を関節でつないだゴーレム。g_*.png はどれも 300×580 の同じ枠に、立ち姿の位置で描いてある
+// GJ = 関節の位置(枠の中の px)、足元の中心が (118, 547)
+const GK = .47, GX0 = 118, GY0 = 547, GW = 300 * GK, GH = 580 * GK;
+const GJ = { head: [129, 155], narm: [174, 181], farm: [183, 176], nleg: [153, 333], fleg: [169, 328], crystal: [191, 197], hip: [150, 330], eye: [65, 96] };
 for (const n of ['body', 'head', 'head_b', 'crystal', 'crystal_b', 'narm', 'narm_b', 'farm', 'nleg', 'fleg']) img('assets/golem/g_' + n + '.png');
 function glayer(name, joint, ang) {
   const im = img('assets/golem/g_' + name + '.png'); if (!im) return;
-  const [jx, jy] = GJ[joint] || [150, 503];
-  ctx.save(); ctx.translate((jx - 150) * GK, (jy - 503) * GK); if (ang) ctx.rotate(ang);
-  ctx.drawImage(im, -(jx + GPX) * GK, -(jy + GPY) * GK, GW, GH); ctx.restore();
+  const [jx, jy] = GJ[joint] || [GX0, GY0];
+  ctx.save(); ctx.translate((jx - GX0) * GK, (jy - GY0) * GK); if (ang) ctx.rotate(ang);
+  ctx.drawImage(im, -jx * GK, -jy * GK, GW, GH); ctx.restore();
 }
 function drawGolemCut(p, m, enr, dead, now) {
-  const [hx, hy] = GJ.hip, hip = [(hx - 150) * GK, (hy - 503) * GK];
+  const [hx, hy] = GJ.hip, hip = [(hx - GX0) * GK, (hy - GY0) * GK];
   const lean = fn => { ctx.save(); ctx.translate(hip[0], hip[1]); ctx.rotate(-p.torso); ctx.translate(-hip[0], -hip[1]); fn(); ctx.restore(); };
   glayer('fleg', 'fleg', p.fLeg);
   glayer('nleg', 'nleg', p.nLeg); // 脚のつけ根は胴体で隠す
@@ -450,9 +449,9 @@ function drawGolemCut(p, m, enr, dead, now) {
     glayer('body', 'hip', 0);
     glayer(m.broken.head ? 'head_b' : 'head', 'head', -p.head);
     if (!dead) { // 目の光
-      ctx.save(); const [jx, jy] = GJ.head; ctx.translate((jx - 150) * GK, (jy - 503) * GK); ctx.rotate(-p.head); ctx.translate(-jx * GK, -jy * GK);
-      ctx.globalCompositeOperation = 'lighter'; const gx = 50 * GK, ey = 64 * GK;
-      const g = ctx.createRadialGradient(gx, ey, 1, gx, ey, 12); g.addColorStop(0, enr ? 'rgba(255,80,30,.95)' : 'rgba(255,220,90,.7)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(gx - 12, ey - 12, 24, 24); ctx.restore();
+      ctx.save(); const [jx, jy] = GJ.head; ctx.translate((jx - GX0) * GK, (jy - GY0) * GK); ctx.rotate(-p.head); ctx.translate(-jx * GK, -jy * GK);
+      ctx.globalCompositeOperation = 'lighter'; const gx = GJ.eye[0] * GK, ey = GJ.eye[1] * GK;
+      const g = ctx.createRadialGradient(gx, ey, 1, gx, ey, 12); g.addColorStop(0, enr ? 'rgba(255,80,30,.95)' : 'rgba(255,220,90,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(gx - 12, ey - 12, 24, 24); ctx.restore();
     }
     glayer('farm', 'farm', p.fArm);
   });
