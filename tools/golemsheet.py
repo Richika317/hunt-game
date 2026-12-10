@@ -1,0 +1,41 @@
+# ゴーレムの全モーションをコマで並べた画像を作る: python3 tools/golemsheet.py [コマ数]
+# 出力: /tmp/sh/golem_1.png, golem_2.png …(1枚に数行ずつ)
+import asyncio, sys
+from playwright.async_api import async_playwright
+N = int(sys.argv[1]) if len(sys.argv) > 1 else 9
+# [名前, 状態, 攻撃, 開始, 終了]
+ROWS = [
+  ['待機', 'idle', None, 0, 2.6], ['歩き', 'walk', None, 0, 12.5],
+  ['咆哮', 'atk', 'roar', 0, 1.7], ['殴りつけ', 'atk', 'bite', 0, 1.15], ['素早い殴り', 'atk', 'jab', 0, .7],
+  ['ぶん回し', 'atk', 'tail', 0, 1.55], ['体当たり', 'atk', 'rush', 0, 2.35], ['岩投げ', 'atk', 'stone', 0, 1.3],
+  ['岩石大噴火', 'atk', 'meteor', 0, 5.6], ['地脈崩壊', 'atk', 'cata', 0, 3.4],
+  ['ひるみ', 'flinch', None, 0, .4], ['気絶', 'stun', None, 0, 1.2], ['睡眠', 'sleep', None, 0, 1.4], ['麻痺', 'para', None, 0, .6], ['ダウン(倒した)', 'dead', None, 0, 1.6],
+]
+CW, CH, LW, PER = 150, 205, 120, 5
+JS = """(a)=>{const c=document.getElementById('c'),g=c.getContext('2d');
+ g.setTransform(1,0,0,1,0,0); g.fillStyle='#4a6a3a'; g.fillRect(0,0,c.width,c.height);
+ const items=[];
+ a.rows.forEach((r,ri)=>{ for(let i=0;i<a.n;i++){ const t=r[3]+(r[4]-r[3])*i/(a.n-1);
+   const m={mode:r[1]==='walk'?'move':r[1],atk:r[2]?{k:r[2],t}:null,moving:r[1]==='walk',legT:r[1]==='walk'?t:0,deadT:r[1]==='dead'?t:0};
+   const now=r[1]==='atk'||r[1]==='walk'?0:t*1000;
+   items.push({x:a.lw+i*a.cw+a.cw/2,y:ri*a.ch+a.ch-14,s:.55,golem:1,m,now});
+ }});
+ window.draw({items});
+ g.setTransform(1,0,0,1,0,0); g.font='700 17px sans-serif'; g.textBaseline='top';
+ a.rows.forEach((r,ri)=>{ g.fillStyle='rgba(0,0,0,.35)'; g.fillRect(0,ri*a.ch,a.lw-6,a.ch-2); g.fillStyle='#fff'; g.fillText(r[0],8,ri*a.ch+10);
+   g.font='12px sans-serif'; for(let i=0;i<a.n;i++){ const t=r[3]+(r[4]-r[3])*i/(a.n-1); g.fillStyle='rgba(255,255,255,.8)'; g.fillText((r[1]==='walk'?'':'')+t.toFixed(2)+(r[1]==='walk'?'':'秒'),a.lw+i*a.cw+6,ri*a.ch+6);} g.font='700 17px sans-serif';
+   g.strokeStyle='rgba(0,0,0,.25)'; g.beginPath(); g.moveTo(0,ri*a.ch+a.ch-1); g.lineTo(c.width,ri*a.ch+a.ch-1); g.stroke(); });
+}"""
+async def main():
+  async with async_playwright() as p:
+    b = await p.chromium.launch(); pg = await b.new_page(viewport={'width': 1600, 'height': 1200})
+    await pg.goto('http://localhost:8765/tools/sprite_view.html'); await pg.wait_for_timeout(500)
+    await pg.evaluate("window.draw({items:[{x:100,y:300,s:.5,golem:1,m:{}}]})")
+    await pg.wait_for_load_state('networkidle'); await pg.wait_for_timeout(1500) # 画像の読み込みを待つ(待たないと仮の描画が写る)
+    for k in range(0, len(ROWS), PER):
+      rows = ROWS[k:k+PER]; W, H = LW + N * CW, len(rows) * CH
+      await pg.evaluate(f"(()=>{{const c=document.getElementById('c'); c.width={W}; c.height={H};}})()")
+      for _ in range(3): await pg.evaluate(JS, {'rows': rows, 'n': N, 'cw': CW, 'ch': CH, 'lw': LW}); await pg.wait_for_timeout(300)
+      await pg.locator('#c').screenshot(path=f'/tmp/sh/golem_{k//PER+1}.png')
+    await b.close()
+asyncio.run(main())
