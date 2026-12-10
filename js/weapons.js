@@ -61,9 +61,9 @@ export const ACTS = {
   mgB: { dur: .7, hit: .12, anim: 'castF', beam: { len: 640, w: 44, dmg: 90 }, mp: 35 },
   mgH: { dur: 1.0, hit: .35, anim: 'castUp' },
   // 弓
-  bw1: { dur: .36, hit: .12, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .75, dmg: 9, r: 6 } },
-  bw2: { dur: .38, hit: .12, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .75, dmg: 13, r: 6 } },
-  bw3: { dur: .52, hit: .16, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .8, dmg: 20, r: 7 } },
+  bw1: { dur: .36, hit: .12, crouch: .55, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .75, dmg: 9, r: 6 } },
+  bw2: { dur: .48, hit: .2, crouch: 1.0, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .75, dmg: 13, r: 6 } },
+  bw3: { dur: .66, hit: .3, crouch: 1.5, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .8, dmg: 20, r: 7 } },
   bwB: { dur: .5, hit: .2, anim: 'backshot', proj: { k: 'arrow', spd: 900, life: .75, dmg: 14, r: 6 }, back: 190, iframe: [0, .3], just: [0, .22], cost: 15 },
   bwC: { dur: 99, anim: 'draw', hold: 1 },
   bwL: { dur: 1.75, anim: 'beamC', beamAt: 1.0 },

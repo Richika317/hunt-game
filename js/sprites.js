@@ -218,6 +218,7 @@ function hunterPose(h, look) {
     if (k === 'ktU' && A.pose != null && A.t >= A.pose) { Object.assign(p, sampleKF('sheathe', Math.min(1, (A.t - A.pose) / .35))); return p; }
     if (k === 'rpE') u = A.t < .26 ? .3 * A.t / .26 : A.t < .44 ? .3 + .2 * (A.t - .26) / .18 : .5 + .5 * Math.min(1, (A.t - .44) / .22);
     Object.assign(p, sampleKF(an, u));
+    if (A.crouch) { const c = A.crouch; p.hip *= c; p.nS = Math.max(-2.2, p.nS * (.6 + .4 * c)); p.fS = Math.max(-2.2, p.fS * (.6 + .4 * c)); p.nT *= .8 + .2 * c; } // 弓: 弱・中・強の順に深く腰を落とす
     if (k === 'spT' && A.t >= A.hit) p.w = null; // 投げたあとは素手
     return p;
   }
