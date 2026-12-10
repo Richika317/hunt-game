@@ -24,6 +24,7 @@
  <div class="shw" id="shw"><span>切れ味</span><div class="bar"><i id="sh"></i></div></div>
  <div class="shw" id="exw" hidden><span id="exl">気刃</span><div class="bar"><i id="ex"></i></div></div>
  <div class="items"><span id="pot">ポーション ×10</span><span>砥石 ∞</span></div>
+ <div class="shw ugw"><span>技</span><div class="bar"><i id="ug"></i></div></div>
  <div id="jbuf" class="jbuf" hidden>ジャスト強化中 攻撃+25%</div>
  <div id="party"></div>
 </div>
@@ -37,13 +38,14 @@
  <div class="cin"><input id="chatin" maxlength="40" placeholder="チャット(40文字まで)" aria-label="チャット"><button>送信</button></div>
 </form>
 <div id="log"></div>
+<div id="ultban" class="ultban"></div>
 <div class="svs" id="svs" role="status" aria-live="polite"></div>
 <button class="tb fsbtn" id="fsbtn" aria-label="フルスクリーン">全画面</button>
 <div id="tc">
  <div id="joy"></div><div id="knob"><b></b></div>
  <div class="pad">
-  <button class="tb hunt-only" data-c="T:potion" style="font-size:11px">ポーション</button><button class="tb hunt-only" data-c="T:charge">溜め</button><button class="tb big" data-c="T:attack" id="bigbtn">攻撃</button>
-  <button class="tb hunt-only" data-c="T:whet">砥石</button><button class="tb hunt-only" data-c="T:roll">回避</button><button class="tb hunt-only" data-c="T:hipotion" style="font-size:11px">ハイポ</button><button class="tb hunt-only" data-c="T:guard">ガード</button>
+  <button class="tb hunt-only" data-c="T:potion" style="font-size:11px">ポーション</button><button class="tb hunt-only" data-c="T:sub">サブ</button><button class="tb big" data-c="T:attack" id="bigbtn">攻撃</button>
+  <button class="tb hunt-only" data-c="T:whet">砥石</button><button class="tb hunt-only" data-c="T:roll">回避</button><button class="tb hunt-only" data-c="T:hipotion" style="font-size:11px">ハイポ</button>
  </div>
  <button class="tb hunt-only" id="pzb" style="position:absolute;right:12px;top:58px">II</button>
 </div>

@@ -225,3 +225,9 @@ table.hz,table.rw{border-collapse:collapse;width:100%;font-size:13px;margin:0 0 
 .fsbtn[hidden]{display:none}
 .frame:fullscreen{display:grid;place-items:center;background:#000;padding:0;border-radius:0;box-shadow:none}
 .frame:fullscreen .stage{width:min(100vw,calc(100vh*16/9));height:auto;aspect-ratio:16/9;max-height:none;border-radius:0}
+/* 技ゲージと技の名前 */
+.ugw .bar i{background:linear-gradient(90deg,#ffcf4a,#ff7a2a)}
+.ugw.full .bar{box-shadow:0 0 8px #ffcf4a;animation:blink 1s infinite}
+.ultban{position:absolute;left:0;right:0;top:34%;text-align:center;pointer-events:none;opacity:0;transform:scale(.8);transition:opacity .15s,transform .2s;font:400 28px/1.1 "Dela Gothic One",sans-serif;color:#fff;text-shadow:0 3px 0 #5a2a08,0 0 18px #ff8a2a;zoom:var(--ui)}
+.ultban.big{font-size:46px;color:#ffe28a;letter-spacing:.08em}
+.ultban.on{opacity:1;transform:none}

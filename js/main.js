@@ -8,7 +8,7 @@ import { TYPES, typeOf } from './weapons.js';
 import { UNKNOWN, APPRAISE_COST, SKILLS, RARITY, appraise, gemName, gemLv, skill, slotsOf, skillsOf } from './gems.js';
 import { ACTIONS, settings, saveSettings, resetBinds, actionsOf, codeName, waitInput, isWaiting, mouse, mouseWorld, pollPad, pad } from './controls.js';
 import { sfx, playBgm, applyVolume } from './audio.js';
-import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease, pouchNow } from './hunt.js';
+import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease, huntButton, resetButtons, pouchNow } from './hunt.js';
 import { enterTown, leaveTown, stepTown, drawTown, townPress, townClick, spotAt, town, nearSpot, sendChat, setTownLook, showBubble } from './town.js';
 import { Net, MAX_PLAYERS } from './net.js';
 import { CROPS, RECIPES, PLOTS, ITEMS, itemInfo, POUCH_SLOTS, SEXES, HAIRS, HAIR_COLORS, WEAPONS, ARMORS, SLOTS, SHOP, QUESTS, MAX_LV, quest, gear, upgradeCost, atkOf, defOf, totalDef, gearOf, lookOf } from './data.js';
@@ -35,8 +35,9 @@ keys.block = () => !ov.hidden;
 // 操作方法(今の割り当てから作る)
 function helpHTML() {
   const row = (name, ids) => '<dt>' + name + '</dt><dd>' + ids.map(id => { const b = settings.bind[id]; return [b.key, b.alt].filter(Boolean).map(codeName).join(' / '); }).join(' ') + '</dd>';
-  return '<dl class="keys">' + row('移動', ['up', 'left', 'down', 'right']) + row('ダッシュ', ['run']) + row('攻撃', ['attack']) + row('溜め斬り', ['charge']) + row('回避', ['roll']) + row('ガード・ジャスト', ['guard']) +
+  return '<dl class="keys">' + row('移動', ['up', 'left', 'down', 'right']) + row('ダッシュ', ['run']) + row('攻撃', ['attack']) + row('サブ攻撃', ['sub']) + row('回避', ['roll']) +
     row('ポーション', ['potion']) + row('ハイポーション', ['hipotion']) + row('砥石', ['whet']) + row('アイテム使用/切替', ['item', 'itemNext']) + row('話す・調べる', ['interact']) + row('メニュー', ['menu']) +
+    '<dt>左長押し</dt><dd>溜め斬り・乱舞・溜め撃ちなど(武器ごと)</dd><dt>右長押し</dt><dd>ガード・見切り・障壁(構えた直後に受けるとジャスト)</dd><dt>左右同時</dt><dd>武器技(スタミナを使う)</dd><dt>左右同時長押し</dt><dd>奥義(技ゲージが満タンのとき)</dd>' +
     '<dt>マウス</dt><dd>' + (settings.mouseAim ? 'キャラがマウスの方を向く' : '向きは移動の方向') + '</dd><dt>村・集会所</dt><dd>クリックした場所へ歩く/人や建物をクリックで話しかける</dd></dl>' +
     '<p class="note">割り当ては「設定」で変えられます。コントローラーも使えます</p>';
 }
@@ -249,7 +250,7 @@ function depart(qid, seed, slots) {
   { const bk = data().stats.book; bk[q.monster] = bk[q.monster] || { seen: 1, hunts: 0, fails: 0, br: {}, best: null }; bk[q.monster].seen = 1; }
   S.save(); // 出発前に自動セーブ
   leaveTown(); if (net) net.clear('hunt');
-  setScene('hunt'); hide(); paused = false;
+  setScene('hunt'); hide(); paused = false; resetButtons();
   startHunt({ quest: q, net, seed, save: data(), name: hname(), slot: slots ? slots[net.myId] || 0 : 0, party: net ? net.players.size : 1, onEnd: showResult });
 }
 function departFromBoard(qid) {
@@ -543,7 +544,10 @@ input.onDown = c => {
   if (scene === 'hunt') {
     if (acts.includes('menu')) { togglePause(); return; }
     if (paused || !ov.hidden) return;
-    for (const a of acts) { const m = { attack: 'atk', charge: 'charge', roll: 'roll', guard: 'guard', potion: 'drink', hipotion: 'drinkG', whet: 'whet', item: 'item', itemNext: 'itemNext' }[a]; if (m) huntPress(m); }
+    for (const a of acts) {
+      if (a === 'attack') huntButton('L', true); else if (a === 'sub') huntButton('R', true);
+      else { const m = { roll: 'roll', potion: 'drink', hipotion: 'drinkG', whet: 'whet', item: 'item', itemNext: 'itemNext' }[a]; if (m) huntPress(m); }
+    }
   } else if (isTown()) {
     if (!ov.hidden) { if (acts.includes('menu')) hide(); return; }
     if (c === 'Mouse0') { const m = mouseWorld(); townClick(m.x, m.y); return; }
@@ -551,7 +555,7 @@ input.onDown = c => {
     if (acts.includes('interact') || c === 'T:attack') townPress('act');
   } else if (scene === 'title' && ov.hidden && !$('press').hidden && S.state().ready && (acts.length || c === 'Space' || c.startsWith('Pad'))) openMenu();
 };
-input.onUp = c => { if (scene !== 'hunt') return; const a = actionsOf(c); if (a.includes('charge')) huntRelease('charge'); if (a.includes('guard')) huntRelease('guard'); };
+input.onUp = c => { if (scene !== 'hunt') return; const a = actionsOf(c); if (a.includes('attack')) huntButton('L', false); if (a.includes('sub')) huntButton('R', false); };
 
 // ---------- タッチ ----------
 if (matchMedia('(pointer:coarse)').matches) stage.classList.add('touch');
