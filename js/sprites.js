@@ -420,6 +420,38 @@ function golemPose(m, now) {
 }
 
 // ゴーレムを描く。x,y は足元(投影後の座標)
+// ---- 全身画像を部位ごとに切り分けたゴーレム(assets/golem/g_*.png、どれも全身画像と同じ 265×503 の枠) ----
+// 関節の位置は全身画像の中の座標(px)。GK = 1px あたりの大きさ、足元の中心が (150, 503)
+// 部品(右の分解図)を、全身図(左の完成図)と同じ配置で 405×583 の枠に並べてある(全身図の座標 +70,+40)
+const GK = .48, GPX = 70, GPY = 40, GW = 405 * GK, GH = 583 * GK;
+const GJ = { head: [100, 112], narm: [200, 140], farm: [72, 140], nleg: [195, 312], fleg: [86, 345], crystal: [185, 118], hip: [150, 370] };
+for (const n of ['body', 'head', 'head_b', 'crystal', 'crystal_b', 'narm', 'narm_b', 'farm', 'nleg', 'fleg']) img('assets/golem/g_' + n + '.png');
+function glayer(name, joint, ang) {
+  const im = img('assets/golem/g_' + name + '.png'); if (!im) return;
+  const [jx, jy] = GJ[joint] || [150, 503];
+  ctx.save(); ctx.translate((jx - 150) * GK, (jy - 503) * GK); if (ang) ctx.rotate(ang);
+  ctx.drawImage(im, -(jx + GPX) * GK, -(jy + GPY) * GK, GW, GH); ctx.restore();
+}
+function drawGolemCut(p, m, enr, dead, now) {
+  const [hx, hy] = GJ.hip, hip = [(hx - 150) * GK, (hy - 503) * GK];
+  const lean = fn => { ctx.save(); ctx.translate(hip[0], hip[1]); ctx.rotate(-p.torso); ctx.translate(-hip[0], -hip[1]); fn(); ctx.restore(); };
+  glayer('fleg', 'fleg', p.fLeg);
+  glayer('nleg', 'nleg', p.nLeg); // 脚のつけ根は胴体で隠す
+  lean(() => {
+    if (enr && !dead) { ctx.shadowColor = '#ff4a2a'; ctx.shadowBlur = 22; }
+    glayer(m.broken.crystal ? 'crystal_b' : 'crystal', 'crystal', 0);
+    ctx.shadowBlur = 0;
+    glayer('body', 'hip', 0);
+    glayer(m.broken.head ? 'head_b' : 'head', 'head', -p.head);
+    if (!dead) { // 目の光
+      ctx.save(); const [jx, jy] = GJ.head; ctx.translate((jx - 150) * GK, (jy - 503) * GK); ctx.rotate(-p.head); ctx.translate(-jx * GK, -jy * GK);
+      ctx.globalCompositeOperation = 'lighter'; const gx = 50 * GK, ey = 64 * GK;
+      const g = ctx.createRadialGradient(gx, ey, 1, gx, ey, 12); g.addColorStop(0, enr ? 'rgba(255,80,30,.95)' : 'rgba(255,220,90,.7)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(gx - 12, ey - 12, 24, 24); ctx.restore();
+    }
+    glayer('farm', 'farm', p.fArm);
+  });
+  lean(() => glayer(m.broken.arm ? 'narm_b' : 'narm', 'narm', p.nArm));
+}
 export function drawGolem(x, y, m, now) {
   const p = golemPose(m, now), enr = m.enr > 0, dead = m.mode === 'dead';
   const glow = dead ? 0 : enr ? .6 + .3 * Math.sin(now / 120) : .3;
@@ -431,6 +463,9 @@ export function drawGolem(x, y, m, now) {
   ctx.translate(p.dx, p.dy); ctx.rotate(p.rot);
   if (dead) ctx.globalAlpha = .9;
   if (m.hitT > 0) ctx.translate((Math.random() - .5) * 4, 0); // 当たったときの揺れ
+  if (img('assets/golem/g_body.png')) {
+    drawGolemCut(p, m, enr, dead, now);
+  } else {
   GOLEM.leg(false, p.fLeg);
   ctx.save(); ctx.translate(0, -62); ctx.rotate(-p.torso); ctx.translate(0, 62);
   ctx.save(); ctx.translate(0, -62); GOLEM.arm(false, p.fArm, false, glow); ctx.restore();
@@ -442,6 +477,7 @@ export function drawGolem(x, y, m, now) {
   ctx.save(); ctx.translate(0, -62); ctx.rotate(-p.torso); ctx.translate(0, 62);
   ctx.translate(0, -62); GOLEM.arm(true, p.nArm, m.broken.arm, glow);
   ctx.restore();
+  }
   if (m.mode === 'para') { ctx.strokeStyle = '#ffe04a'; ctx.lineWidth = 2; for (let i = 0; i < 4; i++) { const x = (Math.random() - .5) * 120, y = -40 - Math.random() * 130; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 8, y + 10); ctx.lineTo(x - 2, y + 14); ctx.lineTo(x + 6, y + 26); ctx.stroke(); } }
   if (m.mode === 'sleep') { ctx.save(); ctx.scale(m.face > 0 ? -1 : 1, 1); ctx.fillStyle = '#e8f0ff'; ctx.font = '700 22px "Dela Gothic One",sans-serif'; const z = (now / 900) % 1; ctx.globalAlpha = 1 - z; ctx.fillText('Z', -40, -190 - z * 40); ctx.font = '700 15px "Dela Gothic One",sans-serif'; ctx.fillText('z', -20, -170 - z * 30); ctx.restore(); }
   if (m.pz) { ctx.fillStyle = 'rgba(180,90,255,.6)'; for (let i = 0; i < 3; i++) { const t = (now / 700 + i / 3) % 1; ell(-20 + i * 20, -150 - t * 60, 4 + t * 3, 4 + t * 3); } }
