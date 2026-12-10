@@ -25,14 +25,14 @@ export const ACTS = {
   gsC: { dur: 99, anim: 'gsCharge', hold: 1 },
   gsR: { dur: .9, hit: .26, dmg: [40, 62, 90, 125, 170], rng: 98, arc: 1.9, lg: 46, anim: 'gsChop' },
   gsO: { dur: .8, hit: .4, dmg: 46, rng: 90, arc: 2.3, lg: 24, anim: 'parry', parry: [0, .34] },
-  // 短剣(二刀)
+  // 短剣(片手・逆手持ち)
   db1: { dur: .2, hit: .07, dmg: 8, rng: 60, arc: 1.9, lg: 26, anim: 'dbA' },
   db2: { dur: .2, hit: .07, dmg: 8, rng: 60, arc: 1.9, lg: 26, anim: 'dbB' },
   db3: { dur: .2, hit: .07, dmg: 9, rng: 60, arc: 1.9, lg: 26, anim: 'dbA' },
   db4: { dur: .34, hit: .13, dmg: 14, rng: 66, arc: 2.6, lg: 44, anim: 'dbC' },
-  dbD: { dur: .4, cut: { d: 170, t0: .04, t1: .2 }, dmg: 15, rng: 46, anim: 'cut', cost: 14 },
-  dbR: { dur: 1.5, anim: 'cut', seq: 1, cost: 26, stock: 2 },
-  dbT: { dur: .55, anim: 'cut', seq: 1, cost: 14, stock: 1 },
+  dbD: { dur: .4, cut: { d: 170, t0: .04, t1: .2 }, dmg: 15, rng: 46, anim: 'dbCut', cost: 14 },
+  dbR: { dur: 1.5, anim: 'dbCut', seq: 1, cost: 26, stock: 2 },
+  dbT: { dur: .55, anim: 'dbCut', seq: 1, cost: 14, stock: 1 },
   // 刀
   kt1: { dur: .52, hits: [.12, .3], dmg: 12, rng: 84, arc: 2.1, lg: 30, anim: 'kt2a' },
   kt2: { dur: .52, hits: [.12, .3], dmg: 13, rng: 84, arc: 2.1, lg: 30, anim: 'kt2b' },

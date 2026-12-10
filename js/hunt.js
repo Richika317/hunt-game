@@ -982,7 +982,7 @@ function finish(m) {
 
 // ---------- 1フレーム ----------
 export function stepHunt(dt) {
-  if (FX.hitstop > 0) { FX.hitstop -= dt; return; }
+  if (FX.hitstop > 0) { FX.hitstop -= dt; if (!net) return; } // マルチでは止めない(ほかの人の画面やモンスターがずれるため)
   if (G.jfx) { G.jfx.t += dt; if (!G.ult) FX.zoom = G.jfx.t < .5 ? 1 + .1 * Math.pow(1 - G.jfx.t / .5, 2) : 1; if (G.jfx.t > 1.2) G.jfx = null; } // ジャストの演出: 一瞬寄る
   if (G.slow > 0) { G.slow -= dt; dt *= .35; }
   if (G.state === 'play') G.time += dt;
