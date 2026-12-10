@@ -313,3 +313,22 @@ main{height:100%;display:grid;place-items:center}
 .socks,.nos{justify-content:flex-start}
 .eqmid .chips{margin:4px 0 0 52px}
 .nos{display:block;text-align:left}
+/* 黒い縁を出さず、ウィンドウ全体をゲーム画面にする(比率は画面に合わせる) */
+.stage,.frame:fullscreen .stage{width:100vw;height:100vh;max-height:none;aspect-ratio:auto}
+
+/* 装備のアイコン */
+.gico{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:8px;background:#0007;border:1px solid #fff2;flex:none;overflow:hidden}
+.gico img{max-width:42px;max-height:42px;object-fit:contain}
+.gico.w img{max-width:none;width:56px;transform:rotate(-45deg)}
+.eqhead .lab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:3px 0}
+.eqhead .lab .gico{width:40px;height:40px}
+.eqhead{grid-template-columns:52px 1fr}
+.eqpick{flex-direction:row!important;gap:10px;align-items:center}
+.eqtx{display:flex;flex-direction:column}
+.tabs.sub.wt{flex-wrap:wrap;margin-bottom:6px}
+.eqwrap{grid-template-rows:minmax(0,1fr)}
+.eqwrap>div{overflow:auto}
+.eqslot{padding:4px 8px}
+.socks{margin:2px 0 0 60px}
+.ov>.card>.eqwrap{flex:1 1 0;min-height:0}
+.ov>.card>.eqwrap{flex:none;height:calc(100vh / (var(--ui) * .8) - 250px)}

@@ -315,6 +315,9 @@ function shoulderOf(aid) {
   const W = im.width * 34 / im.height, x = -W / 2 + W * .74, y = SHOULDER - 4 + 34 * .27;
   return { nx: x, ny: y, fx: x + 2.5, fy: y - 1 };
 }
+// 胴は「後ろ側(背中と襟の奥)」と「前側(胸と襟の手前)」の2枚があれば、首をはさんで描く(首が襟の中に入る)
+function drawTorsoPart(aid, part) { const im = img('assets/armor/' + aid + '/' + part + '.png'); if (!im) return false; const H = 34, W = im.width * H / im.height; ctx.drawImage(im, -W / 2, SHOULDER - 4, W, H); return true; }
+const hasSplit = aid => !!img('assets/armor/' + aid + '/torso_back.png') && !!img('assets/armor/' + aid + '/torso_front.png');
 function drawTorso(look, aid) {
   const im = img('assets/armor/' + aid + '/torso.png');
   if (im) { const H = 34, W = im.width * H / im.height; ctx.drawImage(im, -W / 2, SHOULDER - 4, W, H); return; }
@@ -492,8 +495,10 @@ export function drawHunter(x, y, h, look) {
   if (!farFront) { ctx.save(); ctx.translate(sh.fx, sh.fy); drawLimb(false, p.fU, p.fF, 0, true, lg, G); ctx.restore(); }
   drawCape(lb, B, sway, p.run);
   drawHairBack(ap, p.head);
+  const split = hasSplit(B);
+  if (split) drawTorsoPart(B, 'torso_back'); // 襟の奥は首より後ろ
   drawHead(ap, p.head); // 顔と髪は防具より奥(襟や肩が前に重なる)
-  drawTorso(lb, B);
+  if (split) drawTorsoPart(B, 'torso_front'); else drawTorso(lb, B);
   if (farFront) { ctx.save(); ctx.translate(sh.fx, sh.fy); drawLimb(false, p.fU, p.fF, 0, true, lg, G); ctx.restore(); }
   ctx.restore();
   // 手前の脚

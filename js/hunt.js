@@ -355,12 +355,13 @@ function shoot(A) {
   }
   const pj = A.proj, bl = P.wt === 'bw' ? Math.min(3, A.lv || 0) : 0, lv = bl;
   const dmg = pj.dmg * (P.wt === 'bw' ? BWC.mul[bl] : 1), spd = P.wt === 'bw' ? BWC.spd[bl] : pj.spd, c = Math.cos(P.a), s2 = Math.sin(P.a);
-  G.proj.push({ x: P.x + c * 24, y: P.y + s2 * 24, a: P.a, vx: c * spd, vy: s2 * spd, life: P.wt === 'bw' ? 720 / spd : pj.life, k: pj.k, dmg, r: pj.r + bl * 2, aoe: pj.aoe || 0, n: bl >= 2 ? 3 : 1, hit: new Set(), lv, mk: A.k });
+  const off = P.wt === 'mg' ? 92 : 24; // 魔法は杖の先から
+  G.proj.push({ x: P.x + c * off, y: P.y + s2 * off, z: P.wt === 'mg' ? 78 : 40, a: P.a, vx: c * spd, vy: s2 * spd, life: P.wt === 'bw' ? 720 / spd : pj.life, k: pj.k, dmg, r: pj.r + bl * 2, aoe: pj.aoe || 0, n: bl >= 2 ? 3 : 1, hit: new Set(), lv, mk: A.k });
   sfx(pj.k === 'arrow' ? 'swing' : 'charge', pj.k === 'fb' ? 2 : 1);
 }
 // 光線(魔法の雷光・弓の光の一閃)。dmg が 0 なら見た目だけ
 function beam(len, w, dmg, k, col, zig, life) {
-  const off = P.wt === 'bw' ? 34 : 58, z = P.wt === 'bw' ? 48 : 58; // 弓の先・杖の先から出す
+  const off = P.wt === 'bw' ? 34 : 98, z = P.wt === 'bw' ? 48 : 68; // 弓の先・杖の先から出す
   const x1 = P.x + Math.cos(P.a) * off, y1 = P.y + Math.sin(P.a) * off, x2 = P.x + Math.cos(P.a) * len, y2 = P.y + Math.sin(P.a) * len;
   FX.lines.push({ x1, y1, x2, y2, t: 0, l: life || .35, c: col, w, z, zig, core: 1, grow: 1 });
   FX.shake = Math.max(FX.shake, 7);
@@ -570,7 +571,7 @@ function stepProj(dt) {
     }
     p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
     if (p.k === 'spear' && p.life <= 0) { p.life = 9; p.ret = 1; continue; }
-    if (p.k !== 'arrow' && p.k !== 'spear' && Math.random() < .6) FX.p.push({ x: p.x, y: p.y, z: 40, vx: 0, vy: 0, vz: 20, t: 0, l: .3, c: p.k === 'fb' ? '#ff9a3a' : '#c8a0ff' });
+    if (p.k !== 'arrow' && p.k !== 'spear' && Math.random() < .6) FX.p.push({ x: p.x, y: p.y, z: p.z ?? 40, vx: 0, vy: 0, vz: 20, t: 0, l: .3, c: p.k === 'fb' ? '#ff9a3a' : '#c8a0ff' });
     if (p.k !== 'spear' && rocks.some(o => Math.hypot(o.x - p.x, o.y - p.y) < o.r)) { if (p.aoe) explode(p); p.life = 0; continue; }
     if (M.mode === 'dead') continue;
     const parts = hitParts().filter(q => !p.hit.has(q.k) && Math.hypot(q.x - p.x, q.y - p.y) < q.r + p.r);
@@ -814,7 +815,7 @@ function upP(dt) {
       if (A.mpDrain) { P.mp -= A.mpDrain * dt; if (P.mp <= 0) { P.mp = 0; P.act = null; say('MPが足りない'); return; } }
       P.x += v.x * 165 * .3 * dt; P.y += v.y * 165 * .3 * dt; turnTo(5);
       A.nt = (A.nt || 0) - dt;
-      if (A.cone) for (let i = 0; i < 3; i++) { const a = P.a + (Math.random() - .5) * A.cone.arc, sp = 300 + Math.random() * 200; FX.p.push({ x: P.x + Math.cos(P.a) * 30, y: P.y + Math.sin(P.a) * 30, z: 40, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 10, t: 0, l: .38, c: Math.random() < .5 ? '#d8f4ff' : '#8ad0ff' }); }
+      if (A.cone) for (let i = 0; i < 3; i++) { const a = P.a + (Math.random() - .5) * A.cone.arc, sp = 300 + Math.random() * 200; FX.p.push({ x: P.x + Math.cos(P.a) * 100, y: P.y + Math.sin(P.a) * 100, z: 52, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 10, t: 0, l: .38, c: Math.random() < .5 ? '#d8f4ff' : '#8ad0ff' }); }
       if (A.nt <= 0) { A.nt = A.every; if (A.cone) cone(A); else swing(A); }
     } else if (k === 'gsC' || k === 'axC' || k === 'bwC' || k === 'spC' || k === 'mgT') { // 溜め
       const step = { gsC: .55, axC: .5, bwC: .45, spC: .5, mgT: 1.1 }[k], max = { gsC: 3, axC: 5, bwC: 3, spC: 3, mgT: 1 }[k], lv = Math.min(max, Math.floor(A.t / step));
@@ -1125,7 +1126,7 @@ export function drawHunt() {
     list.push({ y, d: () => { const z = Math.sin(p * Math.PI) * 220 + 20 * (1 - p), r = 14 + Math.sin(p * Math.PI) * 6; ctx.fillStyle = '#8a7d68'; ctx.strokeStyle = '#3c342b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y * YS - z, r, 0, TAU); ctx.fill(); ctx.stroke(); } });
   }
   for (const p of G.proj) list.push({ y: p.y, d: () => {
-    const y = p.y * YS - 40;
+    const y = p.y * YS - (p.z ?? 40);
     if (p.k === 'spear') { // 投げた槍は武器の絵をそのまま使う(穂先が飛ぶ向き)
       const an = Math.atan2(Math.sin(p.a) * YS, Math.cos(p.a)); ctx.save(); ctx.translate(p.x, y); ctx.rotate(an);
       if (p.lv) { ctx.strokeStyle = 'rgba(140,200,255,.55)'; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(-90, 0); ctx.lineTo(10, 0); ctx.stroke(); }
