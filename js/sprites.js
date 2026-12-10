@@ -80,13 +80,16 @@ defKF('dbCut', [[0, { w: 0, nU: .3, nF: 1.8, ...DBH, lean: .35, hip: 8, nT: .75,
 defKF('cut', [[0, { w: -3.2, lean: .3, hip: 7, nT: .7, nS: -.8, fT: -.5, fS: -.45 }], [.3, { w: -3.4, lean: .5, hip: 8 }],
   [.45, { w: .45, ao: -.5, lean: .62, hip: 6, nT: 1.0, nS: -1.1, fT: -.95, fS: -.3, head: .45 }], [.7, { w: .55, lean: .55, hip: 6 }],
   [1, { w: .3, ao: -.3, lean: .25, hip: 4, nT: .6, nS: -.5, fT: -.5, fS: -.2, head: .1 }]]);
-// 刀: 二連は袈裟斬り→斬り上げ、横薙ぎ→返し。時間の割合で進める
-defKF('kt2a', [[0, { w: -1.7, ao: .35, lean: .05, hip: 2 }], [.23, { w: -3.85, ao: 0, lean: .36, hip: 5, ...LUNGE }], [.38, { w: -4.55, lean: .4, hip: 6 }],
-  [.58, { w: -2.4, ao: .25, lean: .06, chest: .12, hip: 2, nT: .5, nS: -.3, fT: -.5 }], [.8, { w: -1.8, lean: .04 }], [1, { w: -2.0, lean: .08, chest: 0 }]], { abs: 1 });
-defKF('kt2b', [[0, { w: -.9, ao: .55, lean: .02, chest: .14, hip: 2 }], [.23, { w: -3.25, ao: 0, lean: .38, chest: -.12, hip: 5, ...LUNGE }], [.38, { w: -3.75, lean: .4 }],
-  [.58, { w: -1.9, ao: .3, lean: .05, chest: .16, hip: 2, nT: .45, nS: -.3, fT: -.5 }], [1, { w: -2.1, lean: .1, chest: 0 }]], { abs: 1 });
-defKF('kt3s', [[0, { w: -1.4, ao: .4, lean: .3, hip: 6 }], [.15, { w: -3.8, ao: 0, lean: .42, hip: 6, ...LUNGE }], [.28, { w: -4.5 }], [.39, { w: -2.2, ao: .2, lean: .1, chest: .14 }],
-  [.52, { w: -1.2, ao: .5, lean: .05 }], [.64, { w: -3.6, ao: 0, lean: .5, chest: -.12, hip: 7, wx: 5 }], [1, { w: -3.3, lean: .25, hip: 4, wx: 2 }]], { abs: 1 });
+// 刀: 中段(切っ先を少し上げて前へ)から振りかぶって斬り、振り抜いたら中段に戻る。時間の割合で進める
+// 一の型: 袈裟斬り(右肩から斜め下へ)→ 逆袈裟(下から斜め上へ斬り上げ) / 二の型: 突き → 唐竹割り(真上から)
+const CHU = { w: -2.65, ao: 0, lean: .08, hip: 3, chest: 0, wx: 0, nT: .45, nS: -.35, fT: -.4, fS: -.3 };
+defKF('kt2a', [[0, CHU], [.12, { w: -1.15, ao: .55, lean: -.04, chest: .12, hip: 2 }], [.23, { w: -3.9, ao: 0, lean: .36, chest: -.1, hip: 5, ...LUNGE }], [.33, { w: -4.35, lean: .38, hip: 6 }],
+  [.58, { w: -2.45, ao: .15, lean: .1, chest: .08, hip: 3, nT: .55, nS: -.35, fT: -.5, fS: -.2 }], [.72, { w: -2.1, ao: .2, lean: .04 }], [1, CHU]], { abs: 1 });
+defKF('kt2b', [[0, CHU], [.1, { w: Math.PI - .05 - TAU, wx: -6, lean: .02 }], [.23, { w: -Math.PI, wx: 10, lean: .34, hip: 5, ...LUNGE }], [.42, { w: -1.35, ao: .45, wx: 0, lean: -.05, chest: .12, hip: 2, nT: .5, nS: -.3, fT: -.45, fS: -.25 }],
+  [.58, { w: -3.95, ao: 0, lean: .4, chest: -.1, hip: 6, ...LUNGE }], [.74, { w: -4.25, lean: .4 }], [1, CHU]], { abs: 1 });
+defKF('kt3s', [[0, { w: .32, nU: .35, nF: 1.55, lean: .32, hip: 9, nT: .75, nS: -1.05, fT: -.65, fS: -.55, head: .3 }], [.15, { w: 3.9, ao: .1, lean: .3, hip: 6, ...LUNGE, head: .1 }],
+  [.27, { w: 5.0, ao: .5, lean: -.02, chest: .12, hip: 3 }], [.39, { w: 2.4, ao: 0, lean: .42, chest: -.1, hip: 6, ...LUNGE }], [.5, { w: 2.1, lean: .4 }],
+  [.64, { w: Math.PI, wx: 9, lean: .4, hip: 6 }], [1, { ...CHU, w: 3.63 }]], { abs: 1 });
 // 構え(居合): 低く沈み、刀は腰に。手は柄に添える
 defKF('stance', [[0, { w: .32, nU: .35, nF: 1.55, fU: .15, fF: 1.3, lean: .32, hip: 9, nT: .75, nS: -1.05, fT: -.65, fS: -.55, head: .3 }], [1, {}]], { one: 1 });
 defKF('stanceCt', [[0, { w: .32, nU: .35, nF: 1.55, fU: .15, fF: 1.3, lean: .32, hip: 9, nT: .75, nS: -1.05, fT: -.65, fS: -.55, head: .3 }],
