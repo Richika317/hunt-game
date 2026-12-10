@@ -386,7 +386,7 @@ function strikeAt(A) {
 const UCOL = { gs: ['#ffd040', '#fff3b0'], db: ['#b06aff', '#f0d8ff'], kt: ['#ff3a4a', '#ffffff'], ax: ['#ff8a2a', '#ffe0a0'], mg: ['#9a6aff', '#ffb060'], bw: ['#4ad8ff', '#e0fbff'], rp: ['#ff6ab0', '#ffe0f0'], sp: ['#4a8aff', '#d8e8ff'] };
 const UPLAN = { // 連撃の時刻(最後がとどめ)
   gs: [1.0, 1.3, 2.05], db: [.95, 1.07, 1.19, 1.31, 1.43, 1.55, 1.67, 2.0], kt: [1.75, 1.82, 1.89, 2.05], ax: [1.05, 1.33, 1.61, 1.89, 2.35],
-  mg: [1.0, 1.2, 1.4, 2.15], bw: [1.0, 1.2, 1.4, 1.6, 2.05], rp: [.95, 1.04, 1.13, 1.22, 1.31, 1.4, 1.49, 2.0], sp: [2.05] }; // 槍は跳んで上から一撃
+  mg: [1.0, 1.2, 1.4, 2.15], bw: [.85, .93, 1.01, 1.09, 1.17, 1.42, 1.5, 1.58, 1.66, 1.74, 1.9, 2.03, 2.16, 2.62], rp: [.95, 1.04, 1.13, 1.22, 1.31, 1.4, 1.49, 2.0], sp: [2.05] }; // 槍は跳んで上から一撃
 const UEND = 2.9;
 function ultStart() {
   const ranged = MOVES[P.wt].ranged, near = M.mode !== 'dead' && !M.air && (P.wt === 'sp' || Math.hypot(M.x - P.x, M.y - P.y) < (ranged ? 800 : 480)); // 槍はどこからでも跳んでいく
@@ -405,6 +405,11 @@ function ultStep(dt) {
   FX.zoom = t < .8 ? 1 + .22 * (t / .8) : t < fin ? 1.22 : t < fin + .15 ? 1.22 - .3 * ((t - fin) / .15) : Math.min(1, .92 + (t - fin - .15) * .2);
   if (t >= UEND) { FX.zoom = 1; G.ult = null; P.z = 0; return; }
   if (U.wt === 'ax') { const H = [.8, 1.05, 1.33, 1.61, 1.89, 2.35]; P.z = 0; for (let i = 1; i < H.length; i++) if (t >= H[i - 1] && t < H[i]) { const u = (t - H[i - 1]) / (H[i] - H[i - 1]); P.z = i === 5 ? 300 * Math.sin(Math.PI * Math.pow(u, .8)) : 0; } } // 斧: 大振り4回のあと、最後だけ高く跳んで叩きつける
+  if (U.wt === 'bw') { // 弓: 5連射 → 敵の後ろへ素早く回って5連射 → 跳んで宙返りしながら3連射 → 真上へ放って矢の雨
+    if (t0 < 1.25 && t >= 1.25) { const d = Math.hypot(U.x - P.x, U.y - P.y) || 1, nx = U.x + (U.x - P.x) / d * 190, ny = U.y + (U.y - P.y) / d * 190; trail(P.x, P.y, nx, ny, 'rgba(160,230,255,.9)'); ghostAt(P.x, P.y); P.x = nx; P.y = ny; P.a = Math.atan2(U.y - P.y, U.x - P.x); P.face = Math.cos(P.a) >= 0 ? 1 : -1; sfx('roll'); }
+    P.z = t >= 1.8 && t < 2.3 ? 150 * Math.sin(Math.PI * (t - 1.8) / .5) : 0;
+    if (t0 < 2.4 && t >= 2.4) { FX.lines.push({ x1: P.x, y1: P.y, x2: P.x, y2: P.y, t: 0, l: .3, c: '#bff4ff', w: 6, z: 60, z2: 1200, core: 1 }); sfx('swing'); }
+  }
   if (U.wt === 'gs') { P.z = t >= 1.5 && t < 2.05 ? 170 * Math.sin(Math.PI * (t - 1.5) / .55) : 0; if (t0 < 1.5 && t >= 1.5) { sfx('roll'); sfx('bigswing'); } } // 大剣: 跳んで縦回転
   if (U.wt === 'sp') { // 槍: しゃがんで跳び上がり、敵の真上から落ちてくる
     if (t0 < .55 && t >= .55) { sfx('roll'); burst(P.x, P.y, 5, 20, '#a89878', 260); FX.rings.push({ x: P.x, y: P.y, t: 0, R: 120, l: .4 }); }
@@ -439,7 +444,7 @@ function ultHit(final) {
     else if (w === 'kt') { ufx('slash', { x, y, a: R(-.5, .5) + (U.n % 2 ? 0 : Math.PI / 2), L: 520, life: .35, c: '#fff', wd: 12 }); FX.shake = 10; sfx('heavy'); }
     else if (w === 'ax') { ufx('ring', { x, y, R: 330, life: .5, c: c[0] }); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + U.n; ufx('spike', { x: x + Math.cos(a) * (120 + U.n * 40), y: y + Math.sin(a) * (120 + U.n * 40), h: R(70, 120), life: .8 }); } FX.shake = 18; sfx('crash'); }
     else if (w === 'mg') { for (let i = 0; i < 3; i++) G.bolts.push({ x: x + R(-130, 130), y: y + R(-80, 80), t: 0, c: i % 2 ? '#c8a0ff' : '#fff6a0' }); FX.shake = 10; sfx('thunder'); }
-    else if (w === 'bw') { for (let i = 0; i < 9; i++) ufx('arrow', { x: x + R(-170, 170), y: y + R(-110, 110), life: .32, d: R(0, .12), c: c[1] }); FX.shake = 6; sfx('swing'); }
+    else if (w === 'bw') { const tx = x + R(-40, 40), ty = y + R(-30, 30); FX.lines.push({ x1: P.x + Math.cos(P.a) * 30, y1: P.y + Math.sin(P.a) * 30, x2: tx, y2: ty, t: 0, l: .12, c: c[1], w: 4, z: 44 + (P.z || 0), z2: 60, core: 1 }); burst(tx, ty, 60, 6, c[1], 200); FX.shake = 3; sfx('swing'); }
     else if (w === 'rp') { const a = P.a + R(-.25, .25), sx = x + R(-50, 50), sy = y + R(-40, 40); ufx('thrust', { x1: P.x, y1: P.y, x2: sx, y2: sy, life: .14, c: c[1] }); ufx('star', { x: sx, y: sy, s: R(40, 70), life: .3, c: U.n % 2 ? c[0] : '#fff' }); FX.shake = 5; sfx('hit'); }
     else if (w === 'sp') { ufx('thrust', { x1: P.x, y1: P.y, x2: x + Math.cos(P.a) * 160, y2: y + Math.sin(P.a) * 160, life: .25, c: c[1], wd: 26 }); ufx('ring', { x, y, R: 200, life: .35, c: c[0] }); FX.shake = 12; sfx('heavy'); }
     burst(x, y, 70, 16, c[1], 300);
@@ -449,7 +454,7 @@ function ultHit(final) {
     if (w === 'gs' || w === 'kt' || w === 'db') for (let i = 0; i < (w === 'db' ? 8 : w === 'kt' ? 6 : 1); i++) ufx('slash', { x, y, a: w === 'gs' ? Math.PI / 2 : i / (w === 'db' ? 8 : 6) * Math.PI + R(-.1, .1), L: w === 'gs' ? 700 : 600, life: .45, c: i % 2 ? c[0] : '#fff', wd: w === 'gs' ? 60 : 22 });
     if (w === 'ax') { FX.shake = 48; FX.hitstop = .3; ufx('ring', { x, y, R: 900, life: .9, c: '#ff7a1a', wd: 40 }); }
     if (w === 'ax') for (let i = 0; i < 22; i++) { const a = i / 14 * TAU; ufx('spike', { x: x + Math.cos(a) * R(60, 260), y: y + Math.sin(a) * R(40, 180), h: R(120, 220), life: 1.2 }); }
-    if (w === 'bw') ufx('beam', { x1: P.x, y1: P.y, x2: x + Math.cos(P.a) * 900, y2: y + Math.sin(P.a) * 900, life: .5, c: c[0] });
+    if (w === 'bw') for (let i = 0; i < 40; i++) ufx('arrow', { x: x + R(-260, 260), y: y + R(-170, 170), life: .5, d: R(0, .3), c: i % 3 ? c[1] : '#fff' }); // 矢の雨
     if (w === 'rp') ufx('star', { x, y, s: 260, life: .6, c: c[0] });
     for (let i = 0; i < 4; i++) burst(x + R(-60, 60), y + R(-40, 40), 80, 30, i % 2 ? c[0] : c[1], 620);
     for (let i = 0; i < 24; i++) FX.p.push({ x, y, z: 30, vx: R(-500, 500), vy: R(-300, 300), vz: R(300, 700), t: 0, l: R(.6, 1.1), c: '#8a7d68' }); // 飛び散る岩

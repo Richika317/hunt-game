@@ -120,6 +120,7 @@ defKF('shoot', [[0, { w: Math.PI, nU: 1.25, nF: .25, fU: 1.15, fF: -.6, hip: 3, 
   [.28, { nU: 1.57, nF: 0, fU: -1.35, fF: 2.95, hip: 10, nT: .8, nS: -1.05, fT: -.62, fS: -.65, chest: .14, lean: -.02, head: .06 }], // 膝を曲げて沈み、胸を開いて耳まで引く
   [.5, { fU: -1.4, fF: 2.95 }], [.6, { fU: -1.75, fF: 1.2, wx: -4, hip: 11, chest: .2 }], // 放った反動で引き手が後ろへ抜け、体が少し押し戻される
   [.82, { fU: -.9, fF: 1.0, wx: -1, hip: 6, chest: .06 }], [1, { nU: 1.4, nF: .1, fU: 1.0, fF: -.5, wx: 0, hip: 3, nT: .5, nS: -.4, fT: -.45, fS: -.3, chest: 0, lean: .04, head: 0 }]], { one: 1 });
+defKF('shootUp', [[0, { w: -2.0, nU: 2.5, nF: 0, fU: 2.3, fF: -1.4, lean: -.2, chest: .15, hip: 4, head: .45, nT: .5, nS: -.5, fT: -.4, fS: -.3 }], [.4, { fF: -2.4, hip: 7 }], [.55, { fU: 1.6, fF: -.5, wx: -3 }], [1, { wx: 0 }]], { one: 1 });
 defKF('backshot', [[0, { w: Math.PI, nU: 1.5, nF: 0, fU: 1.45, fF: -1.8, lean: -.1, hip: 2 }], [.3, { fF: -2.3, lean: -.25, hip: -6, nT: .7, nS: -1.3, fT: .25, fS: -1.1, head: .1 }],
   [.5, { fU: 1.0, fF: -.4, lean: -.2, hip: -3 }], [1, { fU: .9, fF: -.6, lean: 0, hip: 4, nT: .5, nS: -.5, fT: -.45, fS: -.3, head: 0 }]], { one: 1 });
 defKF('beamC', [[0, { w: Math.PI, nU: 1.5, nF: 0, fU: 1.45, fF: -1.3, hip: 4 }], [.3, { fF: -2.4, hip: 12, nT: 1.25, nS: -2.0, fT: -.35, fS: -1.7, lean: .08 }],
@@ -160,7 +161,7 @@ const ULT_HITS = {
   db: [[.95, 'dbA'], [1.07, 'dbB'], [1.19, 'dbA'], [1.31, 'dbB'], [1.43, 'dbA'], [1.55, 'dbB'], [1.67, 'dbA'], [2.0, 'dbC']],
   ax: [[1.05, 'axSlam'], [1.33, 'axUp'], [1.61, 'axSlam'], [1.89, 'axUp'], [2.35, 'axSlam']], // 大振り4回、最後だけ高く跳んで渾身の一撃
   mg: [[1.0, 'cast'], [1.2, 'cast'], [1.4, 'cast'], [2.15, 'castF']],
-  bw: [[1.0, 'shoot'], [1.2, 'shoot'], [1.4, 'shoot'], [1.6, 'shoot'], [2.05, 'shoot']],
+  bw: [[.85, 'shoot'], [.93, 'shoot'], [1.01, 'shoot'], [1.09, 'shoot'], [1.17, 'shoot'], [1.42, 'shoot'], [1.5, 'shoot'], [1.58, 'shoot'], [1.66, 'shoot'], [1.74, 'shoot'], [1.9, 'shoot'], [2.03, 'shoot'], [2.16, 'shoot'], [2.4, 'shootUp']], // 5連射 → 後ろへ回って5連射 → 跳んで回りながら3連射 → 真上へ放って矢の雨
   rp: [[.95, 'lunge'], [1.04, 'lunge'], [1.13, 'lunge'], [1.22, 'lunge'], [1.31, 'lunge'], [1.4, 'lunge'], [1.49, 'lunge'], [2.0, 'lunge']],
 };
 const ULT_CH = { gs: ['gsCharge', 0], ax: ['axCharge', 0], kt: ['stance', 0], mg: ['castUp', 1], bw: ['shoot', .28], db: ['dbCut', 0], rp: ['lunge', 0], sp: ['cut', 0] };
@@ -180,6 +181,10 @@ function ultPose(p, A, wt, h) {
   if (wt === 'gs' && t >= 1.5 && t < 2.05) { // 大剣のとどめ: 跳んで縦に一回転し、真上から叩き割る
     const u = (t - 1.5) / .55; Object.assign(p, sampleKF('gsChop', .3)); p.rot = -u * TAU; p.nT = 1.2; p.nS = -1.9; p.fT = .9; p.fS = -1.8; p.hip = 2; p.lean = .1; return;
   }
+  ultSeq(p, t, wt);
+  if (wt === 'bw' && t >= 1.8 && t < 2.3) p.rot = -((t - 1.8) / .5) * TAU; // 跳んで宙返りしながら撃つ
+}
+function ultSeq(p, t, wt) {
   const L = ULT_HITS[wt] || ULT_HITS.gs; let prev = .8;
   for (let i = 0; i < L.length; i++) {
     const [hT, an] = L[i], nx = L[i + 1] ? L[i + 1][0] : hT + 1, bef = Math.min(.25, (hT - prev) * .6), aft = Math.min(.3, (nx - hT) * .4);
