@@ -168,7 +168,7 @@ const ULT_HITS = {
   db: [[.95, 'dbA'], [1.07, 'dbB'], [1.19, 'dbA'], [1.31, 'dbB'], [1.43, 'dbA'], [1.55, 'dbB'], [1.67, 'dbA'], [2.0, 'dbC']],
   ax: [[1.05, 'axSlam'], [1.33, 'axUp'], [1.61, 'axSlam'], [1.89, 'axUp'], [2.35, 'axSlam']], // 大振り4回、最後だけ高く跳んで渾身の一撃
   mg: [[1.0, 'cast'], [1.2, 'cast'], [1.4, 'cast'], [2.15, 'castF']],
-  bw: [[.85, 'shoot'], [.93, 'shoot'], [1.01, 'shoot'], [1.09, 'shoot'], [1.17, 'shoot'], [1.42, 'shoot'], [1.5, 'shoot'], [1.58, 'shoot'], [1.66, 'shoot'], [1.74, 'shoot'], [1.9, 'shoot'], [2.03, 'shoot'], [2.16, 'shoot'], [2.4, 'shootUp']], // 5連射 → 後ろへ回って5連射 → 跳んで回りながら3連射 → 真上へ放って矢の雨
+  bw: [[.9, 'shoot'], [1.0, 'shoot'], [1.1, 'shoot'], [1.2, 'shoot'], [1.3, 'shoot'], [1.4, 'shoot'], [1.5, 'shoot'], [1.75, 'shoot'], [1.85, 'shoot'], [1.95, 'shoot'], [2.42, 'shootUp']], // 回りながら連射 → 飛び越えながら3連射 → 振り向いて真上へ放ち矢の雨
   rp: [[.95, 'lunge'], [1.04, 'lunge'], [1.13, 'lunge'], [1.22, 'lunge'], [1.31, 'lunge'], [1.4, 'lunge'], [1.49, 'lunge'], [2.0, 'lunge']],
 };
 const ULT_CH = { gs: ['gsCharge', 0], ax: ['axCharge', 0], kt: ['stance', 0], mg: ['castUp', 1], bw: ['shoot', .28], db: ['dbCut', 0], rp: ['lunge', 0], sp: ['cut', 0] };
@@ -189,7 +189,8 @@ function ultPose(p, A, wt, h) {
     const u = (t - 1.5) / .55; Object.assign(p, sampleKF('gsChop', .3)); p.rot = -u * TAU; p.nT = 1.2; p.nS = -1.9; p.fT = .9; p.fS = -1.8; p.hip = 2; p.lean = .1; return;
   }
   ultSeq(p, t, wt);
-  if (wt === 'bw' && t >= 1.8 && t < 2.3) p.rot = -((t - 1.8) / .5) * TAU; // 跳んで宙返りしながら撃つ
+  if (wt === 'bw' && t >= 1.6 && t < 2.1) { const u = (t - 1.6) / .5; p.rot = -u * TAU; p.nT = 1.1; p.nS = -1.7; p.fT = .7; p.fS = -1.5; } // 敵を飛び越えながら宙返りして撃つ
+  if (wt === 'bw' && t >= 1.55 && t < 1.65) { p.hip += 8; p.nS -= .5; p.fS -= .5; } // 跳ぶ前に沈む
 }
 function ultSeq(p, t, wt) {
   const L = ULT_HITS[wt] || ULT_HITS.gs; let prev = .8;
@@ -233,8 +234,9 @@ function hunterPose(h, look) {
       const hi = A.hits ? A.hits[0] : A.hit, x = hi ? Math.min(1, A.t / hi) : 0, f = x < .7 ? .6 * (1 - Math.pow(1 - x / .7, 2)) : .6 + .4 * Math.pow((x - .7) / .3, 2);
       u = hi == null ? Math.min(1, A.t / A.dur) : A.t < hi ? .5 * f : .5 + .5 * Math.min(1, (A.t - hi) / Math.max(.05, A.dur - hi)); }
     if (k === 'ktU' && A.pose != null && A.t >= A.pose) { Object.assign(p, sampleKF('zanshin', zU(A.t - A.pose, 1.3))); if (A.t - A.pose >= 1.3) p.w = null; return p; } // 納めたら刀は背に戻る
-    if (k === 'rpE') u = A.t < .26 ? .3 * A.t / .26 : A.t < .44 ? .3 + .2 * (A.t - .26) / .18 : .5 + .5 * Math.min(1, (A.t - .44) / .22);
+    if (k === 'rpE') u = A.t < .3 ? .3 * A.t / .3 : A.t < .48 ? .3 + .2 * (A.t - .3) / .18 : .5 + .5 * Math.min(1, (A.t - .48) / .22);
     Object.assign(p, sampleKF(an, u));
+    if (k === 'rpE' && A.t < .3) { const r = A.t / .3; p.rot = r * TAU; p.nT = p.fT = 1.3; p.nS = p.fS = -1.9; p.hip = 6; p.fU = 2.4; p.fF = .4; } // 後ろへバク転
     if (A.crouch) { const c = A.crouch; p.hip *= c; p.nS = Math.max(-2.2, p.nS * (.6 + .4 * c)); p.fS = Math.max(-2.2, p.fS * (.6 + .4 * c)); p.nT *= .8 + .2 * c; } // 弓: 弱・中・強の順に深く腰を落とす
     if (k === 'spT' && A.t >= A.hit) p.w = null; // 投げたあとは素手
     return p;

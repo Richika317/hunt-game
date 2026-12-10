@@ -73,7 +73,7 @@ export const ACTS = {
   rp2: { dur: .26, hit: .09, dmg: 10, rng: 102, arc: .7, lg: 22, anim: 'lunge', weak: .25 },
   rp3: { dur: .42, hit: .16, dmg: 19, rng: 108, arc: .7, lg: 56, anim: 'lunge', weak: .25 },
   rpD: { dur: .42, cut: { d: 240, t0: .05, t1: .2 }, dmg: 20, rng: 46, anim: 'lunge', weak: .25, cost: 12 },
-  rpE: { dur: .66, anim: 'rpE', iframe: [0, .3], just: [0, .22], cost: 12, hit: .44, dmg: 26, rng: 70, arc: 1.2, weak: .25 },
+  rpE: { dur: .7, anim: 'rpE', iframe: [0, .34], just: [0, .22], cost: 12, hit: .48, dmg: 26, rng: 70, arc: 1.2, weak: .25 },
   rpU: { dur: 2, anim: 'lunge', seq: 1, stock: 1 },
   // 槍
   sp1: { dur: .34, hit: .13, dmg: 15, rng: 122, arc: .8, lg: 20, anim: 'spThrust' },

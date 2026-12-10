@@ -389,7 +389,7 @@ function strikeAt(A) {
 const UCOL = { gs: ['#ffd040', '#fff3b0'], db: ['#b06aff', '#f0d8ff'], kt: ['#ff3a4a', '#ffffff'], ax: ['#ff8a2a', '#ffe0a0'], mg: ['#9a6aff', '#ffb060'], bw: ['#4ad8ff', '#e0fbff'], rp: ['#ff6ab0', '#ffe0f0'], sp: ['#4a8aff', '#d8e8ff'] };
 const UPLAN = { // 連撃の時刻(最後がとどめ)
   gs: [1.0, 1.3, 2.05], db: [.95, 1.07, 1.19, 1.31, 1.43, 1.55, 1.67, 2.0], kt: [2.05, 2.1, 2.15, 2.3], ax: [1.05, 1.33, 1.61, 1.89, 2.35],
-  mg: [1.0, 1.2, 1.4, 2.15], bw: [.85, .93, 1.01, 1.09, 1.17, 1.42, 1.5, 1.58, 1.66, 1.74, 1.9, 2.03, 2.16, 2.62], rp: [.95, 1.04, 1.13, 1.22, 1.31, 1.4, 1.49, 2.0], sp: [2.05] }; // 槍は跳んで上から一撃
+  mg: [1.0, 1.2, 1.4, 2.15], bw: [.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.75, 1.85, 1.95, 2.62], rp: [.95, 1.04, 1.13, 1.22, 1.31, 1.4, 1.49, 2.0], sp: [2.05] }; // 槍は跳んで上から一撃
 const UEND = 2.9;
 function ultStart() {
   const ranged = MOVES[P.wt].ranged, near = M.mode !== 'dead' && !M.air && (P.wt === 'sp' || Math.hypot(M.x - P.x, M.y - P.y) < (ranged ? 800 : 480)); // 槍はどこからでも跳んでいく
@@ -408,10 +408,15 @@ function ultStep(dt) {
   FX.zoom = t < .8 ? 1 + .22 * (t / .8) : t < fin ? 1.22 : t < fin + .15 ? 1.22 - .3 * ((t - fin) / .15) : Math.min(1, .92 + (t - fin - .15) * .2);
   if (t >= UEND) { FX.zoom = 1; G.ult = null; P.z = 0; return; }
   if (U.wt === 'ax') { const H = [.8, 1.05, 1.33, 1.61, 1.89, 2.35]; P.z = 0; for (let i = 1; i < H.length; i++) if (t >= H[i - 1] && t < H[i]) { const u = (t - H[i - 1]) / (H[i] - H[i - 1]); P.z = i === 5 ? 300 * Math.sin(Math.PI * Math.pow(u, .8)) : 0; } } // 斧: 大振り4回のあと、最後だけ高く跳んで叩きつける
-  if (U.wt === 'bw') { // 弓: 5連射 → 敵の後ろへ素早く回って5連射 → 跳んで宙返りしながら3連射 → 真上へ放って矢の雨
-    if (t0 < 1.25 && t >= 1.25) { const d = Math.hypot(U.x - P.x, U.y - P.y) || 1, nx = U.x + (U.x - P.x) / d * 190, ny = U.y + (U.y - P.y) / d * 190; trail(P.x, P.y, nx, ny, 'rgba(160,230,255,.9)'); ghostAt(P.x, P.y); P.x = nx; P.y = ny; P.a = Math.atan2(U.y - P.y, U.x - P.x); P.face = Math.cos(P.a) >= 0 ? 1 : -1; sfx('roll'); }
-    P.z = t >= 1.8 && t < 2.3 ? 150 * Math.sin(Math.PI * (t - 1.8) / .5) : 0;
-    if (t0 < 2.4 && t >= 2.4) { FX.lines.push({ x1: P.x, y1: P.y, x2: P.x, y2: P.y, t: 0, l: .3, c: '#bff4ff', w: 6, z: 60, z2: 1200, core: 1 }); sfx('swing'); }
+  if (U.wt === 'bw') { // 弓: 敵を中心に1周しながら連射 → 敵を飛び越えながら3連射 → 着地して振り向き、真上に放って矢の雨
+    if (U.R == null) { U.R = 230; U.th = Math.atan2(P.y - U.y, P.x - U.x); }
+    if (t >= .8 && t < 1.55) { const th = U.th + TAU * (t - .8) / .75, px = P.x, py = P.y; P.x = U.x + Math.cos(th) * U.R; P.y = U.y + Math.sin(th) * U.R * .8; trail(px, py, P.x, P.y, 'rgba(160,230,255,.8)'); P.a = Math.atan2(U.y - P.y, U.x - P.x); }
+    if (t0 < 1.6 && t >= 1.6) { U.jx = P.x; U.jy = P.y; U.ex = U.x - (P.x - U.x); U.ey = U.y - (P.y - U.y); sfx('roll'); }
+    if (t >= 1.6 && t < 2.1) { const u = (t - 1.6) / .5; P.x = U.jx + (U.ex - U.jx) * u; P.y = U.jy + (U.ey - U.jy) * u; P.z = 230 * Math.sin(Math.PI * u); P.a = Math.atan2(U.y - P.y, U.x - P.x); }
+    else P.z = 0;
+    if (t >= 2.1 && t < 2.25) P.a = Math.atan2(P.y - U.y, P.x - U.x); // 着地したときは進んだ向き
+    if (t >= 2.25) P.a = Math.atan2(U.y - P.y, U.x - P.x); // 振り向く
+    if (t0 < 2.42 && t >= 2.42) { FX.lines.push({ x1: P.x, y1: P.y, x2: P.x, y2: P.y, t: 0, l: .3, c: '#bff4ff', w: 6, z: 60, z2: 1200, core: 1 }); sfx('swing'); }
   }
   if (U.wt === 'gs') { P.z = t >= 1.5 && t < 2.05 ? 170 * Math.sin(Math.PI * (t - 1.5) / .55) : 0; if (t0 < 1.5 && t >= 1.5) { sfx('roll'); sfx('bigswing'); } } // 大剣: 跳んで縦回転
   if (U.wt === 'sp') { // 槍: しゃがんで跳び上がり、敵の真上から落ちてくる
@@ -749,7 +754,7 @@ function healMe() { if (P.hp <= 0) return; const h = P.maxHp * .3; P.hp = Math.m
 // ---------- 更新: 自分のハンター ----------
 function upP(dt) {
   stepButtons();
-  if (!P.act || P.act.k !== 'ult' && P.act.k !== 'axR') P.z = 0;
+  if (!P.act || P.act.k !== 'ult' && P.act.k !== 'axR' && P.act.k !== 'rpE') P.z = 0;
   const v = inp(), A = P.act, mv = MOVES[P.wt], spd = mv.speed || 1;
   if (P.comboT > 0) P.comboT -= dt;
   if (P.blinkCD > 0) P.blinkCD -= dt;
@@ -783,9 +788,10 @@ function upP(dt) {
       if (u >= 1 && !A.sw) { A.sw = 1; if (!A.hitDone) sfx('swing'); }
     }
     else if (k === 'rpE') { // 飛び退いて、元の位置まで突進して突く
-      const back = A.t < .26 ? 1 - Math.pow(1 - A.t / .26, 2) : A.t < .44 ? 1 - Math.pow((A.t - .26) / .18, 2) : 0;
+      const back = A.t < .3 ? 1 - Math.pow(1 - A.t / .3, 2) : A.t < .48 ? 1 - Math.pow((A.t - .3) / .18, 2) : 0; // バク転で下がり、元の位置まで突進
+      P.z = A.t < .3 ? 55 * Math.sin(Math.PI * A.t / .3) : 0;
       P.x = A.sx - Math.cos(P.a) * 150 * back; P.y = A.sy - Math.sin(P.a) * 150 * back;
-      if (A.t >= .26 && A.t < .44) trail(P.x, P.y, P.x - Math.cos(P.a) * 30, P.y - Math.sin(P.a) * 30, 'rgba(255,170,220,.8)');
+      if (A.t >= .3 && A.t < .48) trail(P.x, P.y, P.x - Math.cos(P.a) * 30, P.y - Math.sin(P.a) * 30, 'rgba(255,170,220,.8)');
       if (A.t >= A.hit && !A.done) { A.done = 1; swing(A); }
     }
     else if (k === 'spW') { const u = cl(A.t / .2, 0, 1), e = u * (2 - u); P.x = A.sx + (A.tx - A.sx) * e; P.y = A.sy + (A.ty - A.sy) * e; if (u >= 1 && P.spCatch) { P.spCatch = 0; P.spOut = 0; G.proj = G.proj.filter(p => p.k !== 'spear'); } }
