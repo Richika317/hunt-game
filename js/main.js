@@ -1,6 +1,6 @@
 // 全体の進行: タイトル → 村 ⇄ 集会所 → 狩り → 結果
 import * as S from './save.js';
-import { $, stage, cv, useCtx, input, keys, vdown, vup, joy, say, tickLog, clearLog, esc, fmt } from './core.js';
+import { $, stage, cv, useCtx, gfx, resize, input, keys, vdown, vup, joy, say, tickLog, clearLog, esc, fmt } from './core.js';
 import { drawHunter, drawGolem } from './sprites.js';
 import { MONSTERS, ELEMS, STATUS, DMG, elemStars } from './monsters.js';
 import { drawTitle } from './title.js';
@@ -388,10 +388,11 @@ function jewelPanel() {
 // ---------- 設定 ----------
 let setTab = 'snd';
 function settingsPanel() {
-  const tabs = [['snd', '音量'], ['key', 'キーボード・マウス'], ['pad', 'コントローラー']];
+  const tabs = [['snd', '音と画質'], ['key', 'キーボード・マウス'], ['pad', 'コントローラー']];
   let body = '';
   if (setTab === 'snd') {
-    body = '<div class="vol"><label for="vse">効果音(SE)</label><input type="range" id="vse" min="0" max="100" value="' + Math.round(settings.se * 100) + '"><output id="ose">' + Math.round(settings.se * 100) + '</output></div>' +
+    body = '<h3>画質</h3><div class="tabs sub">' + [['high', '高画質'], ['std', '標準'], ['low', '軽量']].map(([k, n]) => '<button class="tab' + (settings.quality === k ? ' on' : '') + '" data-act="quality" data-q="' + k + '">' + n + '</button>').join('') + '</div><p class="note">重いときは「軽量」に。画面を大きくしても描く細かさは変わらないので重くなりません</p>' +
+      '<div class="row" style="margin:6px 0 10px"><button class="sbtn" data-act="fullscreen">フルスクリーン切り替え</button></div><h3>音量</h3>' + '<div class="vol"><label for="vse">効果音(SE)</label><input type="range" id="vse" min="0" max="100" value="' + Math.round(settings.se * 100) + '"><output id="ose">' + Math.round(settings.se * 100) + '</output></div>' +
       '<div class="vol"><label for="vbgm">BGM</label><input type="range" id="vbgm" min="0" max="100" value="' + Math.round(settings.bgm * 100) + '"><output id="obgm">' + Math.round(settings.bgm * 100) + '</output></div>' +
       '<p class="note">音が出ないときは、画面を一度クリック(タップ)してください</p>';
   } else {
@@ -466,6 +467,8 @@ async function onButton(e) {
   else if (a === 'stab') { setTab = b.dataset.t; settingsPanel(); }
   else if (a === 'rebind') { b.textContent = '入力待ち…'; b.classList.add('wait'); waitInput(b.dataset.id, b.dataset.slot, () => settingsPanel()); }
   else if (a === 'resetkeys') { resetBinds(); settingsPanel(); }
+  else if (a === 'quality') { settings.quality = b.dataset.q; gfx.q = b.dataset.q; saveSettings(); resize(); settingsPanel(); }
+  else if (a === 'fullscreen') toggleFull();
   else if (a === 'mouseaim') { settings.mouseAim = !settings.mouseAim; saveSettings(); settingsPanel(); }
   else if (a === 'account') { if (S.state().user) S.logout(); else S.login().catch(err => { console.error(err); say('ログインに失敗しました'); }); }
   else if (a === 'host') hostRoom();
@@ -506,6 +509,15 @@ ov.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === '
 $('mapbtn').addEventListener('click', () => { if (scene === 'hall') leaveRoom(); else menuPanel(); });
 town.farm = () => data().stats.farm;
 $('pzb').addEventListener('click', togglePause);
+// フルスクリーン(枠ごと画面いっぱいにして、16:9のまま中央に置く)
+function toggleFull() {
+  const f = document.querySelector('.frame');
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else if (f.requestFullscreen) f.requestFullscreen().catch(() => say('この端末ではフルスクリーンにできません'));
+}
+$('fsbtn').addEventListener('click', toggleFull);
+if (!document.fullscreenEnabled) { $('fsbtn').hidden = true; }
+document.addEventListener('fullscreenchange', () => { $('fsbtn').textContent = document.fullscreenElement ? '戻す' : '全画面'; setTimeout(resize, 50); });
 $('chatbar').addEventListener('submit', e => { e.preventDefault(); const i = $('chatin'); sendChat(i.value); i.value = ''; i.blur(); });
 for (const b of document.querySelectorAll('[data-st]')) b.addEventListener('click', () => sendChat(b.dataset.st));
 

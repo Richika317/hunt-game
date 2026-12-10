@@ -9,12 +9,18 @@ export const YS = 0.62; // 斜め見下ろし: 地面の奥行きをこの比率
 
 // 画面サイズ
 export const V = { w: 800, h: 450, dpr: 1, zoom: 1 };
-function resize() {
+// 画質: 描く画素数の上限。画面が大きくても(フルスクリーンでも)この数より増やさないので重くならない
+export const QUALITY = { high: 1920 * 1080, std: 1280 * 720, low: 854 * 480 };
+export const gfx = { q: 'std' };
+export function resize() {
   const r = cv.getBoundingClientRect();
-  V.dpr = Math.min(window.devicePixelRatio || 1, 2);
   V.w = Math.max(1, r.width); V.h = Math.max(1, r.height);
+  V.dpr = Math.min(window.devicePixelRatio || 1, Math.sqrt(QUALITY[gfx.q] / (V.w * V.h)));
   cv.width = Math.round(V.w * V.dpr); cv.height = Math.round(V.h * V.dpr);
-  V.zoom = Math.max(.55, Math.min(1.2, Math.min(V.w / 940, V.h / 560)));
+  // 画面の大きさに合わせて拡大する(どの大きさでも同じ範囲が見える)
+  V.zoom = Math.max(.55, Math.min(V.w / 940, V.h / 560));
+  // 文字やボタンも画面の大きさに合わせて拡大縮小(UIの位置と大きさの比率が変わらない)
+  stage.style.setProperty('--ui', Math.max(.72, Math.min(2.2, Math.min(V.h / 620, V.w / 1000))).toFixed(3));
 }
 const ro = new ResizeObserver(resize); ro.observe(cv); resize();
 

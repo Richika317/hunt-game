@@ -1,7 +1,7 @@
 // キャラと敵の描画。
 // プレイヤー: ポーズ画像(assets/hunters/<見た目ID>/<ポーズ>.png)があればそれを使い、無ければ仮の絵で描く。
 // 敵: パーツごとに関節で動かす。部位破壊したパーツは壊れた絵に差し替える。
-import { ctx, TAU, ell, cl } from './core.js';
+import { ctx, TAU, ell, cl, gfx } from './core.js';
 
 // ---------- プレイヤー: パーツ組み立て式 ----------
 // 頭(キャラ)・鎧のパーツ・武器を別々に描き、関節の角度で動かす。
@@ -67,9 +67,11 @@ function segPart(part, aid, len, wid, col) {
   if (im) { const H = len * 1.3, W = im.width * H / im.height; ctx.drawImage(im, -W / 2, -len * .12, W, H); return; }
   ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(-wid / 2, -2, wid, len + 4, wid / 2); ctx.fill(); ctx.stroke();
 }
+const darkCache = new Map();
+function darkLook(l) { let d = darkCache.get(l); if (!d) { d = { ...l }; for (const k of ['main', 'sub', 'boot', 'trim']) if (l[k]) d[k] = shade(l[k], .78); darkCache.set(l, d); } return d; }
 function drawLimb(near, upper, fore, a, isArm, look, aid) {
   const dark = near ? 1 : .78;
-  ctx.save(); if (!near) ctx.filter = 'brightness(' + dark + ')';
+  ctx.save(); if (!near) look = darkLook(look); // 奥の手足は少し暗く(filter は重いので色で)
   ctx.rotate(upper);
   segPart(isArm ? 'upper' : 'thigh', aid, isArm ? LEN.upper : LEN.thigh, isArm ? 7 : 9.5, isArm ? look.main : look.sub);
   if (look.style === 'heavy' && isArm) { ctx.fillStyle = look.main; ell(0, 1, 7, 6); ctx.stroke(); }
@@ -164,7 +166,7 @@ export function drawWeapon(wid, lv, scale = 1) {
   const W = lookW(wid), L = W.look, t = L.type || 'gs', im = img('assets/gear/' + wid + '.png');
   const LEN = { gs: 58, db: 24, kt: 62, ax: 56, mg: 66, bw: 0, rp: 62, sp: 92 }[t];
   ctx.save(); ctx.scale(scale, scale);
-  if (lv > 0) { ctx.shadowColor = L.glow; ctx.shadowBlur = 3 + lv * 3.5; }
+  if (lv > 0 && gfx.q !== 'low') { ctx.shadowColor = L.glow; ctx.shadowBlur = 3 + lv * 3.5; }
   ctx.strokeStyle = L.edge; ctx.lineWidth = 1.5;
   if (im) {
     const Wd = (t === 'bw' ? 70 : LEN + 26), H = im.height * Wd / im.width;
@@ -376,7 +378,7 @@ export function drawGolem(x, y, m, now) {
   ctx.scale((m.face > 0 ? -1 : 1) * p.flipX, 1);
   ctx.translate(p.dx, p.dy); ctx.rotate(p.rot);
   if (dead) ctx.globalAlpha = .9;
-  if (m.hitT > 0) ctx.filter = 'brightness(1.6)';
+  if (m.hitT > 0) ctx.translate((Math.random() - .5) * 4, 0); // 当たったときの揺れ
   GOLEM.leg(false, p.fLeg);
   ctx.save(); ctx.translate(0, -62); ctx.rotate(-p.torso); ctx.translate(0, 62);
   ctx.save(); ctx.translate(0, -62); GOLEM.arm(false, p.fArm, false, glow); ctx.restore();
@@ -388,7 +390,6 @@ export function drawGolem(x, y, m, now) {
   ctx.save(); ctx.translate(0, -62); ctx.rotate(-p.torso); ctx.translate(0, 62);
   ctx.translate(0, -62); GOLEM.arm(true, p.nArm, m.broken.arm, glow);
   ctx.restore();
-  ctx.filter = 'none';
   if (m.mode === 'para') { ctx.strokeStyle = '#ffe04a'; ctx.lineWidth = 2; for (let i = 0; i < 4; i++) { const x = (Math.random() - .5) * 120, y = -40 - Math.random() * 130; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 8, y + 10); ctx.lineTo(x - 2, y + 14); ctx.lineTo(x + 6, y + 26); ctx.stroke(); } }
   if (m.mode === 'sleep') { ctx.save(); ctx.scale(m.face > 0 ? -1 : 1, 1); ctx.fillStyle = '#e8f0ff'; ctx.font = '700 22px "Dela Gothic One",sans-serif'; const z = (now / 900) % 1; ctx.globalAlpha = 1 - z; ctx.fillText('Z', -40, -190 - z * 40); ctx.font = '700 15px "Dela Gothic One",sans-serif'; ctx.fillText('z', -20, -170 - z * 30); ctx.restore(); }
   if (m.pz) { ctx.fillStyle = 'rgba(180,90,255,.6)'; for (let i = 0; i < 3; i++) { const t = (now / 700 + i / 3) % 1; ell(-20 + i * 20, -150 - t * 60, 4 + t * 3, 4 + t * 3); } }

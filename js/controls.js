@@ -1,6 +1,6 @@
 // 操作の設定: 行動ごとのキー/マウス/コントローラーの割り当て、マウスの向き、コントローラーの読み取り。
 // 設定はこの端末のブラウザに保存する(端末ごとに操作環境が違うため、クラウドには保存しない)。
-import { K, vdown, vup, hooks, padv, cv, cam, V, YS } from './core.js';
+import { K, vdown, vup, hooks, padv, cv, cam, V, YS, gfx, resize } from './core.js';
 
 export const ACTIONS = [
   { id: 'up', name: '上へ移動' }, { id: 'down', name: '下へ移動' }, { id: 'left', name: '左へ移動' }, { id: 'right', name: '右へ移動' },
@@ -18,7 +18,7 @@ const DEF = {
   whet: { key: 'KeyR', alt: '', pad: 'Pad6' }, interact: { key: 'KeyF', alt: 'Enter', pad: 'Pad0' }, menu: { key: 'Escape', alt: 'KeyP', pad: 'Pad9' },
 };
 const KEY = 'hta-settings-v1';
-export const settings = { bind: {}, se: .8, bgm: .5, mouseAim: true };
+export const settings = { bind: {}, se: .8, bgm: .5, mouseAim: true, quality: 'std' };
 function load() {
   let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { s = {}; }
   for (const a of ACTIONS) {
@@ -28,8 +28,10 @@ function load() {
   if (Number.isFinite(s.se)) settings.se = Math.max(0, Math.min(1, s.se));
   if (Number.isFinite(s.bgm)) settings.bgm = Math.max(0, Math.min(1, s.bgm));
   if (typeof s.mouseAim === 'boolean') settings.mouseAim = s.mouseAim;
+  if (['high', 'std', 'low'].includes(s.quality)) settings.quality = s.quality;
+  gfx.q = settings.quality; resize();
 }
-export function saveSettings() { try { localStorage.setItem(KEY, JSON.stringify({ bind: Object.fromEntries(Object.entries(settings.bind).map(([k, v]) => [k, { key: v.key, pad: v.pad }])), se: settings.se, bgm: settings.bgm, mouseAim: settings.mouseAim })); } catch { /* 保存できない環境 */ } }
+export function saveSettings() { try { localStorage.setItem(KEY, JSON.stringify({ bind: Object.fromEntries(Object.entries(settings.bind).map(([k, v]) => [k, { key: v.key, pad: v.pad }])), se: settings.se, bgm: settings.bgm, mouseAim: settings.mouseAim, quality: settings.quality })); } catch { /* 保存できない環境 */ } }
 export function resetBinds() { for (const a of ACTIONS) settings.bind[a.id] = { ...DEF[a.id] }; saveSettings(); }
 load();
 
@@ -72,11 +74,11 @@ addEventListener('keydown', e => { if (waiting) { e.preventDefault(); e.stopImme
 
 // ---- マウス ----
 export const mouse = { sx: 0, sy: 0, on: false, t: 0 };
-cv.addEventListener('mousemove', e => { const r = cv.getBoundingClientRect(); mouse.sx = e.clientX - r.left; mouse.sy = e.clientY - r.top; mouse.on = true; mouse.t = performance.now(); });
+cv.addEventListener('mousemove', e => { const r = cv.getBoundingClientRect(); mouse.sx = (e.clientX - r.left) * V.w / r.width; mouse.sy = (e.clientY - r.top) * V.h / r.height; mouse.on = true; mouse.t = performance.now(); });
 cv.addEventListener('mouseleave', () => { mouse.on = false; });
 cv.addEventListener('mousedown', e => {
   if (document.querySelector('.touch')) return; // タッチ操作のときは使わない
-  const r = cv.getBoundingClientRect(); mouse.sx = e.clientX - r.left; mouse.sy = e.clientY - r.top; mouse.on = true; mouse.t = performance.now();
+  const r = cv.getBoundingClientRect(); mouse.sx = (e.clientX - r.left) * V.w / r.width; mouse.sy = (e.clientY - r.top) * V.h / r.height; mouse.on = true; mouse.t = performance.now();
   e.preventDefault(); if (waiting) { capture('Mouse' + e.button); return; } vdown('Mouse' + e.button);
 });
 addEventListener('mouseup', e => vup('Mouse' + e.button));
