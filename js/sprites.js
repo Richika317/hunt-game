@@ -83,18 +83,15 @@ defKF('dbCut', [[0, { w: 0, nU: .3, nF: 1.8, ...DBH, lean: .35, hip: 8, nT: .75,
 defKF('cut', [[0, { w: -3.2, lean: .3, hip: 7, nT: .7, nS: -.8, fT: -.5, fS: -.45 }], [.3, { w: -3.4, lean: .5, hip: 8 }],
   [.45, { w: .45, ao: -.5, lean: .62, hip: 6, nT: 1.0, nS: -1.1, fT: -.95, fS: -.3, head: .45 }], [.7, { w: .55, lean: .55, hip: 6 }],
   [1, { w: .3, ao: -.3, lean: .25, hip: 4, nT: .6, nS: -.5, fT: -.5, fS: -.2, head: .1 }]]);
-// 刀(通常): 実際の刀の振り方に合わせて両手で握り、上体は起こしたまま、足を踏み込んで斬る。斬ったら刃は止めて(振り回さない)中段に戻る
-//   中段: 手はへその前、切っ先は相手の喉の高さ / 八相: 手は右肩の前、刀を立てる / 上段: 手は額の上、刀は後ろへ斜め / 下段: 切っ先を下げる
-// 一の型: 八相から袈裟斬り(斜めに斬り下ろす)→ 下段から逆袈裟(斬り上げ) / 二の型: 突き → 上段から面(真っ向斬り)
+// 刀(通常): 剣道の打ち方。中段から両手で大きく振りかぶり(刀を頭の上へ、切っ先は後ろ)、腕を伸ばして打ち込みながら前足で強く踏み込む。打ったら中段に戻る
+// 一の型: 面(真っ向から)→ 胴(振りかぶって斜めに) / 二の型: 突き → 面
 const KT_CHU = { w: -2.75, nU: .7, nF: .95, lean: .08, hip: 3, chest: 0, wx: 0, nT: .45, nS: -.3, fT: -.45, fS: -.25, head: 0 };
-const KT_STEP = { nT: .75, nS: -.45, fT: -.6, fS: -.08 }; // 前足を踏み込み、後ろ足を伸ばす
-defKF('kt2a', [[0, KT_CHU], [.12, { w: -1.25, nU: .35, nF: 2.1, lean: .02, chest: .12, hip: 2 }],
-  [.23, { w: -3.55, nU: 1.2, nF: .1, lean: .16, chest: -.1, hip: 5, ...KT_STEP }], [.32, { w: -3.75, nU: 1.0, nF: .3, lean: .16, hip: 5 }],
-  [.42, { w: -3.98, nU: .45, nF: .6, lean: .12, chest: -.05, hip: 5 }], [.58, { w: -2.4, nU: 1.75, nF: 0, lean: .08, chest: .1, hip: 3, nT: .6, nS: -.35, fT: -.55, fS: -.12 }],
-  [.7, { w: -2.25, nU: 1.85, nF: .05 }], [1, KT_CHU]], { abs: 1 });
-defKF('kt2b', [[0, KT_CHU], [.1, { w: -2.95, nU: .55, nF: 1.1, wx: -5, lean: .04 }], [.23, { w: -3.08, nU: 1.45, nF: .05, wx: 12, lean: .14, hip: 5, ...KT_STEP }],
-  [.42, { w: -.8, nU: 2.75, nF: .3, wx: 2, lean: .02, chest: .1, hip: 2, head: .1, nT: .5, nS: -.3, fT: -.5, fS: -.2 }],
-  [.58, { w: -3.2, nU: 1.5, nF: 0, wx: 6, lean: .16, chest: -.08, hip: 5, head: 0, ...KT_STEP }], [.72, { w: -3.3, nU: 1.4, nF: .1 }], [1, KT_CHU]], { abs: 1 });
+const KT_UP = { w: .3, nU: 2.95, nF: .25, lean: -.05, chest: .1, hip: 1, head: .05, nT: .4, nS: -.25, fT: -.5, fS: -.3 }; // 振りかぶり
+const KT_IN = { nT: .95, nS: -.45, fT: -.78, fS: 0, hip: 4, lean: .22, chest: -.06, head: 0 }; // 踏み込み
+defKF('kt2a', [[0, KT_CHU], [.14, KT_UP], [.25, { w: -3.0, nU: 1.75, nF: 0, wx: 10, ...KT_IN }], [.36, { w: -3.1, wx: 9 }],
+  [.46, { w: -1.0, nU: 2.7, nF: .3, wx: 4, lean: .05, chest: .1, hip: 2 }], [.6, { w: -3.45, nU: 1.3, nF: .1, wx: 12, ...KT_IN, hip: 6, lean: .26 }], [.74, { w: -3.6, wx: 11 }], [1, KT_CHU]], { abs: 1 });
+defKF('kt2b', [[0, KT_CHU], [.1, { w: -2.9, nU: .6, nF: 1.1, wx: -4 }], [.24, { w: -3.1, nU: 1.65, nF: 0, wx: 16, ...KT_IN }], [.42, { ...KT_UP, wx: 6 }],
+  [.58, { w: -3.0, nU: 1.75, nF: 0, wx: 16, ...KT_IN }], [.74, { w: -3.1, wx: 15 }], [1, KT_CHU]], { abs: 1 });
 defKF('kt3s', [[0, { w: .32, nU: .35, nF: 1.55, lean: .32, hip: 9, nT: .75, nS: -1.05, fT: -.65, fS: -.55, head: .3 }], [.15, { w: 3.9, ao: .1, lean: .3, hip: 6, ...LUNGE, head: .1 }],
   [.27, { w: 5.0, ao: .5, lean: -.02, chest: .12, hip: 3 }], [.39, { w: 2.4, ao: 0, lean: .42, chest: -.1, hip: 6, ...LUNGE }], [.5, { w: 2.1, lean: .4 }],
   [.64, { w: Math.PI, wx: 9, lean: .4, hip: 6 }], [1, { w: 3.63, ao: 0, lean: .08, hip: 3, chest: 0, wx: 0, nT: .45, nS: -.35, fT: -.4, fS: -.3 }]], { abs: 1 });
@@ -395,7 +392,7 @@ export function drawWeapon(wid, lv, scale = 1, onBack = false) {
   if (lv > 0 && gfx.q !== 'low') { ctx.shadowColor = L.glow; ctx.shadowBlur = 3 + lv * 3.5; }
   ctx.strokeStyle = L.edge; ctx.lineWidth = 1.5;
   if (im) {
-    const Wd = (t === 'bw' ? 70 : LEN + 26), H = im.height * Wd / im.width * (t === 'kt' ? .55 : 1); // 刀は細身に
+    const Wd = (t === 'bw' ? 70 : LEN + 26), H = im.height * Wd / im.width * (t === 'kt' ? .68 : 1); // 刀は細身に
     if (t === 'bw') { ctx.rotate(-Math.PI / 2); ctx.drawImage(im, -Wd / 2, -H * .7, Wd, H); } else { if (t === 'kt' && !onBack) ctx.scale(1, -1); /* 手に持った刀は刃(反りの外側)を前に */ ctx.drawImage(im, -Wd * .14, -H / 2, Wd, H); }
   } else if (t === 'bw') { // 弓: 握りの上下に弓幹、後ろに弦
     ctx.strokeStyle = L.blade; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-6, -32); ctx.quadraticCurveTo(14, 0, -6, 32); ctx.stroke();
