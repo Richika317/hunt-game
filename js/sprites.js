@@ -12,6 +12,7 @@ import { ctx, TAU, ell, cl, gfx } from './core.js';
 //   武器   assets/gear/<武器ID>.png(刃を右、柄を左に向けた横長の画像)
 import { WEAPONS, ARMORS } from './data.js';
 import { ACTS } from './weapons.js';
+import { poseKF, shake } from './mpose.js';
 const imgs = {};
 function img(path) {
   if (!(path in imgs)) { imgs[path] = null; const im = new Image(); im.onload = () => { imgs[path] = im; }; im.src = path; }
@@ -626,19 +627,10 @@ const GOLEM = {
 // 動き方 's'=なめらか 'o'=一気に(振り下ろし) 'i'=ためてから。省いた項目は前の姿のまま。
 const GSTANCE = { torso: .2, head: -.14, nArm: .5, nElb: 1, fArm: .32, fElb: .9, nLeg: .38, fLeg: -.22, dy: 5, dx: 0 };
 const GKEYS = ['dx', 'dy', 'torso', 'head', 'nArm', 'fArm', 'nElb', 'fElb', 'nLeg', 'fLeg'];
-const GEASE = { s: x => x * x * (3 - 2 * x), o: x => 1 - (1 - x) ** 3, i: x => x * x * x };
-function gKF(p, t, keys) { // keys の最初の姿は今の構え(p)から始まる
-  let prev = { ...p }, pt = 0;
-  for (const [kt, pose, e] of keys) {
-    const nx = { ...prev, ...(pose === 'base' ? p : pose) };
-    if (t < kt) { const u = GEASE[e || 's'](cl((t - pt) / Math.max(1e-6, kt - pt), 0, 1)); for (const k of GKEYS) p[k] = prev[k] + (nx[k] - prev[k]) * u; return; }
-    prev = nx; pt = kt;
-  }
-  Object.assign(p, prev);
-}
+const gKF = (p, t, keys) => poseKF(p, t, keys, GKEYS);
 function golemPose(m, now) {
   const p = { ...GSTANCE, rot: 0, flipX: 1 };
-  const A = m.atk, w = m.enr > 0 ? .72 : 1, br = Math.sin(now / 500), shake = k => (Math.random() - .5) * k;
+  const A = m.atk, w = m.enr > 0 ? .72 : 1, br = Math.sin(now / 500);
   p.dy += br * 2.5; p.torso += br * .03; p.nArm += br * .05; p.fArm -= br * .04; // 構えたまま肩で息をする
   if (m.moving) { // のしのし歩く: 構えたまま、体を左右に揺らして踏みしめる
     const s = Math.sin(m.legT * .5), c = Math.cos(m.legT * .5);
@@ -716,8 +708,7 @@ function glimb(n, a, b, noLower) {
   glayer(n + 'U', n + 'U', a);
   if (noLower) { ctx.save(); ctx.translate((ux - GX0) * GK, (uy - GY0) * GK); ctx.rotate(a); ctx.translate((lx - ux) * GK, (ly - uy) * GK); const g = ctx.createRadialGradient(0, 0, 1, 0, 0, 16); g.addColorStop(0, 'rgba(255,200,80,.95)'); g.addColorStop(.6, 'rgba(255,90,20,.6)'); g.addColorStop(1, 'rgba(255,60,0,0)'); ctx.fillStyle = g; ctx.fillRect(-16, -16, 32, 32); ctx.restore(); } // 折れたひじの断面が光る
 }
-// ひじとひざの曲げ方(肩・ももの角度から決める)
-const elbow = a => .15 + .4 * Math.max(0, Math.min(a, 1)) - .45 * Math.max(0, Math.min(a, 2.2) - 1.1); // 振りかぶる途中は曲げ、突き出すときは伸ばす
+// ひざの曲げ方(ももの角度から決める)
 const knee = a => -.08 - 1.1 * Math.max(0, a) - .25 * Math.max(0, -a);
 function glayer(name, joint, ang, sc) {
   const im = img('assets/golem/g_' + name + '.png'); if (!im) return;

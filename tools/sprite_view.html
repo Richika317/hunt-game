@@ -1,7 +1,8 @@
 <!DOCTYPE html><html><head><base href="/"></head><body style="margin:0;background:#3a5a2a"><div id="stage"><canvas id="cv" width="10" height="10" style="width:10px;height:10px"></canvas><div id="log"></div></div><canvas id="c" width="1600" height="900"></canvas>
 <script type="module">
 import { useCtx } from '../js/core.js';
-import { drawHunter, drawGolem } from '../js/sprites.js';
+import * as SP from '../js/sprites.js';
+const { drawHunter } = SP;
 const c = document.getElementById('c'), g = c.getContext('2d'); useCtx(g);
 const q = new URLSearchParams(location.search), mode = q.get('m') || 'hunter';
 window.draw = (opts) => {
@@ -9,7 +10,7 @@ window.draw = (opts) => {
   const items = opts.items;
   items.forEach((it, i) => {
     g.save(); g.translate(it.x, it.y); g.scale(it.s, it.s);
-    if (it.golem) drawGolem(0, 0, Object.assign({ mode: 'idle', atk: null, enr: 0, face: -1, broken: {}, moving: false, legT: 0, hitT: 0, deadT: 0 }, it.m), it.now || 0);
+    if (it.golem || it.mon) SP[it.mon || 'drawGolem'](0, 0, Object.assign({ mode: 'idle', atk: null, enr: 0, face: -1, broken: {}, moving: false, legT: 0, hitT: 0, deadT: 0 }, it.m), it.now || 0);
     else drawHunter(0, 0, Object.assign({ face: -1, act: null, moving: false, walk: 0 }, it.h), it.look);
     g.restore();
   });
