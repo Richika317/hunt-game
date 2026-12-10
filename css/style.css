@@ -340,9 +340,9 @@ main{height:100%;display:grid;place-items:center}
 .ipslot .row{flex-wrap:wrap;gap:4px}
 .ipslot .sbtn{padding:2px 8px;font-size:12px}
 /* ---- 持ち主の画面の部品(assets/ui)。届いた絵に入れ替え ---- */
-.ugw .bar{height:11px;overflow:visible;background:#1a0e06;border:0;border-radius:6px;margin:6px 14px}
-.ugw .bar::after{content:"";position:absolute;inset:-15px -24px -14px;background:url(../assets/ui/gauge_frame.png) center/100% 100% no-repeat;pointer-events:none}
-.ugw .bar i{background:url(../assets/ui/gauge_fill.png) left center/100% 100% no-repeat;border-radius:6px}
+.ugw .bar{height:9px;overflow:visible;background:url(../assets/ui/hp_bg.png) center/100% 100%;border:0;border-radius:99px;margin:6px 10px}
+.ugw .bar::after{content:"";position:absolute;inset:-8px -12px;background:url(../assets/ui/hp_capL.png) left center/auto 100% no-repeat,url(../assets/ui/hp_capR.png) right center/auto 100% no-repeat,url(../assets/ui/hp_rail.png) center/100% 100% repeat-x;pointer-events:none}
+.ugw .bar i{background:url(../assets/ui/gauge_fill.png) left center/100% 100% no-repeat;border-radius:99px}
 #tm{background:url(../assets/ui/time_frame.png) center/100% 100% no-repeat;padding:10px 22px 9px;color:#ffe7b0;text-shadow:0 2px 2px #000;margin-bottom:2px}
 .orbs{display:inline-flex;gap:2px;vertical-align:middle;margin-left:4px}.orbs img{width:16px;height:16px}
 .bf{display:inline-flex;gap:3px;vertical-align:middle}.bf img{width:22px;height:22px;filter:drop-shadow(0 1px 2px #000)}
@@ -366,3 +366,19 @@ main{height:100%;display:grid;place-items:center}
 #mpf{background:url(../assets/ui/mp_fill.png) center/100% 100%;transition:width .15s}
 .stb #st{border-radius:99px}
 .hud,.tr{top:calc(var(--hpn,2) * 24px + 8px)}
+/* ---- 右下のアイテム欄(真ん中が今のアイテム、左右に前と次。タップで使う・切り替え) ---- */
+.ibar{position:absolute;right:14px;bottom:14px;display:flex;align-items:flex-end;gap:2px;zoom:var(--ui);z-index:2}
+.ibar .ib{position:relative;border:0;padding:0;cursor:pointer;background:url(../assets/ui/item_frame.png) center/100% 100% no-repeat;display:grid;place-items:center}
+.ibar .ib img{width:72%;height:72%;object-fit:contain;filter:drop-shadow(0 2px 2px #000a)}
+.ibar .ib b{position:absolute;right:9%;bottom:5%;font:700 13px "Zen Kaku Gothic New",sans-serif;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}
+.ibar .cur{width:78px;height:78px}
+.ibar .cur.none img{opacity:.35;filter:grayscale(1)}
+.ibar .side{width:48px;height:48px;opacity:.75;margin-bottom:6px}
+.ibar .side:hover{opacity:1}
+.ibar .iname{position:absolute;left:50%;top:-4px;transform:translate(-50%,-100%);white-space:nowrap;font:700 12px "Zen Kaku Gothic New",sans-serif;color:#ffe7b0;text-shadow:0 1px 2px #000;background:url(../assets/ui/nametag.png) center/100% 100% no-repeat;padding:3px 16px}
+.ibar{bottom:58px}
+.ibar.flip .cur{animation:ibpop .16s}
+@keyframes ibpop{from{transform:scale(.8)}to{transform:scale(1)}}
+[data-scene~=hunt] .ibar.hunt-only{display:flex!important}
+.touch .ibar{right:auto;left:50%;transform:translateX(-50%);bottom:10px}
+.pad .big{aspect-ratio:1;height:auto;align-self:center}

@@ -5,7 +5,7 @@ import { K, vdown, vup, hooks, padv, cv, cam, V, YS, gfx, resize } from './core.
 export const ACTIONS = [
   { id: 'up', name: '上へ移動' }, { id: 'down', name: '下へ移動' }, { id: 'left', name: '左へ移動' }, { id: 'right', name: '右へ移動' },
   { id: 'run', name: 'ダッシュ' }, { id: 'attack', name: '攻撃(長押しで溜めなど)' }, { id: 'sub', name: 'サブ攻撃(長押しでガード・構え)' }, { id: 'roll', name: '回避' },
-  { id: 'potion', name: 'ポーション' }, { id: 'hipotion', name: 'ハイポーション' }, { id: 'item', name: '選んだアイテムを使う' }, { id: 'itemNext', name: 'アイテムを切り替え' },
+  { id: 'potion', name: 'ポーション' }, { id: 'hipotion', name: 'ハイポーション' }, { id: 'item', name: '選んだアイテムを使う' }, { id: 'itemNext', name: 'アイテムを切り替え(次)' }, { id: 'itemPrev', name: 'アイテムを切り替え(前)' },
   { id: 'interact', name: '話す・調べる' }, { id: 'menu', name: 'メニュー・一時停止' },
 ];
 // key: キーボード/マウスで変えられる割り当て、alt: いつも使える予備、pad: コントローラー
@@ -14,7 +14,7 @@ const DEF = {
   left: { key: 'KeyA', alt: 'ArrowLeft', pad: 'Pad14' }, right: { key: 'KeyD', alt: 'ArrowRight', pad: 'Pad15' },
   run: { key: 'ShiftLeft', alt: 'ShiftRight', pad: 'Pad7' },
   attack: { key: 'Mouse0', alt: 'KeyJ', pad: 'Pad2' }, sub: { key: 'Mouse2', alt: 'KeyK', pad: 'Pad3' },
-  roll: { key: 'Space', alt: '', pad: 'Pad0' }, potion: { key: 'KeyE', alt: '', pad: 'Pad5' }, hipotion: { key: 'KeyQ', alt: '', pad: 'Pad4' }, item: { key: 'KeyC', alt: '', pad: 'Pad11' }, itemNext: { key: 'KeyX', alt: 'Tab', pad: 'Pad10' },
+  roll: { key: 'Space', alt: '', pad: 'Pad0' }, potion: { key: 'KeyE', alt: '', pad: 'Pad5' }, hipotion: { key: 'KeyQ', alt: '', pad: 'Pad4' }, item: { key: 'KeyC', alt: '', pad: 'Pad11' }, itemNext: { key: 'KeyX', alt: 'Tab', pad: 'Pad10' }, itemPrev: { key: 'KeyZ', alt: '', pad: 'Pad6' },
   interact: { key: 'KeyF', alt: 'Enter', pad: 'Pad0' }, menu: { key: 'Escape', alt: 'KeyP', pad: 'Pad9' },
 };
 const KEY = 'hta-settings-v1';

@@ -36,7 +36,7 @@
 ## ファイルの役割
 - index.html / css/style.css: 画面の骨組みと見た目。
 - js/main.js: 画面の切り替え、メニュー(鍛冶屋・アイテム屋・装備・チェスト・プリセット・設定など)、ボタンの処理。
-- js/hunt.js: 狩りの場面。操作(huntButton→wDown/wTap/wHold/wHoldEnd)、技の進行(upP)、当たり判定、ゴーレムの動き(upM)、奥義(ultStart/ultStep/ultHit)、HUD、マルチの同期。
+- js/hunt.js: 狩りの場面。右下のアイテム欄(itemList, 前・次で切り替え、真ん中を使う)。操作(huntButton→wDown/wTap/wHold/wHoldEnd)、技の進行(upP)、当たり判定、ゴーレムの動き(upM)、奥義(ultStart/ultStep/ultHit)、HUD、マルチの同期。
 - js/weapons.js: 8武器の技の数値(ACTS)と連撃(MOVES)。技の値の意味はファイルの先頭に書いてある。
 - js/sprites.js: キャラとゴーレムの描画。キャラは部品(顔・髪4枚・防具・武器)を関節の角度で動かす。
   技の動きは defKF(キーフレーム。u=0.5 が当たる瞬間)、奥義は ultPose/ULT_HITS。

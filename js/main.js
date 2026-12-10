@@ -36,7 +36,7 @@ keys.block = () => !ov.hidden;
 function helpHTML() {
   const row = (name, ids) => '<dt>' + name + '</dt><dd>' + ids.map(id => { const b = settings.bind[id]; return [b.key, b.alt].filter(Boolean).map(codeName).join(' / '); }).join(' ') + '</dd>';
   return '<dl class="keys">' + row('移動', ['up', 'left', 'down', 'right']) + row('ダッシュ', ['run']) + row('攻撃', ['attack']) + row('サブ攻撃', ['sub']) + row('回避', ['roll']) +
-    row('ポーション', ['potion']) + row('ハイポーション', ['hipotion']) + row('アイテム使用/切替', ['item', 'itemNext']) + row('話す・調べる', ['interact']) + row('メニュー', ['menu']) +
+    row('ポーション', ['potion']) + row('ハイポーション', ['hipotion']) + row('アイテム使用/切替', ['item', 'itemNext', 'itemPrev']) + row('話す・調べる', ['interact']) + row('メニュー', ['menu']) +
     '<dt>左長押し / 右長押し</dt><dd>武器ごとの大技(鍛冶屋の武器の説明を見てね)</dd><dt>左右同時長押し</dt><dd>奥義(技ゲージが満タンのとき)</dd>' +
     '<dt>マウス</dt><dd>' + (settings.mouseAim ? 'キャラがマウスの方を向く' : '向きは移動の方向') + '</dd><dt>村・ギルド酒場</dt><dd>クリックした場所へ歩く/人や建物をクリックで話しかける</dd></dl>' +
     '<p class="note">割り当ては「設定」で変えられます。コントローラーも使えます</p>';
@@ -706,7 +706,7 @@ input.onDown = c => {
     if (paused || !ov.hidden) return;
     for (const a of acts) {
       if (a === 'attack') huntButton('L', true); else if (a === 'sub') huntButton('R', true);
-      else { const m = { roll: 'roll', potion: 'drink', hipotion: 'drinkG', item: 'item', itemNext: 'itemNext' }[a]; if (m) huntPress(m); }
+      else { const m = { roll: 'roll', potion: 'drink', hipotion: 'drinkG', item: 'item', itemNext: 'itemNext', itemPrev: 'itemPrev' }[a]; if (m) huntPress(m); }
     }
   } else if (isTown()) {
     if (!ov.hidden) { if (acts.includes('menu')) hide(); return; }

@@ -239,11 +239,15 @@ export function huntPress(k) {
     P.gauge = 0; act('ult', { name: mv.ult, dur: UEND - .4 }); P.inv = Math.max(P.inv, UEND); ultStart();
     return;
   }
+  if (k === 'itemNext' || k === 'itemPrev') { const L = itemList(), i = L.indexOf(P.sel); P.sel = L[((i < 0 ? 0 : i) + (k === 'itemNext' ? 1 : -1) + L.length) % L.length]; G.ibT = performance.now(); sfx('tick'); return; } // アイテムの切り替え(いつでも)
   if (A) return;
   if (k === 'drink') { if (P.pot <= 0) { say('ポーションがない!'); return; } P.pot--; act('drink', { dur: 1.1, heal: 40 }); }
   else if (k === 'drinkG') { if (P.potG <= 0) { say('ハイポーションがない!'); return; } P.potG--; act('drink', { dur: 1.1, heal: 75 }); }
-  else if (k === 'itemNext') { const L = selList(); if (!L.length) { say('使えるアイテムを持っていない'); return; } P.sel = L[(L.indexOf(P.sel) + 1) % L.length]; say(P.sel + ' ×' + P.pouch[P.sel]); }
-  else if (k === 'item') { const L = selList(); if (!L.includes(P.sel)) P.sel = L[0] || ''; if (!P.sel) { say('使えるアイテムを持っていない'); return; } act('drink', { dur: 1.1, item: P.sel }); P.pouch[P.sel]--; }
+  else if (k === 'item') { // 右下のアイテム欄で選んでいる物を使う
+    const L = itemList(); if (!L.includes(P.sel)) P.sel = L[0]; const n = P.sel;
+    if (n === 'ポーション') huntPress('drink'); else if (n === 'ハイポーション') huntPress('drinkG');
+    else if (!(P.pouch[n] > 0)) say(n + 'がない!'); else { act('drink', { dur: 1.1, item: n }); P.pouch[n]--; }
+  }
 }
 // 技の名前を画面に大きく出す
 function banner(name, big) {
@@ -253,6 +257,10 @@ function banner(name, big) {
 }
 // 選んで使えるアイテム(ポーション以外の、手持ちの使う物)
 const selList = () => Object.keys(P.pouch).filter(n => P.pouch[n] > 0 && n !== 'ポーション' && n !== 'ハイポーション' && itemInfo(n).cat === 'use');
+// 右下のアイテム欄に並ぶ物(ポーション・ハイポーションはいつも、ほかは持っている物だけ)
+document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('[data-ib]'); if (!b || !P || !G || G.state !== 'play') return; e.preventDefault(); e.stopPropagation(); huntPress(b.dataset.ib); }, true); // 右下のアイテム欄をタップ
+const itemList = () => ['ポーション', 'ハイポーション', ...selList()];
+const itemCount = n => n === 'ポーション' ? P.pot : n === 'ハイポーション' ? P.potG : P.pouch[n] || 0;
 export function huntRelease() { /* 互換のため残す(離したときの処理は huntButton で) */ }
 
 // ---------- 技の始まり(道筋のある大技の準備) ----------
@@ -1182,14 +1190,14 @@ export function drawHunt() {
   if (G.wflash > 0) { ctx.fillStyle = 'rgba(235,252,255,' + Math.min(.8, G.wflash / .14 * .8) + ')'; ctx.fillRect(0, 0, V.w, V.h); } // 弓の一閃の白い閃光
   if (FX.flash > 0) { ctx.fillStyle = 'rgba(200,30,20,' + FX.flash * .5 + ')'; ctx.fillRect(0, 0, V.w, V.h); }
   // ミニマップ
-  const mw = V.w < 600 ? 96 : 130, mh = mw * H / W, mx = V.w - mw - 16, my = V.w < 600 ? 150 : 132, s = mw / W; // 時間の枠の下
+  const mw = V.w < 600 ? 96 : 130, mh = mw * H / W, mx = V.w - mw - 16, my = V.w < 600 ? 150 : 162, s = mw / W; // 時間の枠とダウン数の下
   ctx.fillStyle = '#55722f'; ctx.fillRect(mx, my, mw, mh);
   ctx.fillStyle = '#9a9182'; for (const o of rocks) ctx.fillRect(mx + o.x * s - 2, my + o.y * s - 2, 4, 4);
   ctx.fillStyle = '#c9a76a'; ctx.fillRect(mx + CAMP.x * s - 3, my + CAMP.y * s - 3, 6, 6);
   if (M.seen || !auth()) { ctx.fillStyle = M.enr > 0 ? '#ff4a2a' : '#ff9a2a'; ctx.beginPath(); ctx.arc(mx + M.x * s, my + M.y * s, 4, 0, TAU); ctx.fill(); }
   ctx.fillStyle = '#9ad0ff'; for (const r of remotes.values()) { ctx.beginPath(); ctx.arc(mx + r.x * s, my + r.y * s, 2.5, 0, TAU); ctx.fill(); }
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(mx + P.x * s, my + P.y * s, 3, 0, TAU); ctx.fill();
-  const fr = uiImg('map_frame'); if (fr) ctx.drawImage(fr, mx - mw * .13, my - mh * .13, mw * 1.26, mh * 1.26); // ミニマップの枠
+  ctx.strokeStyle = '#2a1c0c'; ctx.lineWidth = 4; ctx.strokeRect(mx - 1, my - 1, mw + 2, mh + 2); ctx.strokeStyle = '#c9a256'; ctx.lineWidth = 1.5; ctx.strokeRect(mx - 1, my - 1, mw + 2, mh + 2); // ミニマップの縁(細い線だけ)
 }
 const UIIMG = {}; function uiImg(n) { const p = n.includes('/') ? n : 'ui/' + n; if (!(p in UIIMG)) { UIIMG[p] = null; const im = new Image(); im.onload = () => { UIIMG[p] = im; }; im.src = 'assets/' + p + '.png'; } return UIIMG[p]; }
 uiImg('map_frame'); uiImg('town/tree'); uiImg('town/camp');
@@ -1206,7 +1214,16 @@ export function huntHud() {
   if (el.mpw.hidden === isMg) { el.mpw.hidden = !isMg; document.documentElement.style.setProperty('--hpn', isMg ? 3 : 2); }
   if (isMg) el.mpf.style.width = Math.max(0, P.mp) + '%';
   el.tm.textContent = fmt(G.limit - G.time); el.ct.textContent = 'ダウン ' + G.carts + '/3';
-  el.pot.textContent = 'ポーション ×' + P.pot + '  ハイポーション ×' + P.potG + (P.sel && P.pouch[P.sel] ? '  [' + P.sel + ' ×' + P.pouch[P.sel] + ']' : '') + '';
+  el.pot.textContent = '';
+  // 右下のアイテム欄: 真ん中が今のアイテム、左右に前と次
+  el.ibar = el.ibar || $('ibar'); { const L = itemList(); if (!L.includes(P.sel)) P.sel = L[0]; const i = L.indexOf(P.sel), pv = L[(i - 1 + L.length) % L.length], nx = L[(i + 1) % L.length];
+    const ic = n => '<img src="assets/items/' + itemInfo(n).key + '.png" alt="">', v = [P.sel, itemCount(P.sel), pv, itemCount(pv), nx, itemCount(nx), L.length].join('|');
+    if (el.ibar.dataset.v !== v) { el.ibar.dataset.v = v;
+      el.ibar.innerHTML = (L.length > 1 ? '<button class="ib side" data-ib="itemPrev" aria-label="前のアイテム">' + ic(pv) + '<b>' + itemCount(pv) + '</b></button>' : '') +
+        '<button class="ib cur' + (itemCount(P.sel) ? '' : ' none') + '" data-ib="item" aria-label="' + P.sel + 'を使う">' + ic(P.sel) + '<b>' + itemCount(P.sel) + '</b></button>' +
+        (L.length > 1 ? '<button class="ib side" data-ib="itemNext" aria-label="次のアイテム">' + ic(nx) + '<b>' + itemCount(nx) + '</b></button>' : '') +
+        '<span class="iname">' + P.sel + '</span>'; }
+    el.ibar.classList.toggle('flip', performance.now() - (G.ibT || 0) < 160); }
   el.bf = el.bf || $('bf'); const bfs = Object.keys(P.buffs).map(k => '<img src="assets/fx/st_' + k + '.png" alt="' + ({ stam: 'スタミナ', atk: '攻撃UP', def: '防御UP' })[k] + '" title="' + ({ stam: 'スタミナ', atk: '攻撃UP', def: '防御UP' })[k] + '">').join(''); if (el.bf.dataset.v !== bfs) { el.bf.innerHTML = bfs; el.bf.dataset.v = bfs; } // 強化中のアイコン
   // 武器ごとの追加ゲージ(刀: 剣気 / 魔法: MP)
   el.exw = el.exw || $('exw'); el.ex = el.ex || $('ex'); el.exl = el.exl || $('exl');
