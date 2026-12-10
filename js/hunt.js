@@ -173,7 +173,7 @@ export function huntRelease(k) {
 }
 
 // ---------- 当たり判定・ダメージ ----------
-const hitParts = () => golemHitParts(M);
+const hitParts = () => M.air ? [] : golemHitParts(M); // 跳んでいる間は当たらない
 const SWING_BIG = { gs3: 1, gsChop: 1, kt3: 1, ktS: 1, ax1: 1, ax2: 1, db4: 1 };
 // 近接攻撃: 届く範囲の部位のうち、一番優先度の高い部位に当てる
 function swing(A) {
@@ -305,8 +305,9 @@ function applyHit(k, d, lv, sk, from, pd, sv) {
 }
 function stagger(t) { if (M.mode === 'dead') return; M.mode = 'flinch'; M.t = t; M.atk = null; sfx('flinch'); }
 function matk(k) { M.mode = 'atk'; M.atk = { k, t: 0, done: 0 }; M.atkId++; monSound(k); }
+const ULT_NAME = { meteor: '必殺 岩石大噴火', cata: '必殺 地脈崩壊' };
 // 攻撃の始まりの声(ホストもほかの人も鳴らす)
-function monSound(k) { if (k === 'roar') { if (M.enr > 27) sfx('enrage'); } else sfx('grunt'); }
+function monSound(k) { if (ULT_NAME[k]) { banner(ULT_NAME[k], true); sfx('enrage'); return; } if (k === 'roar') { if (M.enr > 27) sfx('enrage'); } else if (k !== 'jab') sfx('grunt'); }
 
 // 自分のハンターが攻撃を受ける
 function hurt(d, kb, sx, sy) {
@@ -373,6 +374,8 @@ function checkStrike(m) {
   const d = Math.hypot(P.x - m.x, P.y - m.y);
   if (m.kind === 'bite') { if (d < 64) hurt(24, 260, M.x, M.y); }
   else if (m.kind === 'tail') { if (Math.hypot(P.x - M.x, P.y - M.y) < m.r) hurt(26, 320, M.x, M.y); }
+  else if (m.kind === 'slam') { if (d < m.r) hurt(45, 420, m.x, m.y); sfx('crash'); }
+  else if (m.kind === 'cata') { if (d < m.r) hurt(70, 520, m.x, m.y); sfx('explode'); }
   else if (m.kind === 'roar') { sfx('roar'); const pa = P.act; if (d < 430 && P.hp > 0 && !(pa && (pa.k === 'roll' || pa.k === 'down' || pa.k === 'dead'))) { P.act = { k: 'ears', t: 0, dur: 1.3 }; P.buf = null; } }
 }
 function strike(kind, x, y, r) {
@@ -457,6 +460,11 @@ function pushOut(e, m) {
 function endA() { M.mode = 'idle'; M.atk = null; M.t = (M.enr > 0 ? .35 : .8) + Math.random() * .7; }
 function choose(d, toP) {
   const r = Math.random(), fac = Math.abs(ad(toP, M.a)) < .7;
+  // 必殺技: 怒っていて体力が減ってきたら(45秒に1回まで。体力半分を切った最初は必ず)
+  if (M.enr > 0 && M.hp < M.max * .7 && G.time - (M.ultT ?? -99) > 45 && (M.hp < M.max * .5 && !M.ultDone || Math.random() < .25)) {
+    M.ultT = G.time; M.ultDone = 1; matk(Math.random() < .5 ? 'meteor' : 'cata'); return;
+  }
+  if (d < 140 && M.enr > 0 && r < .3) { matk('jab'); return; } // 素早い攻撃(予告なし)
   if (d > 420) { if (r < .45) matk('rush'); else if (r < .75) matk('stone'); else { M.mode = 'move'; M.t = 1.8; } }
   else if (d < 170) { if (!fac && r < .6 || r < .3) matk('tail'); else if (r < .75) matk('bite'); else matk(r < .88 ? 'stone' : 'rush'); }
   else { if (r < .4) { M.mode = 'move'; M.t = 1.1; } else if (r < .65) matk('rush'); else if (r < .85) matk('stone'); else matk('bite'); }
@@ -506,6 +514,22 @@ function upM(dt) {
         }
         if (M.x < 80 || M.x > W - 80 || M.y < 80 || M.y > H - 80) A.t = Math.max(A.t, t0 + 1.15);
       } else if (A.t < t0 + 1.5) fwd(200 * (t0 + 1.5 - A.t)); else endA();
+    } else if (A.k === 'jab') { // 素早い殴り(予告なし)
+      if (A.t < .22) turn(toP, 5); else { if (A.t < .32) fwd(300); if (!A.done) { A.done = 1; strike('bite', M.x + Math.cos(M.a) * 76, M.y + Math.sin(M.a) * 76, 0); } if (A.t > .7) endA(); }
+    } else if (A.k === 'meteor') { // 必殺: 岩石大噴火(跳び上がり、岩の雨のあと落ちてくる)
+      if (A.t < .8) M.air = 1;
+      if (A.t >= .8 && !A.done) {
+        A.done = 1; const list = [], ts = [P, ...remotes.values()].filter(h => h.hp > 0);
+        for (let i = 0; i < 16; i++) { const h = ts[i % Math.max(1, ts.length)] || M, a = Math.random() * TAU, r = 40 + Math.random() * 300; list.push({ x: cl(h.x + Math.cos(a) * r, 60, W - 60), y: cl(h.y + Math.sin(a) * r, 60, H - 60), d: i * .16 }); }
+        const m = { list, sx: M.x, sy: M.y - 1 }; addStones(m); if (net && net.isHost) net.broadcast({ t: 'stones', ...m });
+      }
+      if (A.t >= 3.4 && A.lx == null) { A.lx = cl(tx, 120, W - 120); A.ly = cl(ty, 120, H - 120); } // 落ちる場所(赤い円で予告)
+      if (A.t >= 4.8 && !A.slam) { A.slam = 1; M.x = A.lx; M.y = A.ly; M.air = 0; strike('slam', M.x, M.y, 230); FX.shake = 18; FX.rings.push({ x: M.x, y: M.y, t: 0 }); burst(M.x, M.y, 10, 40, '#a8977c', 380); }
+      if (A.t > 5.6) { M.air = 0; endA(); }
+    } else if (A.k === 'cata') { // 必殺: 地脈崩壊(力をためて、周りを大爆発)
+      if (A.t < 2.6 && Math.random() < .5) burst(M.x + (Math.random() - .5) * 200, M.y + (Math.random() - .5) * 120, 10, 2, '#ff7a2a', 120);
+      if (A.t >= 2.6 && !A.done) { A.done = 1; strike('cata', M.x, M.y, 420); FX.shake = 22; FX.flash = .4; for (let i = 0; i < 3; i++) FX.rings.push({ x: M.x, y: M.y, t: i * .12 }); burst(M.x, M.y, 40, 60, '#ff9a3a', 520); }
+      if (A.t > 3.4) endA();
     } else if (A.k === 'stone') {
       const t0 = .7 * w;
       if (A.t < t0) turn(toP, 2.5);
@@ -540,7 +564,7 @@ function snapshot() {
   const ps = [{ id: net.myId, ...myState() }];
   for (const r of remotes.values()) ps.push({ id: r.id, x: Math.round(r.tx), y: Math.round(r.ty), a: r.a, f: r.face, k: r.act ? r.act.k : '', at: r.act ? r.act.t : 0, lv: r.act ? r.act.lv : 0, hp: r.hp, mv: r.moving ? 1 : 0 });
   return { t: 'snap', time: +G.time.toFixed(1), carts: G.carts, ps,
-    m: { x: Math.round(M.x), y: Math.round(M.y), a: +M.a.toFixed(2), f: M.face, mode: M.mode, ak: A ? A.k : '', at: A ? +A.t.toFixed(2) : 0, id: M.atkId,
+    m: { x: Math.round(M.x), y: Math.round(M.y), a: +M.a.toFixed(2), f: M.face, mode: M.mode, ak: A ? A.k : '', at: A ? +A.t.toFixed(2) : 0, id: M.atkId, air: M.air ? 1 : 0, lx: A && A.lx != null ? Math.round(A.lx) : null, ly: A && A.ly != null ? Math.round(A.ly) : null,
       enr: +M.enr.toFixed(1), br: M.broken, pz: M.poisonT > 0 ? 1 : 0, mv: M.moving ? 1 : 0, hp: M.hp > 0 ? 1 : 0, dt: +M.deadT.toFixed(1) } };
 }
 function applySnap(s) {
@@ -548,7 +572,8 @@ function applySnap(s) {
   const m = s.m;
   M.tx = m.x; M.ty = m.y; M.ta = m.a; M.face = m.f; M.mode = m.mode; M.enr = m.enr; M.broken = m.br; M.pz = m.pz; M.moving = !!m.mv; M.deadT = m.dt;
   if (m.mode === 'flinch' && M.mode !== 'flinch') sfx('flinch');
-  if (m.ak) { if (!M.atk || M.atkId !== m.id) { M.atk = { k: m.ak, t: m.at }; monSound(m.ak); } else M.atk.t = Math.max(M.atk.t, m.at); M.atkId = m.id; } else M.atk = null;
+  M.air = m.air;
+  if (m.ak) { if (!M.atk || M.atkId !== m.id) { M.atk = { k: m.ak, t: m.at }; monSound(m.ak); } else M.atk.t = Math.max(M.atk.t, m.at); M.atkId = m.id; if (m.lx != null) { M.atk.lx = m.lx; M.atk.ly = m.ly; } } else M.atk = null;
   if (!m.hp && M.mode !== 'dead') M.mode = 'dead';
   const seen = new Set();
   for (const p of s.ps) { if (p.id === net.myId) continue; seen.add(p.id); upRemote(p.id, p); }
@@ -640,6 +665,24 @@ function drawTree(t) {
   ctx.fillStyle = '#35501f'; ell(t.x - 4, y - 46 - t.r * .5, t.r * .85, t.r * .7);
   ctx.fillStyle = '#4b6c2a'; ell(t.x - t.r * .3, y - 54 - t.r * .55, t.r * .45, t.r * .35);
 }
+// 敵の攻撃の予告(赤い範囲)。素早い攻撃(jab)には出さない
+function redArea(alpha, fill) { ctx.fillStyle = 'rgba(230,30,20,' + (alpha * .35) + ')'; ctx.strokeStyle = 'rgba(255,60,40,' + Math.min(1, alpha + .2) + ')'; ctx.lineWidth = 3; if (fill !== false) ctx.fill(); ctx.stroke(); }
+function drawTelegraph(now) {
+  const A = M.atk; if (!A || M.mode !== 'atk') return;
+  const w = M.enr > 0 ? .72 : 1, pulse = .55 + .45 * Math.sin(now / 70), c = Math.cos(M.a), s = Math.sin(M.a);
+  ctx.save();
+  if (A.k === 'bite' && A.t < .6 * w) { const p = A.t / (.6 * w); ctx.beginPath(); ctx.ellipse(M.x + c * 80, (M.y + s * 80) * YS, 64, 64 * YS, 0, 0, TAU); redArea(.35 + p * .5); }
+  else if (A.k === 'tail' && A.t < .55 * w) { const R = M.broken.arm ? 140 : 175; ctx.beginPath(); ctx.ellipse(M.x, M.y * YS, R, R * YS, 0, 0, TAU); redArea(.3 + .5 * A.t / (.55 * w)); }
+  else if (A.k === 'rush' && A.t < .85 * w) { // 突進の通り道
+    ctx.translate(M.x, M.y * YS); ctx.scale(1, YS); ctx.rotate(M.a); ctx.beginPath(); ctx.rect(30, -50, 620, 100); redArea(.25 + .35 * pulse);
+    ctx.fillStyle = 'rgba(255,90,60,.5)'; for (let i = 0; i < 4; i++) { const x = 120 + i * 130 + (now / 4) % 130; ctx.beginPath(); ctx.moveTo(x, -26); ctx.lineTo(x + 30, 0); ctx.lineTo(x, 26); ctx.lineTo(x + 10, 0); ctx.fill(); }
+  }
+  else if (A.k === 'meteor' && A.lx != null && A.t < 4.8) { const p = cl((A.t - 3.4) / 1.4, 0, 1); ctx.beginPath(); ctx.ellipse(A.lx, A.ly * YS, 230, 230 * YS, 0, 0, TAU); redArea(.3 + .6 * p * pulse); ctx.beginPath(); ctx.ellipse(A.lx, A.ly * YS, 230 * p, 230 * p * YS, 0, 0, TAU); ctx.strokeStyle = '#fff6'; ctx.stroke(); }
+  else if (A.k === 'cata' && A.t < 2.6) { const p = A.t / 2.6; ctx.beginPath(); ctx.ellipse(M.x, M.y * YS, 420, 420 * YS, 0, 0, TAU); redArea(.2 + .55 * p * pulse); ctx.beginPath(); ctx.ellipse(M.x, M.y * YS, 420 * p, 420 * p * YS, 0, 0, TAU); ctx.strokeStyle = '#ffd35a'; ctx.lineWidth = 4; ctx.stroke(); }
+  ctx.restore();
+  // 「!」マーク(予備動作が始まったとき)
+  if (A.k !== 'jab' && A.k !== 'roar' && A.t < .5) { const y = M.y * YS - 230 - (M.air ? 999 : 0); ctx.font = '400 34px "Dela Gothic One",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = '#5a0a04'; ctx.fillStyle = ULT_NAME[A.k] ? '#ffd35a' : '#ff4a2a'; ctx.strokeText('!', M.x, y); ctx.fillText('!', M.x, y); }
+}
 export function drawHunt() {
   const now = performance.now();
   beginWorld('#1f2b16');
@@ -662,6 +705,7 @@ export function drawHunt() {
     ctx.strokeStyle = 'rgba(255,90,40,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(s.x, s.y * YS, 54 * (1 - p) + 6, (54 * (1 - p) + 6) * YS, 0, 0, TAU); ctx.stroke();
   }
   drawFXGround();
+  drawTelegraph(now);
   if (P.aim != null && P.hp > 0) { // 向きの目印
     const ax = P.x + Math.cos(P.aim) * 46, ay = (P.y + Math.sin(P.aim) * 46) * YS;
     ctx.save(); ctx.translate(ax, ay); ctx.scale(1, YS); ctx.rotate(P.aim); ctx.fillStyle = 'rgba(255,230,160,.55)';
@@ -683,7 +727,10 @@ export function drawHunt() {
     if (p.k === 'arrow') { ctx.strokeStyle = '#e8dcc0'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(p.x - Math.cos(p.a) * 22, y - Math.sin(p.a) * 22 * YS); ctx.lineTo(p.x, y); ctx.stroke(); ctx.fillStyle = p.lv >= 2 ? '#ffd35a' : '#cfd6dc'; ell(p.x, y, 3.5, 3.5); }
     else { const r = p.k === 'fire' ? 16 : 8, g = ctx.createRadialGradient(p.x, y, 1, p.x, y, r * 1.8); g.addColorStop(0, '#fff'); g.addColorStop(.4, p.k === 'fire' ? '#ffb040' : '#c8a0ff'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ell(p.x, y, r * 1.8, r * 1.8); }
   } });
-  list.push({ y: M.y, d: () => drawGolem(M.x, M.y * YS, M, now) });
+  if (M.air && M.atk && M.atk.k === 'meteor') { // 跳び上がっている間は、上へ消えていく/落ちてくる
+    const t = M.atk.t, z = t < .8 ? (t / .8) * 700 : t < 4.6 ? 9999 : Math.max(0, (4.8 - t) / .2 * 700), x = t >= 4.6 && M.atk.lx != null ? M.atk.lx : M.x, y = t >= 4.6 && M.atk.ly != null ? M.atk.ly : M.y;
+    if (z < 2000) list.push({ y, d: () => { ctx.save(); ctx.translate(0, -z); drawGolem(x, y * YS, M, now); ctx.restore(); } });
+  } else list.push({ y: M.y, d: () => drawGolem(M.x, M.y * YS, M, now) });
   for (const b of G.bolts) list.push({ y: b.y + 1, d: () => { // 雷・流星
     const y = b.y * YS, a = 1 - b.t / .35; ctx.strokeStyle = b.c || '#fff6a0'; ctx.globalAlpha = a; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(b.x + 30, y - 420);
     for (let i = 1; i <= 6; i++) ctx.lineTo(b.x + (Math.random() - .5) * 30 * (1 - i / 6), y - 420 + i * 70); ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.globalAlpha = 1; } });
@@ -732,3 +779,4 @@ export function resetButtons() { for (const b of [BTN.L, BTN.R]) Object.assign(b
 export const pouchNow = () => P && { ...P.pouch, 'ポーション': P.pot, 'ハイポーション': P.potG };
 export const debugP = () => P && { pot: P.pot, potG: P.potG, act: P.act && P.act.k, wt: P.wt };
 export const debugSetGauge = () => { if (P) P.gauge = 100; };
+export const debugAtk = k => { M.seen = 1; M.enr = 1; matk(k); };

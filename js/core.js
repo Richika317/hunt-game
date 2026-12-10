@@ -100,7 +100,7 @@ export function drawFXGround() {
   }
   for (const r of FX.rings) {
     ctx.strokeStyle = 'rgba(255,240,210,' + (1 - r.t / .9) * .7 + ')'; ctx.lineWidth = 6;
-    const R = 60 + r.t * 520; ctx.beginPath(); ctx.ellipse(r.x, r.y * YS, R, R * YS, 0, 0, TAU); ctx.stroke();
+    const R = Math.max(1, 60 + r.t * 520); ctx.beginPath(); ctx.ellipse(r.x, r.y * YS, R, R * YS, 0, 0, TAU); ctx.stroke();
   }
 }
 // 空中のエフェクト(火花、ダメージ数値)

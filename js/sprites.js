@@ -342,7 +342,10 @@ function golemPose(m, now) {
   if (m.mode === 'dead') { p.rot = cl(m.deadT / 1, 0, 1) * 1.45; p.head = .4; p.nArm = .8; }
   if (A) {
     const t = A.t;
-    if (A.k === 'bite') { // 殴りつけ
+    if (A.k === 'jab') { const q = cl(t / .22, 0, 1); p.nArm = t < .22 ? .2 + 1.2 * q : 1.4 - 3 * cl((t - .22) / .1, 0, 1); p.torso = t < .22 ? .1 : -.2; }
+    else if (A.k === 'cata') { const q = cl(t / 2.6, 0, 1); p.nArm = 2.8 * q; p.fArm = 2.6 * q; p.head = .4 * q; p.torso = .15 * q; p.dx = (Math.random() - .5) * 6 * q; if (t >= 2.6) { p.nArm = -.6; p.fArm = -.4; p.torso = -.3; } }
+    else if (A.k === 'meteor') { if (t < .5) { p.dy = 14 * (t / .5); p.nArm = 1.2; p.fArm = 1.2; } else if (t < .8) { p.nArm = 2.8; p.fArm = 2.6; } else if (t >= 4.6) { p.nArm = -.5; p.fArm = -.5; p.dy = 10; } }
+    else if (A.k === 'bite') { // 殴りつけ
       const T = .6 * w;
       if (t < T) { p.nArm = .2 + 1.6 * (t / T); p.torso = .15 * (t / T); p.dx = 6 * (t / T); }
       else { const q = cl((t - T) / .15, 0, 1); p.nArm = 1.8 - 3.6 * q; p.torso = .15 - .35 * q; p.dx = -18 * q; }
