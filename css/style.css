@@ -353,3 +353,16 @@ main{height:100%;display:grid;place-items:center}
 .pad .tb{background:url(../assets/ui/btn_round.png) center/100% 100% no-repeat;border:0;text-shadow:0 1px 3px #000}
 .pad .tb:active{background-image:url(../assets/ui/btn_round_on.png)}
 .pad .big{background:url(../assets/ui/btn_round.png) center/100% 100% no-repeat;border:0;border-radius:999px}
+/* ---- 上のゲージ: HP → MP(魔法のとき)→ スタミナ。同じ太さで縦に並べる ---- */
+.hpw{height:auto;display:flex;flex-direction:column;gap:0}
+.hpw::after{content:none}
+.gbar{position:relative;height:24px}
+.gbar[hidden]{display:none}
+.gbar::after{content:"";position:absolute;inset:0;background:url(../assets/ui/hp_capL.png) left center/auto 100% no-repeat,url(../assets/ui/hp_capR.png) right center/auto 100% no-repeat,url(../assets/ui/hp_rail.png) center/100% 100% repeat-x;pointer-events:none}
+.gbar:first-child::after{background:url(../assets/ui/hp_capL.png) left center/auto 100% no-repeat,url(../assets/ui/hp_capR.png) right center/auto 100% no-repeat,url(../assets/ui/hp_mid.png) center/auto 100% no-repeat,url(../assets/ui/hp_rail.png) center/100% 100% repeat-x}
+.gbar .hpin{left:12px;right:12px;top:8px;height:9px}
+.gbar .hpin i{right:auto;width:100%}
+.mpb .hpin{background:url(../assets/ui/mp_bg.png) center/100% 100%}
+#mpf{background:url(../assets/ui/mp_fill.png) center/100% 100%;transition:width .15s}
+.stb #st{border-radius:99px}
+.hud,.tr{top:calc(var(--hpn,2) * 24px + 8px)}

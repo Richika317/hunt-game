@@ -13,9 +13,12 @@
 <div class="frame"><div class="stage" id="stage" data-scene="title">
 <canvas id="cv"></canvas>
 <!-- 狩りの表示 -->
-<div class="hpw hunt-only"><div class="hpin"><i id="red"></i><i id="hp"></i></div></div>
+<div class="hpw hunt-only" id="hpw">
+ <div class="gbar"><div class="hpin"><i id="red"></i><i id="hp"></i></div></div>
+ <div class="gbar mpb" id="mpw" hidden><div class="hpin"><i id="mpf"></i></div></div>
+ <div class="gbar stb"><div class="hpin"><i id="st"></i></div></div>
+</div>
 <div class="hud hunt-only">
- <div class="bar s"><i id="st"></i></div>
  <div class="shw" id="exw" hidden><span id="exl">剣気</span><div class="bar"><i id="ex"></i></div></div>
  <div class="items"><span id="pot">ポーション ×10</span><span id="bf" class="bf"></span></div>
  <div class="shw ugw"><span>技</span><div class="bar"><i id="ug"></i></div></div>

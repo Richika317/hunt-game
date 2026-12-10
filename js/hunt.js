@@ -1201,12 +1201,16 @@ export function huntHud() {
   for (const k of ['hp', 'red', 'st', 'tm', 'ct', 'pot', 'party']) el[k] = el[k] || $(k);
   const hp = P.hp / P.maxHp * 100, rd = P.red / P.maxHp * 100;
   el.hp.style.clipPath = 'inset(0 ' + (100 - hp) + '% 0 0)'; el.red.style.clipPath = 'inset(0 ' + Math.max(0, 100 - hp - rd) + '% 0 ' + hp + '%)'; el.st.style.width = Math.max(0, P.st) + '%'; el.st.classList.toggle('tired', !!P.tired);
+  // MP は HP とスタミナの間のゲージに(魔法のときだけ)
+  el.mpw = el.mpw || $('mpw'); el.mpf = el.mpf || $('mpf'); const isMg = P.wt === 'mg';
+  if (el.mpw.hidden === isMg) { el.mpw.hidden = !isMg; document.documentElement.style.setProperty('--hpn', isMg ? 3 : 2); }
+  if (isMg) el.mpf.style.width = Math.max(0, P.mp) + '%';
   el.tm.textContent = fmt(G.limit - G.time); el.ct.textContent = 'ダウン ' + G.carts + '/3';
   el.pot.textContent = 'ポーション ×' + P.pot + '  ハイポーション ×' + P.potG + (P.sel && P.pouch[P.sel] ? '  [' + P.sel + ' ×' + P.pouch[P.sel] + ']' : '') + '';
   el.bf = el.bf || $('bf'); const bfs = Object.keys(P.buffs).map(k => '<img src="assets/fx/st_' + k + '.png" alt="' + ({ stam: 'スタミナ', atk: '攻撃UP', def: '防御UP' })[k] + '" title="' + ({ stam: 'スタミナ', atk: '攻撃UP', def: '防御UP' })[k] + '">').join(''); if (el.bf.dataset.v !== bfs) { el.bf.innerHTML = bfs; el.bf.dataset.v = bfs; } // 強化中のアイコン
   // 武器ごとの追加ゲージ(刀: 剣気 / 魔法: MP)
   el.exw = el.exw || $('exw'); el.ex = el.ex || $('ex'); el.exl = el.exl || $('exl');
-  const sn = MOVES[P.wt].stock, orb = sn === '回避' ? 'stock_ev' : 'stock_ct', ex = sn ? [sn + '<span class="orbs">' + Array.from({ length: STOCK_MAX }, (_, i) => '<img src="assets/fx/' + (i < P.stock ? orb : 'stock_empty') + '.png" alt="">').join('') + '</span>', P.stock / STOCK_MAX * 100, sn === '回避' ? '#7ad8ff' : '#ff6a6a'] : P.wt === 'mg' ? ['MP', P.mp, '#8a6aff'] : P.wt === 'bw' ? null : null;
+  const sn = MOVES[P.wt].stock, orb = sn === '回避' ? 'stock_ev' : 'stock_ct', ex = sn ? [sn + '<span class="orbs">' + Array.from({ length: STOCK_MAX }, (_, i) => '<img src="assets/fx/' + (i < P.stock ? orb : 'stock_empty') + '.png" alt="">').join('') + '</span>', P.stock / STOCK_MAX * 100, sn === '回避' ? '#7ad8ff' : '#ff6a6a'] : null; // MP は上のゲージへ
   el.exw.hidden = !ex; el.exw.classList.toggle('mp', P.wt === 'mg'); if (ex) { if (el.exl.dataset.v !== ex[0]) { el.exl.innerHTML = ex[0]; el.exl.dataset.v = ex[0]; } el.ex.style.width = ex[1] + '%'; el.ex.style.background = ex[2]; }
   el.buf = el.buf || $('jbuf'); el.buf.hidden = !(P.jbuf > 0);
   el.ug = el.ug || $('ug'); el.ug.style.width = P.gauge + '%'; el.ug.parentNode.classList.toggle('full', P.gauge >= 100);
