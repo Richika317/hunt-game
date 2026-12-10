@@ -66,3 +66,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Goth
 .sv{color:#b9ab8c;font-size:14px;margin:0 0 12px}
 .help{margin-top:16px;text-align:left;color:#cbbd9f}
 .help summary{cursor:pointer;text-align:center;min-height:44px;line-height:44px}
+/* セーブ状況の表示 */
+.svs{position:absolute;left:12px;bottom:12px;padding:6px 12px;border-radius:999px;background:#000a;color:#f3ead6;font-size:13px;font-weight:700;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s;pointer-events:none;z-index:5}
+.svs.on{opacity:1;transform:none}
+.svs.busy::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#ffcf7a;animation:svp 1s infinite alternate}
+.svs.ok{color:#bfe8a8}.svs.err{color:#ffb0a0}
+@keyframes svp{to{opacity:.2}}

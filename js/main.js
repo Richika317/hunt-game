@@ -298,7 +298,7 @@ function hud(){hpE.style.width=P.hp+'%';redE.style.left=P.hp+'%';redE.style.widt
 // ---- screens ----
 const ov=$('ov'),ovc=$('ovc');
 function show(h){ovc.innerHTML=h;ov.hidden=false;const b=ovc.querySelector('button');if(b)b.focus()}
-function start(){reset('play');ov.hidden=true;last=performance.now()}
+function start(){S.save();reset('play');ov.hidden=true;last=performance.now()} // 出発前に自動セーブ
 function pause(){G.state='pause';show('<h2>一時停止</h2><p class="sub">残り '+fmt(G.limit-G.time)+'</p><button class="btn" data-resume>狩りに戻る</button>')}
 function resume(){G.state='play';ov.hidden=true;last=performance.now()}
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -321,14 +321,20 @@ function finish(s){if(G.state!='play')return;G.state=s;K.clear();
   if(M.headB)rw.push(['堅牢な頭殻',1]);if(G.carved)rw.push(['岩鎧獣の尻尾',1]);if(Math.random()<.1)rw.push(['紅蓮の宝玉',1]);
   show('<h2>クエストクリア!</h2><p class="sub">討伐タイム '+fmt(G.time)+'</p>'+stats+'<ul>'+rw.map(r=>'<li'+(r[0]=='紅蓮の宝玉'?' class="rare"':'')+'>'+r[0]+' ×'+r[1]+'</li>').join('')+'</ul>'+btns)}
  else show('<h2>クエスト失敗</h2><p class="sub">'+(G.carts>=3?'3回力尽きました':'時間切れです')+'</p>'+stats+btns);
- const st=S.state(),where=st.user?'クラウドに保存しました':'この端末に保存しました';
- S.recordHunt({clear:s=='clear',time:G.time,items:rw}).then(ok=>{const e=$('sv');if(e)e.textContent=ok?where:'保存に失敗しました(通信を確認してください)'})}
+ S.recordHunt({clear:s=='clear',time:G.time,items:rw}).then(()=>{const e=$('sv');if(e)e.textContent=S.state().status.text})} // 帰還後に自動セーブ
 ov.addEventListener('click',e=>{const t=e.target;
  if(t.closest('[data-go]'))start();else if(t.closest('[data-resume]'))resume();
  else if(t.closest('[data-title]')){G.state='title';renderTitle()}
  else if(t.closest('[data-login]'))S.login().catch(err=>{console.error(err);say('ログインに失敗しました')});
  else if(t.closest('[data-logout]'))S.logout()});
-S.onChange(()=>{if(G.state=='title')renderTitle()});
+const svE=$('svs');let svT=0;
+S.onChange(()=>{if(G.state=='title')renderTitle();
+ const st=S.state().status;if(!st.text)return;svE.textContent=st.text;svE.className='svs '+st.kind+' on';
+ clearTimeout(svT);if(st.kind!='busy')svT=setTimeout(()=>svE.classList.remove('on'),3500)});
+// 戦闘中(クエスト中・一時停止中)以外にページを閉じる・裏に回すと自動セーブ
+const inQuest=()=>G.state=='play'||G.state=='pause';
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='hidden'&&!inQuest())S.flush()});
+addEventListener('pagehide',()=>{if(!inQuest())S.flush()});
 renderTitle();S.init();
 // ---- touch ----
 if(matchMedia('(pointer:coarse)').matches)stage.classList.add('touch');

@@ -1,12 +1,17 @@
 // セーブデータの管理。
 // firebase-config.js が空ならオフラインモード(この端末のブラウザに保存)。
 // 設定されていれば Google ログインで Firestore の users/{uid} に保存する。
+//
+// 自動セーブの仕組み:
+// - save() を呼ぶたびに保存回数 (stats.rev) を 1 増やし、まず端末に控えを書いてからクラウドへ送る。
+// - ページを閉じる瞬間などでクラウド送信が間に合わなくても、端末の控えが残る。
+// - 次にログインしたとき、端末の控えのほうが新しければクラウドへ送り直す。
 import cfg from './firebase-config.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const KEY = 'hunt-save-v1';
 
-const blank = () => ({ items: {}, stats: { clears: 0, fails: 0, best: null } });
+const blank = () => ({ items: {}, stats: { clears: 0, fails: 0, best: null, rev: 0, savedAt: 0 } });
 
 // 読み込んだデータを安全な形にそろえる
 function norm(d) {
@@ -19,19 +24,27 @@ function norm(d) {
   b.stats.clears = Math.max(0, s.clears | 0);
   b.stats.fails = Math.max(0, s.fails | 0);
   b.stats.best = Number.isFinite(s.best) ? s.best : null;
+  b.stats.rev = Math.max(0, s.rev | 0);
+  b.stats.savedAt = Number.isFinite(s.savedAt) ? s.savedAt : 0;
   return b;
 }
 
 let data = blank();
 let user = null;
 let ready = false;
-let fb = null;        // { auth, db, A: authモジュール, F: firestoreモジュール }
-let loadErr = false;  // クラウドから読めなかったときは上書きしない
+let fb = null;          // { auth, db, A: authモジュール, F: firestoreモジュール }
+let loadErr = false;    // クラウドから読めなかったときは上書きしない
+let dirty = false;      // セーブしていない変更がある
+let cloudPending = false; // クラウドに送れていない変更がある
+let status = { text: '', kind: 'idle' }; // 画面に出すセーブ状況
 const subs = new Set();
 
 const emit = () => subs.forEach(f => { try { f(); } catch (e) { console.error(e); } });
-const readLocal = () => { try { return norm(JSON.parse(localStorage.getItem(KEY))); } catch { return blank(); } };
-const writeLocal = d => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* 保存できない環境 */ } };
+const cacheKey = () => (user ? KEY + ':' + user.uid : KEY);
+const readLocal = k => { try { return norm(JSON.parse(localStorage.getItem(k))); } catch { return blank(); } };
+const writeLocal = (k, d) => { try { localStorage.setItem(k, JSON.stringify(d)); return true; } catch { return false; } };
+const hhmm = t => new Date(t).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+const setStatus = (text, kind) => { status = { text, kind }; emit(); };
 
 export const onChange = f => { subs.add(f); return () => subs.delete(f); };
 export const state = () => ({
@@ -39,10 +52,56 @@ export const state = () => ({
   cloud: !!fb,
   user: user && { name: user.displayName || 'ハンター', uid: user.uid },
   data,
+  status,
 });
 
+// クラウドへ送る(ログイン中のみ)
+async function pushCloud() {
+  if (!user || !fb) return;
+  if (loadErr) throw new Error('クラウドのデータを読めていないため保存を中止しました');
+  await fb.F.setDoc(fb.F.doc(fb.db, 'users', user.uid), {
+    name: (user.displayName || 'ハンター').slice(0, 40),
+    items: data.items,
+    stats: data.stats,
+    updatedAt: fb.F.serverTimestamp(),
+  });
+  cloudPending = false;
+}
+
+// セーブする。保存できたら true
+export async function save() {
+  data.stats.rev++;
+  data.stats.savedAt = Date.now();
+  dirty = false;
+  const localOk = writeLocal(cacheKey(), data);
+  if (!user) {
+    setStatus(localOk ? 'セーブしました ' + hhmm(data.stats.savedAt) : 'セーブに失敗しました', localOk ? 'ok' : 'err');
+    return localOk;
+  }
+  cloudPending = true;
+  setStatus('セーブ中…', 'busy');
+  try {
+    await pushCloud();
+    setStatus('セーブしました ' + hhmm(data.stats.savedAt), 'ok');
+    return true;
+  } catch (e) {
+    console.error(e);
+    setStatus(localOk ? '端末にだけ保存しました(次回クラウドへ送ります)' : 'セーブに失敗しました', 'err');
+    return false;
+  }
+}
+
+// 変更があったことを記録する(閉じるときにセーブされる)
+export function markDirty() { dirty = true; }
+
+// ページを閉じる・裏に回るときに呼ぶ。必要なときだけセーブする
+export function flush() {
+  if (dirty) { save(); return; }
+  if (cloudPending && user) pushCloud().catch(() => {});
+}
+
 export async function init() {
-  data = readLocal();
+  data = readLocal(KEY);
   if (!cfg || !cfg.apiKey) { ready = true; emit(); return; }
   try {
     const [app, auth, fs] = await Promise.all([
@@ -55,19 +114,39 @@ export async function init() {
     auth.onAuthStateChanged(fb.auth, async u => {
       user = u;
       loadErr = false;
+      cloudPending = false;
+      dirty = false;
       if (u) {
         ready = false; emit();
+        const cache = readLocal(cacheKey());
         try {
           const snap = await fs.getDoc(fs.doc(fb.db, 'users', u.uid));
-          if (snap.exists()) data = norm(snap.data());
-          else { data = readLocal(); await push(); } // 初ログイン: この端末の進行を引き継ぐ
+          if (!snap.exists()) {
+            // 初ログイン: この端末で遊んでいた進行を引き継ぐ
+            data = cache.stats.rev ? cache : readLocal(KEY);
+            await save();
+          } else {
+            const cloud = norm(snap.data());
+            if (cache.stats.rev > cloud.stats.rev) {
+              // 前回閉じたときにクラウドへ送れていなかった分を送り直す
+              data = cache;
+              cloudPending = true;
+              await pushCloud();
+              setStatus('前回のセーブをクラウドに反映しました', 'ok');
+            } else {
+              data = cloud;
+              writeLocal(cacheKey(), data);
+            }
+          }
         } catch (e) {
           console.error('クラウドの読み込みに失敗', e);
           loadErr = true;
-          data = readLocal();
+          data = cache.stats.rev ? cache : readLocal(KEY);
+          setStatus('クラウドに接続できません(保存はこの端末のみ)', 'err');
         }
       } else {
-        data = readLocal();
+        data = readLocal(KEY);
+        status = { text: '', kind: 'idle' };
       }
       ready = true; emit();
     });
@@ -91,23 +170,12 @@ export async function login() {
   }
 }
 
-export async function logout() { if (fb) await fb.A.signOut(fb.auth); }
-
-async function push() {
-  if (user && fb) {
-    if (loadErr) throw new Error('クラウドのデータを読めていないため保存を中止しました');
-    await fb.F.setDoc(fb.F.doc(fb.db, 'users', user.uid), {
-      name: (user.displayName || 'ハンター').slice(0, 40),
-      items: data.items,
-      stats: data.stats,
-      updatedAt: fb.F.serverTimestamp(),
-    });
-  } else {
-    writeLocal(data);
-  }
+export async function logout() {
+  flush();
+  if (fb) await fb.A.signOut(fb.auth);
 }
 
-// 狩りの結果を記録して保存する。保存できたら true
+// 狩りの結果を記録してセーブする。保存できたら true
 export async function recordHunt({ clear, time, items }) {
   if (clear) {
     data.stats.clears++;
@@ -117,6 +185,5 @@ export async function recordHunt({ clear, time, items }) {
   } else {
     data.stats.fails++;
   }
-  emit();
-  try { await push(); return true; } catch (e) { console.error(e); return false; }
+  return save();
 }
