@@ -20,8 +20,8 @@ export const typeName = t => (TYPES.find(x => x.id === t) || TYPES[0]).name;
 //   seq: 決まった道筋を動く大技 / stock: 使うのに必要なストック
 export const ACTS = {
   // 大剣
-  gs1: { dur: .82, hit: .36, dmg: 34, rng: 86, arc: 2.3, lg: 34, anim: 'gsChop' },
-  gs2: { dur: .82, hit: .34, dmg: 34, rng: 86, arc: 2.6, lg: 34, anim: 'gsUp' },
+  gs1: { dur: .95, hit: .46, dmg: 34, rng: 86, arc: 2.3, lg: 34, anim: 'gsChop' },
+  gs2: { dur: .95, hit: .44, dmg: 34, rng: 86, arc: 2.6, lg: 34, anim: 'gsUp' },
   gsC: { dur: 99, anim: 'gsCharge', hold: 1 },
   gsR: { dur: .9, hit: .26, dmg: [40, 62, 90, 125, 170], rng: 98, arc: 1.9, lg: 46, anim: 'gsChop' },
   gsO: { dur: .8, hit: .4, dmg: 46, rng: 90, arc: 2.3, lg: 24, anim: 'parry', parry: [0, .34] },
@@ -41,13 +41,13 @@ export const ACTS = {
   ktD: { dur: .52, cut: { d: 180, t0: .1, t1: .32 }, dmg: 18, rng: 50, anim: 'cut', cost: 14 },
   ktK: { dur: 4, anim: 'stance' },
   ktCt: { dur: .5, anim: 'stanceCt', counter: [0, .3] },
-  ktCs: { dur: .6, hit: .1, dmg: 58, rng: 104, arc: 2.6, lg: 70, anim: 'iai' },
+  ktCs: { dur: .62, hit: .14, dmg: 58, rng: 104, arc: 2.6, lg: 50, anim: 'kiriage' },
   kt3s: { dur: .9, hits: [.14, .35, .57], dmg: 20, rng: 88, arc: 2.3, lg: 36, anim: 'kt3s' },
   ktU: { dur: 2, anim: 'cut', seq: 1, stock: 1 },
   // 斧
-  ax1: { dur: 1.05, hit: .52, dmg: 52, rng: 88, arc: 2.0, lg: 30, anim: 'axSlam' },
+  ax1: { dur: 1.15, hit: .6, dmg: 52, rng: 88, arc: 2.0, lg: 30, anim: 'axSlam' },
   axC: { dur: 99, anim: 'axCharge', hold: 1, stam: 8 },
-  axR: { dur: 1, hit: .42, dmg: [45, 70, 100, 140, 190, 300], rng: [86, 100, 116, 134, 156, 190], arc: [2.0, 2.2, 2.6, 3.2, 6.3, 6.3], anim: 'axSlam' }, // 溜めた段階が高いほど高く跳んで叩きつける
+  axR: { dur: 1, hit: .42, dmg: [45, 70, 100, 140, 190, 300], rng: [92, 95, 98, 102, 106, 112], arc: [2.1, 2.2, 2.3, 2.4, 2.5, 2.7], anim: 'axSlam' }, // 溜めた段階が高いほど高く跳んで叩きつける
   axO: { dur: .9, hit: .44, dmg: 60, rng: 90, arc: 2.3, lg: 20, anim: 'axUp', parry: [0, .36] },
   // ガード(大剣・斧)。押した瞬間から .25 秒はジャストガード
   jg: { dur: 99, anim: 'guard', hold: 1 },
@@ -56,7 +56,7 @@ export const ACTS = {
   mg2: { dur: .4, hit: .15, dmg: 9, rng: 66, arc: 2.0, lg: 18, anim: 'staff2', mpGain: 9 },
   mg3: { dur: .52, hit: .2, dmg: 13, rng: 76, arc: 1.2, lg: 30, anim: 'staff3', mpGain: 12 },
   mgF: { dur: .4, hit: .14, anim: 'cast', proj: { k: 'fb', spd: 600, life: 1.0, dmg: 15, r: 10 }, mp: 7 },
-  mgI: { dur: 99, anim: 'breath', hold: 1, every: .12, mpDrain: 22, cone: { rng: 180, arc: 1.0, dmg: 5 } },
+  mgI: { dur: 99, anim: 'breath', hold: 1, every: .12, mpDrain: 22, cone: { rng: 180, arc: 1.0, dmg: 12 } },
   mgT: { dur: 99, anim: 'castUp', hold: 1 },
   mgB: { dur: .7, hit: .12, anim: 'castF', beam: { len: 640, w: 44, dmg: 90 }, mp: 35 },
   mgH: { dur: 1.0, hit: .35, anim: 'castUp' },
@@ -66,6 +66,7 @@ export const ACTS = {
   bw3: { dur: .66, hit: .3, crouch: 1.5, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .8, dmg: 20, r: 7 } },
   bwB: { dur: .5, hit: .2, anim: 'backshot', proj: { k: 'arrow', spd: 900, life: .75, dmg: 14, r: 6 }, back: 190, iframe: [0, .3], just: [0, .22], cost: 15 },
   bwC: { dur: 99, anim: 'draw', hold: 1 },
+  bwV: { dur: .62, hits: [.06, .16, .26], anim: 'shoot', crouch: 1.3, proj: { k: 'arrow', spd: 850, life: .8, dmg: 15, r: 7 } }, // チャージを離したときの3連射
   bwL: { dur: 1.45, anim: 'beamC', beamAt: 1.0 },
   // レイピア
   rp1: { dur: .26, hit: .09, dmg: 10, rng: 102, arc: .7, lg: 22, anim: 'lunge', weak: .25 },

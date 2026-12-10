@@ -101,12 +101,15 @@ defKF('stanceCt', [[0, { w: .32, nU: .35, nF: 1.55, fU: .15, fF: 1.3, lean: .32,
   [.3, { w: -1.35, nU: 1.6, nF: .9, fU: 1.3, fF: 1.0, lean: .15, hip: 7 }], [1, { w: -1.4, nU: 1.55, nF: .9, fU: 1.25, fF: 1.0 }]], { one: 1 });
 defKF('iai', [[0, { w: .32, nU: .35, nF: 1.55, fU: .15, fF: 1.3, lean: .32, hip: 9, nT: .75, nS: -1.05, fT: -.65, fS: -.55, head: .3 }],
   [.5, { w: -3.25, nU: 1.75, nF: -.05, fU: -1.1, fF: -.4, lean: .55, hip: 8, nT: 1.0, nS: -.7, fT: -.75, fS: 0, wx: 8, head: .35 }], [1, { w: -2.5, nU: 2.3, nF: -.1, fU: -.9, fF: -.3, lean: .35, hip: 5, wx: 4 }]], { one: 1 });
-// 残心と血振り: 切り抜けた低い姿勢のまま止まり、ゆっくり立ち上がり、刀を振って血を払う(この瞬間に斬撃が入る)
+// 残心と納刀: 切り抜けた低い姿勢のまま止まり、ゆっくり立ち上がりながら刀を腰へ運び、静かに鞘へ納める(納めた瞬間に斬撃が入る)
 defKF('zanshin', [[0, { w: .55, nU: -.85, nF: .2, fU: .6, fF: 1.0, lean: .5, chest: -.08, hip: 9, nT: 1.0, nS: -1.05, fT: -.85, fS: -.2, head: .3 }], [.3, { lean: .48, hip: 9.5 }],
-  [.7, { w: -2.25, nU: 1.55, nF: -.05, fU: .3, fF: 1.3, lean: .08, chest: .06, hip: 2, nT: .3, nS: -.2, fT: -.3, fS: -.15, head: .05 }],
-  [.8, { w: 2.15, nU: .95, nF: .1, lean: .14, chest: -.06, hip: 3, head: -.08 }], [1, { w: 2.0, nU: .85, nF: .15, lean: .06, chest: 0, hip: 1, head: -.12, nT: .2, nS: -.1, fT: -.2, fS: -.08 }]], { one: 1 });
-// 残心の進み具合: d は切り抜けてからの秒数、f は血振りの瞬間
-const zU = (d, f) => d < .35 ? .3 * d / .35 : d < f - .1 ? .3 + .4 * (d - .35) / (f - .45) : d < f ? .7 + .1 * (d - f + .1) / .1 : .8 + .2 * Math.min(1, (d - f) / .3);
+  [.55, { w: .15, nU: 1.2, nF: .5, fU: .3, fF: 1.3, lean: .15, chest: 0, hip: 4, nT: .5, nS: -.4, fT: -.45, fS: -.25, head: .1 }],
+  [.8, { w: .08, nU: .3, nF: 1.55, fU: .12, fF: 1.35, lean: .02, hip: 1.5, nT: .2, nS: -.1, fT: -.2, fS: -.08, head: 0 }], [1, { nU: .15, nF: .35, fU: .05, fF: .3, hip: 1, lean: 0, head: -.05 }]], { one: 1 });
+// 残心の進み具合: d は切り抜けてからの秒数、f は納め終わる瞬間(最後の 0.25 秒でゆっくり刀を鞘へ滑らせる)
+const zU = (d, f) => d < .35 ? .3 * d / .35 : d < f - .25 ? .3 + .25 * (d - .35) / (f - .6) : d < f ? .55 + .25 * (d - f + .25) / .25 : .8 + .2 * Math.min(1, (d - f) / .3);
+// 受け流しからのカウンター: 低い構えから、下から上へ斬り上げて払う
+defKF('kiriage', [[0, { w: .32, nU: .35, nF: 1.55, fU: .15, fF: 1.3, lean: .32, hip: 9, nT: .75, nS: -1.05, fT: -.65, fS: -.55, head: .3 }], [.2, { w: 1.3, nU: -.2, nF: .4, hip: 9, lean: .35 }],
+  [.5, { w: 4.15, nU: 2.35, nF: -.05, fU: -1.0, fF: -.4, lean: .05, chest: .15, hip: 3, nT: .8, nS: -.45, fT: -.6, fS: -.05, wx: 8, head: .25 }], [.75, { w: 4.6, nU: 2.8, nF: -.1, lean: -.04, hip: 2 }], [1, { w: 4.1, nU: 2.2, nF: .2, lean: .05, hip: 3, wx: 4, head: .05 }]], { one: 1 });
 defKF('sheathe', [[0, { w: .55, nU: .6, nF: 1.2, fU: -.4, fF: .3, lean: .25, hip: 6, nT: .6, nS: -.7, fT: -.5, fS: -.4, head: .2 }],
   [1, { w: .3, nU: .3, nF: 1.6, fU: .1, fF: 1.35, lean: -.04, hip: 1, nT: .15, nS: -.08, fT: -.15, fS: -.05, head: .05 }]], { one: 1 });
 // 杖: 両手で振る3連撃(最後は突き)
@@ -145,7 +148,7 @@ defKF('throw', [[0, { w: -2.95, nU: -2.35, nF: .75, fU: 1.45, fF: -.1, lean: -.1
 
 // 足先の通り道: [時刻(0〜1), 前への位置, 地面からの高さ]。着地 → 体の真下 → 蹴り出し → かかとを高く上げて(後ろが高い) → ももを前へ → 前に伸ばして着地
 const FOOT_RUN = [[0, 13, 0], [.16, 0, 0], [.34, -15, 0], [.44, -19, 8], [.58, -11, 18], [.74, 3, 14], [.88, 14, 7], [1, 13, 0]];
-const FOOT_WALK = [[0, 9, 0], [.3, 0, 0], [.6, -10, 0], [.72, -11, 3], [.86, -1, 6], [1, 9, 0]];
+const FOOT_WALK = [[0, 13, 0], [.3, 0, 0], [.6, -14, 0], [.72, -15, 4], [.86, -1, 8], [1, 13, 0]];
 function footAt(L, u) { // なめらかにつなぐ(カトマル-ロム曲線)
   let i = 0; while (i < L.length - 2 && u > L[i + 1][0]) i++;
   const n = L.length - 1, P = j => L[((j % n) + n) % n], a = P(i - 1), b = L[i], c = L[i + 1], d = P(i + 2 === n ? 1 : i + 2), f = (u - b[0]) / (c[0] - b[0]);
@@ -180,7 +183,7 @@ function ultPose(p, A, wt, h) {
   if (t < .8) { const c = ULT_CH[wt] || ULT_CH.gs; Object.assign(p, sampleKF(c[0], c[1] * Math.min(1, t / .4))); p.nU += tr; p.hip += 1; return; }
   if (wt === 'kt') { // 居合で駆け抜け、刀を収めると斬撃が入る
     if (t < .95) { Object.assign(p, sampleKF('iai', .3 + .7 * (t - .8) / .15)); return; }
-    Object.assign(p, sampleKF('zanshin', zU(t - .95, .8))); return;
+    Object.assign(p, sampleKF('zanshin', zU(t - .95, 1.1))); if (t - .95 >= 1.1) p.w = null; return;
   }
   if (wt === 'gs' && t >= 1.5 && t < 2.05) { // 大剣のとどめ: 跳んで縦に一回転し、真上から叩き割る
     const u = (t - 1.5) / .55; Object.assign(p, sampleKF('gsChop', .3)); p.rot = -u * TAU; p.nT = 1.2; p.nS = -1.9; p.fT = .9; p.fS = -1.8; p.hip = 2; p.lean = .1; return;
@@ -205,13 +208,13 @@ function hunterPose(h, look) {
   const p = { rot: 0, hip: 0, lean: 0, head: 0, nT: 0, nS: -.08, fT: .05, fS: -.08, nU: .12, nF: .35, fU: .02, fF: .3, w: null, spin: 0, wx: 0 };
   if (!A) {
     if (h.moving) { // 歩き・走り: 足先の通り道(走りは自転車のサドルのような形)をなぞり、ももとすねの角度は逆算する
-      const run = !!h.run, c = (h.walk || 0) * (run ? 7.2 : 8), ph = (c / TAU % 1 + 1) % 1;
-      p.hip = run ? 2.6 + 1.7 * Math.cos(2 * TAU * (ph - .16)) : .8 * Math.abs(Math.sin(c)) - .3; // 着地の直後に沈み、蹴り出したあと浮く
+      const run = !!h.run, c = (h.walk || 0) * (run ? 6.3 : 6.8), ph = (c / TAU % 1 + 1) % 1;
+      p.hip = run ? 1.3 + 1.4 * Math.cos(2 * TAU * (ph - .16)) : .8 * Math.abs(Math.sin(c)) - .3; // 着地の直後に沈み、蹴り出したあと浮く
       const dg = -HIP - p.hip; // 腰から地面まで
       const L = run ? FOOT_RUN : FOOT_WALK;
       [p.nT, p.nS] = legIK(footAt(L, ph), dg); [p.fT, p.fS] = legIK(footAt(L, (ph + .5) % 1), dg);
       const sw = Math.cos(TAU * (ph + .05)); // 手前の足が前にあるほど +1
-      if (run) { p.nU = -1.15 * sw + .1; p.fU = 1.15 * sw + .1; p.nF = 1.6 - .2 * sw; p.fF = 1.6 + .2 * sw; p.lean = .5 + .015 * Math.sin(2 * TAU * ph); p.head = .45; p.run = 1; p.pelvis = .12 * sw; p.chest = -.05 * sw; }
+      if (run) { p.nU = -1.15 * sw + .1; p.fU = 1.15 * sw + .1; p.nF = 1.6 - .2 * sw; p.fF = 1.6 + .2 * sw; p.lean = .3 + .015 * Math.sin(2 * TAU * ph); p.bodyX = 2.5; p.head = .3; p.run = 1; p.pelvis = .12 * sw; p.chest = -.05 * sw; }
       else { p.nU = -.4 * sw + .08; p.fU = .4 * sw + .08; p.nF = p.fF = .35; p.lean = .07; p.pelvis = .08 * sw; p.chest = -.03 * sw; }
     } else { p.hip = Math.sin(t / 400) * .8; p.nU += Math.sin(t / 400) * .03; }
     return p;
@@ -226,8 +229,10 @@ function hunterPose(h, look) {
     if (A.cut) { const c = A.cut; u = A.t < c.t0 ? .3 * A.t / c.t0 : A.t < c.t1 ? .3 + .4 * (A.t - c.t0) / (c.t1 - c.t0) : .7 + .3 * Math.min(1, (A.t - c.t1) / Math.max(.05, A.dur - c.t1)); }
     else if (A.seq) u = A.moving === false ? .85 : .5;
     else if (A.hits && KFS[an].abs) u = A.t / A.dur;
-    else { const hi = A.hits ? A.hits[0] : A.hit; u = hi == null ? Math.min(1, A.t / A.dur) : A.t < hi ? .5 * A.t / hi : .5 + .5 * Math.min(1, (A.t - hi) / Math.max(.05, A.dur - hi)); }
-    if (k === 'ktU' && A.pose != null && A.t >= A.pose) { Object.assign(p, sampleKF('zanshin', zU(A.t - A.pose, .92))); return p; }
+    else { // 溜めて(振りかぶりで少し止まり)から一気に振る: 当たる瞬間までの7割で振りかぶり、残り3割で振り抜く
+      const hi = A.hits ? A.hits[0] : A.hit, x = hi ? Math.min(1, A.t / hi) : 0, f = x < .7 ? .6 * (1 - Math.pow(1 - x / .7, 2)) : .6 + .4 * Math.pow((x - .7) / .3, 2);
+      u = hi == null ? Math.min(1, A.t / A.dur) : A.t < hi ? .5 * f : .5 + .5 * Math.min(1, (A.t - hi) / Math.max(.05, A.dur - hi)); }
+    if (k === 'ktU' && A.pose != null && A.t >= A.pose) { Object.assign(p, sampleKF('zanshin', zU(A.t - A.pose, 1.3))); if (A.t - A.pose >= 1.3) p.w = null; return p; } // 納めたら刀は背に戻る
     if (k === 'rpE') u = A.t < .26 ? .3 * A.t / .26 : A.t < .44 ? .3 + .2 * (A.t - .26) / .18 : .5 + .5 * Math.min(1, (A.t - .44) / .22);
     Object.assign(p, sampleKF(an, u));
     if (A.crouch) { const c = A.crouch; p.hip *= c; p.nS = Math.max(-2.2, p.nS * (.6 + .4 * c)); p.fS = Math.max(-2.2, p.fS * (.6 + .4 * c)); p.nT *= .8 + .2 * c; } // 弓: 弱・中・強の順に深く腰を落とす
@@ -243,7 +248,7 @@ function hunterPose(h, look) {
     if (an === 'axCharge' && A.mv) { const c = (h.walk || 0) * 8, s = Math.sin(c), co = Math.cos(c); p.nT = .45 * s + .1; p.fT = -.45 * s + .05; p.nS = -.15 - .6 * Math.max(0, co); p.fS = -.15 - .6 * Math.max(0, -co); p.hip = 2 + .8 * Math.abs(s); }
     return p;
   }
-  if (an === 'guard') { Object.assign(p, sampleKF('guard', 0)); return p; }
+  if (an === 'guard') { Object.assign(p, sampleKF('guard', 0)); if (A.brace > 0) { const b = Math.min(1, A.brace / .25), j = Math.sin(t / 18) * .03 * b; p.hip += 5 * b; p.lean += .18 * b; p.nT += .2 * b; p.nS -= .35 * b; p.fT -= .35 * b; p.fS = p.fS * (1 - b); p.wx -= 3 * b; p.w += j; p.head -= .1 * b; } return p; } // 受け止めたら腰を落として踏ん張る
   if (an === 'stance') { Object.assign(p, sampleKF('stance', 0)); p.hip += Math.sin(t / 300) * .4; return p; }
   if (an === 'castUp') { Object.assign(p, sampleKF('castUp', Math.min(1, A.t / .3))); return p; }
   if (an === 'breath') { Object.assign(p, sampleKF('breath', 0)); p.wx = Math.sin(t / 30) * 1.2; return p; }
@@ -255,7 +260,17 @@ function hunterPose(h, look) {
   if (an === 'charge') { hold(-1.75); stance(); p.hip = 5; p.nS = -.6; p.fS = -.5; p.lean = -.1; return p; }
   if (an === 'blink') { p.rot = 0; return p; }
   if (k === 'roll') { const r = A.t / A.dur; p.rot = -r * TAU; p.nT = p.fT = 1.7; p.nS = p.fS = -2.3; p.nU = p.fU = 1.3; p.nF = p.fF = 1.4; p.hip = 10; return p; }
-  if (k === 'down') { p.rot = cl(A.t / .3, 0, 1) * 1.25; p.nT = .4; p.fT = -.2; p.nU = -1.2; p.fU = -.9; return p; }
+  if (k === 'flinch') { // のけぞり: 上体と頭が後ろへ跳ね、腕で顔をかばって一歩下がる
+    const e = Math.sin(Math.PI * Math.min(1, A.t / A.dur)), q = Math.min(1, A.t / .08);
+    Object.assign(p, { lean: -.35 * e * q, chest: .25 * e, head: .35 * e, hip: 3 * e, nU: 1.9 * e + .1, nF: 1.6 * e, fU: 1.6 * e, fF: 1.5 * e, nT: .35 - .1 * e, nS: -.3, fT: -.55 * e - .2, fS: -.4 * e - .1, wx: -4 * e }); return p;
+  }
+  if (k === 'down') { // 吹き飛ばされ → 背中から倒れて少し寝る → 手をついて起き上がる
+    const t2 = A.t;
+    if (t2 < .5) { const u = Math.min(1, t2 / .4); p.rot = 1.5 * Math.min(1, u * 1.2); p.hip = 27 * u * u; p.nT = .9 * (1 - u) + .3; p.nS = -1.2 * (1 - u) - .2; p.fT = .5; p.fS = -.6; p.nU = 2.4; p.nF = .5; p.fU = 2.1; p.fF = .6; p.head = .3; return p; }
+    if (t2 < .8) { p.rot = 1.5; p.hip = 27; p.nT = .35; p.nS = -.3; p.fT = .15; p.fS = -.2; p.nU = 1.0; p.nF = .3; p.fU = .8; p.fF = .4; p.head = .15 + .05 * Math.sin(t2 * 20); return p; }
+    const u = Math.min(1, (t2 - .8) / .4), e = u * u * (3 - 2 * u); p.rot = 1.5 * (1 - e); p.hip = 27 * (1 - e) + 8 * Math.sin(Math.PI * e); p.nT = 1.3 * (1 - e) + .4 * e; p.nS = -2.0 * (1 - e) - .35 * e; p.fT = .4 * (1 - e) - .4 * e; p.fS = -1.6 * (1 - e) - .3 * e; p.nU = -.6 * (1 - e) + .1 * e; p.nF = .2; p.fU = -.5 * (1 - e); p.lean = .4 * Math.sin(Math.PI * e); return p;
+  }
+  if (k === 'tired') { const b = Math.sin(t / 170); Object.assign(p, { lean: .6 + .04 * b, hip: 7 + 1.2 * b, nT: .55, nS: -.7, fT: -.15, fS: -.6, nU: .75, nF: -.4, fU: .6, fF: -.3, head: .35 + .05 * b, chest: -.05 * b }); return p; } // 膝に手をついて肩で息をする
   if (k === 'dead') { p.rot = 1.35; p.nU = -1; p.fU = -.7; return p; }
   if (k === 'drink') { p.nU = 2.3; p.nF = 1.4; p.head = -.25; return p; }
   if (k === 'whet') { p.hip = 12; p.nT = p.fT = 1.3; p.nS = p.fS = -2; p.w = Math.PI; p.nU = .9; p.nF = .6; p.fU = .7; p.fF = .9; p.lean = .25; return p; }
@@ -392,7 +407,7 @@ export function drawWeapon(wid, lv, scale = 1, onBack = false) {
   if (lv > 0 && gfx.q !== 'low') { ctx.shadowColor = L.glow; ctx.shadowBlur = 3 + lv * 3.5; }
   ctx.strokeStyle = L.edge; ctx.lineWidth = 1.5;
   if (im) {
-    const Wd = (t === 'bw' ? 70 : LEN + 26), H = im.height * Wd / im.width * (t === 'kt' ? .68 : 1); // 刀は細身に
+    const Wd = (t === 'bw' ? 92 : t === 'gs' ? (LEN + 26) * 1.3 : LEN + 26), H = im.height * Wd / im.width * ({ kt: .68, sp: .8, rp: .8, bw: .78 }[t] || 1); // 大剣は大きく、槍とレイピアは細め、弓は縦長 // 刀は細身に
     if (t === 'bw') { ctx.rotate(-Math.PI / 2); ctx.drawImage(im, -Wd / 2, -H * .7, Wd, H); } else { if (t === 'kt' && !onBack) ctx.scale(1, -1); /* 手に持った刀は刃(反りの外側)を前に */ ctx.drawImage(im, -Wd * .14, -H / 2, Wd, H); }
   } else if (t === 'bw') { // 弓: 握りの上下に弓幹、後ろに弦
     ctx.strokeStyle = L.blade; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-6, -32); ctx.quadraticCurveTo(14, 0, -6, 32); ctx.stroke();
@@ -691,7 +706,7 @@ export function drawGolem(x, y, m, now) {
   ctx.translate(x, y);
   ctx.scale((m.face > 0 ? -1 : 1) * p.flipX, 1);
   ctx.translate(p.dx, p.dy); ctx.rotate(p.rot);
-  if (dead) ctx.globalAlpha = .9;
+  if (dead) ctx.globalAlpha = Math.max(0, .9 - Math.max(0, (m.deadT || 0) - .45) * 2.2); // 倒れながら崩れて消え、岩の山が残る
   if (m.hitT > 0) ctx.translate((Math.random() - .5) * 4, 0); // 当たったときの揺れ
   if (img('assets/golem/g_body.png')) {
     drawGolemCut(p, m, enr, dead, now);
@@ -714,6 +729,27 @@ export function drawGolem(x, y, m, now) {
   if (m.mode === 'stun') {
     ctx.fillStyle = '#ffe066';
     for (let i = 0; i < 3; i++) { const a = now / 250 + i * TAU / 3; ell(-46 + Math.cos(a) * 30, -190 + Math.sin(a) * 9, 5, 5); }
+  }
+  ctx.restore();
+  if (enr && !dead) { const im = img('assets/fx/rage.png'); if (im) { const pu = 1 + .12 * Math.abs(Math.sin(now / 160)), S = 46 * pu; ctx.save(); ctx.globalAlpha = .95; ctx.drawImage(im, x + (m.face > 0 ? 40 : -40) - S / 2, y - 300 - S / 2, S, S); ctx.restore(); } } // 激昂の印
+  if (dead) drawRubble(x, y, m.deadT || 0);
+}
+// 倒したゴーレムは崩れて岩の山になる。岩は体の高さから落ちてきて積もる
+const RUBBLE = (() => { let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  return Array.from({ length: 26 }, (_, i) => ({ x: (r() - .5) * 170 * (1 - i / 40), y: (r() - .5) * 40, h: 30 + r() * 200, s: 10 + r() * 20 * (1 - i / 50), d: r() * .35, v: Array.from({ length: 7 }, () => .7 + r() * .45), rot: r() * 6, c: r() < .2 ? 1 : r() < .35 ? 2 : 0 })).sort((a, b) => a.y - b.y); })();
+function drawRubble(x, y, t) {
+  const g = Math.min(1, Math.max(0, (t - .35) / .8));
+  ctx.save(); ctx.translate(x, y); ctx.fillStyle = 'rgba(60,48,36,' + (.5 * g) + ')'; ell(0, 2, 100 * g, 22 * g);
+  for (const k of RUBBLE) {
+    const tt = t - .35 - k.d; if (tt < 0) continue;
+    const u = Math.min(1, tt / .35), z = k.h * (1 - u * u) + (u >= 1 ? 0 : 0), b = tt > .35 && tt < .5 ? Math.sin((tt - .35) / .15 * Math.PI) * 6 : 0, stack = Math.max(0, 26 - Math.abs(k.x) * .25) * .8;
+    const cx = k.x, cy = k.y - z - b - stack * (k.s > 18 ? .3 : .8);
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(k.rot + (1 - u) * 2);
+    ctx.beginPath(); k.v.forEach((m, i) => { const a = i / 7 * TAU, px = Math.cos(a) * k.s * m, py = Math.sin(a) * k.s * m * .8; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.closePath();
+    ctx.fillStyle = k.c === 1 ? '#5f6a3a' : k.c === 2 ? '#7a6a58' : '#8d8170'; ctx.fill(); ctx.strokeStyle = '#2e261c'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.ellipse(-k.s * .25, -k.s * .3, k.s * .4, k.s * .2, -.4, 0, TAU); ctx.fill();
+    if (k.c === 2 && t < 4) { ctx.strokeStyle = 'rgba(255,140,40,' + Math.max(0, 1 - t / 4) + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-k.s * .4, 0); ctx.lineTo(0, k.s * .2); ctx.lineTo(k.s * .4, -k.s * .1); ctx.stroke(); } // 冷えていく溶岩のひび
+    ctx.restore();
   }
   ctx.restore();
 }

@@ -94,12 +94,20 @@ function smithPanel() {
     '<ul class="list">' + list.map(row).join('') + '</ul>' +
     '<p class="note">攻撃 ×' + atkOf(gear(st.equip.w), st.lv[st.equip.w]).toFixed(2) + ' / 防御 ' + Math.round(totalDef(st) * 100) + '%(4部位の合計)</p><button class="btn sub2" data-act="close">閉じる</button>');
 }
+let shopTab = 'buy';
+// 売値: 店の品は半額、素材は種類ごとの目安
+const sellPrice = n => { const sh = SHOP.find(x => x.id === n); if (sh) return Math.floor(sh.z / 2); const c = itemInfo(n).cat; return c === 'mat' ? (/核|宝玉|魔晶石/.test(n) ? 120 : 40) : c === 'farm' ? 15 : c === 'seed' ? 8 : c === 'use' ? 20 : 0; };
 function shopPanel() {
-  const st = data().stats;
-  show('<h2>アイテム屋</h2><p class="sub">「いらっしゃい! 買った物はチェストに届けておくよ」 所持金 ' + st.zenny + ' G</p><ul class="list">' +
-    SHOP.map(it => '<li class="gear"><div class="irow">' + iconHTML(it.id) + '<div><b>' + esc(it.name) + '</b> <small>' + it.z + ' G</small><div class="cost"><span>' + esc(it.desc) + '</span><span>チェスト ' + have(it.id) + ' / 手持ち ' + (st.pouch[it.id] || 0) + '</span></div></div></div>' +
-      '<div class="bcol"><button class="sbtn" data-buy="' + it.id + '" data-n="1"' + (st.zenny >= it.z ? '' : ' disabled') + '>1個</button><button class="sbtn" data-buy="' + it.id + '" data-n="5"' + (st.zenny >= it.z * 5 ? '' : ' disabled') + '>5個</button></div></li>').join('') +
-    '</ul><p class="note">狩りに持っていくには、チェストから手持ちに移してください</p><div class="row"><button class="btn sub2" data-act="chest">チェストを開く</button><button class="btn sub2" data-act="close">閉じる</button></div>');
+  const st = data().stats, items = data().items;
+  const tabs = '<div class="tabs sub">' + [['buy', '買う'], ['sell', '売る']].map(([k, n]) => '<button class="tab' + (shopTab === k ? ' on' : '') + '" data-stab="' + k + '">' + n + '</button>').join('') + '</div>';
+  let body;
+  if (shopTab === 'buy') body = '<ul class="list">' + SHOP.map(it => '<li class="gear"><div class="irow">' + iconHTML(it.id) + '<div><b>' + esc(it.name) + '</b> <small>' + it.z + ' G</small><div class="cost"><span>' + esc(it.desc) + '</span><span>チェスト ' + have(it.id) + ' / 手持ち ' + (st.pouch[it.id] || 0) + '</span></div></div></div>' +
+      '<div class="bcol"><button class="sbtn" data-buy="' + it.id + '" data-n="1"' + (st.zenny >= it.z ? '' : ' disabled') + '>1個</button><button class="sbtn" data-buy="' + it.id + '" data-n="5"' + (st.zenny >= it.z * 5 ? '' : ' disabled') + '>5個</button></div></li>').join('') + '</ul>';
+  else { const ks = Object.keys(items).filter(n => items[n] > 0 && sellPrice(n) > 0);
+    body = '<ul class="list">' + (ks.length ? ks.map(n => '<li class="gear"><div class="irow">' + iconHTML(n) + '<div><b>' + esc(n) + '</b> <small>1個 ' + sellPrice(n) + ' G</small><div class="cost"><span>チェスト ' + items[n] + '</span></div></div></div>' +
+      '<div class="bcol"><button class="sbtn" data-sell="' + esc(n) + '" data-n="1">1個</button><button class="sbtn" data-sell="' + esc(n) + '" data-n="' + items[n] + '">全部</button></div></li>').join('') : '<li class="note">売れる物がチェストにありません</li>') + '</ul>'; }
+  show('<h2>アイテム屋</h2><p class="sub">「いらっしゃい! 買った物はチェストに届けておくよ」 所持金 ' + st.zenny + ' G</p>' + tabs + body +
+    '<p class="note">狩りに持っていくには、チェストから手持ちに移してください</p><div class="row"><button class="btn sub2" data-act="chest">チェストを開く</button><button class="btn sub2" data-act="close">閉じる</button></div>');
 }
 // ---------- アイテムチェストと手持ち ----------
 const iconOK = {}; // 画像があるアイコン
@@ -119,23 +127,37 @@ function iconHTML(name) {
 }
 let chestSel = null, chestTab = 'all';
 // チェストから開ける画面の切り替え(アイテム・装備・宝石・見た目・錬金)
-const hubTabs = cur => '<div class="tabs hub">' + [['chest', 'アイテム'], ['equipp', '装備'], ['jewels', '宝石'], ['home', '見た目'], ['craftp', '錬金']].map(([a, n]) => '<button class="tab' + (cur === a ? ' on' : '') + '" data-act="' + a + '">' + n + '</button>').join('') + '</div>';
-// 持っている装備から選んで付け替える
-let eqTab = 'w';
+const hubTabs = cur => '<div class="tabs hub">' + [['chest', 'アイテム'], ['equipp', '装備・宝石'], ['home', '見た目'], ['craftp', '錬金']].map(([a, n]) => '<button class="tab' + (cur === a ? ' on' : '') + '" data-act="' + a + '">' + n + '</button>').join('') + '</div>';
+// 装備画面: 左にキャラの絵、真ん中に部位ごとの今の装備(武器・手・体・腰・足・宝石)、右に選んだ部位の持ち物一覧。クリックで付け替え
+// 宝石: 右の一覧で宝石を選ぶと、はめられる空きスロットが光る。光ったスロットを押すとはまる。はまっている宝石を押すと外れる
+let eqTab = 'w', gemPick = null;
 function equipPanel() {
-  const st = data().stats, tabs = [{ k: 'w', name: '武器' }, ...SLOTS];
-  const ELN = { fire: '火', water: '水', thunder: '雷', ice: '氷', dragon: '龍', poison: '毒', para: '麻痺', sleep: '睡眠' };
-  const list = (eqTab === 'w' ? WEAPONS : ARMORS.filter(a => a.slot === eqTab)).filter(it => st.owned.includes(it.id));
-  const row = it => {
-    const lv = st.lv[it.id] || 0, eq = st.equip[eqTab] === it.id, sl = slotsOf(it.id), gems = (st.sock[it.id] || []).filter(Boolean).length;
-    const stat = isW(it) ? TYPES.find(t => t.id === it.type).name + ' / 攻撃 ×' + atkOf(it, lv).toFixed(2) + (it.elem ? ' / ' + ELN[it.elem[0]] + ' ' + it.elem[1] : '') + (it.stat ? ' / ' + ELN[it.stat[0]] + ' ' + it.stat[1] : '') : '防御 +' + (defOf(it, lv) * 100).toFixed(1) + '%';
-    return '<li class="gear' + (eq ? ' cur' : '') + '"><div><b>' + esc(it.name) + (lv ? ' <span class="lv">+' + lv + '</span>' : '') + '</b> <small>' + stat + '</small> <small class="slots">' + (sl ? '◇'.repeat(sl) + (gems ? '(宝石' + gems + ')' : '') : 'スロットなし') + '</small></div>' +
-      (eq ? '<span class="tag">装備中</span>' : '<button class="sbtn" data-equip="' + it.id + '" data-from="eq">装備</button>') + '</li>';
+  const st = data().stats, ELN = { fire: '火', water: '水', thunder: '雷', ice: '氷', dragon: '龍', poison: '毒', para: '麻痺', sleep: '睡眠' };
+  const statOf = (it, lv) => isW(it) ? TYPES.find(t => t.id === it.type).name + ' / 攻撃 ×' + atkOf(it, lv).toFixed(2) + (it.elem ? ' / ' + ELN[it.elem[0]] + ' ' + it.elem[1] : '') + (it.stat ? ' / ' + ELN[it.stat[0]] + ' ' + it.stat[1] : '') : '防御 +' + (defOf(it, lv) * 100).toFixed(1) + '%';
+  const used = new Set(Object.values(st.sock).flat().filter(Boolean)), sk = skillsOf(st);
+  const NAMES = { w: '武器', g: '手', b: '体', k: '腰', f: '足' };
+  const slotRow = k => {
+    const id = st.equip[k], it = gear(id), lv = st.lv[id] || 0, n = slotsOf(id), arr = st.sock[id] || [];
+    const socks = n ? Array.from({ length: n }, (_, i) => { const g = st.gems.find(x => x.u === arr[i]);
+      return '<button class="sock' + (g ? ' full' : '') + (gemPick && !g ? ' glow' : '') + '" data-sock="' + id + '" data-i="' + i + '" data-from="eq" title="' + (g ? esc(gemName(g)) + '(押すと外す)' : '空きスロット') + '"' + (g ? ' style="--c:' + RARITY[g.r - 1].color + '"' : '') + '>' + (g ? '◆' : '◇') + '</button>'; }).join('') : '<small class="nos">スロットなし</small>';
+    return '<div class="eqslot' + (eqTab === k ? ' on' : '') + '"><button class="eqhead" data-eqtab="' + k + '"><span class="lab">' + NAMES[k] + '</span><b>' + esc(it.name) + (lv ? ' <span class="lv">+' + lv + '</span>' : '') + '</b><small>' + statOf(it, lv) + '</small></button><div class="socks">' + socks + '</div></div>';
   };
-  show('<h2>装備の付け替え</h2>' + hubTabs('equipp') + '<div class="cols"><div class="pvcol"><canvas id="pv" class="pv big" width="320" height="360" aria-label="見た目のプレビュー"></canvas></div><div>' +
-    '<div class="tabs sub">' + tabs.map(t => '<button class="tab' + (t.k === eqTab ? ' on' : '') + '" data-eqtab="' + t.k + '">' + t.name + '</button>').join('') + '</div>' +
-    '<ul class="list">' + (list.length ? list.map(row).join('') : '<li class="note">持っていません。鍛冶屋で作れます</li>') + '</ul>' +
-    '<p class="note">攻撃 ×' + atkOf(gear(st.equip.w), st.lv[st.equip.w]).toFixed(2) + ' / 防御 ' + Math.round(totalDef(st) * 100) + '% — 作成と強化は鍛冶屋で</p></div></div><button class="btn sub2" data-act="close">閉じる</button>');
+  const skills = Object.entries(sk).map(([id, lv]) => '<li style="border-color:' + skill(id).color + '">' + esc(skill(id).name) + ' Lv' + lv + '</li>').join('');
+  const mid = ['w', 'g', 'b', 'k', 'f'].map(slotRow).join('') +
+    '<div class="eqslot' + (eqTab === 'gem' ? ' on' : '') + '"><button class="eqhead" data-eqtab="gem"><span class="lab">宝石</span><b>持っている宝石 ' + st.gems.length + '個</b><small>発動中のスキル</small></button>' + (skills ? '<ul class="chips">' + skills + '</ul>' : '<small class="nos">まだありません</small>') + '</div>';
+  let right;
+  if (eqTab === 'gem') {
+    const gs = st.gems.slice().sort((a, b) => (used.has(a.u) - used.has(b.u)) || b.r - a.r || a.s.localeCompare(b.s));
+    right = '<p class="note">' + (gemPick ? '光っているスロットを押すと、はめられます' : '宝石を選んでから、左の光ったスロットを押してはめます。はまっている宝石(◆)を押すと外れます') + '</p>' +
+      (gs.length ? '<div class="glist">' + gs.map(g => '<button class="gpick' + (gemPick === g.u ? ' on' : '') + '" data-gpick="' + g.u + '"' + (used.has(g.u) ? ' disabled' : '') + ' style="--c:' + RARITY[g.r - 1].color + '"><b>' + esc(gemName(g)) + '</b><small>' + esc(skill(g.s).desc) + ' Lv' + gemLv(g) + (used.has(g.u) ? '(装着中)' : '') + '</small></button>').join('') + '</div>' : '<p class="note">宝石を持っていません。宝石鑑定士で鑑定しよう</p>');
+  } else {
+    const list = (eqTab === 'w' ? WEAPONS : ARMORS.filter(a => a.slot === eqTab)).filter(it => st.owned.includes(it.id));
+    right = '<ul class="list one">' + (list.length ? list.map(it => { const lv = st.lv[it.id] || 0, eq = st.equip[eqTab] === it.id, sl = slotsOf(it.id);
+      return '<li class="gear' + (eq ? ' cur' : '') + '"><button class="eqpick" data-equip="' + it.id + '" data-from="eq"' + (eq ? ' disabled' : '') + '><b>' + esc(it.name) + (lv ? ' <span class="lv">+' + lv + '</span>' : '') + '</b><small>' + statOf(it, lv) + ' ' + (sl ? '◇'.repeat(sl) : '') + '</small>' + (eq ? '<span class="tag">装備中</span>' : '') + '</button></li>'; }).join('') : '<li class="note">持っていません。鍛冶屋で作れます</li>') + '</ul>';
+  }
+  show('<h2>装備</h2>' + hubTabs('equipp') + '<div class="eqwrap"><div class="pvcol"><canvas id="pv" class="pv big" width="320" height="360" aria-label="見た目のプレビュー"></canvas>' +
+    '<p class="note">攻撃 ×' + atkOf(gear(st.equip.w), st.lv[st.equip.w]).toFixed(2) + ' / 防御 ' + Math.round(totalDef(st) * 100) + '%</p></div><div class="eqmid">' + mid + '</div><div class="eqlist">' + right + '</div></div>' +
+    '<button class="btn sub2" data-act="close">閉じる</button>');
   drawPreview();
 }
 function chestPanel() {
@@ -166,7 +188,7 @@ function homePanel() {
     '<div class="seg">' + HAIRS.map(x => '<button class="tab' + (st.ap.h === x.id ? ' on' : '') + '" data-hair="' + x.id + '">' + x.name + '</button>').join('') + '</div>' +
     '<div class="seg">' + HAIR_COLORS.map(c => '<button class="sw' + (st.ap.c === c ? ' on' : '') + '" data-hc="' + c + '" style="--c:' + c + '" aria-label="髪の色 ' + c + '"></button>').join('') + '</div>' +
     '<h3>装備</h3><ul class="chips">' + ['w', 'g', 'b', 'k', 'f'].map(k => { const it = gear(st.equip[k]), lv = st.lv[it.id] || 0; return '<li>' + (k === 'w' ? '武器' : SLOTS.find(x => x.k === k).name) + ':' + esc(it.name) + (lv ? ' +' + lv : '') + '</li>'; }).join('') + '</ul><p class="note">作成・変更・強化は鍛冶屋で</p>' +
-    '<div class="row" style="margin:8px 0"><button class="sbtn" data-act="chest">アイテムチェスト</button><button class="sbtn" data-act="craftp">錬金</button><button class="sbtn" data-act="jewels">宝石をはめる</button><button class="sbtn" data-act="book">モンスター図鑑</button></div>' +
+    '<div class="row" style="margin:8px 0"><button class="sbtn" data-act="chest">アイテムチェスト</button><button class="sbtn" data-act="craftp">錬金</button><button class="sbtn" data-act="jewels">装備・宝石</button><button class="sbtn" data-act="book">モンスター図鑑</button></div>' +
     '<p class="note">所持金 ' + st.zenny + ' G</p></div></div><button class="btn sub2" data-act="close">閉じる</button>');
   drawPreview();
 }
@@ -492,7 +514,7 @@ async function onButton(e) {
   else if (a === 'equipp') equipPanel();
   else if (a === 'resetphr') { settings.phrases = [...DEF_PHRASES]; saveSettings(); renderStamps(); settingsPanel(); }
   else if (b.dataset.plot) { plotFrom = 'mgr'; plotPanel(+b.dataset.plot); }
-  else if (b.dataset.eqtab) { eqTab = b.dataset.eqtab; equipPanel(); }
+  else if (b.dataset.eqtab) { eqTab = b.dataset.eqtab; gemPick = null; equipPanel(); }
   else if (a === 'home') homePanel();
   else if (a === 'farmmgr') farmPanel();
   else if (a === 'gofarm') { if (net) { net.leave(); net = null; say('部屋を出て農場へ向かいました'); } goFarm(); }
@@ -523,7 +545,15 @@ async function onButton(e) {
   else if (b.dataset.book) bookDetail(b.dataset.book);
   else if (a === 'appraise') doAppraise(+b.dataset.n || 1);
   else if (a === 'gemshop') gemShop();
-  else if (a === 'jewels') { jewelPick = null; jewelPanel(); }
+  else if (a === 'jewels') { eqTab = 'gem'; gemPick = null; equipPanel(); }
+  else if (b.dataset.gpick) { gemPick = gemPick === b.dataset.gpick ? null : b.dataset.gpick; equipPanel(); }
+  else if (b.dataset.sock && b.dataset.from === 'eq') { // 装備画面のスロット: 選んだ宝石をはめる / はまっている宝石を外す
+    const id = b.dataset.sock, i = +b.dataset.i, cur = (data().stats.sock[id] || [])[i];
+    if (!gemPick && !cur) { eqTab = 'gem'; equipPanel(); return; }
+    const u = cur ? null : gemPick;
+    await S.update(d => { const n = slotsOf(id); const arr = (d.stats.sock[id] || []).slice(0, n); while (arr.length < n) arr.push(null); arr[i] = u; d.stats.sock[id] = arr; });
+    sfx(u ? 'craft' : 'cancel'); gemPick = null; equipPanel();
+  }
   else if (b.dataset.sock) { jewelPick = { id: b.dataset.sock, i: +b.dataset.i }; jewelPanel(); }
   else if (b.dataset.gem || a === 'unsock') {
     const { id, i } = jewelPick, u = b.dataset.gem || null;
@@ -565,9 +595,13 @@ async function onButton(e) {
     const c = upgradeCost(it, lv); if (!canPay(c)) return;
     await S.update(d => { pay(d, c); d.stats.lv[it.id] = lv + 1; });
     say(it.name + ' を +' + (lv + 1) + ' に強化した!'); sfx('craft'); refreshLook(); smithPanel();
+  } else if (b.dataset.stab) { shopTab = b.dataset.stab; shopPanel();
+  } else if (b.dataset.sell) {
+    const n = b.dataset.sell, k = +b.dataset.n || 1, pr = sellPrice(n);
+    await S.update(d => { const c = Math.min(k, d.items[n] || 0); if (!c) return false; d.items[n] -= c; d.stats.zenny += c * pr; }); sfx('sell'); shopPanel();
   } else if (b.dataset.buy) {
     const it = SHOP.find(x => x.id === b.dataset.buy), n = +b.dataset.n || 1;
-    await S.update(d => { if (d.stats.zenny < it.z * n) return false; d.stats.zenny -= it.z * n; d.items[it.id] = (d.items[it.id] || 0) + n; }); sfx('ui'); shopPanel();
+    await S.update(d => { if (d.stats.zenny < it.z * n) return false; d.stats.zenny -= it.z * n; d.items[it.id] = (d.items[it.id] || 0) + n; }); sfx('buy'); shopPanel();
   } else if (b.dataset.quest) { hide(); departFromBoard(b.dataset.quest); }
 }
 ov.addEventListener('click', onButton);

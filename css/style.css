@@ -268,3 +268,48 @@ main{height:100%;display:grid;place-items:center}
 .card .pvcol{display:grid;place-items:center}
 .card .pv.big{width:100%;max-width:360px;height:auto}
 .card .cols .list{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+
+/* 体力バー: 画面の上を左から右までいっぱいに。枠は左右の飾り・中央の飾り・レールを重ねて伸ばす(飾りはつぶさない) */
+.hpw{position:absolute;left:8px;right:8px;top:2px;height:44px;pointer-events:none;zoom:var(--ui)}
+.hpw::after{content:"";position:absolute;inset:0;background:url(../assets/ui/hp_capL.png) left center/auto 100% no-repeat,url(../assets/ui/hp_capR.png) right center/auto 100% no-repeat,url(../assets/ui/hp_mid.png) center/auto 100% no-repeat,url(../assets/ui/hp_rail.png) center/100% 100% repeat-x}
+.hpin{position:absolute;left:16px;right:16px;top:19px;height:16px;border-radius:99px;overflow:hidden;background:url(../assets/ui/hp_bg.png) center/100% 100%}
+.hpin i{position:absolute;inset:0;border-radius:99px;transition:clip-path .15s}
+#hp{background:url(../assets/ui/hp_fill.png) center/100% 100%}
+#red{background:url(../assets/ui/hp_white.png) center/100% 100%;opacity:.75}
+.hud{top:50px}.tr{top:50px}
+/* スタミナは黄色(白いバーに黄色を掛け合わせる)、MPは青 */
+.hud .bar.s{height:10px;border-radius:99px;border:1px solid #2a2410;background:url(../assets/ui/mp_bg.png) center/100% 100%}
+#st{border-radius:99px;background:url(../assets/ui/hp_white.png) center/100% 100%,linear-gradient(#ffe46a,#e2a414);background-blend-mode:multiply}
+#st.tired{background:url(../assets/ui/hp_white.png) center/100% 100%,linear-gradient(#ff9a4a,#c8501a);background-blend-mode:multiply;animation:blink .5s infinite}
+#exw .bar{border-radius:99px;height:9px;background:url(../assets/ui/mp_bg.png) center/100% 100%}
+#exw .bar i{border-radius:99px}
+#exw.mp .bar i{background:url(../assets/ui/mp_fill.png) center/100% 100%!important}
+
+/* 閉じる・もどるなどのボタンは横に伸ばさない */
+.ov>.card>.btn,.ov>.card>.row{align-self:center}
+.ov>.card>.btn{min-width:240px;width:auto}
+/* 装備画面: キャラ | 部位ごとの今の装備 | 持ち物の一覧 */
+.eqwrap{display:grid;grid-template-columns:minmax(220px,300px) minmax(300px,1fr) minmax(320px,1.3fr);gap:14px;flex:1;min-height:0}
+.eqmid{display:flex;flex-direction:column;gap:6px;overflow:auto}
+.eqslot{background:#0005;border:2px solid #0000;border-radius:10px;padding:6px 8px}
+.eqslot.on{border-color:var(--acc);background:#3a2a1488}
+.eqhead{all:unset;cursor:pointer;display:grid;grid-template-columns:44px 1fr;column-gap:8px;width:100%;color:#f3ead6}
+.eqhead .lab{grid-row:span 2;align-self:center;font-weight:700;color:var(--acc);text-align:center;border:1px solid #fff3;border-radius:6px;padding:4px 0}
+.eqhead small{opacity:.8;font-size:12px}
+.socks{display:flex;gap:6px;margin:4px 0 0 52px;align-items:center}
+.sock{width:30px;height:30px;border-radius:7px;border:1px solid #fff4;background:#0006;color:var(--c,#aaa);font-size:17px;cursor:pointer}
+.sock.full{border-color:var(--c);box-shadow:0 0 6px var(--c)}
+.sock.glow{border-color:#ffe066;box-shadow:0 0 10px #ffd23a;animation:blink .8s infinite}
+.nos{opacity:.6;margin-left:52px}
+.eqlist{overflow:auto}
+.list.one{grid-template-columns:1fr!important}
+.eqpick{all:unset;cursor:pointer;display:flex;flex-direction:column;width:100%}
+.eqpick:disabled{cursor:default}
+.gpick.on{outline:3px solid #ffe066}
+.eqwrap{flex:1 1 0;min-height:0;overflow:hidden;text-align:left}
+.eqwrap>div{min-height:0}
+.eqhead b,.eqhead small{text-align:left}
+.eqpick .tag{align-self:flex-start;margin-top:4px}
+.socks,.nos{justify-content:flex-start}
+.eqmid .chips{margin:4px 0 0 52px}
+.nos{display:block;text-align:left}
