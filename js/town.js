@@ -128,7 +128,7 @@ VILLAGE.props.push({ k: 'img', p: 'table_round', x: 1330, y: 880, w: 76, dy: 6, 
   for (const o of scatterDeco(rnd, 70, 120, 140, 1480, 960, (x, y) => free(VILLAGE, x, y) && Math.hypot((x - 800) / 300, (y - 640) / 260) >= 1 && !segs.some(([bx, by]) => dseg(x, y, bx, by) < 70))) VILLAGE.props.push({ k: 'deco', ...o }); }
 { // 農場: 畑と道(y=560)・建物にはかけない
   const free = (x, y) => !FARM.buildings.some(b => x > b.x - b.w / 2 - 40 && x < b.x + b.w / 2 + 40 && y > b.y - b.d - 60 && y < b.y + 50) && !FARM.spots.some(sp => Math.hypot(sp.x - x, sp.y - y) < (sp.id && sp.id.startsWith('plot') ? 100 : 80)) && Math.abs(y - 560) > 70 && !FARM.props.some(q => q.solid && Math.hypot(q.x - x, q.y - y) < q.solid + 30);
-  for (const o of scatterDeco(rnd, 50, 80, 160, FARM.W ? FARM.W - 60 : 1140, FARM.H ? FARM.H - 40 : 780, free)) FARM.props.push({ k: 'deco', ...o }); }
+  for (const o of scatterDeco(rnd, 55, 80, 160, FARM.W - 60, FARM.H - 40, free, ['meadow', 'farm'])) FARM.props.push({ k: 'deco', ...o }); }
 
 // ---------- 入る ----------
 export function enterTown(which, o) {
@@ -372,7 +372,7 @@ export function drawTown() {
   }
   const list = [];
   for (const b of map.buildings) list.push({ y: b.y, d: () => drawBuilding(b) });
-  for (const p of map.props) if (p.x > vw.x - 100 && p.x < vw.x + vw.w + 100) list.push({ y: p.y, d: () => drawProp(p) });
+  for (const p of map.props) if (p.x > vw.x - 100 && p.x < vw.x + vw.w + 100) list.push({ y: p.k === 'deco' && p.d.flat ? -1e5 + p.y : p.y, d: () => drawProp(p) }); // 平たい飾りは一番下
   for (const s of map.spots) if (s.npc || s.deco || s.board || s.chest || s.plot || s.table || s.sign) list.push({ y: s.y, d: () => drawNPC(s) });
   for (const r of remotes.values()) list.push({ y: r.y, d: () => { drawHunter(r.x, r.y * YS, r, r.look); nameTag(r.x, r.y * YS - 104, r.name); const b = bubbles.get(r.id); if (b && b.until > now) bubble(r.x, r.y * YS - 122, b.text); } });
   list.push({ y: T.y, d: () => { drawHunter(T.x, T.y * YS, T, T.look); if (net) nameTag(T.x, T.y * YS - 104, T.name, '#ffd98a'); const b = net && bubbles.get(net.myId); if (b && b.until > now) bubble(T.x, T.y * YS - 122, b.text); } });

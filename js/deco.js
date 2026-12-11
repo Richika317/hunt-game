@@ -3,6 +3,7 @@
 import { ctx, YS, cachedImg } from './core.js';
 
 // n: 絵の名前 / w: 幅 / wt: 出やすさ / alt: 絵が無いときの代わり(assets/ からの道)
+// flat: 地面に平たい物(人より必ず下に描く) / solid: ぶつかる大きさ(茂み・切り株・丸太)
 export const DECO = [
   { n: 'flower_y', w: 46, wt: 5, alt: 'town/tuft' }, // 黄色い小花
   { n: 'flower_w', w: 44, wt: 5, alt: 'town/tuft' }, // 白い小花
@@ -12,33 +13,42 @@ export const DECO = [
   { n: 'grass1', w: 50, wt: 6, alt: 'town/tuft' }, // 草むら
   { n: 'grass2', w: 40, wt: 5, alt: 'town/tuft' }, // 小さな草むら
   { n: 'fern', w: 56, wt: 3 }, // シダ
-  { n: 'clover', w: 46, wt: 3 }, // クローバー(地面に平たく)
-  { n: 'bush', w: 76, wt: 2 }, // 茂み
+  { n: 'clover', flat: 1, w: 46, wt: 3 }, // クローバー(地面に平たく)
+  { n: 'bush', solid: 22, w: 76, wt: 2 }, // 茂み
   { n: 'mush', w: 30, wt: 2 }, // キノコ
-  { n: 'leaves', w: 52, wt: 2 }, // 落ち葉
+  { n: 'leaves', flat: 1, w: 52, wt: 2 }, // 落ち葉
   { n: 'stones', w: 40, wt: 3, alt: 'rocks/small' }, // 小石
-  { n: 'stump', w: 56, wt: 1 }, // 切り株
-  { n: 'log', w: 96, wt: 1 }, // 倒れた丸太
-  { n: 'puddle', w: 70, wt: 1 }, // 水たまり
+  { n: 'stump', solid: 20, w: 56, wt: 1 }, // 切り株
+  { n: 'log', solid: 26, w: 96, wt: 1 }, // 倒れた丸太
+  { n: 'puddle', flat: 1, w: 70, wt: 1 }, // 水たまり
 ];
-for (const d of DECO) { cachedImg('assets/town/deco_' + d.n + '.png'); if (d.alt) cachedImg('assets/' + d.alt + '.png'); }
-const SUM = DECO.reduce((s, d) => s + d.wt, 0);
-const pick = r => { let v = r() * SUM; for (const d of DECO) { v -= d.wt; if (v < 0) return d; } return DECO[0]; };
+// 土地ごとの飾り(発注リストの deco_<土地>。絵は assets/town/deco_<土地>_<名前>.png)。土地を足すたびにここと発注リストに足す
+const L = (set, list) => list.map(([n, w, wt]) => ({ n: set + '_' + n, w, wt }));
+export const DECO_SETS = {
+  meadow: DECO, // 村・草原
+  farm: L('farm', [['hay', 70, 2], ['scarecrow', 70, 1], ['basket', 46, 2], ['pumpkin', 44, 3], ['sunflower', 40, 3], ['barrow', 76, 1], ['tools', 50, 1], ['sack', 44, 2], ['can', 34, 2], ['bucket', 34, 2], ['woodpile', 80, 1], ['post', 30, 2]]),
+  camp: L('camp', [['firewood', 66, 2], ['bedroll', 70, 1], ['pot', 50, 1], ['torch', 30, 2], ['rack', 70, 1], ['desk', 76, 1], ['seat', 60, 2], ['lantern', 30, 2], ['sack', 44, 2], ['rope', 36, 2], ['flag', 40, 1], ['box', 46, 2]]),
+  volcano: L('volcano', [['ash', 56, 4], ['crack', 70, 3], ['obsidian', 40, 3], ['sulfur', 38, 2], ['bones', 60, 1], ['charlog', 86, 1], ['stump', 50, 1], ['steam', 56, 2], ['glowrock', 42, 2], ['pebbles', 40, 4], ['fire', 34, 2], ['weed', 40, 3]]),
+  orc: L('orc', [['mushroom', 32, 3], ['fern', 54, 4], ['bones', 56, 2], ['arrows', 40, 2], ['ashes', 60, 1], ['axe', 56, 1], ['skull', 34, 1], ['mossrock', 50, 3], ['logs', 84, 1], ['mud', 70, 2], ['roots', 66, 2], ['totem', 40, 1]]),
+  wolf: L('wolf', [['glowshroom', 34, 4], ['flower', 40, 3], ['fern', 54, 4], ['mossrock', 50, 3], ['roots', 66, 2], ['leaves', 54, 3], ['fireflies', 50, 2], ['web', 50, 1], ['bones', 56, 1], ['stump', 50, 2], ['mistpool', 76, 1], ['clawrock', 50, 1]]),
+  knight: L('knight', [['bricks', 56, 4], ['tile', 60, 3], ['sword', 34, 2], ['shield', 46, 1], ['helmet', 34, 1], ['weeds', 44, 4], ['ivy', 60, 2], ['candles', 34, 2], ['grave', 44, 1], ['skull', 30, 1], ['armor', 60, 1], ['chains', 50, 1]]),
+};
+for (const set of Object.values(DECO_SETS)) for (const d of set) { cachedImg('assets/town/deco_' + d.n + '.png'); if (d.alt) cachedImg('assets/' + d.alt + '.png'); }
+// sets: 使う土地の名前(いくつか混ぜられる。例 ['meadow','farm'])
+const pickIn = (r, list) => { let v = r() * list.reduce((a, d) => a + d.wt, 0); for (const d of list) { v -= d.wt; if (v < 0) return d; } return list[0]; };
 
 // 範囲 (x0,y0)-(x1,y1) に n 個散らす。ok(x,y) が false の所(建物・道など)には置かない。花は小さな群れで固まりやすい
-export function scatterDeco(rnd, n, x0, y0, x1, y1, ok = () => true, only) {
-  const out = []; let tries = 0;
+export function scatterDeco(rnd, n, x0, y0, x1, y1, ok = () => true, sets = ['meadow']) {
+  const pool = sets.flatMap(k => DECO_SETS[k] || []), out = []; let tries = 0;
   while (out.length < n && tries++ < n * 30) {
-    const d = only ? only[Math.floor(rnd() * only.length)] : pick(rnd), x = x0 + rnd() * (x1 - x0), y = y0 + rnd() * (y1 - y0);
+    const d = pickIn(rnd, pool), x = x0 + rnd() * (x1 - x0), y = y0 + rnd() * (y1 - y0);
     if (!ok(x, y) || out.some(o => Math.hypot(o.x - x, o.y - y) < 34)) continue;
     const s = .8 + rnd() * .45, o = { d, x, y, s, flip: rnd() < .5 };
     out.push(o);
-    if (/^flower|dandelion/.test(d.n) && rnd() < .6) for (let k = 0; k < 2; k++) { const a = rnd() * 6.28, r = 36 + rnd() * 24, xx = x + Math.cos(a) * r, yy = y + Math.sin(a) * r * .7; if (ok(xx, yy)) out.push({ d, x: xx, y: yy, s: s * (.75 + rnd() * .3), flip: rnd() < .5 }); }
+    if (/flower|dandelion|shroom|sunflower|pumpkin|weeds|pebbles/.test(d.n) && rnd() < .6) for (let k = 0; k < 2; k++) { const a = rnd() * 6.28, r = 36 + rnd() * 24, xx = x + Math.cos(a) * r, yy = y + Math.sin(a) * r * .7; if (ok(xx, yy)) out.push({ d, x: xx, y: yy, s: s * (.75 + rnd() * .3), flip: rnd() < .5 }); }
   }
   return out;
 }
-const DECO_F = /^(flower|dandelion|grass|fern|clover|stones|leaves|mush)/; // 小さい物(群れで散らす花・草)
-export const smallDeco = DECO.filter(d => DECO_F.test(d.n));
 
 // 1つ描く(y は画面の上の足元。地面の絵は足元基準)。描けたら true
 export function drawDeco(o, sy = o.y * YS) {

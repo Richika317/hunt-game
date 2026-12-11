@@ -25,10 +25,10 @@ const W = 2400, H = 1600;
 const CW = 1200, CH = 760, CAMP_SPAWN = { x: 600, y: 470 }, CAMP_CHEST = { x: 520, y: 330 }, CAMP_EXIT = { y: 430 }, FIELD_IN = { x: 150, y: 800 };
 // 狩り場はモンスターごと(地面・置物・まわり)。golem: 岩場の草原 / dragon: 火山
 const STAGES = {
-  golem: { k: 'field', base: '#6c8a3c', tile: 'floor_field', tsc: .45, rocks: 1, tufts: 1, border: 'tree', map: '#55722f' },
-  dragon: { k: 'volcano', base: '#2c201c', rocks: 0, lava: 1, border: 'crag', map: '#3a2a24' },
+  golem: { k: 'field', deco: ['meadow'], base: '#6c8a3c', tile: 'floor_field', tsc: .45, rocks: 1, tufts: 1, border: 'tree', map: '#55722f' },
+  dragon: { k: 'volcano', deco: ['volcano'], base: '#2c201c', rocks: 0, lava: 1, border: 'crag', map: '#3a2a24' },
 };
-let STG = STAGES.golem, lavas = [], campTrees = [], campDeco = [], fieldDeco = [];
+let STG = STAGES.golem, lavas = [], campTrees = [], campDeco = [], fieldDeco = [], campSolids = [];
 const inField = h => h.hp > 0 && (h === P ? P.zone !== 'camp' : !h.zn); // 狩り場にいる、生きているハンター
 const ATK = k => !!(ACTS[k] && (ACTS[k].hit != null || ACTS[k].hits)); // 当たる瞬間がある技
 
@@ -54,8 +54,9 @@ export function startHunt(o) {
   campTrees = []; for (let x = -20; x <= CW + 20; x += 80) campTrees.push({ x: x + rnd() * 20, y: -10 + rnd() * 20, r: 48 + rnd() * 16 }, ...(x < CW - 200 ? [{ x: x + rnd() * 20, y: CH + 50 - rnd() * 20, r: 48 + rnd() * 16 }] : []));
   for (let y = 60; y <= CH - 40; y += 80) campTrees.push({ x: -10 + rnd() * 20, y: y + rnd() * 20, r: 48 + rnd() * 16 }); for (const y of [80, 160, 640, 720]) campTrees.push({ x: CW + 10 - rnd() * 20, y, r: 48 + rnd() * 16 });
   // 地面の花・草むらなど(殺風景にしない)。キャンプはテント・チェスト・道をよける。狩り場は草原だけ(火山は stage_volcano の絵が届いたら)
-  campDeco = scatterDeco(rnd, 40, 60, 140, CW - 40, CH - 30, (x, y) => Math.hypot(x - 300, y - 230) > 170 && Math.hypot(x - CAMP_CHEST.x, y - CAMP_CHEST.y) > 80 && Math.hypot(x - 150, y - 300) > 70 && !(x > 740 && Math.abs(y - CAMP_EXIT.y) < 70) && Math.hypot((x - 560) / 300, (y - 430) / 190) > 1);
-  fieldDeco = STG.k === 'field' ? scatterDeco(rnd, 170, 80, 120, W - 80, H - 80, (x, y) => !rocks.some(o => Math.hypot(o.x - x, o.y - y) < o.r + 40) && !(x < 300 && Math.abs(y - FIELD_IN.y) < 70)) : [];
+  campDeco = scatterDeco(rnd, 40, 60, 140, CW - 40, CH - 30, (x, y) => Math.hypot(x - 300, y - 230) > 170 && Math.hypot(x - CAMP_CHEST.x, y - CAMP_CHEST.y) > 80 && Math.hypot(x - 150, y - 300) > 70 && !(x > 740 && Math.abs(y - CAMP_EXIT.y) < 70) && Math.hypot((x - 560) / 300, (y - 430) / 190) > 1, ['meadow', 'camp']);
+  campSolids = [{ x: 150, y: 300, r: 40 }, { x: CAMP_CHEST.x, y: CAMP_CHEST.y, r: 34 }, { x: CW - 160, y: CAMP_EXIT.y - 70, r: 16 }, ...campTrees.map(t => ({ x: t.x, y: t.y, r: t.r * .55 })), ...campDeco.filter(o => o.d.solid).map(o => ({ x: o.x, y: o.y, r: o.d.solid * o.s }))];
+  fieldDeco = scatterDeco(rnd, 170, 80, 120, W - 80, H - 80, (x, y) => !rocks.some(o => Math.hypot(o.x - x, o.y - y) < o.r + 40) && !lavas.some(l => Math.hypot((l.x - x) / (l.rx + 40), (l.y - y) / (l.ry + 30)) < 1) && !(x < 300 && Math.abs(y - FIELD_IN.y) < 70), STG.deco || ['meadow']); // 土地に合った飾り(絵が届くまで出ない物もある)
   tufts = Array.from({ length: 800 }, () => ({ x: rnd() * W, y: rnd() * H, s: 4 + rnd() * 6 }));
   patches = Array.from({ length: 12 }, () => ({ x: rnd() * W, y: rnd() * H, rx: 90 + rnd() * 200, ry: 60 + rnd() * 120 }));
   trees = [];
@@ -241,7 +242,7 @@ function wHoldEnd(id) {
     else if (A.k === 'mgI' || A.k === 'spR') P.act = null;
     return;
   }
-  if (A.k === 'mgT') { if (A.full) startMove('mgB'); else P.act = null; }
+  if (A.k === 'mgT') { P.act = null; if (A.full) startMove('mgB'); } // MPが足りなければ溜めをやめて普通に戻る
   else if (A.k === 'spC') startMove('spT', { lv: A.lv });
 }
 // 押した瞬間に始めた技のボタンを離した
@@ -773,7 +774,7 @@ function addCart() {
 const GS_TINT = [undefined, undefined, '#ff7a10', '#e8140a'];
 // 斧の溜め(5段階): 1段階目そのまま、2・3段階目オレンジ、4・5段階目赤
 const AX_TINT = [undefined, undefined, '#ff9a20', '#ff7a10', '#ff3a14', '#e8140a'];
-const CH_TINT = (k, lv) => k === 'gsC' ? GS_TINT[lv] : k === 'axC' ? AX_TINT[lv] : undefined;
+const CH_TINT = (k, lv) => k === 'gsC' || k === 'bwC' || k === 'spC' ? GS_TINT[lv] : k === 'axC' ? AX_TINT[lv] : undefined; // 弓・槍も3段階で大剣と同じ色。魔法はそのまま(金色)
 // ボスの攻撃範囲の倍率(約2倍)。当たり判定と赤い予告の範囲は必ずこれでそろえる
 const AR = 1.8;
 function checkStrike(m) {
@@ -910,7 +911,7 @@ function upP(dt) {
       if (A.nt <= 0) { A.nt = A.every; if (A.cone) cone(A); else swing(A); }
     } else if (k === 'gsC' || k === 'axC' || k === 'bwC' || k === 'spC' || k === 'mgT') { // 溜め
       const step = { gsC: .55, axC: .5, bwC: .45, spC: .5, mgT: 1.1 }[k], max = { gsC: 3, axC: 5, bwC: 3, spC: 3, mgT: 1 }[k], lv = Math.min(max, Math.floor(A.t / step));
-      if (lv > A.lv) { fxs('charge', P.x, P.y, 50, (110 + lv * 15) * (k === 'gsC' || k === 'axC' ? .5 : 1), .5, { pop: 1, hold: .3, tint: CH_TINT(k, lv) }); A.lv = lv; if (lv === max) A.t3 = A.t; if (k === 'mgT') A.full = 1; burst(P.x, P.y, 50, 8 + lv * 3, (k === 'gsC' || k === 'axC') && lv >= 2 ? (CH_TINT(k, lv) || '#ff9a2a') : k === 'mgT' ? '#fff27a' : k === 'axC' ? '#ffb070' : lv >= max ? '#ffd35a' : '#fff', 130); sfx('charge', Math.min(3, lv)); if (lv === max && (k === 'gsC' || k === 'axC')) FX.rings.push({ x: P.x, y: P.y, t: 0, R: 60, l: .3, c: '#ff3a2a', w: 4 }); }
+      if (lv > A.lv) { fxs('charge', P.x, P.y, 50, (110 + lv * 15) * .5, .5, { pop: 1, hold: .3, tint: CH_TINT(k, lv) }); A.lv = lv; if (lv === max) A.t3 = A.t; if (k === 'mgT') A.full = 1; burst(P.x, P.y, 50, 8 + lv * 3, CH_TINT(k, lv) ? CH_TINT(k, lv) : k === 'mgT' ? '#fff27a' : k === 'axC' ? '#ffb070' : lv >= max ? '#ffd35a' : '#fff', 130); sfx('charge', Math.min(3, lv)); if (lv === max && k !== 'mgT') FX.rings.push({ x: P.x, y: P.y, t: 0, R: 60, l: .3, c: '#ff3a2a', w: 4 }); }
       turnTo(k === 'gsC' ? 3 : 8);
       const ms = k === 'axC' ? 90 : k === 'gsC' ? 0 : 55; P.x += v.x * ms * dt; P.y += v.y * ms * dt;
       if (k === 'axC' && v.l > .1) { P.walk += dt * .8; A.mv = 1; } else A.mv = 0;
@@ -940,9 +941,15 @@ function upP(dt) {
   else { P.aim = null; if (Math.abs(Math.cos(P.a)) > .2) P.face = Math.cos(P.a) > 0 ? 1 : -1; }
   pushOut(P, 40);
 }
+const circOut = (e, x, y, r) => { const dx = e.x - x, dy = e.y - y, d = Math.hypot(dx, dy), mm = r + e.r; if (d < mm && d > 0) { e.x = x + dx / d * mm; e.y = y + dy / d * mm; } };
+const CAMP_RECTS = [[170, 430, 175, 262]]; // テント(たき火ごと)
 function pushOut(e, m) {
   let hit = false;
-  if (e === P && P.zone === 'camp') { e.x = cl(e.x, m, CW - m); e.y = cl(e.y, 130, CH - m); return false; }
+  if (e === P && P.zone === 'camp') { // キャンプの置物には全部当たり判定(テント・木箱・チェスト・看板・木・茂みなど)
+    for (const r of CAMP_RECTS) if (e.x > r[0] - e.r && e.x < r[1] + e.r && e.y > r[2] - e.r && e.y < r[3] + e.r) { const dl = e.x - (r[0] - e.r), dr = r[1] + e.r - e.x, du = e.y - (r[2] - e.r), dd = r[3] + e.r - e.y, mm = Math.min(dl, dr, du, dd); if (mm === dl) e.x = r[0] - e.r; else if (mm === dr) e.x = r[1] + e.r; else if (mm === du) e.y = r[2] - e.r; else e.y = r[3] + e.r; }
+    for (const c of campSolids) circOut(e, c.x, c.y, c.r);
+    e.x = cl(e.x, m, CW - m); e.y = cl(e.y, 130, CH - m); return false; }
+  if (e === P) for (const o of fieldDeco) if (o.d.solid) circOut(e, o.x, o.y, o.d.solid * o.s); // 茂み・切り株・丸太(モンスターはなぎ倒すので止めない)
   for (const o of rocks) { const dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy), mm = o.r * .95 + e.r; if (d < mm && d > 0) { e.x = o.x + dx / d * mm; e.y = o.y + dy / d * mm; hit = true; } }
   e.x = cl(e.x, m, W - m); e.y = cl(e.y, m, H - m); return hit;
 }
@@ -1342,9 +1349,9 @@ export function drawHunt() {
   }
   // 奥から手前へ並べて描く
   const list = [];
-  if (camp) { campProps(list, now); for (const o of campDeco) list.push({ y: o.y - 30, d: () => drawDeco(o) }); }
+  if (camp) { campProps(list, now); for (const o of campDeco) list.push({ y: o.d.flat ? -1e5 : o.y - 30, d: () => drawDeco(o) }); }
   else {
-  for (const o of fieldDeco) if (o.x > vw.x - 80 && o.x < vw.x + vw.w + 80) list.push({ y: o.y - 30, d: () => drawDeco(o) }); // 花や草は足元より奥に描く(人が上に重なる)
+  for (const o of fieldDeco) if (o.x > vw.x - 80 && o.x < vw.x + vw.w + 80) list.push({ y: o.d.flat ? -1e5 : o.y - 30, d: () => drawDeco(o) }); // 花や草は足元より奥に描く(人が上に重なる)
   for (const o of rocks) list.push({ y: o.y, d: () => drawRock(o) });
   for (const t of trees) if (t.x > vw.x - 120 && t.x < vw.x + vw.w + 120) list.push({ y: t.y, d: () => STG.border === 'crag' ? drawCrag(t) : drawTree(t) });
   for (const d of G.drops) if (!d.got) list.push({ y: d.y, d: () => { const b = Math.sin(now / 250) * 3, y = d.y * YS;
@@ -1363,7 +1370,7 @@ export function drawHunt() {
       ctx.translate(-70, 0); drawWeapon(P.look.w, P.look.wl || 0); ctx.restore(); }
     else { const an = Math.atan2(Math.sin(p.a) * YS, Math.cos(p.a)); // 矢・火球・魔法弾(絵は右向き)
       if (p.k === 'arrow') spr(p.lv >= 2 ? 'arrow_c' : 'arrow', p.x, y, p.lv >= 2 ? 120 : 84, { rot: an, ax: .8, add: p.lv >= 2 ? 1 : 0 });
-      else spr(p.k === 'fire' || p.k === 'fb' ? 'fireball' : 'orb_p', p.x, y, p.k === 'fire' ? 230 : p.k === 'fb' ? 170 : 110, { rot: an, ax: .82, add: 1 }); }
+      else spr(p.k === 'fire' || p.k === 'fb' ? 'fireball' : 'orb_p', p.x, y, p.k === 'fire' ? 230 : p.k === 'fb' ? 52 : 110, { rot: an, ax: .82, add: 1 }); }
   } });
   if (M.air && M.atk && (M.atk.k === 'meteor' || M.atk.k === 'dsky')) { // 跳び上がっている間は、上へ消えていく/落ちてくる
     const t = M.atk.t, z = t < .8 ? (t / .8) * 700 : t < 4.6 ? 9999 : Math.max(0, (4.8 - t) / .2 * 700), x = t >= 4.6 && M.atk.lx != null ? M.atk.lx : M.x, y = t >= 4.6 && M.atk.ly != null ? M.atk.ly : M.y;
@@ -1375,8 +1382,8 @@ export function drawHunt() {
     for (let i = 1; i <= 6; i++) ctx.lineTo(b.x + (Math.random() - .5) * 30 * (1 - i / 6), y - 420 + i * 70); ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.globalAlpha = 1; } });
   }
   for (const r of remotes.values()) if ((r.zn || 0) === (camp ? 1 : 0)) list.push({ y: r.y, d: () => { drawHunter(r.x, r.y * YS, { ...r, alpha: r.hp <= 0 ? .5 : 1 }, r.look); nameTag(r.x, r.y * YS - 104, r.name); drawBubble(r.id, r.x, r.y * YS - 122); } });
-  list.push({ y: P.y, d: () => { if (P.z > 0) { ctx.fillStyle = 'rgba(0,0,0,.3)'; ell(P.x, P.y * YS, 18 * Math.max(.3, 1 - P.z / 900), 7 * Math.max(.3, 1 - P.z / 900)); } drawHunter(P.x, P.y * YS - (P.z || 0), { ...P, alpha: P.inv > 0 && P.act?.k !== 'dead' && Math.floor(P.inv * 16) % 2 ? .6 : 1 }, P.look);{ const A = P.act; if (A && ['gsC', 'axC', 'bwC', 'spC', 'mgT'].includes(A.k)) { const mx = { gsC: 1.65, axC: 2.5, bwC: 1.35, spC: 1.5, mgT: 1.1 }[A.k], q = Math.min(1, A.t / mx); if (A.k === 'gsC' || A.k === 'axC') spr('charge', P.x, P.y * YS - 45, 25 + 95 * q * q, { a: .5 + .45 * q, add: 1, tint: CH_TINT(A.k, A.lv || 0) }); // 大剣: 回さず、小さい光がどんどん大きくなる(2段階目オレンジ、3段階目赤)
-      else spr('charge', P.x, P.y * YS - 45, 50 + 150 * q, { a: .45 + .4 * q, add: 1, rot: performance.now() / 600 }); } } // 溜めの光(だんだん大きく)
+  list.push({ y: P.y, d: () => { if (P.z > 0) { ctx.fillStyle = 'rgba(0,0,0,.3)'; ell(P.x, P.y * YS, 18 * Math.max(.3, 1 - P.z / 900), 7 * Math.max(.3, 1 - P.z / 900)); } drawHunter(P.x, P.y * YS - (P.z || 0), { ...P, alpha: P.inv > 0 && P.act?.k !== 'dead' && Math.floor(P.inv * 16) % 2 ? .6 : 1 }, P.look);{ const A = P.act; if (A && ['gsC', 'axC', 'bwC', 'spC', 'mgT'].includes(A.k)) { const mx = { gsC: 1.65, axC: 2.5, bwC: 1.35, spC: 1.5, mgT: 1.1 }[A.k], q = Math.min(1, A.t / mx); spr('charge', P.x, P.y * YS - 45, 25 + 95 * q * q, { a: .5 + .45 * q, add: 1, tint: CH_TINT(A.k, A.lv || 0) }); // 溜めは全部: 回さず、小さい光がどんどん大きくなる。段階で色が変わる
+      } } // 溜めの光(だんだん大きく)
  if (P.act && P.act.k === 'tired') spr('st_tired', P.x + (P.face > 0 ? 18 : -18), P.y * YS - 108 + Math.sin(performance.now() / 200) * 3, 46, { flip: P.face < 0 }); if (net) { nameTag(P.x, P.y * YS - 104, P.name, '#ffd98a'); drawBubble(net.myId, P.x, P.y * YS - 122); } } });
   list.sort((a, b) => a.y - b.y); for (const o of list) o.d();
   drawFXLines(); drawFXAir(); drawUlt('air'); drawJustWorld();
@@ -1412,7 +1419,7 @@ function drawGround(vw, now, camp) {
   ctx.fillStyle = (STG.tile && tpat(STG.tile, STG.tsc || .3, 'brightness(.82) saturate(.85)')) || STG.base; ctx.fillRect(0, 0, W, H);
   if (STG.k === 'volcano') {
     ctx.fillStyle = 'rgba(70,52,44,.5)'; for (const p of patches) ell(p.x, p.y, p.rx, p.ry); // 灰の積もった所
-    ctx.restore(); roadBand(-200, 280, FIELD_IN.y, 90);
+    ctx.restore();
     for (const l of lavas) { // 溶岩だまり(ゆっくり明るさが脈打つ)
       const f = .85 + .15 * Math.sin(now / 600 + l.x), y = l.y * YS;
       ctx.fillStyle = 'rgba(255,110,30,' + .18 * f + ')'; ell(l.x, y, l.rx * 1.35, l.ry * 1.35 * YS);
@@ -1424,7 +1431,7 @@ function drawGround(vw, now, camp) {
     return;
   }
   if (!STG.tile) { ctx.fillStyle = 'rgba(150,128,80,.35)'; for (const p of patches) ell(p.x, p.y, p.rx, p.ry); }
-  ctx.restore(); roadBand(-200, 280, FIELD_IN.y, 90); // キャンプへ続く道
+  ctx.restore();
   if (STG.tile) return; // 持ち主の地面の絵があれば草の線は描かない
   ctx.strokeStyle = '#4f6c2a'; ctx.lineWidth = 2; ctx.beginPath();
   for (const t of tufts) {
