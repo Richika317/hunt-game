@@ -572,3 +572,7 @@ img{-webkit-user-drag:none;user-drag:none}
 .smwrap.cwide{grid-template-columns:minmax(320px,46%) minmax(0,1fr)}
 .smwrap.cwide .pv.big{max-width:none}
 @media (max-width:700px){.smwrap.cwide{grid-template-columns:1fr}}
+/* スマホの奥義ボタン(ボタンの左)。技ゲージが満タンで光る */
+.pad .ultb{position:absolute;left:-74px;top:0;width:62px;height:62px;background:#3a2a50cc;border-color:#c9a8ff;font-size:15px;opacity:.75}
+.pad .ultb.full{opacity:1;background:linear-gradient(#ffd24a,#e0892a);border-color:#fff3c0;color:#2a1400;animation:ultGlow .9s ease-in-out infinite}
+@keyframes ultGlow{0%,100%{box-shadow:0 0 6px #ffd24a}50%{box-shadow:0 0 18px #ffd24a,0 0 6px #fff}}

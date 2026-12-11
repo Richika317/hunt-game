@@ -849,7 +849,7 @@ input.onDown = c => {
     if (c === 'Mouse2' && net && inCamp()) { const m = mouseWorld(); if (inspectAt(m.x, m.y)) return; }
     for (const a of acts) {
       if (a === 'attack') huntButton('L', true); else if (a === 'sub') huntButton('R', true); else if (a === 'interact') huntPress('interact');
-      else { const m = { roll: 'roll', potion: 'drink', hipotion: 'drinkG', item: 'item', itemNext: 'itemNext', itemPrev: 'itemPrev' }[a]; if (m) huntPress(m); }
+      else { const m = { roll: 'roll', potion: 'drink', hipotion: 'drinkG', item: 'item', itemNext: 'itemNext', itemPrev: 'itemPrev', ult: 'ult' }[a]; if (m) huntPress(m); }
     }
   } else if (isTown()) {
     if (!ov.hidden) { if (acts.includes('menu')) hide(); return; }
