@@ -621,14 +621,14 @@
     "shield"
    ],
    "shift": [
-    -125,
-    -55
+    0,
+    0
    ],
    "scale": 1,
    "dark": 0
   }
  ],
  "copy_parent": {
-  "shield": "sF"
+  "shield": "sH"
  }
 }
