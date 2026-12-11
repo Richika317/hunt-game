@@ -51,17 +51,17 @@ const VILLAGE = {
 };
 const FARM = {
   id: 'farm', name: '農場', W: 1200, H: 820, spawn: { x: 120, y: 560 }, ground: '#7a9a46',
-  buildings: [{ x: 960, y: 260, w: 240, d: 90, h: 100, roof: '#6a4a2a', wall: '#d8c09a', label: '納屋', img: 'home', iw: 250 }],
+  buildings: [{ x: 290, y: 360, w: 240, d: 90, h: 100, roof: '#6a4a2a', wall: '#d8c09a', label: '納屋', img: 'home', iw: 250, flip: 1 }], // 入口(左)のそば。扉が入口を向くよう反転
   spots: [
-    ...Array.from({ length: PLOTS }, (_, i) => ({ id: 'plot' + i, i, x: 300 + (i % 3) * 170, y: 380 + Math.floor(i / 3) * 190, r: 60, label: '畑 ' + (i + 1), plot: 1 })),
-    { id: 'craft', x: 960, y: 330, r: 60, label: '錬金台', table: 1 },
-    { id: 'chest', x: 1080, y: 520, r: 50, label: 'アイテムチェスト', chest: 1 },
+    ...Array.from({ length: PLOTS }, (_, i) => ({ id: 'plot' + i, i, x: 620 + (i % 3) * 175, y: 290 + Math.floor(i / 3) * 170, r: 60, label: '畑 ' + (i + 1), plot: 1 })),
+    { id: 'craft', x: 470, y: 410, r: 60, label: '錬金台', table: 1 },
+    { id: 'chest', x: 230, y: 650, r: 50, label: 'アイテムチェスト', chest: 1 },
     { id: 'tovillage', x: 50, y: 560, r: 60, label: '村へ戻る', sign: 1 },
   ],
   props: [],
 };
 for (let i = 0; i < 26; i++) { const t = i / 26; FARM.props.push({ k: 'tree', x: 40 + t * 1120, y: 70 + Math.sin(i) * 12, r: 40 + (i % 3) * 8, solid: 30 }); }
-for (const [x, y] of [[700, 560], [740, 580], [1100, 640]]) FARM.props.push({ k: 'barrel', x, y, solid: 14 });
+for (const [x, y] of [[440, 330], [470, 345], [120, 670]]) FARM.props.push({ k: 'barrel', x, y, solid: 14 }); // 納屋の横と入口のそば(畑・道にかからない所)
 const HALL = {
   id: 'hall', name: 'ギルド酒場', W: 1100, H: 760, spawn: { x: 550, y: 600 }, ground: '#7a5a3a', indoor: 1,
   buildings: [],
@@ -216,7 +216,7 @@ function drawBuilding(b) {
   const x0 = b.x - b.w / 2, yb = b.y * YS, yt = (b.y - b.d) * YS;
   if (b.img && tImg('town/' + b.img)) { // 持ち主の建物の絵。名前の札は屋根の上に
     ctx.fillStyle = 'rgba(0,0,0,.22)'; ell(b.x + 10, yb - 4, b.iw * .45, 18);
-    const im = tImg('town/' + b.img), h = b.iw * im.height / im.width; foot('town/' + b.img, b.x, yb + 14, b.iw);
+    const im = tImg('town/' + b.img), h = b.iw * im.height / im.width; foot('town/' + b.img, b.x, yb + 14, b.iw, b.flip);
     ctx.font = '700 15px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center'; const tw = ctx.measureText(b.label).width + 34, ty = yb + 14 - h - 10;
     nameTag(b.x, ty + 8, b.label, '#ffe2a8'); return; }
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(x0 + 8, yb - 4, b.w, 10);
