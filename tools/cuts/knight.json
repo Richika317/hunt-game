@@ -596,7 +596,6 @@
  "order": [
   "cape2",
   "cape1",
-  "shield",
   "sU",
   "sF",
   "sH",
@@ -608,6 +607,7 @@
   "fLS",
   "fLF",
   "head",
+  "shield",
   "aU",
   "aF",
   "sword"
