@@ -106,6 +106,7 @@
 - ふちの色は設定(音と画質のタブ「ふちの色」)で自分・味方・敵ごとに選べる(白・赤・青・黄・緑・紫・オレンジ)。初めは自分=白、味方=青、敵=赤。controls.js の settings.edge、描く前に core.js の setEdge() で色を決める。村の人は白。
 - ダメージの数字も、いちばん外に細い白いふち(core.js の数字の描画)。
 - 無敵のあいだ(P.inv > 0)はハンターを少しだけ白くする(outlined の white、sprites.js drawHunter)。
+- 話せる人・調べられる物(村・農場・酒場の spots の絵と、キャンプのチェスト)も細い白いふち(town.js の spots の描画、影はふちの外 NOSH)。建物はふちなし。
 
 ## 画像と音の読み込み
 - ゲームは最初に assets/manifest.json の画像と音を全部読み込んでから始まる(読み込み画面)。画像はすべて core.js の cachedImg を通す(自分で new Image しない)。

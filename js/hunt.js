@@ -2,7 +2,7 @@
 // マルチでは部屋主(ホスト)がモンスターを計算し、他の人にはその状態を送る。
 // 自分のハンターの当たり判定は各自のブラウザで行う。
 import { $, ctx, TAU, YS, V, cl, ad, ell, fmt, seeded, inp, running, K, say, clearLog, FX, resetFX, burst, num, stepFX,
-  drawFXGround, drawFXAir, drawFXLines, setEdge, follow, beginWorld, view, nameTag, bubble, gfx, spr, fxs, cachedImg, cam } from './core.js';
+  drawFXGround, drawFXAir, drawFXLines, setEdge, follow, beginWorld, view, nameTag, bubble, gfx, spr, fxs, cachedImg, cam, outlined } from './core.js';
 import { drawHunter, drawGolem, golemHitParts, GOLEM_PARTS, drawWeapon, drawDragon, dragonHitParts, DRAGON_PARTS, dragonMouth, drawOrc, orcHitParts, ORC_PARTS, drawWolf, wolfHitParts, WOLF_PARTS, drawKnight, knightHitParts, KNIGHT_PARTS } from './sprites.js';
 // モンスターごとの描き方・当たり判定・部位・呼び名(体の型の仕組み)。新しいモンスターはここに足す
 const MDEF = {
@@ -1868,7 +1868,7 @@ function campProps(list, now) {
   const cr = uiImg('town/crates'); if (cr) list.push({ y: 300, d: () => { const w = 90, hh = w * cr.height / cr.width; ctx.drawImage(cr, 150 - w / 2, 300 * YS - hh, w, hh); } });
   const near = nearChest(), ch = uiImg(near ? 'town/chest_open' : 'town/chest');
   list.push({ y: CAMP_CHEST.y, d: () => {
-    if (ch) { const w = 86, hh = w * ch.height / ch.width; ctx.drawImage(ch, CAMP_CHEST.x - w / 2, CAMP_CHEST.y * YS + 6 - hh, w, hh); }
+    if (ch) { const w = 86, hh = w * ch.height / ch.width; setEdge('white'); outlined(() => ctx.drawImage(ch, CAMP_CHEST.x - w / 2, CAMP_CHEST.y * YS + 6 - hh, w, hh), CAMP_CHEST.x - 60, CAMP_CHEST.y * YS - 100, CAMP_CHEST.x + 60, CAMP_CHEST.y * YS + 20, 1.1); } // 調べられる物は細い白いふち
     const lab = near ? 'アイテムチェスト(左クリック / 調べる)' : 'アイテムチェスト'; ctx.font = '700 15px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#2a1608'; ctx.fillStyle = near ? '#ffe27a' : '#e6d3a8';
     ctx.strokeText(lab, CAMP_CHEST.x, CAMP_CHEST.y * YS - 76); ctx.fillText(lab, CAMP_CHEST.x, CAMP_CHEST.y * YS - 76);
     if (near) { ctx.strokeStyle = 'rgba(255,220,140,' + (.5 + .3 * Math.sin(now / 200)) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(CAMP_CHEST.x, CAMP_CHEST.y * YS + 6, 50, 16, 0, 0, TAU); ctx.stroke(); }
