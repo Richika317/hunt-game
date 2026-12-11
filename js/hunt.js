@@ -1716,6 +1716,9 @@ export function drawHunt() {
   if (camp) return; // キャンプではミニマップを出さない
   // ミニマップ
   const mw = V.w < 600 ? 96 : 130, mh = mw * H / W, mx = V.w - mw - 16, my = V.w < 600 ? 150 : 162, s = mw / W; // 時間の枠とダウン数の下
+  { const k = V.zoom, sx = (M.x - cam.x) * k, sy = (M.y * YS - cam.y) * k, r = M.r * k, hit = M.hp > 0 && sx + r * 2.6 > mx && sx - r * 2.6 < mx + mw && sy + r * .8 > my && sy - r * 4.4 < my + mh;
+    G.mapA = (G.mapA ?? 1) + ((hit ? .45 : 1) - (G.mapA ?? 1)) * .2; } // モンスターと重なったら地図を薄く
+  ctx.save(); ctx.globalAlpha = G.mapA;
   ctx.fillStyle = STG.map; ctx.fillRect(mx, my, mw, mh);
   ctx.fillStyle = '#c8501a'; for (const l of lavas) ctx.fillRect(mx + (l.x - l.rx) * s, my + (l.y - l.ry) * s, l.rx * 2 * s, l.ry * 2 * s);
   ctx.fillStyle = '#9a9182'; for (const o of rocks) ctx.fillRect(mx + o.x * s - 2, my + o.y * s - 2, 4, 4);
@@ -1724,6 +1727,7 @@ export function drawHunt() {
   ctx.fillStyle = '#9ad0ff'; for (const r of remotes.values()) { ctx.beginPath(); ctx.arc(mx + r.x * s, my + r.y * s, 2.5, 0, TAU); ctx.fill(); }
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(mx + P.x * s, my + P.y * s, 3, 0, TAU); ctx.fill();
   ctx.strokeStyle = '#2a1c0c'; ctx.lineWidth = 4; ctx.strokeRect(mx - 1, my - 1, mw + 2, mh + 2); ctx.strokeStyle = '#c9a256'; ctx.lineWidth = 1.5; ctx.strokeRect(mx - 1, my - 1, mw + 2, mh + 2); // ミニマップの縁(細い線だけ)
+  ctx.restore();
 }
 // ---- 地面(キャンプ / 狩り場はモンスターごと) ----
 const TPAT = {};
@@ -1843,7 +1847,7 @@ export function huntHud() {
   el.buf = el.buf || $('jbuf'); el.buf.hidden = !(P.jbuf > 0);
   el.ug = el.ug || $('ug'); el.ug.style.width = P.gauge + '%'; const ugFull = P.gauge >= 100; el.ug.parentNode.parentNode.classList.toggle('full', ugFull);
   if (ugFull && !G.ugWas) { sfx('rare'); say('技ゲージが満タン! 奥義が使える'); } G.ugWas = ugFull; // 満タンになった瞬間に音
-  const party = (net || G.dbgParty) ? [...remotes.values()].slice(0, 7).map(r => '<div class="pm' + (r.hp <= 0 ? ' down' : r.hp < 25 ? ' hpR' : r.hp < 50 ? ' hpY' : '') + '"><div class="pn"><span>' + escName(r.name) + '</span><em>▶</em><img src="assets/ui/wi_' + String(r.look && r.look.w || 'gs').slice(0, 2) + '.png" alt=""></div><i><b style="width:' + Math.max(0, Math.min(100, r.hp | 0)) + '%"></b></i></div>').join('') : '';
+  const party = (net || G.dbgParty) ? [...remotes.values()].slice(0, 7).map(r => '<div class="pm' + (r.hp <= 0 ? ' down' : r.hp < 25 ? ' hpR' : r.hp < 50 ? ' hpY' : '') + '"><div class="pn"><span>' + escName(r.name) + '</span><em>▶</em><img src="assets/ui/wi_' + String(r.look && r.look.w || 'gs').slice(0, 2) + '.png" alt=""></div><i><b style="width:' + Math.max(0, Math.min(100, r.hp | 0)) + '%"></b></i>' + partyBub(r.id) + '</div>').join('') : '';
   if (el.party.dataset.v !== party) { el.party.innerHTML = party; el.party.dataset.v = party; }
   uiFade();
 }
@@ -1861,6 +1865,8 @@ function uiFade() {
     let hit = false; if (box && e.offsetParent) { const b = e.getBoundingClientRect(); hit = b.width > 0 && b.right > box.l && b.left < box.r && b.bottom > box.t && b.top < box.b; }
     if (e.classList.contains('uifade') !== hit) e.classList.toggle('uifade', hit); }
 }
+// 仲間の一覧: その人がしゃべったら、HPゲージの右に吹き出し(6秒)
+const partyBub = id => { const b = bubbles.get(id); return b && performance.now() < b.until + 2000 ? '<span class="pbub">' + escName(b.text) + '</span>' : ''; };
 const escName = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 export const huntState = () => G && G.state;
 // 試験用: 状態の確認
@@ -1883,5 +1889,5 @@ export const debugJ = () => G && (G.jlog || []);
 // 試験用: 岩場の位置と、モンスターを置く
 export const debugRocks = () => rocks.map(o => ({ id: o.id, x: Math.round(o.x), y: Math.round(o.y), r: Math.round(o.r) }));
 export const debugM = o => { if (M) Object.assign(M, o); };
-export const debugParty = rs => { for (const r of rs) remotes.set(r.id, r); G.dbgParty = 1; }; // 試験用: 仮の仲間
+export const debugParty = rs => { for (const r of rs) { remotes.set(r.id, r); if (r.say) bubbles.set(r.id, { text: r.say, until: performance.now() + 60000 }); } G.dbgParty = 1; }; // 試験用: 仮の仲間
 export const debugG = o => { if (G) Object.assign(G, o); };
