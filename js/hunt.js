@@ -1222,7 +1222,7 @@ export function stepHunt(dt) {
   G.wasEnr = M.enr > 0; if (G.rage) { G.rage.t += dt; if (G.rage.t > 1.6) G.rage = null; }
   if (G.slow > 0) { G.slow -= dt; dt *= .35; }
   if (G.state === 'play') G.time += dt;
-  upP(dt); ultStep(dt); zoneStep(dt);
+  upP(dt); ultStep(dt); zoneStep(dt); lavaStep(dt);
   if (auth()) upM(dt); else rushContact(); // 奥義中もモンスターは止まらない
   if (auth()) rushContact();
   // 竜の炎のブレス: 口から炎が流れ出る(ホストもほかの人も同じ見た目)
@@ -1244,6 +1244,16 @@ export function stepHunt(dt) {
     else if (G.time >= G.limit) endQuest(false, '時間切れです');
   }
   follow(P.x, P.y, P.zone === 'camp' ? CW : W, P.zone === 'camp' ? CH : H);
+}
+// 火山の溶岩だまり: 上に立っているあいだ、少しずつダメージ(のけぞらない。跳んでいる間と奥義の間は受けない)
+function lavaStep(dt) {
+  if (!lavas.length || P.zone === 'camp' || P.hp <= 0 || G.state !== 'play' || (P.z || 0) > 5 || P.act && (P.act.ult || P.act.k === 'dead')) { P.lavaT = 0; return; }
+  const on = lavas.some(l => ((P.x - l.x) / l.rx) ** 2 + ((P.y - l.y) / l.ry) ** 2 < 1); if (!on) { P.lavaT = 0; return; }
+  if (!P.lavaT) say('溶岩の上は熱い! 早く出よう'); P.lavaT = (P.lavaT || 0) + dt;
+  const d = 14 * dt * (1 - P.def * .5); P.hp -= d; P.red = Math.max(0, P.red - d); // 1秒に約14
+  if (Math.random() < dt * 8) FX.p.push({ x: P.x + (Math.random() - .5) * 20, y: P.y, z: 10, vx: 0, vy: 0, vz: 80 + Math.random() * 60, t: 0, l: .5, c: Math.random() < .5 ? '#ffb040' : '#ff5a1a' });
+  if ((P.lavaS = (P.lavaS || 0) - dt) <= 0) { P.lavaS = .6; sfx('fire'); FX.flash = Math.max(FX.flash, .12); }
+  if (P.hp <= 0) { P.hp = 0; P.red = 0; P.spOut = 0; G.proj = G.proj.filter(p => p.k !== 'spear'); P.act = { k: 'dead', t: 0, dur: 2.4 }; say('倒れてしまった…'); if (auth()) addCart(); else net.send({ t: 'faint' }); }
 }
 // キャンプ⇔狩り場の行き来(道の端まで歩く)
 function zoneStep(dt) {

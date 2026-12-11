@@ -204,7 +204,7 @@ function equipPanel() {
   const trial = it && st.equip[isW(it) ? 'w' : it.slot] !== it.id;
   show('<div class="shd"><h2>装備</h2>' + hubTabs('equipp') + '<button class="btn sub2" data-act="close">閉じる</button></div>' +
     '<div class="smwrap"><div class="pvcol"><canvas id="pv" class="pv big" width="320" height="360" aria-label="見た目のプレビュー"></canvas>' + (trial ? '<p class="trial">試しに着ています</p>' : '') + info + '</div>' +
-    '<div class="smlist"><div class="tabs">' + tabs.map(([k, n]) => '<button class="tab' + (eqTab === k ? ' on' : '') + '" data-eqtab="' + k + '">' + n + (k === 'gem' ? ' ' + st.gems.length : '') + '</button>').join('') + '</div>' + right + '</div></div>');
+    '<div class="smlist"><div class="tabs">' + tabs.map(([k, n]) => '<button class="tab' + (eqTab === k ? ' on' : '') + '" data-eqtab="' + k + '">' + n + (k === 'gem' ? '(持っている数 ' + st.gems.length + ')' : '') + '</button>').join('') + '</div>' + right + '</div></div>');
   if (trial) { const g = gearOf(st); g[isW(it) ? 'w' : it.slot] = it.id; if (isW(it)) g.wl = st.lv[it.id] || 0; drawPreview(g); } else drawPreview();
 }
 function chestPanel() {
