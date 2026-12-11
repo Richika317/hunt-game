@@ -940,7 +940,7 @@ function upP(dt) {
     else if (k === 'ult') { /* 奥義の動きは ultStep で */ }
     else if (k === 'drink') {
       P.x += v.x * 55 * dt; P.y += v.y * 55 * dt;
-      if (A.t >= A.dur && A.item) { const it = itemInfo(A.item); if (it.heal) { P.hp = P.maxHp; P.red = 0; } if (it.buff) { P.buffs[it.buff[0]] = it.buff[1]; say(A.item + ' の効果!'); } burst(P.x, P.y, 40, 14, '#ffd98a', 90); sfx(it.heal ? 'heal' : 'potion'); }
+      if (A.t >= A.dur && A.item) { const it = itemInfo(A.item); if (it.heal) { P.hp = P.maxHp; P.red = 0; } if (it.buff) { P.buffs[it.buff[0]] = it.buff[1]; say(A.item + ' の効果!'); } burst(P.x, P.y, 40, 14, '#ffd98a', 90); sfx(it.heal ? 'heal' : it.buff ? 'buff' : 'potion'); } // 強化系(アタック・ディフェンスなど)は姉妹作の能力アップの音
       else if (A.t >= A.dur) { P.hp = Math.min(P.maxHp, P.hp + A.heal * (1 + .15 * (P.sk.heal || 0))); P.red = Math.max(0, P.red - A.heal); burst(P.x, P.y, 40, 14, '#7fe07a', 90); sfx('heal'); } // 飲む音(se_drink)のあと、回復の音
     } else if (k === 'tired') { P.st = Math.min(100, P.st + 34 * dt); if (P.st >= 100) { P.act = null; P.tired = 0; } } // 息切れ: 満タンまで止まる
     else if (k === 'down' || k === 'flinch') { const f = Math.pow(.02, dt); P.x += A.vx * dt; P.y += A.vy * dt; A.vx *= f; A.vy *= f; }
