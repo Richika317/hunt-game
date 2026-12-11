@@ -145,8 +145,8 @@ function equipPanel() {
     return '<div class="eqslot' + (eqTab === k ? ' on' : '') + '"><button class="eqhead" data-eqtab="' + k + '"><span class="lab">' + NAMES[k] + gearIcon(it) + '</span><b>' + esc(it.name) + (lv ? ' <span class="lv">+' + lv + '</span>' : '') + '</b><small>' + statOf(it, lv) + '</small></button><div class="socks">' + socks + '</div></div>';
   };
   const skills = Object.entries(sk).map(([id, lv]) => '<li style="border-color:' + skill(id).color + '">' + esc(skill(id).name) + ' Lv' + lv + '</li>').join('');
-  const mid = ['w', 'g', 'b', 'k', 'f'].map(slotRow).join('') +
-    '<div class="eqslot' + (eqTab === 'preset' ? ' on' : '') + '"><button class="eqhead" data-eqtab="preset"><span class="lab">登録</span><b>装備のプリセット</b><small>' + st.presets.filter(Boolean).length + ' / 100 件</small></button></div>' +
+  const mid = ['w', 'g', 'b', 'k', 'f'].map(slotRow).join('');
+  const side = '<div class="eqslot' + (eqTab === 'preset' ? ' on' : '') + '"><button class="eqhead" data-eqtab="preset"><span class="lab">登録</span><b>装備のプリセット</b><small>' + st.presets.filter(Boolean).length + ' / 100 件</small></button></div>' +
     '<div class="eqslot' + (eqTab === 'gem' ? ' on' : '') + '"><button class="eqhead" data-eqtab="gem"><span class="lab">宝石</span><b>持っている宝石 ' + st.gems.length + '個</b><small>発動中のスキル</small></button>' + (skills ? '<ul class="chips">' + skills + '</ul>' : '<small class="nos">まだありません</small>') + '</div>';
   let right;
   if (eqTab === 'preset') { // 装備のプリセット: 今の装備(宝石も)を名前をつけて保存し、ワンタッチで呼び出す
@@ -165,7 +165,7 @@ function equipPanel() {
       return '<li class="gear' + (eq ? ' cur' : '') + '"><button class="eqpick" data-equip="' + it.id + '" data-from="eq"' + (eq ? ' disabled' : '') + '>' + gearIcon(it) + '<span class="eqtx"><b>' + esc(it.name) + (lv ? ' <span class="lv">+' + lv + '</span>' : '') + '</b><small>' + statOf(it, lv) + ' ' + (sl ? '◇'.repeat(sl) : '') + '</small>' + (eq ? '<span class="tag">装備中</span>' : '') + '</span></button></li>'; }).join('') : '<li class="note">持っていません。鍛冶屋で作れます</li>') + '</ul>';
   }
   show('<h2>装備</h2>' + hubTabs('equipp') + '<div class="eqwrap"><div class="pvcol"><canvas id="pv" class="pv big" width="320" height="360" aria-label="見た目のプレビュー"></canvas>' +
-    '<p class="note">攻撃 ×' + atkOf(gear(st.equip.w), st.lv[st.equip.w]).toFixed(2) + ' / 防御 ' + Math.round(totalDef(st) * 100) + '%</p></div><div class="eqmid">' + mid + '</div><div class="eqlist">' + right + '</div></div>' +
+    '<p class="note">攻撃 ×' + atkOf(gear(st.equip.w), st.lv[st.equip.w]).toFixed(2) + ' / 防御 ' + Math.round(totalDef(st) * 100) + '%</p>' + side + '</div><div class="eqmid">' + mid + '</div><div class="eqlist">' + right + '</div></div>' +
     '<button class="btn sub2" data-act="close">閉じる</button>');
   drawPreview();
 }
