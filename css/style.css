@@ -342,7 +342,13 @@ main{height:100%;display:grid;place-items:center}
 /* ---- 持ち主の画面の部品(assets/ui)。届いた絵に入れ替え ---- */
 .ugw .bar{height:9px;overflow:visible;background:url(../assets/ui/hp_bg.png) center/100% 100%;border:0;border-radius:99px;margin:6px 10px}
 .ugw .bar::after{content:"";position:absolute;inset:-8px -12px;background:url(../assets/ui/hp_capL.png) left center/auto 100% no-repeat,url(../assets/ui/hp_capR.png) right center/auto 100% no-repeat,url(../assets/ui/hp_rail.png) center/100% 100% repeat-x;pointer-events:none}
-.ugw .bar i{background:url(../assets/ui/gauge_fill.png) left center/100% 100% no-repeat;border-radius:99px}
+.ugw .bar i{background:linear-gradient(#e8c8ff,#a45cff 45%,#6a24d8);border-radius:99px;box-shadow:inset 0 1px 0 #fff8}
+/* 満タン: 紫に光って脈打つ */
+.ugw.full .bar{animation:none;box-shadow:none}
+.ugw.full .bar i{background:linear-gradient(#fff,#d6a8ff 40%,#9a4aff);animation:ugfull .8s ease-in-out infinite}
+.ugw.full>span{color:#f0dcff;animation:ugtxt .8s ease-in-out infinite}
+@keyframes ugtxt{0%,100%{text-shadow:0 0 4px #b06aff,0 1px 2px #000}50%{text-shadow:0 0 10px #d8a8ff,0 0 4px #fff,0 1px 2px #000}}
+@keyframes ugfull{0%,100%{filter:brightness(1);box-shadow:0 0 6px 1px #b06aff}50%{filter:brightness(1.35);box-shadow:0 0 16px 5px #c88aff}}
 #tm{background:url(../assets/ui/time_frame.png) center/100% 100% no-repeat;padding:10px 22px 9px;color:#ffe7b0;text-shadow:0 2px 2px #000;margin-bottom:2px}
 .orbs{display:inline-flex;gap:2px;vertical-align:middle;margin-left:4px}.orbs img{width:16px;height:16px}
 .bf{display:inline-flex;gap:3px;vertical-align:middle}.bf img{width:22px;height:22px;filter:drop-shadow(0 1px 2px #000)}

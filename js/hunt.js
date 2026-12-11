@@ -1230,7 +1230,8 @@ export function huntHud() {
   const sn = MOVES[P.wt].stock, orb = sn === '回避' ? 'stock_ev' : 'stock_ct', ex = sn ? [sn + '<span class="orbs">' + Array.from({ length: STOCK_MAX }, (_, i) => '<img src="assets/fx/' + (i < P.stock ? orb : 'stock_empty') + '.png" alt="">').join('') + '</span>', P.stock / STOCK_MAX * 100, sn === '回避' ? '#7ad8ff' : '#ff6a6a'] : null; // MP は上のゲージへ
   el.exw.hidden = !ex; el.exw.classList.toggle('mp', P.wt === 'mg'); if (ex) { if (el.exl.dataset.v !== ex[0]) { el.exl.innerHTML = ex[0]; el.exl.dataset.v = ex[0]; } el.ex.style.width = ex[1] + '%'; el.ex.style.background = ex[2]; }
   el.buf = el.buf || $('jbuf'); el.buf.hidden = !(P.jbuf > 0);
-  el.ug = el.ug || $('ug'); el.ug.style.width = P.gauge + '%'; el.ug.parentNode.classList.toggle('full', P.gauge >= 100);
+  el.ug = el.ug || $('ug'); el.ug.style.width = P.gauge + '%'; const ugFull = P.gauge >= 100; el.ug.parentNode.parentNode.classList.toggle('full', ugFull);
+  if (ugFull && !G.ugWas) { sfx('rare'); say('技ゲージが満タン! 奥義が使える'); } G.ugWas = ugFull; // 満タンになった瞬間に音
   const party = net ? [...remotes.values()].map(r => '<div><span>' + escName(r.name) + '</span><i style="width:' + Math.max(0, r.hp) + '%"></i></div>').join('') : '';
   if (el.party.dataset.v !== party) { el.party.innerHTML = party; el.party.dataset.v = party; }
 }
