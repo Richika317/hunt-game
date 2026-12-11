@@ -149,6 +149,13 @@ function faceInput() { const am = aimFrom(P.x, P.y); if (am != null) { P.a = am;
 const STOCK_MAX = 5;
 const hitsOf = A => A.hits || (A.hit != null ? [A.hit] : []);
 const lastHit = A => { const h = hitsOf(A); return h.length ? h[h.length - 1] : A.cut ? A.cut.t1 : null; };
+// 左クリックの技(連撃)で、モンスターが届く所にいれば自動でモンスターの方を向く(弓などの飛び道具は除く。魔法は杖で殴る技だけ)
+function autoFace(k, d) {
+  if (P.wt === 'bw' || d.proj || d.beam || !MOVES[P.wt].combo.includes(k)) return;
+  if (!M || M.hp <= 0 || M.mode === 'dead' || P.zone === 'camp') return;
+  const dist = Math.hypot(M.x - P.x, M.y - P.y), reach = (d.rng || 80) + (d.lg || 0) + (M.r || 50) + 20;
+  if (dist <= reach) { P.a = Math.atan2(M.y - P.y, M.x - P.x); if (Math.abs(Math.cos(P.a)) > .1) P.face = Math.cos(P.a) > 0 ? 1 : -1; }
+}
 // 技を始める(MP・スタミナ・ストックが足りなければ始めない)
 function startMove(k, o) {
   const d = ACTS[k]; if (!d) return false;
@@ -156,6 +163,7 @@ function startMove(k, o) {
   if (d.cost && P.st < d.cost * .5) { say('スタミナが足りない'); return false; }
   if (d.stock && P.stock < d.stock) { say(MOVES[P.wt].stock + 'ストックが足りない(' + P.stock + '/' + d.stock + ')'); return false; }
   if (d.mp) P.mp -= d.mp; if (d.cost && !P.buffs.stam) P.st = Math.max(0, P.st - d.cost);
+  autoFace(k, d);
   begin(act(k, o)); return true;
 }
 // 今の行動を中断して次を出せるか
@@ -1945,3 +1953,5 @@ export const debugM = o => { if (M) Object.assign(M, o); };
 export const debugParty = rs => { for (const r of rs) { remotes.set(r.id, r); if (r.say) bubbles.set(r.id, { text: r.say, until: performance.now() + 60000 }); } G.dbgParty = 1; }; // 試験用: 仮の仲間
 export const debugG = o => { if (G) Object.assign(G, o); };
 export const debugDie = () => { if (P && P.hp > 0) die(); }; // 試験用
+export const debugA = () => P && { a: +P.a.toFixed(2), act: P.act && P.act.k }; // 試験用
+export const debugTap = id => wTap(id); // 試験用
