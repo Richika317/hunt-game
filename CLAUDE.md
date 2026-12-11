@@ -46,6 +46,7 @@
 - js/dragon.js: 紅蓮竜の描画と動き(dragonPose のキーフレーム)。今は assets/dragon の部品(関節の球つき)で描いている。assets/dragon2 の細かい部品は別々に描かれていて元絵と形が合わず、使えなかった(持ち主の絵なので消していない)。奥の部品は前もって暗くした絵(dark)を使う(毎フレーム filter や shadowBlur を使うと重くなる)。
   紅蓮竜の技は hunt.js の dragonStep(ゴーレムとは別): 噛みつき三連 dbite3・踏みつけ claw・しっぽなぎ払い dsweep(後ろ)・翼の突風 dwing・首を振るブレス breath・火球三連 dfball・飛びかかり dpounce・咆哮、必殺は紅蓮流星 dsky(空から火の列)と紅蓮爆炎 dnova(炎の柱の輪が3重に広がる)。
   モンスターごとに技と動きは別々に作る(ほかのモンスターの使い回しにしない)。
+- js/rig.js: 全身1枚から切り分けたモンスターの部品(tools/cut_monster.py が作る rig.js)を関節の角度で描く。切り分けは docs/monster_cut.md の「道具」。
 - js/hunt.js の MDEF: モンスターごとの描き方・当たり判定・部位・呼び名・必殺技の名前。新しいモンスターはここに足し、choose と upM に攻撃を足す。
 - js/sprites.js: キャラとゴーレムの描画。キャラは部品(顔・髪4枚・防具・武器)を関節の角度で動かす。
   技の動きは defKF(キーフレーム。u=0.5 が当たる瞬間)、奥義は ultPose/ULT_HITS。
@@ -65,11 +66,12 @@
 - one.py 武器ID 技 時刻: 1コマを大きく。runsheet.py: 走りと歩きのコマ。ultsheet.py: 奥義のコマ。
 - moves2.py [武器…]: 全操作を実演して撮影 → mkgif.py 武器…: GIFにする。strip.py 武器 開始秒 終了秒 枚数: 撮影からコマを抜き出す。
 - wtest.py 武器…: 操作ごとの技・ストック・ダメージを数値で確認。ui.py / pre.py / fin.py: 画面写真と装備・プリセットの動作確認。
+- cut_monster.py grid/cut: モンスターの元絵1枚を関節ごとに切り分ける(docs/monster_cut.md)。
 - monsheet.py [モンスターID] [コマ数]: モンスターの全モーションのコマ画像(/tmp/sh/<ID>_1〜3.png)。新しいモンスターは中の MONS に足す。
 - sprite_view.html: キャラとモンスターだけを描く確認用ページ(上の道具が使う)。`<base href="/">` が無いと画像が読めず仮の絵が写る。
 
 ## 残っている作業
-- 紅蓮竜は実装済み(クエスト・素材7種・武器8種(段階4)・防具(シリーズ4)・図鑑)。元絵1枚(発注リスト dragon_cut_A/B)が届いたら docs/monster_cut.md の方法で切り分けて組み直す。
+- 紅蓮竜は実装済み(クエスト・素材7種・武器8種(段階4)・防具(シリーズ4)・図鑑)。元絵1枚(発注リスト dragon_cut_A/B)が届いたら docs/monster_cut.md の方法で切り分けて組み直す(切り分けの道具 cut_monster.py と描く仕組み js/rig.js は用意済み。あとは tools/cuts/dragon.json を書き、dragon.js を rig で描くように替える)。
 - ほかのモンスター(オーク族長・影狼・堕ちた騎士)。1体ごとに docs/new_monster_checklist.md の全部(素材・武器・防具も)。画像は発注リストに入れてある。
 - 届いた画像は入れ替え済み: エフェクト(assets/fx、core.js の spr/fxs で描く)、画面の部品(assets/ui)、村の建物と人(assets/town, assets/npc)。
   岩(assets/rocks): 岩場・投げる岩・持ち上げる岩・倒した後の岩の山。ゴーレムが突進でぶつかった岩場は砕けて消える(breakRock、マルチは rockbreak で同期)。

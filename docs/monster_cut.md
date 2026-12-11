@@ -14,3 +14,12 @@
 - 体に隠れた所(奥の脚の付け根など)は描かれていないので、奥の脚・奥の翼は手前の物を少し小さく暗くして使う。
 - 壊れた姿の部品は、同じ切り方で壊れた姿の元絵から切る。
 - 確認: 角度を全部0にして元絵と重ね、ずれがないこと。そのあと monsheet.py で全部の動き。
+
+## 道具(tools/cut_monster.py と js/rig.js)
+1. `python3 tools/cut_monster.py grid 元絵.png` → /tmp/cut/grid.png(座標の目盛り入り)を見て、切り口の形(poly)と回る点(pivot)を決める。
+2. tools/cuts/<モンスター>.json に切り方を書く(書き方は cut_monster.py の先頭)。奥の脚・奥の翼は copies で手前の部品を写す。壊れた姿は "broken" と元絵の B を指定、部位は "grp"。
+3. `python3 tools/cut_monster.py cut tools/cuts/<モンスター>.json` → 出力先に部品の絵と rig.json / rig.js。
+   /tmp/cut/check.png の左下(赤=ずれ)がほぼ空になるまで poly を直す(赤が出る所は、どの部品にも入っていない所)。
+4. ゲームでは `import R from '../assets/<出力先>/rig.js'` → `prepRig(R, 'assets/<出力先>')` → `drawRig(R, 角度, 大きさ, 壊れた部位)`。
+   角度は部品名ごと(+ で絵の上で時計回り)。親が回ると子もいっしょに回る。口の位置などは rigPoint で求める。
+5. 部品の絵を足したら `python3 tools/manifest.py`。
