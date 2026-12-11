@@ -393,8 +393,8 @@ function showResult(r) {
   result = r;
   const stats = '<dl><dt>経過時間</dt><dd>' + fmt(r.time) + '</dd>' + Object.entries((MONSTERS[r.mon] || MONSTERS.golem).parts).filter(([, pt]) => pt.brk).map(([k, pt]) => '<dt>' + esc(pt.name) + '破壊</dt><dd>' + ((r.broken || {})[k] ? '成功' : '—') + '</dd>').join('') + '<dt>倒れた回数</dt><dd>' + r.carts + ' / 3</dd><dt>回避成功</dt><dd>' + r.dodge + '回</dd></dl>';
   const back = '<button class="btn" data-act="back">' + (net ? 'ギルド酒場へ戻る' : '村へ戻る') + '</button>';
-  if (r.clear) show('<h2>クエストクリア!</h2><p class="sub">討伐タイム ' + fmt(r.time) + ' / 報酬 ' + r.zenny + ' G</p>' + stats + '<ul class="chips">' + r.items.map(([k, n]) => '<li' + (k === '地脈の宝玉' ? ' class="rare"' : '') + '>' + esc(k) + ' ×' + n + '</li>').join('') + '</ul><p class="sv" id="sv">セーブ中…</p>' + back);
-  else { show('<div class="qfail"><p class="qft">QUEST FAILED</p><p class="qfs">' + esc(r.why) + '</p>' + back + '<p class="sv" id="sv">セーブ中…</p></div>'); ov.classList.add('fail'); } // 失敗: 後ろが見えるくらいの暗転にカタカナの大きな文字。戻るボタンはそれぞれが押す
+  if (r.clear) show('<img class="qimg qclear" src="assets/ui/quest_clear.png" alt="QUEST CLEAR"><p class="sub">討伐タイム ' + fmt(r.time) + ' / 報酬 ' + r.zenny + ' G</p>' + stats + '<ul class="chips">' + r.items.map(([k, n]) => '<li' + (k === '地脈の宝玉' ? ' class="rare"' : '') + '>' + esc(k) + ' ×' + n + '</li>').join('') + '</ul><p class="sv" id="sv">セーブ中…</p>' + back);
+  else { show('<div class="qfail"><img class="qft qimg" src="assets/ui/quest_failed.png" alt="QUEST FAILED"><p class="qfs">' + esc(r.why) + '</p>' + back + '<p class="sv" id="sv">セーブ中…</p></div>'); ov.classList.add('fail'); } // 失敗: 後ろが見えるくらいの暗転にカタカナの大きな文字。戻るボタンはそれぞれが押す
   S.recordHunt({ ...r, broken: r.broken }).then(() => { const e = $('sv'); if (e) e.textContent = S.state().status.text; }); // 帰還後に自動セーブ
 }
 function backFromHunt() {
