@@ -7,7 +7,7 @@
 // - ページを閉じる瞬間などでクラウド送信が間に合わなくても、端末の控えが残る。
 // - 次にログインしたとき、端末の控えのほうが新しければクラウドへ送り直す。
 import cfg from './firebase-config.js';
-import { cleanAp } from './data.js';
+import { cleanAp, POUCH_SLOTS } from './data.js';
 import { cleanGems } from './gems.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -51,6 +51,8 @@ function norm(d) {
   b.stats.pouch = {};
   if (s.pouch && typeof s.pouch === 'object') for (const [k, v] of Object.entries(s.pouch)) if (k.length < 40 && (v | 0) > 0) b.stats.pouch[rn(k)] = (b.stats.pouch[rn(k)] || 0) + (v | 0);
   if (!s.pouch) { b.stats.pouch['ポーション'] = 10; if ((s.potG | 0) > 0) b.stats.pouch['ハイポーション'] = Math.min(5, s.potG | 0); } // はじめは手持ちにポーション10個
+  // 手持ちは10マスまで。あふれた分はチェストへ戻す
+  for (const k of Object.keys(b.stats.pouch).slice(POUCH_SLOTS)) { b.items[k] = (b.items[k] || 0) + b.stats.pouch[k]; delete b.stats.pouch[k]; }
   b.stats.potG = 0;
   if (typeof s.hname === 'string') b.stats.hname = s.hname.slice(0, 12);
   Object.assign(b.stats, cleanGems({ gems: s.gems, sock: s.sock }));

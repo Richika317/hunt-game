@@ -201,7 +201,7 @@ export const RECIPES = [
   { out: 'ディフェンスポーション', n: 2, in: { 'ハチミツ': 1, [MAT.kCloth]: 1 } }, // 黒鉄の塊でも2つ
 ];
 export const itemInfo = n => ITEMS[n] || { key: '', cat: 'mat', desc: '', icon: ['rock', '#8a8070'] };
-export const POUCH_SLOTS = 24; // 手持ちのマス数
+export const POUCH_SLOTS = 10; // 手持ちのマス数(持ち主の希望で10)
 
 // アイテム屋(買った物はチェストへ)
 export const SHOP = [
