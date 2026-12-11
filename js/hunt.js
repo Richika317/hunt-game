@@ -1843,7 +1843,7 @@ export function huntHud() {
   el.buf = el.buf || $('jbuf'); el.buf.hidden = !(P.jbuf > 0);
   el.ug = el.ug || $('ug'); el.ug.style.width = P.gauge + '%'; const ugFull = P.gauge >= 100; el.ug.parentNode.parentNode.classList.toggle('full', ugFull);
   if (ugFull && !G.ugWas) { sfx('rare'); say('技ゲージが満タン! 奥義が使える'); } G.ugWas = ugFull; // 満タンになった瞬間に音
-  const party = net ? [...remotes.values()].slice(0, 7).map(r => '<div class="pm' + (r.hp <= 0 ? ' down' : '') + '"><div class="pn"><span>' + escName(r.name) + '</span><em>▶</em><img src="assets/ui/wi_' + String(r.look && r.look.w || 'gs').slice(0, 2) + '.png" alt=""></div><i><b style="width:' + Math.max(0, Math.min(100, r.hp | 0)) + '%"></b></i></div>').join('') : '';
+  const party = (net || G.dbgParty) ? [...remotes.values()].slice(0, 7).map(r => '<div class="pm' + (r.hp <= 0 ? ' down' : '') + '"><div class="pn"><span>' + escName(r.name) + '</span><em>▶</em><img src="assets/ui/wi_' + String(r.look && r.look.w || 'gs').slice(0, 2) + '.png" alt=""></div><i><b style="width:' + Math.max(0, Math.min(100, r.hp | 0)) + '%"></b></i></div>').join('') : '';
   if (el.party.dataset.v !== party) { el.party.innerHTML = party; el.party.dataset.v = party; }
 }
 const escName = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -1868,4 +1868,5 @@ export const debugJ = () => G && (G.jlog || []);
 // 試験用: 岩場の位置と、モンスターを置く
 export const debugRocks = () => rocks.map(o => ({ id: o.id, x: Math.round(o.x), y: Math.round(o.y), r: Math.round(o.r) }));
 export const debugM = o => { if (M) Object.assign(M, o); };
+export const debugParty = rs => { for (const r of rs) remotes.set(r.id, r); G.dbgParty = 1; }; // 試験用: 仮の仲間
 export const debugG = o => { if (G) Object.assign(G, o); };

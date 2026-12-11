@@ -102,7 +102,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Goth
 #party .pn{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;height:20px}
 #party .pn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:120px}
 #party .pn em{font-style:normal;color:#e8c06a;font-size:10px}
-#party .pn img{height:18px;width:auto;filter:drop-shadow(0 1px 1px #000)}
+#party .pn img{height:18px;width:auto;padding:2px;background:#f6ead0;border:1px solid #e8c06a;border-radius:50%;aspect-ratio:1;object-fit:contain}
 #party i{display:block;height:6px;background:#2a1a10;border-radius:3px;overflow:hidden;margin-top:2px}
 #party i b{display:block;height:100%;background:linear-gradient(#9cf07e,#5cbf48);border-radius:3px}
 #party .down{opacity:.5}
