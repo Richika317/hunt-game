@@ -868,6 +868,8 @@ jz.addEventListener('pointerdown', e => { e.preventDefault(); jid = e.pointerId;
 jz.addEventListener('pointermove', e => { if (e.pointerId !== jid) return; let dx = e.clientX - jo.x, dy = e.clientY - jo.y; const l = Math.hypot(dx, dy); joy.run = l > 80; const m = Math.min(l, 50); if (l > 0) { dx = dx / l * m; dy = dy / l * m; } joy.x = dx / 50; joy.y = dy / 50; kn.firstChild.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; });
 const jEnd = e => { if (e.pointerId !== jid) return; jid = null; joy.x = joy.y = 0; joy.run = false; kn.style.display = 'none'; };
 jz.addEventListener('pointerup', jEnd); jz.addEventListener('pointercancel', jEnd);
+// パソコン: 狩りの間はマウスホイールの前後で右下のアイテムを切り替える
+{ let wt = 0; cv.addEventListener('wheel', e => { if (scene !== 'hunt' || !ov.hidden || paused) return; e.preventDefault(); const n = performance.now(); if (n - wt < 110 || Math.abs(e.deltaY) < 1) return; wt = n; huntPress(e.deltaY > 0 ? 'itemNext' : 'itemPrev'); }, { passive: false }); }
 // スマホ: 画面の右側をすばやくなぞると、その向きに回避
 { const sz = $('swz'); let sw = null;
   sz.addEventListener('pointerdown', e => { e.preventDefault(); sw = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }; try { sz.setPointerCapture(e.pointerId); } catch { /* 無視 */ } });
