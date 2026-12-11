@@ -267,8 +267,8 @@ export function huntPress(k) {
     if (mv.blink && P.blinkCD > 0) return; // 瞬間移動は続けて使えない
     if (mv.blink) { // 魔法: 瞬間移動
       P.blinkCD = .75;
-      burst(P.x, P.y, 40, 14, '#b48cff', 160); P.x += Math.cos(a) * 150; P.y += Math.sin(a) * 150; pushOut(P, 40);
-      burst(P.x, P.y, 40, 14, '#b48cff', 160); act('blink', { dur: .38, a }); P.inv = Math.max(P.inv, .3); return;
+      burst(P.x, P.y, 40, 14, '#b48cff', 160); fxs('mg_out', P.x, P.y, 50, 120, .45, { hold: .3 }); P.x += Math.cos(a) * 150; P.y += Math.sin(a) * 150; pushOut(P, 40);
+      burst(P.x, P.y, 40, 14, '#b48cff', 160); fxs('mg_in', P.x, P.y, 50, 120, .45, { pop: 1, hold: .3 }); act('blink', { dur: .38, a }); P.inv = Math.max(P.inv, .3); return;
     }
     act('roll', { dur: P.wt === 'db' ? .4 : .48, a, sx: P.x, sy: P.y }); return;
   }
@@ -342,7 +342,7 @@ function trail(x1, y1, x2, y2, c) { FX.lines.push({ x1, y1, x2, y2, t: 0, l: .22
 // ---------- 当たり判定・ダメージ ----------
 const hitParts = () => M.air ? [] : MD().hit(M); // 跳んでいる間は当たらない
 // 武器ごとの技のエフェクトの絵(assets/fx。持ち主の fx_katana・fx_gs・fx_db)。無い技は共通の slash_w/g/r
-const WFX = { kt1: 'kt_men', kt2: 'kt_do', kt3: 'kt_tsuki', ktCs: 'kt_age', kt3s: 'kt_do', gs1: 'gs_down', gs2: 'gs_sweep', gsO: 'gs_parry', ax1: 'ax_down', axO: 'ax_up', db1: 'db_a', db2: 'db_b', db3: 'db_c', db4: 'db_spin' };
+const WFX = { kt1: 'kt_men', kt2: 'kt_do', kt3: 'kt_tsuki', ktCs: 'kt_age', kt3s: 'kt_do', gs1: 'gs_down', gs2: 'gs_sweep', gsO: 'gs_parry', mg1: 'mg_hit', mg2: 'mg_hit', mg3: 'mg_hit', ax1: 'ax_down', axO: 'ax_up', db1: 'db_a', db2: 'db_b', db3: 'db_c', db4: 'db_spin' };
 const fxOf = A => A.k === 'axR' ? 'ax_drop' : A.k === 'gsR' ? ['gs_c1', 'gs_c1', 'gs_c2', 'gs_c3', 'gs_crit'][Math.min(4, A.lv || 0)] : WFX[A.k];
 const CUTFX = { kt4: 'kt_nuke', ktD: 'kt_nuke', dbD: 'db_dash' }; // 切り抜けの通り道に残る一閃
 const SPARK = { kt: 'kt_spark', db: 'db_spark', gs: 'gs_guard', ax: 'ax_guard' }; // 当たった所の火花
@@ -368,7 +368,7 @@ function swing(A) {
     const pr = MD().parts[q.k].pr; if (!best || pr > best.pr) best = Object.assign({ pr }, q);
   }
   if (!best) return;
-  if (A.mpGain) P.mp = Math.min(100, P.mp + A.mpGain); // 杖で殴るとMPが戻る
+  if (A.mpGain) { P.mp = Math.min(100, P.mp + A.mpGain); fxs('mg_mp', P.x, P.y, 60, 46, .6, { hold: .3, vz: 40 }); if (A.k === 'mg3') fxs('mg_burst', best.x, best.y, 80, 150, .3, { pop: 1, hold: .3 }); } // 杖で殴るとMPが戻る(青い光の粒)
   hitPart(best, dmg, Math.min(3, lv), A.k, A.weak || 0, true);
 }
 // 一番優先度の高い部位に当てる(切り抜け・乱舞など、位置が決まっている当たり)
@@ -417,12 +417,14 @@ function shoot(A) {
   const off = P.wt === 'mg' ? 92 : 24; // 魔法は杖の先から
   G.proj.push({ x: P.x + c * off, y: P.y + s2 * off, z: P.wt === 'mg' ? 78 : 40, a: P.a, vx: c * spd, vy: s2 * spd, life: P.wt === 'bw' ? 720 / spd : pj.life, k: pj.k, dmg, r: pj.r + bl * 2, aoe: pj.aoe || 0, n: 1, hit: new Set(), lv, mk: A.k });
   sfx(pj.k === 'arrow' ? 'swing' : 'charge', pj.k === 'fb' ? 2 : 1);
+  if (P.wt === 'mg') fxs('mg_tip', P.x + c * off, P.y + s2 * off, 78, 80, .25, { pop: 1, hold: .3, rot: Math.atan2(s2 * YS, c) }); // 杖の先に集まる光
 }
 // 光線(魔法の雷光・弓の光の一閃)。dmg が 0 なら見た目だけ
 function beam(len, w, dmg, k, col, zig, life) {
   const off = P.wt === 'bw' ? 34 : 98, z = P.wt === 'bw' ? 48 : 68; // 弓の先・杖の先から出す
   const x1 = P.x + Math.cos(P.a) * off, y1 = P.y + Math.sin(P.a) * off, x2 = P.x + Math.cos(P.a) * len, y2 = P.y + Math.sin(P.a) * len;
-  FX.lines.push({ x1, y1, x2, y2, t: 0, l: life || .35, c: col, w, z, zig, core: 1, grow: 1, img: P.wt === 'bw' ? 'issen' : 'beam' });
+  FX.lines.push({ x1, y1, x2, y2, t: 0, l: life || .35, c: col, w, z, zig, core: 1, grow: 1, img: P.wt === 'bw' ? 'issen' : 'mg_bolt' }); // 魔法の雷光は持ち主の mg_bolt
+  if (P.wt === 'mg') fxs('mg_boltroot', x1, y1, z, 150, life || .35, { pop: 1, hold: .4 });
   FX.shake = Math.max(FX.shake, 7);
   if (dmg) beamHit(len, w, dmg, k, col);
 }
@@ -653,7 +655,7 @@ function stepProj(dt) {
     if (p.aoe) { explode(p); p.life = 0; continue; }
     parts.sort((a, b) => MD().parts[b.k].pr - MD().parts[a.k].pr);
     p.hit.add(parts[0].k); hitPart(parts[0], p.dmg, p.lv, p.mk, 0, p.k === 'spear');
-    if (p.k === 'fb') burst(p.x, p.y, 40, 10, '#ff9a3a', 200);
+    if (p.k === 'fb') { burst(p.x, p.y, 40, 10, '#ff9a3a', 200); fxs('mg_fire', p.x, p.y, p.z ?? 40, 110, .4, { pop: 1, hold: .35 }); } // 火球の爆発
     if (p.k === 'spear') { // 当たった槍: 溜め投げなら持ち主がそこへ飛ぶ。そうでなければ戻ってくる
       if (p.warp && P.hp > 0 && (!P.act || free(P.act))) { const d = Math.hypot(p.x - P.x, p.y - P.y), st = Math.max(0, d - 70); act('spW', { sx: P.x, sy: P.y, tx: P.x + (p.x - P.x) / (d || 1) * st, ty: P.y + (p.y - P.y) / (d || 1) * st }); P.a = Math.atan2(p.y - P.y, p.x - P.x); trail(P.x, P.y, p.x, p.y, 'rgba(140,190,255,.8)'); sfx('roll'); p.life = 0; P.spCatch = 1; }
       else { p.ret = 1; p.life = 9; }
@@ -843,14 +845,14 @@ function stepSeq(A) {
 function cone(A) {
   const c = A.cone; sfx('ice'); if (M.mode === 'dead') return;
   let best = null; for (const q of hitParts()) { const dx = q.x - P.x, dy = q.y - P.y, d = Math.hypot(dx, dy); if (d > c.rng + q.r) continue; if (d > q.r && Math.abs(ad(Math.atan2(dy, dx), P.a)) > c.arc / 2 + Math.asin(Math.min(1, q.r / d))) continue; const pr = MD().parts[q.k].pr; if (!best || pr > best.pr) best = Object.assign({ pr }, q); }
-  if (best) hitPart(best, c.dmg, 0, 'mgI', 0, false);
+  if (best) { hitPart(best, c.dmg, 0, 'mgI', 0, false); if (Math.random() < .4) fxs('mg_iceflower', best.x, best.y, 70, 80, .45, { pop: 1, hold: .4, rot: Math.random() * TAU }); } // 凍りついた氷の花
 }
 // ヒール: 自分と、画面に見えている仲間の体力を30%回復
 function healAll() {
   healMe(); FX.rings.push({ x: P.x, y: P.y, t: 0, R: 520, l: .8, c: '#8affb0', w: 8, fill: 'rgba(120,255,160,.12)' }); sfx('potion');
   if (net) { const m = { t: 'heal', x: Math.round(P.x), y: Math.round(P.y) }; if (net.isHost) net.broadcast(m); else net.send(m); }
 }
-function healMe() { if (P.hp <= 0) return; fxs('heal', P.x, P.y, 60, 170, 1.1, { fadeIn: 1, hold: .5 }); const h = P.maxHp * .3; P.hp = Math.min(P.maxHp, P.hp + h); P.red = Math.max(0, P.red - h); burst(P.x, P.y, 40, 20, '#8affb0', 140); say('体力が回復した'); }
+function healMe() { if (P.hp <= 0) return; fxs('mg_heal', P.x, P.y, 50, 150, 1.1, { fadeIn: 1, hold: .5 }); const h = P.maxHp * .3; P.hp = Math.min(P.maxHp, P.hp + h); P.red = Math.max(0, P.red - h); burst(P.x, P.y, 40, 20, '#8affb0', 140); say('体力が回復した'); }
 
 // ---------- 更新: 自分のハンター ----------
 function upP(dt) {
@@ -923,7 +925,7 @@ function upP(dt) {
       if (A.mpDrain) { P.mp -= A.mpDrain * dt; if (P.mp <= 0) { P.mp = 0; P.act = null; say('MPが足りない'); return; } }
       P.x += v.x * 165 * .3 * dt; P.y += v.y * 165 * .3 * dt; turnTo(5);
       A.nt = (A.nt || 0) - dt;
-      if (A.cone && Math.random() < .25) fxs('frost', P.x + Math.cos(P.a) * 170, P.y + Math.sin(P.a) * 170, 52, 300, .35, { rot: Math.atan2(Math.sin(P.a) * YS, Math.cos(P.a)), alpha: .28, hold: .2, add: 0 }); // 氷は薄く(敵が見えるように)
+      if (A.cone && Math.random() < .25) fxs('mg_frost', P.x + Math.cos(P.a) * 150, P.y + Math.sin(P.a) * 150, 60, 280, .35, { rot: Math.atan2(Math.sin(P.a) * YS, Math.cos(P.a)) + Math.PI, alpha: .45, hold: .2 }); // 持ち主の冷気(絵は左向きに広がるので反転) // 氷は薄く(敵が見えるように)
       if (A.cone) for (let i = 0; i < 1; i++) { const a = P.a + (Math.random() - .5) * A.cone.arc, sp = 300 + Math.random() * 200; FX.p.push({ x: P.x + Math.cos(P.a) * 100, y: P.y + Math.sin(P.a) * 100, z: 52, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 10, t: 0, l: .38, c: Math.random() < .5 ? '#d8f4ff' : '#8ad0ff' }); }
       if (A.nt <= 0) { A.nt = A.every; if (A.cone) cone(A); else swing(A); }
     } else if (k === 'gsC' || k === 'axC' || k === 'bwC' || k === 'spC' || k === 'mgT') { // 溜め
