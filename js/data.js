@@ -167,6 +167,7 @@ export const ITEMS = {
   'エクスポーション': { key: 'elixir', cat: 'use', max: 2, heal: 999, desc: '体力を全回復する', icon: ['bottle', '#e04a8a', '#ffd98a'] },
   'スタミナポーション': { key: 'stamina', cat: 'use', max: 3, buff: ['stam', 90], desc: '90秒間スタミナが減らない', icon: ['bottle', '#f0b030'] },
   'アタックポーション': { key: 'might', cat: 'use', max: 3, buff: ['atk', 120], desc: '120秒間 攻撃力 +10%', icon: ['bottle', '#d83a2a'] },
+  'テレポートクリスタル': { key: 'teleport', cat: 'use', max: 3, tele: 5, desc: '狩り場で使うと5秒の詠唱のあとベースキャンプへ戻る(回避でやめられる)', icon: ['gem', '#6ac8ff'] },
   'ディフェンスポーション': { key: 'armor', cat: 'use', max: 3, buff: ['def', 120], desc: '120秒間 受けるダメージ -15%', icon: ['bottle', '#5a8ae0'] },
   // 農場
   '薬草': { key: 'herb', cat: 'farm', desc: 'ポーションの材料', icon: ['leaf', '#5ac44a'] },
@@ -206,6 +207,7 @@ export const POUCH_SLOTS = 24; // 手持ちのマス数
 export const SHOP = [
   { id: 'ポーション', name: 'ポーション', desc: '体力を回復する', z: 30 },
   { id: 'ハイポーション', name: 'ハイポーション', desc: '体力を大きく回復する', z: 80 },
+  { id: 'テレポートクリスタル', name: 'テレポートクリスタル', desc: '狩り場からベースキャンプへ戻る(詠唱5秒)', z: 120 },
   { id: '薬草の種', name: '薬草の種', desc: '農場で薬草が育つ(10分)', z: 20 },
   { id: 'キノコの菌床', name: 'キノコの菌床', desc: '農場で美味しいキノコが育つ(20分)', z: 30 },
   { id: '蜜花の種', name: '蜜花の種', desc: '農場でハチミツがとれる(30分)', z: 50 },

@@ -276,7 +276,9 @@ function hunterPose(h, look) {
     const u = Math.min(1, (t2 - .8) / .4), e = u * u * (3 - 2 * u); p.rot = 1.5 * (1 - e); p.hip = 27 * (1 - e) + 8 * Math.sin(Math.PI * e); p.nT = 1.3 * (1 - e) + .4 * e; p.nS = -2.0 * (1 - e) - .35 * e; p.fT = .4 * (1 - e) - .4 * e; p.fS = -1.6 * (1 - e) - .3 * e; p.nU = -.6 * (1 - e) + .1 * e; p.nF = .2; p.fU = -.5 * (1 - e); p.lean = .4 * Math.sin(Math.PI * e); return p;
   }
   if (k === 'tired') { const b = Math.sin(t / 170); Object.assign(p, { lean: .6 + .04 * b, hip: 7 + 1.2 * b, nT: .55, nS: -.7, fT: -.15, fS: -.6, nU: .75, nF: -.4, fU: .6, fF: -.3, head: .35 + .05 * b, chest: -.05 * b }); return p; } // 膝に手をついて肩で息をする
+  if (k === 'revive') { const b = Math.sin(t / 140); Object.assign(p, { hip: 14, nT: 1.25, nS: -2, fT: .2, fS: -1.2, lean: .45, nU: 1.3 + .15 * b, nF: .5, fU: 1.1 - .15 * b, fF: .6, head: .35 }); return p; } // しゃがんで仲間を起こす
   if (k === 'dead') { p.rot = 1.35; p.nU = -1; p.fU = -.7; return p; }
+  if (k === 'tele') { const b = Math.sin(t / 160) * .05; Object.assign(p, { nU: 2.9 + b, nF: .25, fU: 2.6 - b, fF: .35, head: -.35, hip: 3 }); return p; } // クリスタルを掲げて詠唱
   if (k === 'drink') { p.nU = 2.3; p.nF = 1.4; p.head = -.25; return p; }
   if (k === 'whet') { p.hip = 12; p.nT = p.fT = 1.3; p.nS = p.fS = -2; p.w = Math.PI; p.nU = .9; p.nF = .6; p.fU = .7; p.fF = .9; p.lean = .25; return p; }
   if (k === 'ears') { p.nU = 2.7; p.nF = 1.9; p.fU = 2.5; p.fF = 1.9; p.head = .15; return p; }

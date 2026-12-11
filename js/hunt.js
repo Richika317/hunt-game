@@ -109,7 +109,8 @@ function bindNet() {
     net.on('cbreak', m => { if (!net.isHost) breakCrystal(m.i | 0); });
     net.on('say', m => { if (!net.isHost) { const t = String(m.msg).slice(0, 60); say(t); if (/破壊/.test(t)) sfx('break'); if (/激突/.test(t)) sfx('crash'); } });
     net.on('drop', m => { if (!net.isHost) G.drops.push(m); });
-    net.on('faint', () => { if (net.isHost) addCart(); });
+    net.on('faint', (m, from) => { if (net.isHost) net.broadcast({ t: 'faint', id: from }, from); const r = remotes.get(net.isHost ? from : m.id); if (r) say(r.name + ' がダウンした! 近くで左クリック(調べる)で起こせる'); });
+    net.on('revive', (m, from) => { if (net.isHost) net.broadcast(m, from); if (m.id === net.myId) revived(); });
     net.on('heal', (m, from) => { if (net.isHost) net.broadcast(m, from); if (Math.hypot(m.x - P.x, m.y - P.y) < 1000) healMe(); });
     net.on('end', m => { if (!net.isHost) finish(m); });
     net.on('peerleft', id => { remotes.delete(id); });
@@ -160,7 +161,7 @@ function startMove(k, o) {
 // 今の行動を中断して次を出せるか
 function free(A) {
   if (!A) return true;
-  if (A.ult || A.seq || A.k === 'dead' || A.k === 'down' || A.k === 'flinch' || A.k === 'tired' || A.k === 'ears' || A.k === 'drink') return false;
+  if (A.ult || A.seq || A.k === 'dead' || A.k === 'down' || A.k === 'flinch' || A.k === 'tired' || A.k === 'ears' || A.k === 'drink' || A.k === 'revive' || A.k === 'tele') return false;
   if (A.k === 'ktK' || A.k === 'jg' || A.hold) return true;
   const lh = lastHit(A); return lh != null && A.t > lh + .05;
 }
@@ -172,7 +173,9 @@ const HOLD_L = .2, HOLD_R = .2, BOTH_GAP = .14, BOTH_HOLD = .4;
 const now = () => performance.now() / 1000;
 export function huntButton(id, isDown) {
   if (!P || G.state !== 'play') return;
-  if (isDown && id === 'L' && nearChest() && !P.act) { onCamp('chest'); return; } // キャンプのチェストの前で左: チェストを開く
+  if (isDown && id === 'L' && nearChest() && !P.act) { onCamp('chest'); return; }
+  if (isDown && id === 'L' && !P.act && P.hp > 0) { const dr = downedNear(); if (dr) { startRevive(dr); return; } } // ダウンした仲間の近くで左: 起こす
+  if (P.act && (P.act.k === 'revive' || P.act.k === 'tele')) return; // 起こしている間・テレポートの詠唱中は回避以外できない // キャンプのチェストの前で左: チェストを開く
   const b = BTN[id], o = BTN[id === 'L' ? 'R' : 'L'], t = now();
   if (isDown) {
     if (b.down) return;
@@ -270,9 +273,11 @@ function wUp(id) {
 export function huntPress(k) {
   const A = P.act, v = inp(), mv = MOVES[P.wt];
   if (G.state !== 'play' || P.hp <= 0) return;
-  if (k === 'interact') { if (nearChest()) onCamp('chest'); return; }
+  if (k === 'interact') { const dr = downedNear(); if (dr && !P.act) startRevive(dr); else if (nearChest()) onCamp('chest'); return; }
   if (k === 'roll') {
-    if (A && !free(A)) { if (ATK(A.k) || A.cut) P.buf = 'roll'; return; }
+    if (A && A.k === 'revive') { P.act = null; say('起こすのをやめた'); }
+    else if (A && A.k === 'tele') { P.act = null; say('テレポートをやめた'); }
+    else if (A && !free(A)) { if (ATK(A.k) || A.cut) P.buf = 'roll'; return; }
     if (A && A.ult) return;
     const cost = mv.rollCost || 20; if (P.st < cost * .75) return; if (!P.buffs.stam) P.st -= cost;
     const a = v.l > .2 ? Math.atan2(v.y, v.x) : P.a; P.a = a; P.buf = null; sfx('roll');
@@ -297,7 +302,9 @@ export function huntPress(k) {
   else if (k === 'item') { // 右下のアイテム欄で選んでいる物を使う
     const L = itemList(); if (!L.includes(P.sel)) P.sel = L[0]; const n = P.sel;
     if (n === 'ポーション') huntPress('drink'); else if (n === 'ハイポーション') huntPress('drinkG');
-    else if (!(P.pouch[n] > 0)) say(n + 'がない!'); else { act('drink', { dur: 1.1, item: n }); P.pouch[n]--; sfx('drink'); }
+    else if (!(P.pouch[n] > 0)) say(n + 'がない!');
+    else if (itemInfo(n).tele) { if (P.zone === 'camp') { say('キャンプでは使えない'); return; } if (A && !free(A)) return; P.act = { k: 'tele', t: 0, dur: 999, need: itemInfo(n).tele, item: n }; P.buf = null; sfx('cast'); say('テレポートの詠唱…(回避でやめる)'); }
+    else { act('drink', { dur: 1.1, item: n }); P.pouch[n]--; sfx('drink'); }
   }
 }
 // 技の名前を画面に大きく出す
@@ -762,8 +769,7 @@ function hurt(d, kb, sx, sy) {
   FX.shake = Math.max(FX.shake, 9); FX.flash = .3; P.buf = null;
   const a = Math.atan2(P.y - sy, P.x - sx);
   if (P.hp <= 0) {
-    P.hp = 0; P.red = 0; P.spOut = 0; G.proj = G.proj.filter(p => p.k !== 'spear'); P.act = { k: 'dead', t: 0, dur: 2.4 }; say('倒れてしまった…');
-    if (auth()) addCart(); else net.send({ t: 'faint' });
+    die();
     return;
   }
   if (A && A.armor) return; // タックル中はひるまない
@@ -803,10 +809,43 @@ function clang(msg) {
   const x = P.x + Math.cos(P.a) * 30, y = P.y + Math.sin(P.a) * 30; burst(x, y, 60, 22, '#fff2a0', 340); fxs({ gs: 'gs_flash', ax: 'ax_flash' }[P.wt] || 'clang', x, y, 50, 170, .35, { pop: 1, hold: .35 }); // 大剣・斧は持ち主の相殺の閃光
   if (msg) justOK(msg);
 }
+// 倒れた: ひとりはキャンプからやり直し(3回で失敗)。マルチはその場でダウンし、仲間に起こしてもらう(全滅で失敗)
+function die() {
+  P.hp = 0; P.red = 0; P.spOut = 0; G.proj = G.proj.filter(p => p.k !== 'spear'); P.act = { k: 'dead', t: 0, dur: 2.4 }; P.downs = (P.downs || 0) + 1;
+  if (!net) { addCart(); if (G.state === 'play') announce('倒れてしまった… 残り ' + (3 - G.carts) + ' 回'); return; }
+  say('ダウン… 仲間に起こしてもらおう'); net.send({ t: 'faint' });
+}
 function addCart() {
-  G.carts++; announce('仲間が倒れた (' + G.carts + '/3)');
+  G.carts++;
   if (G.carts >= 3) endQuest(false, '3回倒れてしまった');
 }
+// マルチ: 全員ダウンしたら失敗(部屋主が調べる)
+function wipeCheck() {
+  if (!net || !net.isHost || G.state !== 'play' || P.hp > 0) return;
+  for (const r of remotes.values()) if (r.hp > 0) return;
+  endQuest(false, '全員ダウンしてしまった');
+}
+// ダウンした仲間の目印と、起こしているときの進み具合
+function reviveMarks() {
+  if (!net) return; const tnow = performance.now(), A = P.act, near = downedNear();
+  for (const r of remotes.values()) { if (r.hp > 0 || (r.zn || 0) !== (P.zone === 'camp' ? 1 : 0)) continue;
+    const x = r.x, y = r.y * YS - 70, doing = A && A.k === 'revive' && A.id === r.id;
+    ctx.save(); ctx.font = '700 14px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#2a1608';
+    if (doing) { const u = Math.min(1, A.t / A.need); ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.beginPath(); ctx.arc(x, y, 20, 0, TAU); ctx.stroke(); ctx.strokeStyle = '#7fe07a'; ctx.beginPath(); ctx.arc(x, y, 20, -Math.PI / 2, -Math.PI / 2 + TAU * u); ctx.stroke();
+      ctx.lineWidth = 4; ctx.strokeStyle = '#2a1608'; ctx.fillStyle = '#fff'; const sec = Math.max(0, A.need - A.t).toFixed(1); ctx.strokeText(sec, x, y + 5); ctx.fillText(sec, x, y + 5); }
+    else { const lab = near === r ? '左クリック / 調べる で起こす(' + reviveTime(r.dn) + '秒)' : 'ダウン中'; ctx.fillStyle = near === r ? '#ffe7b0' : '#ff8a7a'; ctx.globalAlpha = .75 + .25 * Math.sin(tnow / 220); ctx.strokeText(lab, x, y); ctx.fillText(lab, x, y); }
+    ctx.restore(); }
+}
+// テレポートの詠唱の進み具合(自分の頭の上)
+function teleMark() { const A = P.act; if (!A || A.k !== 'tele') return; const u = Math.min(1, A.t / A.need), x = P.x, y = P.y * YS - 128;
+  ctx.save(); ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.beginPath(); ctx.arc(x, y, 20, 0, TAU); ctx.stroke(); ctx.strokeStyle = '#7ad0ff'; ctx.beginPath(); ctx.arc(x, y, 20, -Math.PI / 2, -Math.PI / 2 + TAU * u); ctx.stroke();
+  ctx.font = '700 14px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#102030'; ctx.fillStyle = '#fff'; const sec = Math.max(0, A.need - A.t).toFixed(1); ctx.strokeText(sec, x, y + 5); ctx.fillText(sec, x, y + 5); ctx.restore(); }
+// 起こす時間: 5秒、その人がダウンするたびに2秒ずつ長く
+const reviveTime = dn => 5 + 2 * Math.max(0, (dn || 1) - 1);
+// 近くでダウンしている仲間(同じ狩り場)
+function downedNear() { if (!net || P.hp <= 0) return null; let best = null, bd = 80; for (const r of remotes.values()) { if (r.hp > 0 || (r.zn || 0) !== (P.zone === 'camp' ? 1 : 0)) continue; const d = Math.hypot(r.x - P.x, r.y - P.y); if (d < bd) { bd = d; best = r; } } return best; }
+function startRevive(r) { P.act = { k: 'revive', t: 0, dur: 999, id: r.id, need: reviveTime(r.dn) }; P.buf = null; P.a = Math.atan2(r.y - P.y, r.x - P.x); P.face = r.x < P.x ? -1 : 1; say(r.name + ' を起こしている…(回避でやめる)'); }
+function revived() { if (P.hp > 0) return; Object.assign(P, { hp: P.maxHp * .5, red: 0, st: 100, inv: 2, act: null, buf: null }); fxs('mg_heal', P.x, P.y, 50, 150, 1.1, { fadeIn: 1, hold: .5 }); sfx('heal'); announce('仲間に起こしてもらった!'); }
 
 // ホストから届いた攻撃(自分に当たるか確かめる)
 // 大剣の溜めの光の色: 0・1段階目はそのまま、2段階目オレンジ、3段階目赤
@@ -968,8 +1007,21 @@ function upP(dt) {
       else if (A.t >= A.dur) { P.hp = Math.min(P.maxHp, P.hp + A.heal * (1 + .15 * (P.sk.heal || 0))); P.red = Math.max(0, P.red - A.heal); burst(P.x, P.y, 40, 14, '#7fe07a', 90); sfx('heal'); } // 飲む音(se_drink)のあと、回復の音
     } else if (k === 'tired') { P.st = Math.min(100, P.st + 34 * dt); if (P.st >= 100) { P.act = null; P.tired = 0; } } // 息切れ: 満タンまで止まる
     else if (k === 'down' || k === 'flinch') { const f = Math.pow(.02, dt); P.x += A.vx * dt; P.y += A.vy * dt; A.vx *= f; A.vy *= f; }
+    else if (k === 'tele') { // テレポートクリスタル: 詠唱が終わるとキャンプへ
+      if (Math.random() < dt * 14) FX.p.push({ x: P.x + (Math.random() - .5) * 50, y: P.y + (Math.random() - .5) * 20, z: 4, vx: 0, vy: 0, vz: 60 + Math.random() * 80, t: 0, l: .8, c: Math.random() < .5 ? '#9ad8ff' : '#ffffff' });
+      if (A.t >= A.need) { P.pouch[A.item] = Math.max(0, (P.pouch[A.item] || 0) - 1); burst(P.x, P.y, 50, 24, '#9ad8ff', 220); fxs('mg_out', P.x, P.y, 50, 160, .5, { hold: .3 });
+        Object.assign(P, { zone: 'camp', x: CAMP_SPAWN.x, y: CAMP_SPAWN.y, inv: 1, act: null, buf: null }); G.zf = .6; fxs('mg_in', P.x, P.y, 50, 160, .5, { pop: 1, hold: .3 }); sfx('heal'); say('ベースキャンプに戻った'); }
+      return;
+    }
+    else if (k === 'revive') { // 仲間を起こす: 回避でやめる以外は何もできない
+      const r = remotes.get(A.id);
+      if (!r || r.hp > 0 || Math.hypot(r.x - P.x, r.y - P.y) > 110) { P.act = null; return; }
+      if (A.t >= A.need) { P.act = null; net.send({ t: 'revive', id: r.id }); r.hp = 1; say(r.name + ' を起こした!'); sfx('heal'); }
+      return;
+    }
     else if (k === 'dead' && A.t >= A.dur) {
       if (G.state !== 'play') return;
+      if (net) { A.t = A.dur; return; } // マルチ: その場でダウンしたまま、仲間を待つ
       Object.assign(P, { zone: 'camp', x: CAMP_SPAWN.x, y: CAMP_SPAWN.y, hp: P.maxHp, red: 0, st: 100, inv: 2, act: null, buf: null }); say('ベースキャンプから再出発');
     }
     if (P.act === A && A.t >= A.dur) {
@@ -1412,17 +1464,17 @@ function rushContact() {
 }
 
 // ---------- マルチ: 同期 ----------
-function myState() { const A = P.act; return { x: Math.round(P.x), y: Math.round(P.y), a: +P.a.toFixed(2), f: P.face, k: A ? A.k : '', at: A ? +A.t.toFixed(2) : 0, lv: A && A.lv || 0, hp: Math.round(P.hp / P.maxHp * 100), mv: P.moving ? (P.run ? 2 : 1) : 0, so: P.spOut ? 1 : 0, zn: P.zone === 'camp' ? 1 : 0, lk: G.lookV || 0 }; }
+function myState() { const A = P.act; return { x: Math.round(P.x), y: Math.round(P.y), a: +P.a.toFixed(2), f: P.face, k: A ? A.k : '', at: A ? +A.t.toFixed(2) : 0, lv: A && A.lv || 0, hp: Math.round(P.hp / P.maxHp * 100), mv: P.moving ? (P.run ? 2 : 1) : 0, so: P.spOut ? 1 : 0, zn: P.zone === 'camp' ? 1 : 0, lk: G.lookV || 0, dn: P.downs || 0 }; }
 function upRemote(id, m) {
   let r = remotes.get(id);
   if (!r) { const pl = net.players.get(id) || {}; r = { id, x: m.x, y: m.y, walk: 0, name: pl.name || 'ハンター', look: lookOf(pl.ap, pl.gear) }; remotes.set(id, r); }
   if ((m.lk || 0) !== (r.lk || 0)) { const pl = net.players.get(id); if (pl) r.look = lookOf(pl.ap, pl.gear); r.lk = m.lk; } // キャンプで装備を変えた
-  Object.assign(r, { zn: m.zn || 0, tx: m.x, ty: m.y, a: m.a, face: m.f, hp: m.hp, spOut: m.so, moving: !!m.mv, run: m.mv === 2, act: m.k ? Object.assign({}, ACTS[m.k] || {}, { k: m.k, t: m.at, lv: m.lv, dur: 1 }) : null });
+  Object.assign(r, { dn: m.dn || 0, zn: m.zn || 0, tx: m.x, ty: m.y, a: m.a, face: m.f, hp: m.hp, spOut: m.so, moving: !!m.mv, run: m.mv === 2, act: m.k ? Object.assign({}, ACTS[m.k] || {}, { k: m.k, t: m.at, lv: m.lv, dur: 1 }) : null });
 }
 function snapshot() {
   const A = M.atk;
   const ps = [{ id: net.myId, ...myState() }];
-  for (const r of remotes.values()) ps.push({ id: r.id, x: Math.round(r.tx), y: Math.round(r.ty), a: r.a, f: r.face, k: r.act ? r.act.k : '', at: r.act ? r.act.t : 0, lv: r.act ? r.act.lv : 0, hp: r.hp, mv: r.moving ? (r.run ? 2 : 1) : 0, so: r.spOut ? 1 : 0, zn: r.zn || 0, lk: r.lk || 0 });
+  for (const r of remotes.values()) ps.push({ id: r.id, x: Math.round(r.tx), y: Math.round(r.ty), a: r.a, f: r.face, k: r.act ? r.act.k : '', at: r.act ? r.act.t : 0, lv: r.act ? r.act.lv : 0, hp: r.hp, mv: r.moving ? (r.run ? 2 : 1) : 0, so: r.spOut ? 1 : 0, zn: r.zn || 0, lk: r.lk || 0, dn: r.dn || 0 });
   return { t: 'snap', time: +G.time.toFixed(1), carts: G.carts, ps,
     m: { x: Math.round(M.x), y: Math.round(M.y), a: +M.a.toFixed(2), f: M.face, mode: M.mode, ak: A ? A.k : '', at: A ? +A.t.toFixed(2) : 0, id: M.atkId, air: M.air ? 1 : 0, jz: Math.round(M.jz || 0), lx: A && A.lx != null ? Math.round(A.lx) : null, ly: A && A.ly != null ? Math.round(A.ly) : null,
       enr: +M.enr.toFixed(1), br: M.broken, pz: M.poisonT > 0 ? 1 : 0, hr: +(M.hp / M.max).toFixed(3), mv: M.moving ? 1 : 0, hp: M.hp > 0 ? 1 : 0, dt: +M.deadT.toFixed(1) } };
@@ -1446,6 +1498,7 @@ function syncStep(dt) {
     G.sendT = 1 / 12;
     if (net.isHost) net.broadcast(snapshot()); else net.send({ t: 'pst', ...myState() });
   }
+  wipeCheck();
   // 見た目のなめらか補間
   for (const r of remotes.values()) {
     const d = Math.hypot(r.tx - r.x, r.ty - r.y);
@@ -1534,7 +1587,7 @@ function lavaStep(dt) {
   const d = 14 * dt * (1 - P.def * .5); P.hp -= d; P.red = Math.max(0, P.red - d); // 1秒に約14
   if (Math.random() < dt * 8) FX.p.push({ x: P.x + (Math.random() - .5) * 20, y: P.y, z: 10, vx: 0, vy: 0, vz: 80 + Math.random() * 60, t: 0, l: .5, c: Math.random() < .5 ? '#ffb040' : '#ff5a1a' });
   if ((P.lavaS = (P.lavaS || 0) - dt) <= 0) { P.lavaS = .6; sfx('fire'); FX.flash = Math.max(FX.flash, .12); }
-  if (P.hp <= 0) { P.hp = 0; P.red = 0; P.spOut = 0; G.proj = G.proj.filter(p => p.k !== 'spear'); P.act = { k: 'dead', t: 0, dur: 2.4 }; say('倒れてしまった…'); if (auth()) addCart(); else net.send({ t: 'faint' }); }
+  if (P.hp <= 0) die();
 }
 // キャンプ⇔狩り場の行き来(道の端まで歩く)
 function zoneStep(dt) {
@@ -1705,7 +1758,7 @@ export function drawHunt() {
   for (const r of remotes.values()) if ((r.zn || 0) === (camp ? 1 : 0)) list.push({ y: r.y, d: () => { setEdge(settings.edge.ally); drawHunter(r.x, r.y * YS, { ...r, alpha: r.hp <= 0 ? .5 : 1 }, r.look); nameTag(r.x, r.y * YS - 104, r.name); drawBubble(r.id, r.x, r.y * YS - 122); } });
   list.push({ y: P.y, d: () => { setEdge(settings.edge.me); if (P.z > 0) { ctx.fillStyle = 'rgba(0,0,0,.3)'; ell(P.x, P.y * YS, 18 * Math.max(.3, 1 - P.z / 900), 7 * Math.max(.3, 1 - P.z / 900)); } drawHunter(P.x, P.y * YS - (P.z || 0), { ...P, alpha: P.inv > 0 && P.act?.k !== 'dead' && Math.floor(P.inv * 16) % 2 ? .6 : 1 }, P.look);{ const A = P.act; if (A && ['gsC', 'axC', 'bwC', 'spC', 'mgT'].includes(A.k)) { const mx = { gsC: 1.65, axC: 2.5, bwC: 1.35, spC: 1.5, mgT: 1.1 }[A.k], q = Math.min(1, A.t / mx); spr('charge', P.x, P.y * YS - 45, 25 + 95 * q * q, { a: .5 + .45 * q, add: 1, tint: CH_TINT(A.k, A.lv || 0) }); // 溜めは全部: 回さず、小さい光がどんどん大きくなる。段階で色が変わる
       } } // 溜めの光(だんだん大きく)
- if (P.act && P.act.k === 'tired') spr('st_tired', P.x + (P.face > 0 ? 18 : -18), P.y * YS - 108 + Math.sin(performance.now() / 200) * 3, 46, { flip: P.face < 0 }); if (net) { nameTag(P.x, P.y * YS - 104, P.name, '#ffd98a'); drawBubble(net.myId, P.x, P.y * YS - 122); } } });
+ if (P.act && P.act.k === 'tired') spr('st_tired', P.x + (P.face > 0 ? 18 : -18), P.y * YS - 108 + Math.sin(performance.now() / 200) * 3, 46, { flip: P.face < 0 }); if (net) { nameTag(P.x, P.y * YS - 104, P.name, '#ffd98a'); drawBubble(net.myId, P.x, P.y * YS - 122); } reviveMarks(); teleMark(); } });
   list.sort((a, b) => a.y - b.y); for (const o of list) o.d();
   drawFXLines(); drawFXAir(); drawUlt('air'); drawJustWorld();
   ctx.restore();
@@ -1828,7 +1881,7 @@ export function huntHud() {
   el.mpw = el.mpw || $('mpw'); el.mpf = el.mpf || $('mpf'); const isMg = P.wt === 'mg';
   if (el.mpw.hidden === isMg) { el.mpw.hidden = !isMg; document.documentElement.style.setProperty('--hpn', isMg ? 3 : 2); }
   if (isMg) el.mpf.style.width = Math.max(0, P.mp) + '%';
-  el.tm.textContent = fmt(G.limit - G.time); el.ct.textContent = 'ダウン ' + G.carts + '/3';
+  el.tm.textContent = fmt(G.limit - G.time); el.ct.textContent = '';
   el.pot.textContent = '';
   // 右下のアイテム欄: 真ん中が今のアイテム、左右に前と次
   el.ibar = el.ibar || $('ibar'); { const L = itemList(); if (!L.includes(P.sel)) P.sel = L[0]; const i = L.indexOf(P.sel), pv = L[(i - 1 + L.length) % L.length], nx = L[(i + 1) % L.length];
@@ -1891,3 +1944,4 @@ export const debugRocks = () => rocks.map(o => ({ id: o.id, x: Math.round(o.x), 
 export const debugM = o => { if (M) Object.assign(M, o); };
 export const debugParty = rs => { for (const r of rs) { remotes.set(r.id, r); if (r.say) bubbles.set(r.id, { text: r.say, until: performance.now() + 60000 }); } G.dbgParty = 1; }; // 試験用: 仮の仲間
 export const debugG = o => { if (G) Object.assign(G, o); };
+export const debugDie = () => { if (P && P.hp > 0) die(); }; // 試験用
