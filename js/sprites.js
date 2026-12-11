@@ -256,7 +256,7 @@ function hunterPose(h, look) {
     return p;
   }
   // ガード: 奥の手を武器の上に(キーフレームは角度しか持てないので brace はここで入れる)
-  if (an === 'guard') { const gAx = (look && look.w || '').startsWith('ax'); Object.assign(p, sampleKF(gAx ? 'guardAx' : 'guardGs', 0)); p.brace = gAx ? 40 : 44; p.braceO = 0; if (A.brace > 0) { const b = Math.min(1, A.brace / .25), j = Math.sin(t / 18) * .03 * b; p.hip += 5 * b; p.lean += .18 * b; p.nT += .2 * b; p.nS -= .35 * b; p.fT -= .35 * b; p.fS = p.fS * (1 - b); p.wx -= 3 * b; p.w += j; p.head -= .1 * b; } return p; } // 受け止めたら腰を落として踏ん張る
+  if (an === 'guard') { const gAx = (look && look.w || '').startsWith('ax'); Object.assign(p, sampleKF(gAx ? 'guardAx' : 'guardGs', 0)); p.brace = gAx ? 30 : 30; p.braceO = 0; if (A.brace > 0) { const b = Math.min(1, A.brace / .25), j = Math.sin(t / 18) * .03 * b; p.hip += 5 * b; p.lean += .18 * b; p.nT += .2 * b; p.nS -= .35 * b; p.fT -= .35 * b; p.fS = p.fS * (1 - b); p.wx -= 3 * b; p.w += j; p.head -= .1 * b; } return p; } // 受け止めたら腰を落として踏ん張る
   if (an === 'stance') { Object.assign(p, sampleKF('stance', 0)); p.hip += Math.sin(t / 300) * .4; return p; }
   if (an === 'castUp') { Object.assign(p, sampleKF('castUp', Math.min(1, A.t / .3))); return p; }
   if (an === 'breath') { Object.assign(p, sampleKF('breath', 0)); p.wx = Math.sin(t / 30) * 1.2; return p; }
