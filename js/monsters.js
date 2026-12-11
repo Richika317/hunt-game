@@ -67,6 +67,27 @@ export const MONSTERS = {
     attacks: ['振り下ろし', 'なぎ払い', '三連打ち', '肩当て突進', '跳躍叩きつけ', '雄叫び', '大旋風', '大地砕き'],
     tips: '頭は斬・突がよく通る。火の属性が弱点で、眠りがよく効く。攻撃は大ぶりなので、振りかぶりを見てから横へ回り込もう。棍棒は硬いが壊せる。',
   },
+  knight: {
+    id: 'knight', name: '堕ちた騎士', kind: '亡霊型', size: '大型', habitat: '崩れた城跡',
+    desc: 'かつて国を守った騎士が、黒い力に飲まれた姿。ぼろぼろの赤いマントをなびかせ、巨大な剣と盾を軽々と扱う。盾でこちらの攻撃を受け止め、すきを見せると鋭く斬り返してくる。',
+    hp: 3800,
+    parts: {
+      head: { name: '兜', hz: { cut: 60, pierce: 55, shot: 50, magic: 62 }, el: { fire: 10, water: 10, thunder: 12, ice: 10, dragon: 25 }, brk: 380,
+        reward: [{ item: MAT.kHelm, p: 100 }], breakFx: '兜が割れる' },
+      shield: { name: '盾', hz: { cut: 20, pierce: 18, shot: 25, magic: 35 }, el: { fire: 5, water: 5, thunder: 8, ice: 5, dragon: 15 }, brk: 360,
+        reward: [{ item: MAT.kShield, p: 100 }], breakFx: '盾が欠ける' },
+      cape: { name: 'マント', hz: { cut: 70, pierce: 50, shot: 55, magic: 60 }, el: { fire: 25, water: 5, thunder: 10, ice: 8, dragon: 15 }, brk: 280,
+        reward: [{ item: MAT.kCape, p: 100 }], breakFx: 'マントが裂ける' },
+      body: { name: '鎧', hz: { cut: 38, pierce: 42, shot: 38, magic: 50 }, el: { fire: 8, water: 8, thunder: 15, ice: 8, dragon: 22 } },
+    },
+    status: { poison: 1, para: 3, sleep: 2, stun: 3 },
+    rewards: [
+      { item: MAT.kPlate, n: [2, 4], p: 100 }, { item: MAT.kBlade, n: [1, 2], p: 75 }, { item: MAT.kCloth, n: [1, 1], p: 50 }, { item: MAT.kHelm, n: [1, 1], p: 20 },
+      { item: MAT.kSoul, n: [1, 1], p: 6 },
+    ],
+    attacks: ['横斬り', '突き', '盾打ち', '三連斬り', '跳び斬り', '盾構え', '鬨の声', '堕剣・黒月', '堕天墜撃'],
+    tips: '龍の属性が弱点で、麻痺と気絶がよく効く。鎧は硬いので兜をねらおう。盾を構えている間は攻撃がほとんど通らないので、攻撃をやめて斬り返しをよけ、終わったすきに打ちこもう。',
+  },
   wolf: {
     id: 'wolf', name: '影狼', kind: '牙獣型', size: '大型', habitat: '月夜の森',
     desc: '月の出る夜にだけ姿を見せる、巨大な黒い狼。背中から影のたてがみが炎のように立ちのぼり、紫の眼で獲物をとらえる。影にまぎれて消え、思いもよらない所から襲いかかる。',

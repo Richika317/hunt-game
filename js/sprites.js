@@ -831,3 +831,4 @@ export function golemHitParts(m) {
 export { drawDragon, dragonHitParts, DRAGON_PARTS, dragonMouth } from './dragon.js';
 export { drawOrc, orcHitParts, ORC_PARTS, orcClubTip } from './orc.js';
 export { drawWolf, wolfHitParts, WOLF_PARTS, wolfMouth } from './wolf.js';
+export { drawKnight, knightHitParts, KNIGHT_PARTS, knightSwordTip } from './knight.js';

@@ -27,6 +27,12 @@ MONS = {
     ['三連打ち', 'atk', 'ocombo', 0, 2.4], ['肩当て突進', 'atk', 'otackle', 0, 2.4], ['跳躍叩きつけ', 'atk', 'oleap', 0, 2.35],
     ['大旋風', 'atk', 'ospin', 0, 4.2], ['大地砕き', 'atk', 'oquake', 0, 3.6],
   ] + COMMON_TAIL],
+  'knight': ['drawKnight', [
+    ['待機', 'idle', None, 0, 2.6], ['歩き', 'walk', None, 0, 12.5],
+    ['鬨の声', 'atk', 'roar', 0, 2.1], ['横斬り', 'atk', 'kslash', 0, 1.9], ['突き', 'atk', 'kthrust', 0, 1.85],
+    ['盾打ち', 'atk', 'kbash', 0, 1.35], ['三連斬り', 'atk', 'kcombo', 0, 2.4], ['跳び斬り', 'atk', 'kleap', 0, 2.25],
+    ['盾構え', 'atk', 'kguard', 0, 2.2], ['堕剣・黒月', 'atk', 'kdark', 0, 4.0], ['堕天墜撃', 'atk', 'kfall', 0, 3.9],
+  ] + COMMON_TAIL],
   'wolf': ['drawWolf', [
     ['待機', 'idle', None, 0, 2.6], ['走り', 'walk', None, 0, 8.5],
     ['遠吠え', 'atk', 'roar', 0, 2.1], ['噛みつき突進', 'atk', 'wbite', 0, 1.4], ['爪の二連撃', 'atk', 'wclaw', 0, 1.75],

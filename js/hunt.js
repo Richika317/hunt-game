@@ -3,11 +3,12 @@
 // 自分のハンターの当たり判定は各自のブラウザで行う。
 import { $, ctx, TAU, YS, V, cl, ad, ell, fmt, seeded, inp, running, K, say, clearLog, FX, resetFX, burst, num, stepFX,
   drawFXGround, drawFXAir, drawFXLines, follow, beginWorld, view, nameTag, bubble, gfx, spr, fxs, cachedImg } from './core.js';
-import { drawHunter, drawGolem, golemHitParts, GOLEM_PARTS, drawWeapon, drawDragon, dragonHitParts, DRAGON_PARTS, dragonMouth, drawOrc, orcHitParts, ORC_PARTS, drawWolf, wolfHitParts, WOLF_PARTS } from './sprites.js';
+import { drawHunter, drawGolem, golemHitParts, GOLEM_PARTS, drawWeapon, drawDragon, dragonHitParts, DRAGON_PARTS, dragonMouth, drawOrc, orcHitParts, ORC_PARTS, drawWolf, wolfHitParts, WOLF_PARTS, drawKnight, knightHitParts, KNIGHT_PARTS } from './sprites.js';
 // モンスターごとの描き方・当たり判定・部位・呼び名(体の型の仕組み)。新しいモンスターはここに足す
 const MDEF = {
   golem: { draw: drawGolem, hit: golemHitParts, parts: GOLEM_PARTS, name: 'ゴーレム', r: 52, tailR: [175, 140], ult: { meteor: '必殺 岩石大噴火', cata: '必殺 地脈崩壊' } },
   orc: { draw: drawOrc, hit: orcHitParts, parts: ORC_PARTS, name: 'オーク族長', r: 50, tailR: [190, 160], ult: { ospin: '必殺 大旋風', oquake: '必殺 大地砕き' } },
+  knight: { draw: drawKnight, hit: knightHitParts, parts: KNIGHT_PARTS, name: '堕ちた騎士', r: 54, tailR: [200, 170], ult: { kdark: '必殺 堕剣・黒月', kfall: '必殺 堕天墜撃' } },
   wolf: { draw: drawWolf, hit: wolfHitParts, parts: WOLF_PARTS, name: '影狼', r: 62, tailR: [260, 200], ult: { wmoon: '必殺 影月連牙', weclipse: '必殺 黒月墜とし' } },
   dragon: { draw: drawDragon, hit: dragonHitParts, parts: DRAGON_PARTS, name: '紅蓮竜', r: 72, tailR: [210, 160], fire: 1, ult: { meteor: '必殺 紅蓮流星', cata: '必殺 紅蓮爆炎' } },
 };
@@ -28,6 +29,7 @@ const CW = 1200, CH = 760, CAMP_SPAWN = { x: 600, y: 470 }, CAMP_CHEST = { x: 52
 // 狩り場はモンスターごと(地面・置物・まわり)。golem: 岩場の草原 / dragon: 火山
 const STAGES = {
   golem: { k: 'field', deco: ['meadow'], base: '#6c8a3c', tile: 'floor_field', tsc: .45, rocks: 1, tufts: 1, border: 'tree', map: '#55722f' },
+  knight: { k: 'knight', deco: ['meadow', 'knight'], base: '#3a3a38', tile: 'floor_stone', tsc: .4, rocks: 0, border: 'tree', map: '#3a3a40' }, // 崩れた城跡(仮: stage_knight が届いたら入れ替え)
   wolf: { k: 'wolf', deco: ['wolf', 'wolfwood'], base: '#1e2430', tile: 'floor_wolf', tsc: .5, rocks: 0, border: 'wolfwood', map: '#2a3040' }, // 月夜の森(持ち主の stage_wolf)
   orc: { k: 'orc', deco: ['meadow', 'orc', 'orcfort'], base: '#5a4a2a', tile: 'floor_orc', tsc: .5, rocks: 0, border: 'pine', map: '#4a4a28' }, // 森のとりで(持ち主の stage_orc)
   dragon: { k: 'volcano', deco: ['volcano'], tile: 'floor_volcano', tsc: .5, base: '#2c201c', rocks: 0, lava: 1, border: 'crag', map: '#3a2a24' },
@@ -401,6 +403,7 @@ function hitPart(best, dmg, lv, k, weak, melee) {
   if (best.k === 'head') mul += weak + .1 * (P.sk.weak || 0);
   if (!melee) mul *= 1 + .08 * (P.sk.range || 0);
   if (P.buffs.atk) mul *= 1.1; // アタックポーション
+  if (MON.id === 'knight' && M.atk && M.atk.k === 'kguard' && M.atk.t > .25 && M.atk.t < 1.3) { mul *= .25; fxs('gs_guard', best.x, best.y, 80, 120, .25, { pop: 1, hold: .3 }); sfx('clang'); } // 盾構えの間はほとんど通らない
   const el = P.elem ? Math.round(P.elem[1] * (1 + .1 * (P.atk - 1) * 2) * (part.el[P.elem[0]] || 0) / 100 * EMOT[P.wt] * 5 * (1 + .12 * (P.sk.elem || 0))) : 0; // 属性ダメージ
   const d = Math.round(dmg * P.atk * sm * mul * (.92 + Math.random() * .16)) + el;
   if (!P.gaugeLock) P.gauge = Math.min(100, P.gauge + d / 9 * (1 + .15 * (P.sk.gauge || 0))); // 技ゲージ(奥義に使う)
@@ -723,7 +726,7 @@ function applyHit(k, d, lv, sk, from, pd, sv) {
 }
 function stagger(t) { if (M.mode === 'dead') return; M.mode = 'flinch'; M.t = t; M.atk = null; sfx('flinch'); }
 function matk(k) { M.mode = 'atk'; M.atk = { k, t: 0, done: 0 }; M.atkId++; monSound(k); }
-const ULT_NAME = { meteor: 1, cata: 1, dsky: 1, dnova: 1, ospin: 1, oquake: 1, wmoon: 1, weclipse: 1 }; // 必殺技(名前はモンスターごと: MD().ult)
+const ULT_NAME = { meteor: 1, cata: 1, dsky: 1, dnova: 1, ospin: 1, oquake: 1, wmoon: 1, weclipse: 1, kdark: 1, kfall: 1 }; // 必殺技(名前はモンスターごと: MD().ult)
 // 攻撃の始まりの声(ホストもほかの人も鳴らす)
 // 必殺技は名前を出さず、声と赤い範囲で知らせる
 function monSound(k) { if (ULT_NAME[k]) { sfx(MON.id === 'wolf' ? 'howl' : 'enrage'); return; } if (k === 'roar' && MON.id === 'wolf') sfx('howl'); else if (k === 'roar') { if (M.enr > 27) sfx('enrage'); } else if (k !== 'jab') sfx('grunt'); }
@@ -998,6 +1001,7 @@ function choose(d, toP) {
   if (MON.id === 'dragon') return chooseDragon(d, toP);
   if (MON.id === 'orc') return chooseOrc(d, toP);
   if (MON.id === 'wolf') return chooseWolf(d, toP);
+  if (MON.id === 'knight') return chooseKnight(d, toP);
   const r = Math.random(), fac = Math.abs(ad(toP, M.a)) < .7;
   // 必殺技: 怒っていて体力が減ってきたら(45秒に1回まで。体力半分を切った最初は必ず)
   if (M.enr > 0 && M.hp < M.max * .7 && G.time - (M.ultT ?? -99) > 45 && (M.hp < M.max * .5 && !M.ultDone || Math.random() < .25)) {
@@ -1068,6 +1072,75 @@ function orcStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
       if (!A.done) { A.done = 1; strike('slam', p.x, p.y, 200 * AR); impact(p.x, p.y, 3); FX.shake = 22; FX.flash = .3; fxs('explode', p.x, p.y, 40, 380, .7, { pop: 1, add: 0, hold: .45 }); }
       A.n = A.n || 0; for (const [i, at, r] of [[1, .45, 360], [2, .9, 540]]) if (A.n < i && t >= T + at) { A.n = i; strike('ring', M.x, M.y, r * AR * .6); FX.rings.push({ x: M.x, y: M.y, t: 0, R: r * AR * .6, l: .5, c: '#c8a070', w: 18 }); FX.shake = 12; sfx('crash'); }
       if (t > T + 1.6) endA(); }
+    return true;
+  }
+  return false;
+}
+// 堕ちた騎士の攻撃の選び方: 近くは横斬り・三連斬り・盾打ち・盾構え、中くらいは突きと跳び斬り、遠くは跳び斬りで迫る
+function chooseKnight(d, toP) {
+  const r = Math.random(), back = Math.abs(ad(toP, M.a)) > 1.9;
+  if (M.enr > 0 && M.hp < M.max * .7 && G.time - (M.ultT ?? -99) > 45 && (M.hp < M.max * .5 && !M.ultDone || Math.random() < .25)) { M.ultT = G.time; M.ultDone = 1; matk(Math.random() < .5 ? 'kdark' : 'kfall'); return; }
+  if (back && d < 260) { if (r < .5) matk('kbash'); else { M.mode = 'move'; M.t = .5; } return; }
+  if (d < 240) { if (r < .3) matk('kslash'); else if (r < .55) matk('kcombo'); else if (r < .75) matk('kbash'); else matk('kguard'); }
+  else if (d < 520) { if (r < .4) matk('kthrust'); else if (r < .65) matk('kleap'); else if (r < .8) matk('kslash'); else { M.mode = 'move'; M.t = 1; } }
+  else { if (r < .5) matk('kleap'); else if (r < .7) matk('kthrust'); else { M.mode = 'move'; M.t = 1.6; } }
+}
+// 堕ちた騎士だけの技の進み方(ホストが計算)。扱った技なら true
+function knightStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
+  const k = A.k, t = A.t, front = r => ({ x: M.x + Math.cos(M.a) * r, y: M.y + Math.sin(M.a) * r }), ang = Math.atan2(Math.sin(M.a) * YS, Math.cos(M.a));
+  const sweep = (r, i) => { strike('tailsw', M.x, M.y, r * AR, M.a); FX.shake = 8; sfx('bigswing'); const p = front(r * .6); fxs('gs_sweep', p.x, p.y, 70, r * 1.3, .35, { pop: 1, hold: .3, rot: ang + (i ? .5 : -.5), tint: '#8a3aff' }); };
+  const line = (r0, r1) => { for (let q = r0; q <= r1; q += 90) { const p = front(q); strike('claw', p.x, p.y, 62 * AR); } };
+  if (k === 'kslash') { const T = .95 * w; if (t < T) turn(toP, 2.8 * f); else { if (!A.done) { A.done = 1; fwd(1500); sweep(210, 0); } if (t > T + .95) endA(); } return true; }
+  if (k === 'kthrust') { // 突き: 踏み込みながらまっすぐ長く突く
+    const T = .9 * w;
+    if (t < T) turn(toP, 3 * f);
+    else { if (t < T + .12) fwd(1600); if (!A.done && t >= T + .08) { A.done = 1; line(120, 440); FX.shake = 10; sfx('pierce'); const p = front(300); fxs('kt_tsuki', p.x, p.y, 60, 420, .3, { pop: 1, hold: .3, rot: ang, alpha: .9 }); } if (t > T + .95) endA(); }
+    return true;
+  }
+  if (k === 'kbash') { // 盾打ち: 盾で押し出す(素早い)
+    const T = .55 * w;
+    if (t < T) turn(toP, 4 * f);
+    else { if (t < T + .1) fwd(900); if (!A.done && t >= T + .08) { A.done = 1; const p = front(120); strike('claw', p.x, p.y, 85 * AR); FX.shake = 9; sfx('clang'); fxs('gs_guard', p.x, p.y, 60, 140, .3, { pop: 1, hold: .3 }); } if (t > T + .8) endA(); }
+    return true;
+  }
+  if (k === 'kcombo') { // 三連斬り: 斬り下ろし・斬り上げ・頭上からの振り下ろし
+    const T = .6 * w;
+    if (t < T) turn(toP, 3 * f);
+    else { A.n = A.n || 0;
+      if (A.n < 1 && t >= T + .08) { A.n = 1; fwd(1400); sweep(190, 0); }
+      if (A.n < 2 && t >= T + .5) { A.n = 2; turn(toP, 30); fwd(1400); sweep(190, 1); }
+      if (A.n < 3 && t >= T + .92) { A.n = 3; fwd(1400); const p = front(150); strike('claw', p.x, p.y, 115 * AR); impact(p.x, p.y, 1.4); FX.shake = 14; sfx('heavy'); }
+      if (t > T + 1.8) endA(); }
+    return true;
+  }
+  if (k === 'kleap') { // 跳び斬り: ハンターのいた所へ跳んで叩き斬る
+    const T = .8 * w, J = .65;
+    if (t < T) { turn(toP, 3 * f); A.lx = cl(tx, 120, W - 120); A.ly = cl(ty, 120, H - 120); A.sx = M.x; A.sy = M.y; }
+    else if (t < T + J) { const u = (t - T) / J; M.x = A.sx + (A.lx - A.sx) * u; M.y = A.sy + (A.ly - A.sy) * u; M.jz = Math.sin(u * Math.PI) * 170; }
+    else { M.jz = 0; if (!A.done) { A.done = 1; strike('slam', A.lx, A.ly, 140 * AR); impact(A.lx, A.ly, 1.8); FX.shake = 18; sfx('crash'); } if (t > T + J + .8) endA(); }
+    return true;
+  }
+  if (k === 'kguard') { // 盾構え: 盾で受けている間はほとんど通らない。最後に大きく斬り返す
+    const T = 1.3;
+    if (t < T) turn(toP, 2);
+    else { if (!A.done) { A.done = 1; fwd(1200); sweep(230, 1); } if (t > T + .9) endA(); }
+    return true;
+  }
+  if (k === 'kdark') { // 必殺 堕剣・黒月: 剣に黒い力をため、前へ3回、斬撃の波を飛ばす(だんだん遠くまで)
+    const T = 1.8;
+    if (t < T) turn(toP, 2);
+    else { A.n = A.n || 0; for (let i = 0; i < 3; i++) if (A.n === i && t >= T + .1 + i * .55) { A.n = i + 1; turn(toP, 40); line(100, 420 + i * 140); FX.shake = 14; FX.flash = .15; sfx('explode');
+        for (let q = 150; q <= 420 + i * 140; q += 130) { const p = front(q); fxs('db_c', p.x, p.y, 60, 220, .4, { pop: 1, hold: .35, rot: ang + Math.PI / 2 }); } }
+      if (t > T + 2.15) endA(); }
+    return true;
+  }
+  if (k === 'kfall') { // 必殺 堕天墜撃: 高く跳んでハンターの所へ落ち、剣を突き立てる。少しして周りに黒い柱が6本立つ
+    const T = 1.2, J = 1.0;
+    if (t < T) { turn(toP, 2.5); A.lx = cl(tx, 160, W - 160); A.ly = cl(ty, 160, H - 160); A.sx = M.x; A.sy = M.y; }
+    else if (t < T + J) { const u = (t - T) / J; if (u < .7) { A.lx += (cl(tx, 160, W - 160) - A.lx) * Math.min(1, dt * 2); A.ly += (cl(ty, 160, H - 160) - A.ly) * Math.min(1, dt * 2); } M.x = A.sx + (A.lx - A.sx) * u; M.y = A.sy + (A.ly - A.sy) * u; M.jz = Math.sin(u * Math.PI) * 420; }
+    else { M.jz = 0; if (!A.done) { A.done = 1; strike('slam', A.lx, A.ly, 160 * AR); impact(A.lx, A.ly, 2.4); FX.shake = 22; FX.flash = .3; sfx('crash'); }
+      if (A.done === 1 && t >= T + J + .6) { A.done = 2; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, x = A.lx + Math.cos(a) * 300, y = A.ly + Math.sin(a) * 300; strike('claw', x, y, 75 * AR); fxs('db_burst', x, y, 60, 190, .45, { pop: 1, hold: .35 }); fxs('db_smoke', x, y, 40, 150, .7, { add: 0, alpha: .7, grow: .4 }); } FX.shake = 14; sfx('explode'); }
+      if (t > T + J + 1.7) endA(); }
     return true;
   }
   return false;
@@ -1266,6 +1339,7 @@ function upM(dt) {
     if (A.k === 'roar') { if (A.t > .8 && !A.done) { A.done = 1; FX.rings.push({ x: M.x, y: M.y, t: 0 }); FX.shake = 8; strike('roar', M.x, M.y, 0); } if (A.t > 2.1) endA(); }
     else if (MON.id === 'dragon' && dragonStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 竜だけの技 */ }
     else if (MON.id === 'orc' && orcStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* オーク族長だけの技 */ }
+    else if (MON.id === 'knight' && knightStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 堕ちた騎士だけの技 */ }
     else if (MON.id === 'wolf' && wolfStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 影狼だけの技 */ }
     else if (A.k === 'bite') {
       const t0 = .6 * w;
@@ -1549,6 +1623,15 @@ function drawTelegraph(now) {
   else if (A.k === 'ospin' && t < 3.5) tele(ovl(M.x, M.y, 190 * AR), t < 1.3 ? t / 1.3 : ((t - 1.3) % .4) / .4, .25);
   else if (A.k === 'oquake' && t < 2.9) { if (t < 2.0) tele(ovl(M.x + c * 80, M.y + s * 80, 200 * AR), t / 2.0, .3);
     for (const [at, r] of [[2.45, 360], [2.9, 540]]) { if (t > at) continue; const R2 = r * AR * .6; tele(k => { ctx.ellipse(M.x, M.y * YS, (R2 + 70) * k, (R2 + 70) * k * YS, 0, 0, TAU); if (k === 1) ctx.ellipse(M.x, M.y * YS, Math.max(1, R2 - 70), Math.max(1, R2 - 70) * YS, 0, 0, TAU, true); }, t / at, .25); } }
+  // 堕ちた騎士
+  else if (A.k === 'kslash' && t < .95 * w) { rot(M.a); tele(sect(0, 210 * AR, -1.35, 1.35), t / (.95 * w)); }
+  else if (A.k === 'kthrust' && t < .9 * w + .08) { rot(M.a); tele(k => ctx.rect(40, -70, 520 * k, 140), t / (.9 * w + .08)); }
+  else if (A.k === 'kbash' && t < .55 * w + .08) tele(ovl(M.x + c * 210, M.y + s * 210, 85 * AR), t / (.55 * w + .08));
+  else if (A.k === 'kcombo' && t < .6 * w + .92) { if (t < .6 * w + .5) { rot(M.a); tele(sect(0, 190 * AR, -1.35, 1.35), t < .6 * w + .08 ? t / (.6 * w + .08) : (t - .6 * w - .08) / .42); } else tele(ovl(M.x + c * 150, M.y + s * 150, 115 * AR), (t - .6 * w - .5) / .42); }
+  else if (A.k === 'kleap' && A.lx != null && t < .8 * w + .65) tele(ovl(A.lx, A.ly, 140 * AR), t / (.8 * w + .65));
+  else if (A.k === 'kguard' && t > .4 && t < 1.3) { rot(M.a); tele(sect(0, 230 * AR, -1.35, 1.35), (t - .4) / .9, .25); }
+  else if (A.k === 'kdark' && t < 2.95) { const i = t < 1.9 ? 0 : t < 2.45 ? 1 : 2, at = 1.9 + i * .55; rot(M.a); tele(k => ctx.rect(40, -80, (470 + i * 140) * k, 160), cl(1 - (at - t) / (i ? .55 : 1.9), 0, 1), .3); }
+  else if (A.k === 'kfall' && A.lx != null && t < 2.8) { if (t < 2.2) tele(ovl(A.lx, A.ly, 160 * AR), t / 2.2, .3); else for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; tele(ovl(A.lx + Math.cos(a) * 300, A.ly + Math.sin(a) * 300, 75 * AR), (t - 2.2) / .6, .3); } }
   // 影狼
   else if (A.k === 'wbite' && t < .55 * w + .15) tele(ovl(M.x + c * (A.t < .55 * w ? 180 + 165 : 180), M.y + s * (A.t < .55 * w ? 180 + 165 : 180), 90 * AR), t / (.55 * w + .15));
   else if (A.k === 'wclaw' && t < .7 * w + .4) { rot(M.a); tele(sect(0, 190 * AR, -1.35, 1.35), t < .7 * w ? t / (.7 * w) : (t - .7 * w) / .4); }

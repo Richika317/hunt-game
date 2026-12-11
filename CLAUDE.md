@@ -65,6 +65,11 @@
   技は hunt.js の wolfStep/chooseWolf: 噛みつき突進 wbite・爪の二連撃 wclaw・尾払い wtail・跳びかかり wpounce・影走り wdash(3回駆け抜ける: wolfRun)・影の牙 wfang(足元から3回)・遠吠え、必殺は影月連牙 wmoon(5回駆け抜ける)・黒月墜とし weclipse(真上から3回落ちる)。鳴き声は se_howl。
   素材 MAT.w*(黒毛皮・牙・鉤爪・影のたてがみ・尾・紫眼・影月の宝玉)、武器は段階6「影狼」(麻痺)、防具シリーズ6「影牙」、部位破壊は頭・影のたてがみ・尾。
   狩り場 STAGES.wolf は月夜の森(持ち主の stage_wolf: 地面 floor_wolf、月明かりの所 floor_wolf2、まわりの木 drawWolfTree、ほこら wf_shrine、散らす物は deco.js の wolfwood と wolf)。木はモンスターの攻撃で倒れる。
+- js/knight.js: 堕ちた騎士の描画と動き(knightPose)。元絵 tools/cuts/knight_A.png(壊れた姿 knight_B.png: 兜・マント・盾が壊れる)を tools/cuts/knight.json で16部品(胴・兜・マント2節・剣の腕(上・下・剣)・盾の腕(上・下・盾)・脚は各3つ)に切った assets/knight。
+  ポーズ: torso・head・aArm/aElb/sword(刃の向き = aArm + aElb + sword − .55。0.82 で水平に前、大きいほど上・後ろ)・sArm/sElb/shield(盾の腕は絵では後ろへ下げている)・fLeg/bLeg・cape・glow(剣にたまる黒い力)。大きさ SC .27。
+  技は hunt.js の knightStep/chooseKnight: 横斬り kslash・突き kthrust・盾打ち kbash・三連斬り kcombo・跳び斬り kleap・盾構え kguard(構えている間は攻撃が1/4しか通らず、最後に斬り返す)・鬨の声、必殺は堕剣・黒月 kdark(前へ3回、だんだん遠くまで)・堕天墜撃 kfall(跳んで落ち、周りに黒い柱6本)。
+  素材 MAT.k*(黒鉄の鎧片・血染めの布・刃のかけら・兜飾り・盾片・マント・魂)、武器は段階7「黒騎」(龍)、防具シリーズ7「黒騎」、部位破壊は兜・盾・マント。
+  素材・武器・防具の絵(knight_C / knight_D)と狩り場(stage_knight)・飾り(deco_knight)はまだ。届いたら影狼と同じように入れる(今は仮の色と石畳の仮の狩り場)。
 - js/rig.js: 全身1枚から切り分けたモンスターの部品(tools/cut_monster.py が作る rig.js)を関節の角度で描く。切り分けは docs/monster_cut.md の「道具」。
 - js/hunt.js の MDEF: モンスターごとの描き方・当たり判定・部位・呼び名・必殺技の名前。新しいモンスターはここに足し、choose と upM に攻撃を足す。
 - js/sprites.js: キャラとゴーレムの描画。キャラは部品(顔・髪4枚・防具・武器)を関節の角度で動かす。
@@ -94,7 +99,8 @@
 - 紅蓮竜は完成(クエスト・素材7種・武器8種(段階4)・防具(シリーズ4)・図鑑。絵は元絵1枚から切り分けて組み直し済み)。
 - オーク族長は完成(クエスト通常/上級・素材7種・武器8種(段階5)・防具(シリーズ5)・図鑑)。
 - 影狼は完成(クエスト通常/上級・素材7種・武器8種(段階6)・防具(シリーズ6)・図鑑・狩り場)。
-- ほかのモンスター(堕ちた騎士)。1体ごとに docs/new_monster_checklist.md の全部(素材・武器・防具も)。画像は発注リストに入れてある。
+- 堕ちた騎士は絵・動き・技・データまで入れた(素材・装備・狩り場の絵は待ち)。
+- ほかのモンスターは今のところなし。1体ごとに docs/new_monster_checklist.md の全部(素材・武器・防具も)。画像は発注リストに入れてある。
 - 届いた画像は入れ替え済み: エフェクト(assets/fx、core.js の spr/fxs で描く)、画面の部品(assets/ui)、村の建物と人(assets/town, assets/npc)。
   岩(assets/rocks): 岩場・投げる岩・持ち上げる岩・倒した後の岩の山。ゴーレムが突進でぶつかった岩場は砕けて消える(breakRock、マルチは rockbreak で同期)。
   村の地面・道・小物(sheet_town2)とギルド酒場の中(sheet_hall)も入れ替え済み: 草地・石畳・床は pat() で敷き詰め(明るすぎるので DIMG で前もって暗くする。外の地面も草地にして余白を出さない)、道は road() で帯に並べる。木は forest() で村・農場の外側を囲む(中には生やさない)。宝箱は近づくと開く。依頼係は掲示板の右横のカウンターの奥。掲示板は通り抜けない(town.js solids)。

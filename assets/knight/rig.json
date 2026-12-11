@@ -1,0 +1,263 @@
+{
+ "scale": 0.5,
+ "w": 768,
+ "h": 512,
+ "ground": 505.0,
+ "center": 325.0,
+ "parts": {
+  "body": {
+   "img": "body",
+   "x": 252,
+   "y": 24,
+   "w": 261,
+   "h": 435,
+   "pivot": [
+    340.0,
+    290.0
+   ],
+   "parent": null,
+   "grp": null
+  },
+  "head": {
+   "img": "head",
+   "x": 254,
+   "y": 0,
+   "w": 99,
+   "h": 117,
+   "pivot": [
+    300.0,
+    102.5
+   ],
+   "parent": "body",
+   "grp": "head",
+   "b": {
+    "img": "head_b",
+    "x": 253,
+    "y": 0,
+    "w": 100,
+    "h": 117
+   }
+  },
+  "cape1": {
+   "img": "cape1",
+   "x": 382,
+   "y": 21,
+   "w": 181,
+   "h": 125,
+   "pivot": [
+    395.0,
+    40.0
+   ],
+   "parent": "body",
+   "grp": "cape",
+   "b": {
+    "img": "cape1_b",
+    "x": 386,
+    "y": 20,
+    "w": 177,
+    "h": 126
+   }
+  },
+  "cape2": {
+   "img": "cape2",
+   "x": 550,
+   "y": 0,
+   "w": 218,
+   "h": 172,
+   "pivot": [
+    555.0,
+    85.0
+   ],
+   "parent": "cape1",
+   "grp": "cape",
+   "b": {
+    "img": "cape2_b",
+    "x": 550,
+    "y": 0,
+    "w": 218,
+    "h": 176
+   }
+  },
+  "sU": {
+   "img": "sU",
+   "x": 417,
+   "y": 112,
+   "w": 103,
+   "h": 111,
+   "pivot": [
+    432.5,
+    135.0
+   ],
+   "parent": "body",
+   "grp": null
+  },
+  "sF": {
+   "img": "sF",
+   "x": 465,
+   "y": 187,
+   "w": 97,
+   "h": 76,
+   "pivot": [
+    484.0,
+    202.5
+   ],
+   "parent": "sU",
+   "grp": null
+  },
+  "shield": {
+   "img": "shield",
+   "x": 514,
+   "y": 114,
+   "w": 146,
+   "h": 311,
+   "pivot": [
+    545.0,
+    265.0
+   ],
+   "parent": "sF",
+   "grp": "shield",
+   "b": {
+    "img": "shield_b",
+    "x": 514,
+    "y": 114,
+    "w": 146,
+    "h": 312
+   }
+  },
+  "aU": {
+   "img": "aU",
+   "x": 224,
+   "y": 150,
+   "w": 64,
+   "h": 87,
+   "pivot": [
+    277.5,
+    165.0
+   ],
+   "parent": "body",
+   "grp": null
+  },
+  "aF": {
+   "img": "aF",
+   "x": 184,
+   "y": 211,
+   "w": 79,
+   "h": 71,
+   "pivot": [
+    239.0,
+    220.0
+   ],
+   "parent": "aU",
+   "grp": null
+  },
+  "sword": {
+   "img": "sword",
+   "x": 0,
+   "y": 234,
+   "w": 268,
+   "h": 278,
+   "pivot": [
+    220.0,
+    272.5
+   ],
+   "parent": "aF",
+   "grp": "sword"
+  },
+  "fLT": {
+   "img": "fLT",
+   "x": 227,
+   "y": 294,
+   "w": 95,
+   "h": 108,
+   "pivot": [
+    285.0,
+    300.0
+   ],
+   "parent": "body",
+   "grp": null
+  },
+  "fLS": {
+   "img": "fLS",
+   "x": 233,
+   "y": 390,
+   "w": 84,
+   "h": 84,
+   "pivot": [
+    272.5,
+    395.0
+   ],
+   "parent": "fLT",
+   "grp": null
+  },
+  "fLF": {
+   "img": "fLF",
+   "x": 172,
+   "y": 459,
+   "w": 135,
+   "h": 51,
+   "pivot": [
+    265.0,
+    465.0
+   ],
+   "parent": "fLS",
+   "grp": null
+  },
+  "bLT": {
+   "img": "bLT",
+   "x": 344,
+   "y": 299,
+   "w": 98,
+   "h": 108,
+   "pivot": [
+    385.0,
+    300.0
+   ],
+   "parent": "body",
+   "grp": null
+  },
+  "bLS": {
+   "img": "bLS",
+   "x": 346,
+   "y": 394,
+   "w": 97,
+   "h": 80,
+   "pivot": [
+    395.0,
+    400.0
+   ],
+   "parent": "bLT",
+   "grp": null
+  },
+  "bLF": {
+   "img": "bLF",
+   "x": 345,
+   "y": 459,
+   "w": 109,
+   "h": 52,
+   "pivot": [
+    400.0,
+    465.0
+   ],
+   "parent": "bLS",
+   "grp": null
+  }
+ },
+ "order": [
+  "cape2",
+  "cape1",
+  "sU",
+  "sF",
+  "shield",
+  "bLT",
+  "bLS",
+  "bLF",
+  "body",
+  "fLT",
+  "fLS",
+  "fLF",
+  "head",
+  "aU",
+  "aF",
+  "sword"
+ ]
+}
