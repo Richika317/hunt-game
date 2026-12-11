@@ -30,7 +30,7 @@ export const ACTS = {
   db2: { dur: .2, hit: .07, dmg: 8, rng: 60, arc: 1.9, lg: 26, anim: 'dbB' },
   db3: { dur: .22, hit: .08, dmg: 9, rng: 64, arc: 1.4, lg: 30, anim: 'dbS' },
   db4: { dur: .44, hit: .2, dmg: 15, rng: 70, arc: 6.3, lg: 44, anim: 'dbC' },
-  dbD: { dur: .4, cut: { d: 170, t0: .04, t1: .2 }, dmg: 15, rng: 46, anim: 'dbCut', cost: 14 },
+  dbD: { dur: .3, cut: { d: 170, t0: .04, t1: .16 }, dmg: 15, rng: 46, anim: 'dbCut', cost: 14 },
   dbR: { dur: 1.5, anim: 'dbCut', seq: 1, cost: 26, stock: 2 },
   dbT: { dur: .55, anim: 'dbCut', seq: 1, cost: 14, stock: 1 },
   // 刀

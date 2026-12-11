@@ -5,14 +5,31 @@ import { drawHunter } from './sprites.js';
 function tImg(p) { return cachedImg('assets/' + p + '.png'); }
 for (const n of ['smith', 'shop', 'tavern', 'home', 'board', 'gem_tent', 'alchemy', 'farm', 'well', 'fence', 'tree', 'camp',
   'grass', 'road', 'stone', 'lamp', 'barrel', 'crates', 'chest', 'chest_open', 'signpost', 'table_round', 'flowerbed', 'tuft',
-  'hall_wall', 'hall_door', 'hall_floor', 'carpet', 'counter', 'table_set', 'long_table', 'barrel_rack', 'hall_board', 'chandelier', 'fireplace', 'plant']) tImg('town/' + n);
+  'hall_wall', 'hall_door', 'hall_floor', 'carpet', 'counter', 'table_set', 'long_table', 'barrel_rack', 'hall_board', 'chandelier', 'fireplace', 'plant', 'floor_wood', 'floor_grass', 'floor_stone', 'floor_field']) tImg('town/' + n);
 // 地面の模様(草地・石畳・床・道)。絵を敷き詰める。sc = 絵の大きさの倍率
 const PAT = {};
-const DIMG = { grass: 'brightness(.74) saturate(.78)', stone: 'brightness(.86) saturate(.9)', road: 'brightness(.84) saturate(.85)', hall_floor: 'brightness(.9)' }; // 地面は明るすぎないように前もって暗くしておく
+const DIMG = { grass: 'brightness(.74) saturate(.78)', stone: 'brightness(.86) saturate(.9)', road: 'brightness(.84) saturate(.85)', hall_floor: 'brightness(.9)', floor_wood: 'brightness(.85)', floor_grass: 'brightness(.78) saturate(.8)', floor_stone: 'brightness(.85) saturate(.9)', floor_field: 'brightness(.8) saturate(.85)' }; // 地面は明るすぎないように前もって暗くしておく
 function pat(n, sc, dy = 0) {
   const k = n + sc + ',' + dy; if (PAT[k]) return PAT[k]; let im = tImg('town/' + n); if (!im) return null;
   if (DIMG[n]) { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.filter = DIMG[n]; g.drawImage(im, 0, 0); im = c; }
+  if (n !== 'road' && !/^floor_/.test(n)) im = seamless(im); // floor_* は持ち主のつなぎ目なしの絵(そのまま並べる)
   const p = ctx.createPattern(im, n === 'road' ? 'repeat-x' : 'repeat'); p.setTransform(new DOMMatrix().translate(0, dy).scale(sc)); return PAT[k] = p;
+}
+// 敷き詰める絵のつなぎ目を消す: 端の色が反対側の端へなめらかに変わるように混ぜ、少し透けている所も不透明にする
+function seamless(src) {
+  const B = Math.round(Math.min(src.width, src.height) * .08), W = src.width - B, H = src.height - B;
+  const a = document.createElement('canvas'); a.width = src.width; a.height = src.height; const ga = a.getContext('2d'); ga.drawImage(src, 0, 0);
+  const d = ga.getImageData(0, 0, src.width, src.height).data, SW = src.width;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const gc = c.getContext('2d'), o = gc.createImageData(W, H), od = o.data;
+  const px = (x, y, k) => d[(y * SW + x) * 4 + k];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let k = 0; k < 3; k++) {
+    const tx = x < B ? x / B : 1, ty = y < B ? y / B : 1;
+    // 横に混ぜる → 縦に混ぜる
+    const row = yy => px(x, yy, k) * tx + px(x < B ? W + x : x, yy, k) * (1 - tx);
+    od[(y * W + x) * 4 + k] = row(y) * ty + row(y < B ? H + y : y) * (1 - ty);
+  }
+  for (let i = 3; i < od.length; i += 4) od[i] = 255;
+  gc.putImageData(o, 0, 0); return c;
 }
 // 道: (x0,y0) から (x1,y1) へ、幅 w の帯に道の絵を並べる
 function road(x0, y0, x1, y1, w) {
@@ -67,7 +84,7 @@ const HALL = {
   buildings: [],
   spots: [
     { id: 'hallquest', x: 550, y: 200, r: 70, label: '依頼掲示板', board: 1 },
-    { id: 'hallnpc', x: 850, y: 210, r: 160, label: '依頼係', pic: 'npc_guild', npc: { ap: { s: 'f', h: 'pony', c: '#2a2420' }, g: 'g3', b: 'b3', k: 'k3', f: 'f3' } },
+    { id: 'hallnpc', x: 735, y: 225, r: 140, label: '依頼係', pic: 'npc_guild', npc: { ap: { s: 'f', h: 'pony', c: '#2a2420' }, g: 'g3', b: 'b3', k: 'k3', f: 'f3' } },
     { id: 'exit', x: 550, y: 730, r: 60, label: '村へ出る' },
     { id: 'chest', x: 220, y: 230, r: 50, label: 'アイテムチェスト', chest: 1 },
     { id: 'smith', x: 110, y: 420, r: 55, label: '鍛冶屋(出張)', pic: 'npc_smith', npc: { ap: { s: 'm', h: 'spiky', c: '#3a2a20' }, g: 'g2', b: 'b2', k: 'k0', f: 'f2' } },
@@ -95,9 +112,9 @@ VILLAGE.props.push({ k: 'pic', p: 'gem_tent', x: 1080, y: 650, w: 150 });
 for (let i = 0; i < 9; i++) FARM.props.push({ k: 'pic', p: 'fence', x: 230 + i * 72, y: 770, w: 80 });
 for (const [x, y] of [[300, 420], [800, 420], [300, 600], [800, 600]]) HALL.props.push({ k: 'table', x: x + 0, y, solid: 50 });
 HALL.props.push({ k: 'ltable', x: 1000, y: 420, solid: 50 });
-HALL.props.push({ k: 'img', p: 'counter', x: 850, y: 300, w: 150, dy: 8, solid: 40 }); // 依頼係のカウンター(依頼係はこの奥)
+HALL.props.push({ k: 'img', p: 'counter', x: 735, y: 300, w: 150, dy: 8, solid: 40 }); // 依頼係のカウンター(依頼係はこの奥)
 HALL.props.push({ k: 'img', p: 'fireplace', x: 360, y: 160, w: 150, dy: 4, solid: 40 });
-HALL.props.push({ k: 'img', p: 'barrel_rack', x: 690, y: 160, w: 130, dy: 4, solid: 40 });
+HALL.props.push({ k: 'img', p: 'barrel_rack', x: 880, y: 160, w: 130, dy: 4, solid: 40 });
 for (const [x, y] of [[1065, 170], [35, 720], [1065, 720]]) HALL.props.push({ k: 'img', p: 'plant', x, y, w: 66, dy: 4, solid: 18 });
 // 村の小物: 木箱・花壇・草むら
 VILLAGE.props.push({ k: 'img', p: 'crates', x: 250, y: 450, w: 80, dy: 6, solid: 30 });
@@ -149,6 +166,7 @@ export function sendChat(msg) {
 function solids() {
   const s = [];
   for (const b of map.buildings) s.push({ x1: b.x - b.w / 2, x2: b.x + b.w / 2, y1: b.y - b.d, y2: b.y });
+  for (const b of map.spots) if (b.board) { const w = (map === HALL ? 170 : 105) * .46; s.push({ x1: b.x - w, x2: b.x + w, y1: b.y - 60, y2: b.y + 8 }); } // 掲示板は通り抜けない
   return s;
 }
 function collide(e) {
@@ -322,14 +340,14 @@ export function drawTown() {
   beginWorld(map.indoor ? '#2a1c10' : '#2a3a1e');
   const vw = view();
   ctx.save(); ctx.scale(1, YS);
-  ctx.fillStyle = (map.indoor ? pat('hall_floor', .5) : pat('grass', .55)) || map.ground;
+  ctx.fillStyle = (map.indoor ? pat('floor_wood', .3) || pat('hall_floor', .5) : pat('floor_grass', .28) || pat('grass', .55)) || map.ground;
   if (map.indoor) ctx.fillRect(0, 0, map.W, map.H); else ctx.fillRect(-1200, -1200, map.W + 2400, map.H + 2400); // 外の地面も草地(余白を出さない)
   if (map === FARM) { if (!road(0, 560, 1200, 560, 84)) { ctx.fillStyle = '#9a8060'; ctx.fillRect(0, 520, 1200, 80); } }
   if (map === VILLAGE) {
     const RD = [[400, 440], [1200, 440], [380, 900], [1200, 900], [843, 290], [1600, 640]];
     if (tImg('town/road')) for (const [x, y] of RD) road(800, 640, x, y, 70);
     else { ctx.strokeStyle = '#9a8060'; ctx.lineWidth = 60; ctx.lineCap = 'round'; for (const [x, y] of RD) { ctx.beginPath(); ctx.moveTo(800, 640); ctx.lineTo(x, y); ctx.stroke(); } }
-    ctx.fillStyle = pat('stone', .42) || '#a89070'; ell(800, 640, 260, 220); // 石畳の広場
+    ctx.fillStyle = pat('floor_stone', .24) || pat('stone', .42) || '#a89070'; ell(800, 640, 260, 220); // 石畳の広場
     ctx.strokeStyle = 'rgba(60,50,40,.35)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(800, 640, 260, 220, 0, 0, TAU); ctx.stroke();
   } else if (map === HALL) {
     if (tImg('town/carpet')) ctx.drawImage(tImg('town/carpet'), 455, 240, 190, 500); else { ctx.fillStyle = '#8a2a22'; ctx.fillRect(470, 250, 160, 470); }

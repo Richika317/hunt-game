@@ -526,10 +526,7 @@ export function drawHunter(x, y, h, look) {
   if (k === 'drink') { const ex = sh.nx - Math.sin(p.nU) * LEN.upper, ey = sh.ny + Math.cos(p.nU) * LEN.upper; ctx.fillStyle = '#6fd36a'; ell(ex - Math.sin(p.nU + p.nF) * 15, ey + Math.cos(p.nU + p.nF) * 15, 3.5, 5); }
   ctx.restore();
   if (k === 'barrier') { ctx.strokeStyle = 'rgba(200,160,255,' + (1 - A.t / A.dur) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, -36, 34, 46, 0, 0, TAU); ctx.stroke(); }
-  if ((k === 'gsC' || k === 'bwC' || k === 'axC' || k === 'spC' || k === 'mgT') && A.lv > 0) { // 溜めの段階の光
-    ctx.strokeStyle = k === 'mgT' ? '#fff27a' : ['', '#fff6', '#fff', '#ffb030', '#ff7a30', '#ff3a2a'][A.lv]; ctx.lineWidth = 2 + Math.min(3, A.lv);
-    ctx.beginPath(); ctx.ellipse(0, -36, 30 + Math.sin(performance.now() / 50) * 2, 42, 0, 0, TAU); ctx.stroke();
-  }
+  // 溜めの段階の円(初期の仮の表示)は出さない。溜めの光は hunt.js の charge の絵
   ctx.restore();
 }
 
@@ -676,10 +673,10 @@ function golemPose(m, now) {
         [T + .35, { torso: .62 }], [T + .7, 'base']]);
       p.rock = t > T * .25 && t < T ? 1 : 0;
     } else if (A.k === 'roar') { // 咆哮: 身を縮めて力をため、胸を反らして天に吠える
-      gKF(p, t, [[.28, { torso: .5, head: .35, nArm: .7, nElb: 1.6, fArm: .6, fElb: 1.6, nLeg: .6, fLeg: -.3, dy: 16, dx: 4 }],
-        [.42, { torso: -.4, head: -.7, nArm: -.85, nElb: 1.1, fArm: -1.05, fElb: 1.1, nLeg: .35, fLeg: -.45, dy: 6, dx: 10 }, 'o'],
-        [1.4, { torso: -.36, head: -.62 }], [1.7, 'base']]);
-      if (t > .42 && t < 1.4) { p.dx += shake(6); p.head += shake(.06); }
+      gKF(p, t, [[.7, { torso: .5, head: .35, nArm: .7, nElb: 1.6, fArm: .6, fElb: 1.6, nLeg: .6, fLeg: -.3, dy: 16, dx: 4 }],
+        [.84, { torso: -.4, head: -.7, nArm: -.85, nElb: 1.1, fArm: -1.05, fElb: 1.1, nLeg: .35, fLeg: -.45, dy: 6, dx: 10 }, 'o'],
+        [1.8, { torso: -.36, head: -.62 }], [2.1, 'base']]); // 波紋が縁に届く(.8秒)と同時に吠える
+      if (t > .84 && t < 1.8) { p.dx += shake(6); p.head += shake(.06); }
     } else if (A.k === 'cata') { // 地脈崩壊: 両腕を天に掲げて力をため、地面に叩きつけて大爆発
       gKF(p, t, [[1, { nArm: 2.95, nElb: .4, fArm: 2.85, fElb: .4, torso: -.3, head: -.45, nLeg: .35, fLeg: -.4, dy: 6, dx: 8 }],
         [2.5, { nArm: 3.2, fArm: 3.1, torso: -.42, head: -.55, dx: 14 }], [2.6, {}],

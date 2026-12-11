@@ -11,7 +11,7 @@ import { TYPES, typeOf } from './weapons.js';
 import { UNKNOWN, APPRAISE_COST, SKILLS, RARITY, appraise, gemName, gemLv, skill, slotsOf, skillsOf } from './gems.js';
 import { ACTIONS, settings, saveSettings, resetBinds, actionsOf, codeName, waitInput, isWaiting, mouse, mouseWorld, pollPad, pad, DEF_PHRASES } from './controls.js';
 import { sfx, playBgm, applyVolume } from './audio.js';
-import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease, huntButton, resetButtons, pouchNow, huntRebind, huntChat } from './hunt.js';
+import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease, huntButton, resetButtons, pouchNow, huntRebind, huntChat, huntReload, inCamp } from './hunt.js';
 import { enterTown, leaveTown, stepTown, drawTown, townPress, townClick, spotAt, town, nearSpot, sendChat, setTownLook, showBubble } from './town.js';
 import { Net, MAX_PLAYERS } from './net.js';
 import { CROPS, RECIPES, PLOTS, ITEMS, itemInfo, POUCH_SLOTS, SEXES, HAIRS, HAIR_COLORS, WEAPONS, ARMORS, SLOTS, SHOP, QUESTS, MAX_LV, quest, gear, upgradeCost, atkOf, defOf, totalDef, gearOf, lookOf } from './data.js';
@@ -31,7 +31,7 @@ function setScene(s) {
   playBgm(s === 'farm' ? 'village' : s);
 }
 function show(h) { ovc.innerHTML = h; ov.hidden = false; const b = ovc.querySelector('button,input'); if (b) b.focus(); }
-function hide() { ov.hidden = true; }
+function hide() { ov.hidden = true; closeCamp(); }
 keys.block = () => !ov.hidden;
 
 // ---------- タイトル ----------
@@ -258,9 +258,17 @@ function menuPanel() {
   show('<h2>メニュー</h2><button class="btn" data-act="close">村にもどる</button><div class="row" style="margin-top:12px"><button class="btn sub2" data-act="book">モンスター図鑑</button><button class="btn sub2" data-act="settings">設定</button><button class="btn sub2" data-act="title">タイトルへ</button></div>');
 }
 
+// 狩りのベースキャンプのチェスト: 今の手持ちをセーブに入れてからチェストを開く。閉じたら装備と手持ちを狩りに反映する
+var campMenu = false; // hide() から呼ぶので var
+async function openCampChest() {
+  if (campMenu || !ov.hidden) return; campMenu = true; resetButtons(); sfx('chestopen');
+  const pc = pouchNow(); await S.update(d => { for (const k of Object.keys(d.stats.pouch)) if (!((pc[k] | 0) > 0)) delete d.stats.pouch[k]; for (const [k, v] of Object.entries(pc)) if ((v | 0) > 0) d.stats.pouch[k] = v | 0; });
+  chestSel = null; chestPanel();
+}
+function closeCamp() { if (!campMenu) return; campMenu = false; if (scene === 'hunt') huntReload(data().stats); }
 // 施設に話しかけた
 town.onInteract = id => {
-  if (!/^(tofarm|tovillage|exit)$/.test(id)) sfx('open');
+  if (id === 'chest') sfx('chestopen'); else if (!/^(tofarm|tovillage|exit)$/.test(id)) sfx('open'); // チェストは宝箱が開く音
   if (id === 'smith') { smithTab = 'w'; smithSel = null; smithType = typeOf(data().stats.equip.w); smithPanel(); }
   else if (id === 'shop') shopPanel();
   else if (id === 'home') homePanel();
@@ -347,7 +355,7 @@ function depart(qid, seed, slots) {
   S.save(); // 出発前に自動セーブ
   leaveTown(); if (net) net.clear('hunt');
   setScene('hunt'); hide(); paused = false; resetButtons();
-  startHunt({ quest: q, net, seed, save: data(), name: hname(), slot: slots ? slots[net.myId] || 0 : 0, party: net ? net.players.size : 1, onEnd: showResult });
+  startHunt({ quest: q, net, seed, save: data(), name: hname(), slot: slots ? slots[net.myId] || 0 : 0, party: net ? net.players.size : 1, onEnd: showResult, onCamp: openCampChest });
 }
 function departFromBoard(qid) {
   const seed = 1 + Math.floor(Math.random() * 1e6);
@@ -721,7 +729,7 @@ input.onDown = c => {
     if (acts.includes('menu')) { togglePause(); return; }
     if (paused || !ov.hidden) return;
     for (const a of acts) {
-      if (a === 'attack') huntButton('L', true); else if (a === 'sub') huntButton('R', true);
+      if (a === 'attack') huntButton('L', true); else if (a === 'sub') huntButton('R', true); else if (a === 'interact') huntPress('interact');
       else { const m = { roll: 'roll', potion: 'drink', hipotion: 'drinkG', item: 'item', itemNext: 'itemNext', itemPrev: 'itemPrev' }[a]; if (m) huntPress(m); }
     }
   } else if (isTown()) {

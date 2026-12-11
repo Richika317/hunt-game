@@ -67,9 +67,9 @@ export function dragonPose(m, now) {
         [T + .15, { torso: -.2, neck: -.3, wingN: 1.2, wingF: 1.1, flN: -.7, flF: -.6, hlN: -.8, hlF: -.7, dy: 0 }, 'o'], [T + J - .1, { flN: .9, flF: .8, neck: .3, torso: .2 }],
         [T + J, { torso: .35, neck: .7, flN: .2, wingN: .3, dy: 14 }, 'o'], [T + J + .3, {}], [T + J + .6, 'base']]);
     } else if (A.k === 'roar') { // 咆哮: 身を縮め、翼を大きく広げて天に吠える
-      kf(p, t, [[.28, { neck: .5, torso: .2, wingN: -.2, wingF: -.25, dy: 10 }],
-        [.42, { neck: -.85, torso: -.3, rear: .25, wingN: 1.1, wingF: 1, tail: .5 }, 'o'], [1.4, { neck: -.8 }], [1.7, 'base']]);
-      if (t > .42 && t < 1.4) p.dx += shake(6);
+      kf(p, t, [[.7, { neck: .5, torso: .2, wingN: -.2, wingF: -.25, dy: 10 }],
+        [.84, { neck: -.85, torso: -.3, rear: .25, wingN: 1.1, wingF: 1, tail: .5 }, 'o'], [1.8, { neck: -.8 }], [2.1, 'base']]);
+      if (t > .84 && t < 1.8) p.dx += shake(6);
     } else if (A.k === 'dsky') { // 紅蓮流星: 深くかがんで飛び上がり、空で羽ばたき、急降下で叩きつける
       kf(p, t, [[.5, { torso: .3, neck: .4, wingN: 1.2, wingF: 1.1, flN: .6, hlN: .6, dy: 22 }],
         [.65, { torso: -.2, neck: -.4, wingN: -.4, wingF: -.45, flN: -.5, hlN: -.6, flF: -.5, hlF: -.6, dy: -10 }, 'o'], [4.6, {}],
@@ -87,7 +87,7 @@ export function dragonPose(m, now) {
   if (m.mode === 'stun') p.jaw = .5; if (m.mode === 'dead') p.jaw = .6; if (m.mode === 'sleep') p.jaw = 0; if (m.mode === 'flinch') p.jaw = .7;
   if (A) {
     const t = A.t, k = A.k;
-    if (k === 'roar' && t > .3) p.jaw = t < 1.4 ? 1 : cl((1.7 - t) / .3, 0, 1);
+    if (k === 'roar' && t > .72) p.jaw = t < 1.8 ? 1 : cl((2.1 - t) / .3, 0, 1);
     else if (k === 'breath') { const T = .9 * w; if (t > T * .7 && t < T + 1.5) p.jaw = .95; }
     else if (k === 'dfball') { const T = .6 * w; if (t > T * .6 && t < T + 1.05) { const u = ((t - T) % .35) / .35; p.jaw = t < T ? .5 : u < .3 ? 1 : .5; } }
     else if (k === 'dbite3') { const T = .45 * w; if (t < T) p.jaw = .9 * t / T; else if (t < T + .96) { const u = ((t - T) % .32); p.jaw = u < .08 ? .1 : Math.min(1, (u - .08) / .12); } }

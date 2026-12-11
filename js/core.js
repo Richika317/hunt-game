@@ -96,8 +96,16 @@ export function fxImg(n) { return cachedImg(n.startsWith('r:') ? 'assets/rocks/'
 for (const n of ['slash_w', 'slash_g', 'slash_r', 'thrust', 'hit', 'clang', 'star', 'crack', 'dust1', 'dust2', 'debris', 'ring', 'circle_p', 'circle_y', 'circle_b', 'circle_g', 'fireball', 'ice', 'frost', 'beam', 'bolt', 'heal', 'explode', 'orb_p',
   'arrow', 'arrow_c', 'issen', 'arrow_rain', 'pillar', 'flash', 'aura_y', 'aura_b', 'aura_r', 'charge', 'slash_line', 'pierce', 'st_stun', 'st_sleep', 'st_poison', 'st_para', 'st_tired', 'st_dodge', 'st_atk', 'st_def', 'st_stam', 'stock_ev', 'stock_ct', 'stock_empty', 'rage']) fxImg(n);
 // 画像を1枚描く。x,y が中心。w は横幅(高さは絵の比率)。o: rot 回転, a 透明度, add 光らせる(加算), sy 縦のつぶし, h 高さを指定, ax/ay 中心の位置(0〜1)
+// 色を付けたエフェクトの絵(色ごとに1回だけ作って取っておく)
+const TINT = {};
+function tinted(n, im, col) {
+  const k = n + col; if (TINT[k]) return TINT[k];
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d');
+  g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .8; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return TINT[k] = c; // 形と透け具合はそのまま、色だけ塗りかえる
+}
 export function spr(n, x, y, w, o = {}) {
-  const im = fxImg(n); if (!im || w <= 0) return false;
+  let im = fxImg(n); if (!im || w <= 0) return false;
+  if (o.tint) im = tinted(n, im, o.tint);
   const h = o.h || w * im.height / im.width;
   ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); if (o.sy) ctx.scale(1, o.sy); if (o.flip) ctx.scale(-1, 1);
   ctx.globalAlpha *= o.a ?? 1; if (o.add) ctx.globalCompositeOperation = 'lighter';
@@ -109,7 +117,7 @@ function drawSpr(ground) {
   for (const s of FX.spr) {
     if (!!s.g !== ground || s.t < 0) continue;
     const p = s.t / s.l, a = (s.fadeIn && p < .15 ? p / .15 : 1) * (p > (s.hold ?? .4) ? 1 - (p - (s.hold ?? .4)) / (1 - (s.hold ?? .4)) : 1), w = s.w * (s.grow ? 1 + s.grow * Math.sqrt(p) : 1) * (s.pop && p < .12 ? .6 + p / .12 * .4 : 1);
-    spr(s.n, s.x, s.y * YS - (s.z || 0), w, { rot: s.rot, a: Math.max(0, a) * (s.alpha ?? 1), add: s.add ?? 1, sy: ground ? YS : s.sy, flip: s.flip });
+    spr(s.n, s.x, s.y * YS - (s.z || 0), w, { tint: s.tint, rot: s.rot, a: Math.max(0, a) * (s.alpha ?? 1), add: s.add ?? 1, sy: ground ? YS : s.sy, flip: s.flip });
   }
 }
 
