@@ -96,7 +96,8 @@
   地面の飾り(js/deco.js): 花・草むら・茂み・キノコ・小石・切り株などを村・農場・キャンプ・草原の狩り場に散らす(建物・道・話しかける所はよける)。絵は assets/town/deco_<名前>.png(発注リストの sheet_deco、名前は deco.js の DECO)。花や草の16個(sheet_deco)は入れ替え済み。土地ごとの飾り(DECO_SETS: farm・camp・volcano・orc・wolf・knight、絵は deco_<土地>_<名前>.png、発注リストの 12章)は届いたら切って置くだけで出る。土地を足すたびに DECO_SETS と発注リストに足す。clover・leaves・puddle は平たいので人より下に描く。茂み・切り株・丸太はぶつかる(solid)。
   クエスト開始の音は se_queststart(持ち主の電車のクラクションを音の高さ・速さ2倍に)。
   チェストを開ける音は se_chestopen(se_chest を音の高さそのままで1.3倍速)。
-  武器ごとの技のエフェクト(今は大剣・短剣・刀・斧が共通の slash_w/g/r、突きは thrust/pierce)は、発注リストの 7章 fx_katana・fx_gs・fx_db・fx_ax・fx_mg・fx_bw・fx_rp・fx_sp(各12個、色で武器がわかる: 刀=深紅 大剣=金 短剣=紫 斧=橙 弓=水色 レイピア=ピンク 槍=青)で発注済み。届いたら技ごとに割り当てる。
+  武器ごとの技のエフェクト: 発注リスト 7章 fx_katana・fx_gs・fx_db・fx_ax・fx_mg・fx_bw・fx_rp・fx_sp(各12個、色で武器がわかる: 刀=深紅 大剣=金 短剣=紫 斧=橙 弓=水色 レイピア=ピンク 槍=青)。元の絵は tools/fx/、切るのは tools/cut_sheet.py(名前の頭に ! で左右反転)。
+  入れ替え済み: 刀 kt_*・大剣 gs_*・短剣 db_*・斧 ax_*(hunt.js の WFX=振り / fxOf=溜め斬りの段階 / CUTFX=切り抜けの跡 / SPARK=当たった火花 / clang の相殺の閃光 / 乱舞・瞬影・納刀の fxs)。kt_glint・kt_aura・kt_zanshin・kt_ult・gs_glow・gs_aura・db_smoke・db_glow・db_burst・ax_rocks・ax_glow・ax_heat はまだ使っていない。魔法・弓・レイピア・槍は届いたら同じように。
   まだコードで描いている物: 小さな火花の粒、奥義の巨大な剣と岩のトゲ。slot_frame.png はまだ使っていない。
 - 農場の配置(持ち主の希望): 納屋・チェスト・錬金台は入口(左の「村」の看板)のそば。納屋は扉が入口を向くよう左右反転(建物の flip)。畑6面は道(y=560)より上の右側に3×2。樽は畑や道にかけない。
 - 次にやること: ほかのモンスター(オーク族長・影狼・堕ちた騎士)。発注リストの *_A(全身の元絵)と *_B(同じ絵の壊れた姿)が届いたら、紅蓮竜と同じく tools/cuts/<ID>.json を書いて切り分ける(docs/monster_cut.md)。

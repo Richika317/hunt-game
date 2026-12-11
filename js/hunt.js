@@ -318,14 +318,15 @@ function begin(A) {
   const ca = c.on ? Math.atan2(c.y - P.y, c.x - P.x) : a, cx = Math.cos(ca), cy = Math.sin(ca);
   const push = (t, x, y, hit, o) => { path.push(Object.assign({ t, x, y }, o)); if (hit) hits.push({ t, dmg: hit }); };
   if (k === 'dbR') { // 十連乱舞: 相手をはさんで前後に10回切り抜ける
-    P.stock -= 2; let t = .1, s = -1; push(t, c.x - cx * 110, c.y - cy * 110);
+    P.stock -= 2; let t = .1, s = -1; push(t, c.x - cx * 110, c.y - cy * 110); fxs('db_ran', c.x, c.y, 50, 300, 1.0, { pop: 1, hold: .7 }); // 十連乱舞の交差する斬線
     for (let i = 0; i < 10; i++) { t += .06; s = -s; const o = (Math.random() - .5) * 50; push(t, c.x + cx * 110 * s - cy * o, c.y + cy * 110 * s + cx * o, 12); }
     A.dur = t + .3; sfx('roll');
   } else if (k === 'dbT') { // 瞬影斬り: 相手の前に一瞬で移り、切り抜ける
-    P.stock -= 1; ghostAt(P.x, P.y); push(.05, c.x - cx * 95, c.y - cy * 95, 0, { jump: 1 }); push(.24, c.x + cx * 120, c.y + cy * 120, 42); A.dur = .55; sfx('roll');
+    P.stock -= 1; ghostAt(P.x, P.y); fxs('db_shadow', P.x, P.y, 50, 150, .6, { hold: .2, flip: Math.cos(ca) < 0 }); fxs('db_line', c.x, c.y, 46, 360, .5, { rot: Math.atan2(cy * YS, cx), hold: .4 }); push(.05, c.x - cx * 95, c.y - cy * 95, 0, { jump: 1 }); push(.24, c.x + cx * 120, c.y + cy * 120, 42); A.dur = .55; sfx('roll');
   } else if (k === 'ktU') { // 納刀乱斬: 切り抜けを繰り返してから納刀し、遅れて斬撃がまとめて入る
     const n = P.stock; P.stock = 0; A.n = n; let t = .08, s = -1; push(t, c.x - cx * 120, c.y - cy * 120);
     for (let i = 0; i < 4; i++) { t += .1; s = -s; push(t, c.x + cx * 130 * s + (i % 2 ? 20 : -20) * cy, c.y + cy * 130 * s - (i % 2 ? 20 : -20) * cx); }
+    fxs('kt_ran', c.x, c.y, 50, 300, t + .5, { pop: 1, hold: .6 }); // 納刀乱斬: 空間に走る斬線
     A.pose = t + .05; A.burstT = t + .05 + 1.3; A.cx = c.x; A.cy = c.y; A.dur = A.burstT + n * 5 * .05 + .35; A.end = s; sfx('roll');
   } else if (k === 'rpU') { // 四方切り抜け: ストック1つにつき1往復、向きを変えながら
     const n = P.stock; P.stock = 0; let t = .06; const D = [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4, Math.PI / 8];
@@ -340,13 +341,22 @@ function trail(x1, y1, x2, y2, c) { FX.lines.push({ x1, y1, x2, y2, t: 0, l: .22
 
 // ---------- 当たり判定・ダメージ ----------
 const hitParts = () => M.air ? [] : MD().hit(M); // 跳んでいる間は当たらない
+// 武器ごとの技のエフェクトの絵(assets/fx。持ち主の fx_katana・fx_gs・fx_db)。無い技は共通の slash_w/g/r
+const WFX = { kt1: 'kt_men', kt2: 'kt_do', kt3: 'kt_tsuki', ktCs: 'kt_age', kt3s: 'kt_do', gs1: 'gs_down', gs2: 'gs_sweep', gsO: 'gs_parry', ax1: 'ax_down', axO: 'ax_up', db1: 'db_a', db2: 'db_b', db3: 'db_c', db4: 'db_spin' };
+const fxOf = A => A.k === 'axR' ? 'ax_drop' : A.k === 'gsR' ? ['gs_c1', 'gs_c1', 'gs_c2', 'gs_c3', 'gs_crit'][Math.min(4, A.lv || 0)] : WFX[A.k];
+const CUTFX = { kt4: 'kt_nuke', ktD: 'kt_nuke', dbD: 'db_dash' }; // 切り抜けの通り道に残る一閃
+const SPARK = { kt: 'kt_spark', db: 'db_spark', gs: 'gs_guard', ax: 'ax_guard' }; // 当たった所の火花
 const SWING_BIG = { gs1: 1, gs2: 1, gsR: 1, gsO: 1, ax1: 1, axR: 1, axO: 1, db4: 1, ktCs: 1, sp3: 1 };
 const lvv = (v, lv) => Array.isArray(v) ? v[Math.min(lv, v.length - 1)] : v;
 // 近接攻撃: 届く範囲の部位のうち、一番優先度の高い部位に当てる
 function swing(A) {
   const lv = A.lv || 0, dmg = lvv(A.dmg, lv) * (A.boost || 1), rng = lvv(A.rng, lv), arc = lvv(A.arc, lv);
-  if (arc < 6) FX.arcs.push({ x: P.x, y: P.y, a: P.a, arc, r: rng, t: 0, big: !!SWING_BIG[A.k], gold: A.k === 'gsR' && lv >= 3 || A.boost > 1 || A.k === 'ktCs' });
+  const wf = fxOf(A);
+  if (arc < 6) FX.arcs.push({ x: P.x, y: P.y, a: P.a, arc, r: rng * (A.k === 'gsR' ? 1 + .12 * lv : 1), t: 0, big: !!SWING_BIG[A.k], gold: A.k === 'gsR' && lv >= 3 || A.boost > 1 || A.k === 'ktCs', img: wf });
+  else if (wf) fxs(wf, P.x, P.y, 46, rng * 2.3, .32, { pop: 1, hold: .35 }); // 短剣の回転斬り
   else FX.rings.push({ x: P.x, y: P.y, t: 0, R: rng, l: .6, c: lv >= 5 ? '#ffb040' : '#fff0d0', w: lv >= 5 ? 12 : 7, fill: lv >= 5 ? 'rgba(255,150,40,.25)' : null });
+  if (A.k === 'gsR' && lv >= 2) fxs('gs_ring', P.x + Math.cos(P.a) * rng * .6, P.y + Math.sin(P.a) * rng * .6, 0, 160 + lv * 50, .6, { g: 1, pop: 1, hold: .3 }); // 溜め斬りの衝撃波
+  if (A.k === 'axR' || A.k === 'ax1') { const gx = P.x + Math.cos(P.a) * rng * .55, gy = P.y + Math.sin(P.a) * rng * .55; fxs('ax_crack', gx, gy, 0, 140 + lv * 40, .9, { g: 1, hold: .5 }); if (A.k === 'axR' && lv >= 3) fxs('ax_ring', gx, gy, 0, 200 + lv * 60, .6, { g: 1, pop: 1, hold: .3 }); if (A.k === 'axR' && lv >= 5) fxs('ax_quake', gx, gy, 40, 340, .9, { pop: 1, hold: .5 }); if (A.k === 'axR' && lv >= 2) fxs('ax_dust', gx, gy, 30, 160 + lv * 30, .8, { add: 0, grow: .4, hold: .3, alpha: .85 }); } // 斧: 叩き割った地割れ・衝撃波・大地割り・土煙
   if (A.k === 'axR' && lv >= 3) { FX.shake = Math.max(FX.shake, 8 + lv * 3); for (let i = 0; i < 6 + lv * 4; i++) { const a = Math.random() * TAU, r = Math.random() * rng; burst(P.x + Math.cos(a) * r, P.y + Math.sin(a) * r, 5, 3, '#a89878', 200); } sfx('crash'); }
   sfx(SWING_BIG[A.k] ? 'bigswing' : 'swing');
   if (M.mode === 'dead') return;
@@ -384,6 +394,7 @@ function hitPart(best, dmg, lv, k, weak, melee) {
   FX.hitstop = melee ? .045 + lv * .03 : .02; FX.shake = Math.max(FX.shake, (melee ? 3 : 1) + lv * 3);
   burst(best.x, best.y, 90, 6 + lv * 3, el > 0 ? (P.elem[0] === 'fire' ? '#ff7a3a' : '#ffe04a') : best.k === 'head' ? '#ffb347' : '#f4ead6', 220);
   { const big = lv >= 2 || SWING_BIG[k]; fxs(best.k === 'head' || el > 6 ? 'star' : 'hit', best.x + (Math.random() - .5) * 20, best.y, 90 + (Math.random() - .5) * 30, (big ? 150 : 95) + lv * 20, big ? .3 : .2, { pop: 1, rot: Math.random() * TAU, hold: .3 });
+    if (SPARK[P.wt]) fxs(SPARK[P.wt], best.x, best.y, 90, (big ? 150 : 110) + lv * 15, .25, { pop: 1, rot: Math.random() * TAU, hold: .3 }); // 武器ごとの火花
     if (P.wt === 'rp' || P.wt === 'sp') fxs('pierce', best.x, best.y, 90, 120 + lv * 20, .22, { pop: 1, rot: Math.atan2(Math.sin(P.a) * YS, Math.cos(P.a)) + .6 }); } // 突きは貫く光
   M.hitT = .08; sfx(lv >= 2 || SWING_BIG[k] ? 'heavy' : 'hit');
   if (el > 0 && P.elem[0] === 'thunder' && performance.now() - (G.thT || 0) > 600) { G.thT = performance.now(); sfx('thunder'); }
@@ -765,7 +776,7 @@ function impact(x, y, k) {
 }
 function clang(msg) {
   sfx('clang'); FX.shake = Math.max(FX.shake, 6); P.inv = Math.max(P.inv, .35);
-  const x = P.x + Math.cos(P.a) * 30, y = P.y + Math.sin(P.a) * 30; burst(x, y, 60, 22, '#fff2a0', 340); fxs('clang', x, y, 50, 170, .35, { pop: 1, hold: .35 });
+  const x = P.x + Math.cos(P.a) * 30, y = P.y + Math.sin(P.a) * 30; burst(x, y, 60, 22, '#fff2a0', 340); fxs({ gs: 'gs_flash', ax: 'ax_flash' }[P.wt] || 'clang', x, y, 50, 170, .35, { pop: 1, hold: .35 }); // 大剣・斧は持ち主の相殺の閃光
   if (msg) justOK(msg);
 }
 function addCart() {
@@ -822,7 +833,7 @@ function stepSeq(A) {
   while (A.hi < A.hitList.length && t >= A.hitList[A.hi].t) { const h = A.hitList[A.hi++]; if (!hitAt(P.x, P.y, 150, h.dmg, A.k, 1)) sfx('swing'); }
   if (A.k === 'ktU') { // 納刀: 刀を収めてから、まとめて斬撃が入る
     if (A.pose && t >= A.pose && !A.posed) { A.posed = 1; } // 切り抜けた向きのまま止まる(残心)
-    if (A.burstT && t >= A.burstT - .02 && !A.flick) { A.flick = 1; sfx('tick'); sfx('clang'); } // 鞘に納めた音
+    if (A.burstT && t >= A.burstT - .02 && !A.flick) { A.flick = 1; sfx('tick'); sfx('clang'); fxs('kt_cross', A.cx, A.cy, 60, 280, .5, { pop: 1, hold: .3 }); } // 鞘に納めた音と十字の閃光
     if (A.burstT && t >= A.burstT) { A.bn = A.bn || 0; const want = Math.min(A.n * 5, Math.floor((t - A.burstT) / .05) + 1);
       while (A.bn < want) { A.bn++; const last = A.bn === A.n * 5; FX.lines.push({ x1: A.cx + (Math.random() - .5) * 220, y1: A.cy + (Math.random() - .5) * 140, x2: A.cx + (Math.random() - .5) * 220, y2: A.cy + (Math.random() - .5) * 140, t: 0, l: .18, c: last ? '#ff3a4a' : '#fff', w: last ? 16 : 6, z: 50 });
         if (!hitAt(A.cx, A.cy, 200, last ? 40 : 14, 'ktU', last ? 3 : 1)) sfx('swing'); if (last) { FX.shake = 16; FX.rings.push({ x: A.cx, y: A.cy, t: 0, R: 180, l: .4, c: '#ff5a5a', w: 8 }); } } }
@@ -875,6 +886,7 @@ function upP(dt) {
       const c = A.cut, u = cl((A.t - c.t0) / (c.t1 - c.t0), 0, 1), e = 1 - Math.pow(1 - u, 2), px = P.x, py = P.y;
       P.x = A.sx + Math.cos(P.a) * c.d * e; P.y = A.sy + Math.sin(P.a) * c.d * e;
       if (u > 0 && u < 1) { trail(px, py, P.x, P.y, P.wt === 'rp' ? 'rgba(255,170,220,.8)' : 'rgba(255,255,255,.8)'); if (!A.hitDone && M.mode !== 'dead') { const b = lineBest(A.sx, A.sy, P.x, P.y, A.rng); if (b) { A.hitDone = 1; hitPart(b, A.dmg, 1, k, A.weak || 0, true); sfx('swing'); } } }
+      if (u > 0 && !A.cfx && CUTFX[k]) { A.cfx = 1; const L = c.d, an = Math.atan2(Math.sin(P.a) * YS, Math.cos(P.a)); fxs(CUTFX[k], A.sx + Math.cos(P.a) * L * .5, A.sy + Math.sin(P.a) * L * .5, 46, L * 1.25, .4, { rot: an, hold: .4 }); } // 切り抜けた跡の一閃
       if (u >= 1 && !A.sw) { A.sw = 1; if (!A.hitDone) sfx('swing'); }
     }
     else if (k === 'rpE') { // 飛び退いて、元の位置まで突進して突く

@@ -154,7 +154,7 @@ export function drawFXGround() {
 // 斬撃の弧(体の高さ、振った向きに三日月の絵)
 function drawArcs() {
   for (const a of FX.arcs) {
-    const f = 1 - a.t / .2, im = a.gold ? 'slash_g' : a.red ? 'slash_r' : 'slash_w', ca = Math.cos(a.a), sa = Math.sin(a.a), d = a.r * .45;
+    const f = 1 - a.t / .2, im = a.img || (a.gold ? 'slash_g' : a.red ? 'slash_r' : 'slash_w'), ca = Math.cos(a.a), sa = Math.sin(a.a), d = a.r * .45;
     // 絵の三日月はふくらみが右(+x)。振った向き a へふくらむように回す(奥行きは縦につぶす)
     const an = Math.atan2(sa * YS, ca), w = a.r * (a.big ? 1.6 : 1.35) * (Math.min(1, a.arc / 2.4) * .5 + .5);
     if (!spr(im, a.x + ca * d, a.y * YS + sa * d * YS - 40, w, { rot: an, a: Math.min(1, f * 1.6), add: 1, sy: .8 })) {
