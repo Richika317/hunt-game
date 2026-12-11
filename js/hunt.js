@@ -280,12 +280,12 @@ export function huntPress(k) {
   }
   if (k === 'itemNext' || k === 'itemPrev') { const L = itemList(), i = L.indexOf(P.sel); P.sel = L[((i < 0 ? 0 : i) + (k === 'itemNext' ? 1 : -1) + L.length) % L.length]; G.ibT = performance.now(); sfx('tick'); return; } // アイテムの切り替え(いつでも)
   if (A) return;
-  if (k === 'drink') { if (P.pot <= 0) { say('ポーションがない!'); return; } P.pot--; act('drink', { dur: 1.1, heal: 40 }); }
-  else if (k === 'drinkG') { if (P.potG <= 0) { say('ハイポーションがない!'); return; } P.potG--; act('drink', { dur: 1.1, heal: 75 }); }
+  if (k === 'drink') { if (P.pot <= 0) { say('ポーションがない!'); return; } P.pot--; act('drink', { dur: 1.1, heal: 40 }); sfx('drink'); }
+  else if (k === 'drinkG') { if (P.potG <= 0) { say('ハイポーションがない!'); return; } P.potG--; act('drink', { dur: 1.1, heal: 75 }); sfx('drink'); }
   else if (k === 'item') { // 右下のアイテム欄で選んでいる物を使う
     const L = itemList(); if (!L.includes(P.sel)) P.sel = L[0]; const n = P.sel;
     if (n === 'ポーション') huntPress('drink'); else if (n === 'ハイポーション') huntPress('drinkG');
-    else if (!(P.pouch[n] > 0)) say(n + 'がない!'); else { act('drink', { dur: 1.1, item: n }); P.pouch[n]--; }
+    else if (!(P.pouch[n] > 0)) say(n + 'がない!'); else { act('drink', { dur: 1.1, item: n }); P.pouch[n]--; sfx('drink'); }
   }
 }
 // 技の名前を画面に大きく出す
@@ -849,7 +849,7 @@ function cone(A) {
 }
 // ヒール: 自分と、画面に見えている仲間の体力を30%回復
 function healAll() {
-  healMe(); FX.rings.push({ x: P.x, y: P.y, t: 0, R: 520, l: .8, c: '#8affb0', w: 8, fill: 'rgba(120,255,160,.12)' }); sfx('potion');
+  healMe(); FX.rings.push({ x: P.x, y: P.y, t: 0, R: 520, l: .8, c: '#8affb0', w: 8, fill: 'rgba(120,255,160,.12)' }); sfx('heal');
   if (net) { const m = { t: 'heal', x: Math.round(P.x), y: Math.round(P.y) }; if (net.isHost) net.broadcast(m); else net.send(m); }
 }
 function healMe() { if (P.hp <= 0) return; fxs('mg_heal', P.x, P.y, 50, 150, 1.1, { fadeIn: 1, hold: .5 }); const h = P.maxHp * .3; P.hp = Math.min(P.maxHp, P.hp + h); P.red = Math.max(0, P.red - h); burst(P.x, P.y, 40, 20, '#8affb0', 140); say('体力が回復した'); }
@@ -940,8 +940,8 @@ function upP(dt) {
     else if (k === 'ult') { /* 奥義の動きは ultStep で */ }
     else if (k === 'drink') {
       P.x += v.x * 55 * dt; P.y += v.y * 55 * dt;
-      if (A.t >= A.dur && A.item) { const it = itemInfo(A.item); if (it.heal) { P.hp = P.maxHp; P.red = 0; } if (it.buff) { P.buffs[it.buff[0]] = it.buff[1]; say(A.item + ' の効果!'); } burst(P.x, P.y, 40, 14, '#ffd98a', 90); sfx('potion'); }
-      else if (A.t >= A.dur) { P.hp = Math.min(P.maxHp, P.hp + A.heal * (1 + .15 * (P.sk.heal || 0))); P.red = Math.max(0, P.red - A.heal); burst(P.x, P.y, 40, 14, '#7fe07a', 90); sfx('potion'); }
+      if (A.t >= A.dur && A.item) { const it = itemInfo(A.item); if (it.heal) { P.hp = P.maxHp; P.red = 0; } if (it.buff) { P.buffs[it.buff[0]] = it.buff[1]; say(A.item + ' の効果!'); } burst(P.x, P.y, 40, 14, '#ffd98a', 90); sfx(it.heal ? 'heal' : 'potion'); }
+      else if (A.t >= A.dur) { P.hp = Math.min(P.maxHp, P.hp + A.heal * (1 + .15 * (P.sk.heal || 0))); P.red = Math.max(0, P.red - A.heal); burst(P.x, P.y, 40, 14, '#7fe07a', 90); sfx('heal'); } // 飲む音(se_drink)のあと、回復の音
     } else if (k === 'tired') { P.st = Math.min(100, P.st + 34 * dt); if (P.st >= 100) { P.act = null; P.tired = 0; } } // 息切れ: 満タンまで止まる
     else if (k === 'down' || k === 'flinch') { const f = Math.pow(.02, dt); P.x += A.vx * dt; P.y += A.vy * dt; A.vx *= f; A.vy *= f; }
     else if (k === 'dead' && A.t >= A.dur) {

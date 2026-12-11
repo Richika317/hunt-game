@@ -95,6 +95,7 @@
   地面のタイル(sheet_floor: floor_wood/grass/stone/field)はつなぎ目なしの絵。村・酒場・キャンプ・ゴーレムの狩り場で使う。古い地面の絵は seamless() で端を混ぜて使う。
   地面の飾り(js/deco.js): 花・草むら・茂み・キノコ・小石・切り株などを村・農場・キャンプ・草原の狩り場に散らす(建物・道・話しかける所はよける)。絵は assets/town/deco_<名前>.png(発注リストの sheet_deco、名前は deco.js の DECO)。花や草の16個(sheet_deco)は入れ替え済み。土地ごとの飾り(DECO_SETS: farm・camp・volcano・orc・wolf・knight、絵は deco_<土地>_<名前>.png、発注リストの 12章)は届いたら切って置くだけで出る。土地を足すたびに DECO_SETS と発注リストに足す。clover・leaves・puddle は平たいので人より下に描く。茂み・切り株・丸太はぶつかる(solid)。
   クエスト開始の音は se_queststart(持ち主の電車のクラクションを音の高さ・速さ2倍に)。
+  ポーション類を飲む音は se_drink(持ち主の飲む音を2倍速)。飲み終わって回復したら se_heal(ヒール魔法も)。
   チェストを開ける音は se_chestopen(se_chest を音の高さそのままで1.3倍速)。
   武器ごとの技のエフェクト: 発注リスト 7章 fx_katana・fx_gs・fx_db・fx_ax・fx_mg・fx_bw・fx_rp・fx_sp(各12個、色で武器がわかる: 刀=深紅 大剣=金 短剣=紫 斧=橙 弓=水色 レイピア=ピンク 槍=青)。元の絵は tools/fx/、切るのは tools/cut_sheet.py(名前の頭に ! で左右反転)。
   入れ替え済み: 刀 kt_*・大剣 gs_*・短剣 db_*・斧 ax_*・杖と魔法 mg_*(杖の打撃・火球の爆発・冷気・氷の花・雷光 mg_bolt・ヒール・瞬間移動・MPの粒。hunt.js の WFX=振り / fxOf=溜め斬りの段階 / CUTFX=切り抜けの跡 / SPARK=当たった火花 / clang の相殺の閃光 / 乱舞・瞬影・納刀の fxs)。kt_glint・kt_aura・kt_zanshin・kt_ult・gs_glow・gs_aura・db_smoke・db_glow・db_burst・ax_rocks・ax_glow・ax_heat はまだ使っていない。弓・レイピア・槍は届いたら同じように。
