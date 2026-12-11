@@ -2,7 +2,7 @@
 // マルチでは部屋主(ホスト)がモンスターを計算し、他の人にはその状態を送る。
 // 自分のハンターの当たり判定は各自のブラウザで行う。
 import { $, ctx, TAU, YS, V, cl, ad, ell, fmt, seeded, inp, running, K, say, clearLog, FX, resetFX, burst, num, stepFX,
-  drawFXGround, drawFXAir, drawFXLines, setEdge, follow, beginWorld, view, nameTag, bubble, gfx, spr, fxs, cachedImg } from './core.js';
+  drawFXGround, drawFXAir, drawFXLines, setEdge, follow, beginWorld, view, nameTag, bubble, gfx, spr, fxs, cachedImg, cam } from './core.js';
 import { drawHunter, drawGolem, golemHitParts, GOLEM_PARTS, drawWeapon, drawDragon, dragonHitParts, DRAGON_PARTS, dragonMouth, drawOrc, orcHitParts, ORC_PARTS, drawWolf, wolfHitParts, WOLF_PARTS, drawKnight, knightHitParts, KNIGHT_PARTS } from './sprites.js';
 // モンスターごとの描き方・当たり判定・部位・呼び名(体の型の仕組み)。新しいモンスターはここに足す
 const MDEF = {
@@ -1845,6 +1845,21 @@ export function huntHud() {
   if (ugFull && !G.ugWas) { sfx('rare'); say('技ゲージが満タン! 奥義が使える'); } G.ugWas = ugFull; // 満タンになった瞬間に音
   const party = (net || G.dbgParty) ? [...remotes.values()].slice(0, 7).map(r => '<div class="pm' + (r.hp <= 0 ? ' down' : r.hp < 25 ? ' hpR' : r.hp < 50 ? ' hpY' : '') + '"><div class="pn"><span>' + escName(r.name) + '</span><em>▶</em><img src="assets/ui/wi_' + String(r.look && r.look.w || 'gs').slice(0, 2) + '.png" alt=""></div><i><b style="width:' + Math.max(0, Math.min(100, r.hp | 0)) + '%"></b></i></div>').join('') : '';
   if (el.party.dataset.v !== party) { el.party.innerHTML = party; el.party.dataset.v = party; }
+  uiFade();
+}
+// 下の方の表示(仲間の一覧・アイテム欄・チャット)がモンスターと重なったら、モンスターが見えるくらいに薄くする(上のHPなどはそのまま)
+const FADE_IDS = ['party', 'ibar', 'chatbar'];
+function uiFade() {
+  G.fadeN = (G.fadeN || 0) + 1; if (G.fadeN % 4) return;
+  const cv = $('cv'); if (!cv) return;
+  let box = null;
+  if (M && P.zone !== 'camp' && M.hp > 0) {
+    const rc = cv.getBoundingClientRect(), k = V.zoom * rc.width / V.w, sx = rc.left + (M.x - cam.x) * k, sy = rc.top + (M.y * YS - cam.y) * k, r = M.r * k;
+    box = { l: sx - r * 2.6, r: sx + r * 2.6, t: sy - r * 4.4, b: sy + r * .8 };
+  }
+  for (const id of FADE_IDS) { const e = el['f_' + id] || (el['f_' + id] = $(id)); if (!e) continue;
+    let hit = false; if (box && e.offsetParent) { const b = e.getBoundingClientRect(); hit = b.width > 0 && b.right > box.l && b.left < box.r && b.bottom > box.t && b.top < box.b; }
+    if (e.classList.contains('uifade') !== hit) e.classList.toggle('uifade', hit); }
 }
 const escName = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 export const huntState = () => G && G.state;

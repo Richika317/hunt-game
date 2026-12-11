@@ -557,3 +557,6 @@ img{-webkit-user-drag:none;user-drag:none}
 #party .pm.hpR{border-color:#ff4030;animation:pmGlowR .7s ease-in-out infinite}
 @keyframes pmGlowY{0%,100%{box-shadow:0 0 3px #ffd84a}50%{box-shadow:0 0 10px #ffd84a}}
 @keyframes pmGlowR{0%,100%{box-shadow:0 0 4px #ff4030}50%{box-shadow:0 0 12px #ff4030}}
+/* モンスターと重なった下の方の表示は薄く(見えなくならない程度) */
+#party,#ibar,#chatbar{transition:opacity .25s}
+#party.uifade,#ibar.uifade,#chatbar.uifade{opacity:.5}
