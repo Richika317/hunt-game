@@ -455,3 +455,30 @@ main{height:100%;display:grid;place-items:center}
 .smlist .tabs{justify-content:flex-start}
 .sinfo .row{margin:8px 0 2px}
 .card ul.need{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* 鍛冶屋: 左の列(自分+くわしい情報)は上下いっぱいを使い、スクロールしない。キャラは残りの高さいっぱいに大きく */
+.card .smwrap>.pvcol{overflow:hidden;gap:6px}
+.smwrap .pv.big{flex:1 1 0;min-height:120px;max-height:none;width:100%;height:auto;object-fit:contain}
+.smwrap .trial{flex:none}
+.smwrap .sinfo{flex:none;padding:8px 10px}
+.smwrap .sinfo h4{margin:6px 0 3px}
+.smwrap .sdl{margin:4px 0 2px}
+.smwrap .sinfo .note{margin:2px 0}
+.card ul.need li{padding:1px 6px}
+.need .ico{width:22px;height:22px}
+.shd{display:flex;align-items:center;gap:16px;margin-bottom:8px}
+.shd h2{margin:0}.shd .sub{margin:0;text-align:left}
+.ov>.card>.shd>.btn{margin-left:auto;min-width:0;width:auto;padding:0 28px}
+.smwrap{height:calc(100vh / (var(--ui) * .8) - 100px)}
+.smwrap .pv.big{height:0;flex:1 1 0;min-height:100px}
+.smwrap{height:calc(100vh / (var(--ui) * .8) - 112px)}
+.ov>.card>.smwrap{flex:1 1 0;min-height:0;height:auto}
+/* 装備(チェスト): 鍛冶屋と同じ形。見出しの行にタブ */
+.shd .tabs.hub{margin:0}
+.sdl .socks{margin:0;display:flex;gap:6px;align-items:center}
+.eqgems{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px;margin-bottom:10px}
+.eqgems .eqhead{cursor:default}
+.sinfo .chips{justify-content:flex-start}
+.glist.mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:4px;max-height:none}
+.glist.mini .gpick{padding:4px 6px;font-size:12px;text-align:left}
+.glist.mini .gpick small{display:block;font-size:11px;opacity:.85}
+.card .smwrap>.pvcol{overflow:auto}

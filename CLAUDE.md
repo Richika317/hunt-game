@@ -47,7 +47,8 @@
 ## ファイルの役割
 - index.html / css/style.css: 画面の骨組みと見た目。
 - js/main.js: 画面の切り替え、メニュー(鍛冶屋・アイテム屋・装備・チェスト・プリセット・設定など)、ボタンの処理。
-  鍛冶屋(smithPanel)は左に自分のプレビューと選んだ装備のくわしい情報(今の装備との差・必要な素材の絵と数・作る/装備/強化)、右に絵つきの装備カード。カードを押す(data-try)と試しに着せる(drawPreview(trial))。
+  鍛冶屋(smithPanel)は左に自分のプレビューと選んだ装備のくわしい情報(今の装備との差・必要な素材の絵と数・作る/装備/強化)、右に絵つきの装備カード。カードを押す(data-try)と試しに着せる(drawPreview(trial))。持っている装備は宝石もここではめ外しできる(socksHTML / gemPickHTML、from='sm')。
+  チェストの「装備・宝石」(equipPanel)も同じ形: 左に試し着と情報(宝石のはめ外し from='eq')、右のタブ(武器・手・体・腰・足・宝石・プリセット)に持っている装備のカード(data-eqtry)。見出しと閉じるは1行(.shd)にまとめ、下の欄(.smwrap)は上下いっぱい・左の列はスクロールなし。
 - js/hunt.js: 狩りの場面。右下のアイテム欄(itemList, 前・次で切り替え、真ん中を使う)。操作(huntButton→wDown/wTap/wHold/wHoldEnd)、技の進行(upP)、当たり判定、ゴーレムの動き(upM)、奥義(ultStart/ultStep/ultHit)、HUD、マルチの同期。
 - js/weapons.js: 8武器の技の数値(ACTS)と連撃(MOVES)。技の値の意味はファイルの先頭に書いてある。
 - js/dragon.js: 紅蓮竜の描画と動き(dragonPose のキーフレーム)。全身の元絵1枚(tools/cuts/dragon_A.png、壊れた姿 dragon_B.png)を tools/cuts/dragon.json の切り方で25個の部品(首3節・頭・あご・翼(手前は内と外)・脚は各3つ・しっぽ4節)に切った assets/dragon3 を js/rig.js で描く。angles() がポーズを部品ごとの角度に分ける。体が下がるとひざを曲げる。口は jaw。

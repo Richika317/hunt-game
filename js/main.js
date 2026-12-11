@@ -97,15 +97,14 @@ function smithPanel() {
   else { const up = lv < MAX_LV ? upgradeCost(it, lv) : null;
     act = '<div class="row">' + (st.equip[slotK(it)] === it.id ? '<span class="tag">装備中</span>' : '<button class="sbtn" data-equip="' + it.id + '">装備する</button>') + (up ? '<button class="sbtn up" data-up="' + it.id + '"' + (canPay(up) ? '' : ' disabled') + '>強化する</button>' : '') + '</div>' +
       (up ? '<h4>強化 +' + lv + ' → +' + (lv + 1) + ' に必要な物</h4>' + need(up) : '<p class="note">最大まで強化済み</p>'); }
-  const info = '<div class="sinfo"><div class="shead">' + gearIcon(it) + '<div><b>' + esc(it.name) + (lv ? ' <span class="lv">+' + lv + '</span>' : '') + '</b><small>' + (isW(it) ? ty.name : SLOTS.find(x => x.k === it.slot).name) + ' / 宝石スロット ' + (sl ? '◇'.repeat(sl) : 'なし') + '</small></div></div>' +
-    '<dl class="sdl">' + stat + '</dl>' + (it.id !== cur.id ? '<p class="note">▲▼は今の装備(' + esc(cur.name) + ')とくらべた差</p>' : '') + act + '</div>';
-  show('<h2>鍛冶屋</h2><p class="sub">「素材を持ってきな。作るのも鍛えるのも任せとけ」 所持金 ' + st.zenny + ' G</p>' +
+  const info = '<div class="sinfo"><div class="shead">' + gearIcon(it) + '<div><b>' + esc(it.name) + (lv ? ' <span class="lv">+' + lv + '</span>' : '') + '</b><small>' + (isW(it) ? ty.name : SLOTS.find(x => x.k === it.slot).name) + (own ? '' : ' / 宝石スロット ' + (sl ? '◇'.repeat(sl) : 'なし')) + '</small></div></div>' +
+    '<dl class="sdl">' + stat + (own ? '<dt>宝石</dt><dd class="socks">' + socksHTML(st, it.id, 'sm') + '</dd>' : '') + '</dl>' + (it.id !== cur.id ? '<p class="note">▲▼は今の装備(' + esc(cur.name) + ')とくらべた差</p>' : '') + act + (own && sl ? gemPickHTML(st, 'sm') : '') + '</div>';
+  show('<div class="shd"><h2>鍛冶屋</h2><p class="sub">「素材を持ってきな。作るのも鍛えるのも任せとけ」 所持金 ' + st.zenny + ' G</p><button class="btn sub2" data-act="close">閉じる</button></div>' + // 見出しと閉じるを1行にまとめて、下の欄を上下いっぱいに
     '<div class="smwrap"><div class="pvcol"><canvas id="pv" class="pv big" width="320" height="360" aria-label="試しに着た見た目"></canvas>' +
     (it.id !== cur.id ? '<p class="trial">試しに着ています</p>' : '') + info + '</div>' +
     '<div class="smlist"><div class="tabs">' + tabs.map(t => '<button class="tab' + (t.k === smithTab ? ' on' : '') + '" data-tab="' + t.k + '">' + t.name + '</button>').join('') + '</div>' +
     (smithTab === 'w' ? '<div class="tabs sub wt">' + TYPES.map(t => '<button class="tab' + (t.id === smithType ? ' on' : '') + '" data-wtype="' + t.id + '">' + t.name + '</button>').join('') + '</div><p class="note">' + esc(ty.tip) + ' / 特殊操作: ' + esc(ty.spec) + '</p>' : '') +
-    '<p class="note">押すと左のハンターに試しに着せられます</p><ul class="sgrid">' + list.map(card).join('') + '</ul></div></div>' +
-    '<button class="btn sub2" data-act="close">閉じる</button>');
+    '<p class="note">押すと左のハンターに試しに着せられます</p><ul class="sgrid">' + list.map(card).join('') + '</ul></div></div>');
   const g = gearOf(st); g[slotK(it)] = it.id; if (isW(it)) g.wl = lv;
   drawPreview(g);
 }
@@ -148,41 +147,65 @@ const hubTabs = cur => '<div class="tabs hub">' + [['chest', 'アイテム'], ['
 let eqTab = 'w', gemPick = null, eqWType = null;
 // 装備のアイコン(武器は武器の絵、防具は部位の絵)
 const gearIcon = it => { const src = isW(it) ? 'assets/gear/' + it.id + '.png' : 'assets/armor/' + it.id + '/' + ({ g: 'fore', b: 'torso', k: 'waist', f: 'shin' }[it.slot]) + '.png'; return '<span class="gico' + (isW(it) ? ' w' : '') + '"><img src="' + src + '" alt="" onerror="this.remove()"></span>'; };
+// 装備の宝石スロット(◇空き / ◆はまっている)と、はめられる宝石の一覧。鍛冶屋(from='sm')と装備(from='eq')で同じ物を使う
+function socksHTML(st, id, from) { const n = slotsOf(id), arr = st.sock[id] || []; return n ? Array.from({ length: n }, (_, i) => { const g = st.gems.find(x => x.u === arr[i]);
+  return '<button class="sock' + (g ? ' full' : '') + (gemPick && !g ? ' glow' : '') + '" data-sock="' + id + '" data-i="' + i + '" data-from="' + from + '" title="' + (g ? esc(gemName(g)) + '(押すと外す)' : '空きスロット') + '"' + (g ? ' style="--c:' + RARITY[g.r - 1].color + '"' : '') + '>' + (g ? '◆' : '◇') + '</button>'; }).join('') : '<small class="nos">スロットなし</small>'; }
+function gemPickHTML(st, from) {
+  const used = new Set(Object.values(st.sock).flat().filter(Boolean)), gs = st.gems.filter(g => !used.has(g.u)).sort((a, b) => b.r - a.r || a.s.localeCompare(b.s));
+  return '<h4>はめる宝石' + (gemPick ? '(光ったスロットを押す)' : '(選んでからスロットを押す。◆を押すと外れる)') + '</h4>' +
+    (gs.length ? '<div class="glist mini">' + gs.map(g => '<button class="gpick' + (gemPick === g.u ? ' on' : '') + '" data-gpick="' + g.u + '" data-from="' + from + '" style="--c:' + RARITY[g.r - 1].color + '"><b>' + esc(gemName(g)) + '</b><small>' + esc(skill(g.s).desc) + ' Lv' + gemLv(g) + '</small></button>').join('') + '</div>' : '<p class="note">はめられる宝石がありません(宝石鑑定士で鑑定しよう)</p>');
+}
+// 装備(チェストの中): 鍛冶屋と同じ見た目。左に自分(押した装備を試しに着る)と選んだ装備のくわしい情報、右に持っている装備のカード
+let eqSel = null;
 function equipPanel() {
-  const st = data().stats, ELN = { fire: '火', water: '水', thunder: '雷', ice: '氷', dragon: '龍', poison: '毒', para: '麻痺', sleep: '睡眠' };
-  const statOf = (it, lv) => isW(it) ? TYPES.find(t => t.id === it.type).name + ' / 攻撃 ×' + atkOf(it, lv).toFixed(2) + (it.elem ? ' / ' + ELN[it.elem[0]] + ' ' + it.elem[1] : '') + (it.stat ? ' / ' + ELN[it.stat[0]] + ' ' + it.stat[1] : '') : '防御 +' + (defOf(it, lv) * 100).toFixed(1) + '%';
+  const st = data().stats;
   const used = new Set(Object.values(st.sock).flat().filter(Boolean)), sk = skillsOf(st);
   const NAMES = { w: '武器', g: '手', b: '体', k: '腰', f: '足' };
-  const slotRow = k => {
-    const id = st.equip[k], it = gear(id), lv = st.lv[id] || 0, n = slotsOf(id), arr = st.sock[id] || [];
-    const socks = n ? Array.from({ length: n }, (_, i) => { const g = st.gems.find(x => x.u === arr[i]);
-      return '<button class="sock' + (g ? ' full' : '') + (gemPick && !g ? ' glow' : '') + '" data-sock="' + id + '" data-i="' + i + '" data-from="eq" title="' + (g ? esc(gemName(g)) + '(押すと外す)' : '空きスロット') + '"' + (g ? ' style="--c:' + RARITY[g.r - 1].color + '"' : '') + '>' + (g ? '◆' : '◇') + '</button>'; }).join('') : '';
-    return '<div class="eqslot' + (eqTab === k ? ' on' : '') + '"><button class="eqhead" data-eqtab="' + k + '"><span class="lab">' + NAMES[k] + gearIcon(it) + '</span><b>' + esc(it.name) + (lv ? ' <span class="lv">+' + lv + '</span>' : '') + '</b><small>' + statOf(it, lv) + '</small></button><div class="socks">' + socks + '</div></div>';
-  };
+  const statOf = (it, lv) => isW(it) ? TYPES.find(t => t.id === it.type).name + ' / 攻撃 ×' + atkOf(it, lv).toFixed(2) + (it.elem ? ' / ' + ELN[it.elem[0]] + ' ' + it.elem[1] : '') + (it.stat ? ' / ' + ELN[it.stat[0]] + ' ' + it.stat[1] : '') : '防御 +' + (defOf(it, lv) * 100).toFixed(1) + '%';
+  const socksOf = id => socksHTML(st, id, 'eq');
+  const slotRow = k => { const id = st.equip[k], it = gear(id), lv = st.lv[id] || 0;
+    return '<div class="eqslot"><div class="eqhead"><span class="lab">' + NAMES[k] + gearIcon(it) + '</span><b>' + esc(it.name) + (lv ? ' <span class="lv">+' + lv + '</span>' : '') + '</b><small>' + statOf(it, lv) + '</small></div><div class="socks">' + socksOf(id) + '</div></div>'; };
   const skills = Object.entries(sk).map(([id, lv]) => '<li style="border-color:' + skill(id).color + '">' + esc(skill(id).name) + ' Lv' + lv + '</li>').join('');
-  const mid = ['w', 'g', 'b', 'k', 'f'].map(slotRow).join('');
-  const side = '<div class="eqslot' + (eqTab === 'preset' ? ' on' : '') + '"><button class="eqhead" data-eqtab="preset"><span class="lab">登録</span><b>装備のプリセット</b><small>' + st.presets.filter(Boolean).length + ' / 100 件</small></button></div>' +
-    '<div class="eqslot' + (eqTab === 'gem' ? ' on' : '') + '"><button class="eqhead" data-eqtab="gem"><span class="lab">宝石</span><b>持っている宝石 ' + st.gems.length + '個</b><small>発動中のスキル</small></button>' + (skills ? '<ul class="chips">' + skills + '</ul>' : '<small class="nos">まだありません</small>') + '</div>';
-  let right;
+  const tabs = [['w', '武器'], ['g', '手'], ['b', '体'], ['k', '腰'], ['f', '足'], ['gem', '宝石'], ['preset', 'プリセット']];
+  const isGear = !['gem', 'preset'].includes(eqTab);
+  let right, it = null;
   if (eqTab === 'preset') { // 装備のプリセット: 今の装備(宝石も)を名前をつけて保存し、ワンタッチで呼び出す
     const ps = st.presets;
     right = '<div class="cin"><input id="pname" maxlength="16" placeholder="プリセットの名前" aria-label="プリセットの名前"><button class="sbtn" data-pre="save">今の装備を保存</button></div>' +
-      '<p class="note">保存は最大100件。名前の欄に入れてから「名前を変える」を押すと付け直せます</p><ul class="list one">' +
+      '<p class="note">保存は最大100件(今 ' + ps.filter(Boolean).length + ' 件)。名前の欄に入れてから「名前を変える」を押すと付け直せます</p><ul class="list one">' +
       (ps.some(Boolean) ? ps.map((p, i) => p ? '<li class="gear"><div class="eqtx"><b>' + esc(p.n || 'プリセット' + (i + 1)) + '</b><small>' + ['w', 'g', 'b', 'k', 'f'].map(k => p.e[k] ? esc(gear(p.e[k]).name) : '—').join(' / ') + '</small></div><div class="bcol"><button class="sbtn" data-pre="load" data-i="' + i + '">呼び出す</button><button class="sbtn" data-pre="over" data-i="' + i + '">上書き</button><button class="sbtn" data-pre="name" data-i="' + i + '">名前を変える</button><button class="sbtn" data-pre="del" data-i="' + i + '">消す</button></div></li>' : '').join('') : '<li class="note">まだありません</li>') + '</ul>';
   } else if (eqTab === 'gem') {
     const gs = st.gems.slice().sort((a, b) => (used.has(a.u) - used.has(b.u)) || b.r - a.r || a.s.localeCompare(b.s));
-    right = '<p class="note">' + (gemPick ? '光っているスロットを押すと、はめられます' : '宝石を選んでから、左の光ったスロットを押してはめます。はまっている宝石(◆)を押すと外れます') + '</p>' +
+    right = '<p class="note">' + (gemPick ? '光っているスロット(◇)を押すと、はめられます' : '下の宝石を選んでから、光ったスロットを押してはめます。はまっている宝石(◆)を押すと外れます') + '</p>' +
+      '<div class="eqgems">' + ['w', 'g', 'b', 'k', 'f'].map(slotRow).join('') + '</div>' +
       (gs.length ? '<div class="glist">' + gs.map(g => '<button class="gpick' + (gemPick === g.u ? ' on' : '') + '" data-gpick="' + g.u + '"' + (used.has(g.u) ? ' disabled' : '') + ' style="--c:' + RARITY[g.r - 1].color + '"><b>' + esc(gemName(g)) + '</b><small>' + esc(skill(g.s).desc) + ' Lv' + gemLv(g) + (used.has(g.u) ? '(装着中)' : '') + '</small></button>').join('') + '</div>' : '<p class="note">宝石を持っていません。宝石鑑定士で鑑定しよう</p>');
   } else {
     const wt = eqWType || gear(st.equip.w).type;
-    const list = (eqTab === 'w' ? WEAPONS.filter(w => w.type === wt) : ARMORS.filter(a => a.slot === eqTab)).filter(it => st.owned.includes(it.id));
-    right = (eqTab === 'w' ? '<div class="tabs sub wt">' + TYPES.map(t => '<button class="tab' + (t.id === wt ? ' on' : '') + '" data-ewt="' + t.id + '">' + t.name + '</button>').join('') + '</div>' : '') + '<ul class="list one">' + (list.length ? list.map(it => { const lv = st.lv[it.id] || 0, eq = st.equip[eqTab] === it.id, sl = slotsOf(it.id);
-      return '<li class="gear' + (eq ? ' cur' : '') + '"><button class="eqpick" data-equip="' + it.id + '" data-from="eq"' + (eq ? ' disabled' : '') + '>' + gearIcon(it) + '<span class="eqtx"><b>' + esc(it.name) + (lv ? ' <span class="lv">+' + lv + '</span>' : '') + '</b><small>' + statOf(it, lv) + ' ' + (sl ? '◇'.repeat(sl) : '') + '</small>' + (eq ? '<span class="tag">装備中</span>' : '') + '</span></button></li>'; }).join('') : '<li class="note">持っていません。鍛冶屋で作れます</li>') + '</ul>';
+    const list = (eqTab === 'w' ? WEAPONS.filter(w => w.type === wt) : ARMORS.filter(a => a.slot === eqTab)).filter(x => st.owned.includes(x.id));
+    if (!eqSel || !list.some(x => x.id === eqSel)) eqSel = (list.find(x => st.equip[eqTab] === x.id) || list[0] || {}).id || null;
+    it = eqSel ? gear(eqSel) : null;
+    const card = x => { const lv = st.lv[x.id] || 0, eq = st.equip[eqTab] === x.id;
+      return '<li><button class="scard ' + (eq ? 'eq' : 'own') + (x.id === eqSel ? ' sel' : '') + '" data-eqtry="' + x.id + '">' + gearIcon(x) + '<span class="eqtx"><b>' + esc(x.name) + (lv ? ' <span class="lv">+' + lv + '</span>' : '') + '</b><small>' + (isW(x) ? '攻撃 ×' + atkOf(x, lv).toFixed(2) : '防御 +' + (defOf(x, lv) * 100).toFixed(1) + '%') + ' ' + (slotsOf(x.id) ? '◇'.repeat(slotsOf(x.id)) : '') + '</small><span class="st">' + (eq ? '装備中' : '持っている') + '</span></span></button></li>'; };
+    right = (eqTab === 'w' ? '<div class="tabs sub wt">' + TYPES.map(t => '<button class="tab' + (t.id === wt ? ' on' : '') + '" data-ewt="' + t.id + '">' + t.name + '</button>').join('') + '</div>' : '') +
+      '<p class="note">押すと左のハンターに試しに着せられます。持っていない装備は鍛冶屋で作れます</p>' + (list.length ? '<ul class="sgrid">' + list.map(card).join('') + '</ul>' : '<p class="note">この種類の装備を持っていません</p>');
   }
-  show('<h2>装備</h2>' + hubTabs('equipp') + '<div class="eqwrap"><div class="pvcol"><canvas id="pv" class="pv big" width="320" height="360" aria-label="見た目のプレビュー"></canvas>' +
-    '<p class="note">攻撃 ×' + atkOf(gear(st.equip.w), st.lv[st.equip.w]).toFixed(2) + ' / 防御 ' + Math.round(totalDef(st) * 100) + '%</p>' + side + '</div><div class="eqmid">' + mid + '</div><div class="eqlist">' + right + '</div></div>' +
-    '<button class="btn sub2" data-act="close">閉じる</button>');
-  drawPreview();
+  // 左: 選んだ装備のくわしい情報(今の装備とくらべた差・宝石スロット・装備する)。宝石とプリセットのときは今の合計
+  let info;
+  if (it) {
+    const slot = isW(it) ? 'w' : it.slot, lv = st.lv[it.id] || 0, cur = gear(st.equip[slot]), clv = st.lv[cur.id] || 0, eq = cur.id === it.id;
+    const cmp = (a, b, f) => { const d = a - b; return f(a) + (eq ? '' : d > 1e-6 ? ' <span class="upv">▲' + f(d) + '</span>' : d < -1e-6 ? ' <span class="dnv">▼' + f(-d) + '</span>' : ''); };
+    const stat = isW(it) ? '<dt>攻撃</dt><dd>×' + cmp(atkOf(it, lv), atkOf(cur, clv), v => v.toFixed(2)) + '</dd>' + (it.elem ? '<dt>属性</dt><dd>' + ELN[it.elem[0]] + ' ' + it.elem[1] + '</dd>' : '') + (it.stat ? '<dt>状態異常</dt><dd>' + ELN[it.stat[0]] + ' ' + it.stat[1] + '</dd>' : '')
+      : '<dt>防御</dt><dd>+' + cmp(defOf(it, lv) * 100, defOf(cur, clv) * 100, v => v.toFixed(1) + '%') + '</dd>';
+    info = '<div class="sinfo"><div class="shead">' + gearIcon(it) + '<div><b>' + esc(it.name) + (lv ? ' <span class="lv">+' + lv + '</span>' : '') + '</b><small>' + (isW(it) ? TYPES.find(t => t.id === it.type).name : NAMES[slot]) + '</small></div></div>' +
+      '<dl class="sdl">' + stat + '<dt>宝石</dt><dd class="socks">' + socksOf(it.id) + '</dd></dl>' + (eq ? '' : '<p class="note">▲▼は今の装備(' + esc(cur.name) + ')とくらべた差</p>') +
+      '<div class="row">' + (eq ? '<span class="tag">装備中</span>' : '<button class="sbtn" data-equip="' + it.id + '" data-from="eq">装備する</button>') + '</div>' + (slotsOf(it.id) ? gemPickHTML(st, 'eq') : '') + '</div>';
+  } else info = '<div class="sinfo"><dl class="sdl"><dt>攻撃</dt><dd>×' + atkOf(gear(st.equip.w), st.lv[st.equip.w]).toFixed(2) + '</dd><dt>防御</dt><dd>' + Math.round(totalDef(st) * 100) + '%</dd></dl>' +
+    '<h4>発動中のスキル</h4>' + (skills ? '<ul class="chips">' + skills + '</ul>' : '<p class="note">まだありません</p>') + '</div>';
+  const trial = it && st.equip[isW(it) ? 'w' : it.slot] !== it.id;
+  show('<div class="shd"><h2>装備</h2>' + hubTabs('equipp') + '<button class="btn sub2" data-act="close">閉じる</button></div>' +
+    '<div class="smwrap"><div class="pvcol"><canvas id="pv" class="pv big" width="320" height="360" aria-label="見た目のプレビュー"></canvas>' + (trial ? '<p class="trial">試しに着ています</p>' : '') + info + '</div>' +
+    '<div class="smlist"><div class="tabs">' + tabs.map(([k, n]) => '<button class="tab' + (eqTab === k ? ' on' : '') + '" data-eqtab="' + k + '">' + n + (k === 'gem' ? ' ' + st.gems.length : '') + '</button>').join('') + '</div>' + right + '</div></div>');
+  if (trial) { const g = gearOf(st); g[isW(it) ? 'w' : it.slot] = it.id; if (isW(it)) g.wl = st.lv[it.id] || 0; drawPreview(g); } else drawPreview();
 }
 function chestPanel() {
   const st = data().stats, items = data().items, pk = Object.keys(st.pouch).filter(k => st.pouch[k] > 0);
@@ -540,7 +563,7 @@ function pay(d, c) { for (const [k, n] of Object.entries(c.cost)) { d.items[k] -
 async function onButton(e) {
   const b = e.target.closest('button'); if (!b) return;
   const a = b.dataset.act;
-  sfx(a === 'close' || a === 'cancel' ? 'cancel' : b.dataset.tab || b.dataset.ctab || b.dataset.cell || b.dataset.wtype || b.dataset.try || a === 'stab' ? 'tick' : a === 'host' || a === 'join' || b.dataset.quest || b.dataset.rejoin || a === 'village' ? 'decide' : 'ui');
+  sfx(a === 'close' || a === 'cancel' ? 'cancel' : b.dataset.tab || b.dataset.ctab || b.dataset.cell || b.dataset.wtype || b.dataset.try || b.dataset.eqtry || a === 'stab' ? 'tick' : a === 'host' || a === 'join' || b.dataset.quest || b.dataset.rejoin || a === 'village' ? 'decide' : 'ui');
   if (a === 'village') goVillage();
   else if (a === 'close') hide();
   else if (a === 'login') S.login().catch(err => { console.error(err); say('ログインに失敗しました'); });
@@ -553,8 +576,9 @@ async function onButton(e) {
   else if (a === 'equipp') equipPanel();
   else if (a === 'resetphr') { settings.phrases = [...DEF_PHRASES]; saveSettings(); renderStamps(); settingsPanel(); }
   else if (b.dataset.plot) { plotFrom = 'mgr'; plotPanel(+b.dataset.plot); }
-  else if (b.dataset.eqtab) { eqTab = b.dataset.eqtab; gemPick = null; eqWType = null; equipPanel(); }
-  else if (b.dataset.ewt) { eqWType = b.dataset.ewt; equipPanel(); }
+  else if (b.dataset.eqtab) { eqTab = b.dataset.eqtab; gemPick = null; eqWType = null; eqSel = null; equipPanel(); }
+  else if (b.dataset.eqtry) { eqSel = b.dataset.eqtry; equipPanel(); }
+  else if (b.dataset.ewt) { eqWType = b.dataset.ewt; eqSel = null; equipPanel(); }
   else if (b.dataset.pre) { // 装備のプリセット
     const op = b.dataset.pre, i = +b.dataset.i, nameIn = (($('pname') || {}).value || '').trim().slice(0, 16), st0 = data().stats;
     const snap = st => ({ n: nameIn, e: { ...st.equip }, sk: Object.fromEntries(Object.values(st.equip).map(id => [id, (st.sock[id] || []).slice()])) });
@@ -617,13 +641,13 @@ async function onButton(e) {
   else if (a === 'appraise') doAppraise(+b.dataset.n || 1);
   else if (a === 'gemshop') gemShop();
   else if (a === 'jewels') { eqTab = 'gem'; gemPick = null; equipPanel(); }
-  else if (b.dataset.gpick) { gemPick = gemPick === b.dataset.gpick ? null : b.dataset.gpick; equipPanel(); }
-  else if (b.dataset.sock && b.dataset.from === 'eq') { // 装備画面のスロット: 選んだ宝石をはめる / はまっている宝石を外す
-    const id = b.dataset.sock, i = +b.dataset.i, cur = (data().stats.sock[id] || [])[i];
-    if (!gemPick && !cur) { eqTab = 'gem'; equipPanel(); return; }
+  else if (b.dataset.gpick) { gemPick = gemPick === b.dataset.gpick ? null : b.dataset.gpick; b.dataset.from === 'sm' ? smithPanel() : equipPanel(); }
+  else if (b.dataset.sock && (b.dataset.from === 'eq' || b.dataset.from === 'sm')) { // 装備画面・鍛冶屋のスロット: 選んだ宝石をはめる / はまっている宝石を外す
+    const id = b.dataset.sock, i = +b.dataset.i, cur = (data().stats.sock[id] || [])[i], again = b.dataset.from === 'sm' ? smithPanel : equipPanel;
+    if (!gemPick && !cur) { say('下の宝石を選んでから、スロットを押してください'); return; }
     const u = cur ? null : gemPick;
     await S.update(d => { const n = slotsOf(id); const arr = (d.stats.sock[id] || []).slice(0, n); while (arr.length < n) arr.push(null); arr[i] = u; d.stats.sock[id] = arr; });
-    sfx(u ? 'craft' : 'cancel'); gemPick = null; equipPanel();
+    sfx(u ? 'craft' : 'cancel'); gemPick = null; again();
   }
   else if (b.dataset.sock) { jewelPick = { id: b.dataset.sock, i: +b.dataset.i }; jewelPanel(); }
   else if (b.dataset.gem || a === 'unsock') {
