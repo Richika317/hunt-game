@@ -89,6 +89,10 @@
 - js/audio.js: assets/audio の se_*.mp3 / bgm_*.mp3 を使い、無い音は合成する。
 - assets/: armor(防具の部品)、gear(武器)、head・hair(顔と髪)、golem(ゴーレムの部品)、items、ui(体力バー・枠・ボタン)、fx(エフェクトと状態アイコン)、town(村の建物・木・地面・小物・酒場の中)、npc(村の人)、audio。
 
+## 白いふち
+- モンスター(rig.js の drawRig・ゴーレムの drawGolemCut)とハンター(sprites.js の drawHunter → hunterBody)は、core.js の outlined() で細い白いふちをつけて描く(別のキャンバスに描き、白く塗った写しを8方向にずらして下に敷く)。影の円や状態の印は outlined の外で描く。
+- ダメージの数字も、いちばん外に細い白いふち(core.js の数字の描画)。
+
 ## 画像と音の読み込み
 - ゲームは最初に assets/manifest.json の画像と音を全部読み込んでから始まる(読み込み画面)。画像はすべて core.js の cachedImg を通す(自分で new Image しない)。
 - **画像や音を足したら必ず `python3 tools/manifest.py` を実行してから push する**(一覧に無い物は後から読まれて、ちらつく)。

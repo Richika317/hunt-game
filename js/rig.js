@@ -3,7 +3,7 @@
 //   ang[部品名] = 角度(ラジアン。+ で絵の上で時計回り)。親の部品が回ると子もいっしょに回る。
 //   B = 壊れた部位の集まり({ head: 1 } など。切り方の grp)。壊れた絵がある部品はそちらを使う。
 // 奥の部品(写し)は前もって暗くした絵を使う(毎フレーム filter をかけると重いので)。
-import { ctx, cachedImg } from './core.js';
+import { outlined, ctx, cachedImg } from './core.js';
 
 const DARK = {};
 // 切り分けの道具が出力先に書く rig.js(export default {...})を import して、ここに通す
@@ -45,6 +45,11 @@ export function rigPoint(r, ang, n, x, y) {
 
 // 今の ctx の原点を足元(元絵の center, ground)として描く。sc = 元絵 1px あたりの大きさ
 export function drawRig(r, ang, sc, B = {}) {
+  // 白いふちをつけて描く(範囲は部品の絵の外側に、回ってもはみ出さないよう余白を足す)
+  if (!r.box) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const P of Object.values(r.parts)) { a = Math.min(a, P.x); b = Math.min(b, P.y); c = Math.max(c, P.x + P.w); d = Math.max(d, P.y + P.h); } const px = (c - a) * .45, py = (d - b) * .6; r.box = [(a - px - r.center) * sc, (b - py - r.ground) * sc, (c + px - r.center) * sc, (d + py * .3 - r.ground) * sc]; }
+  outlined(() => drawRigRaw(r, ang, sc, B), ...r.box);
+}
+function drawRigRaw(r, ang, sc, B) {
   const F = rigFrames(r, ang);
   ctx.save(); ctx.scale(sc, sc); ctx.translate(-r.center, -r.ground);
   const base = ctx.getTransform();

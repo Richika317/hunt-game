@@ -1,7 +1,7 @@
 // キャラと敵の描画。
 // プレイヤー: ポーズ画像(assets/hunters/<見た目ID>/<ポーズ>.png)があればそれを使い、無ければ仮の絵で描く。
 // 敵: パーツごとに関節で動かす。部位破壊したパーツは壊れた絵に差し替える。
-import { ctx, TAU, ell, cl, gfx, spr, cachedImg } from './core.js';
+import { ctx, TAU, ell, cl, gfx, spr, cachedImg, outlined } from './core.js';
 
 // ---------- プレイヤー: パーツ組み立て式 ----------
 // 頭(キャラ)・鎧のパーツ・武器を別々に描き、関節の角度で動かす。
@@ -479,6 +479,11 @@ export function drawHunter(x, y, h, look) {
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ell(x, y, 18, 7);
   const anM = A && (A.anim || (ACTS[k] && ACTS[k].anim));
   if ((look.w || '').startsWith('mg') && ['cast', 'castF', 'castUp', 'breath'].includes(anM)) magicCircle(x, y, k === 'mgH' ? '#7aff9a' : k === 'mgT' || k === 'mgB' ? '#ffe46a' : k === 'mgI' ? '#8ad8ff' : '#c89aff', A.t); // 魔法を使っている間は足元に魔法陣
+  outlined(() => hunterBody(x, y, h, look, A, k, p, ap, wl, G, B, Kw, F, lg, lb, lk, lf, sh, anM), x - 230, y - 260, x + 230, y + 40); // 細い白いふち(持ち主の希望)
+  ctx.restore();
+}
+function hunterBody(x, y, h, look, A, k, p, ap, wl, G, B, Kw, F, lg, lb, lk, lf, sh, anM) {
+  ctx.save();
   ctx.translate(x, y);
   if (h.face > 0) ctx.scale(-1, 1); // 左向きが基準
   if (h.alpha != null) ctx.globalAlpha = h.alpha;
@@ -765,7 +770,7 @@ export function drawGolem(x, y, m, now) {
   if (dead) ctx.globalAlpha = Math.max(0, .9 - Math.max(0, (m.deadT || 0) - .45) * 2.2); // 倒れながら崩れて消え、岩の山が残る
   if (m.hitT > 0) ctx.translate((Math.random() - .5) * 4, 0); // 当たったときの揺れ
   if (img('assets/golem/g_body.png')) {
-    drawGolemCut(p, m, enr, dead, now);
+    outlined(() => drawGolemCut(p, m, enr, dead, now), -320, -460, 320, 90); // 白いふち
   } else {
   GOLEM.leg(false, p.fLeg);
   ctx.save(); ctx.translate(0, -62); ctx.rotate(-p.torso); ctx.translate(0, 62);

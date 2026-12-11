@@ -5,6 +5,27 @@ export let ctx = cv.getContext('2d');
 // 別のキャンバスに描くとき(プレビューなど)。戻す関数を返す
 export function useCtx(c) { const old = ctx; ctx = c; return () => { ctx = old; }; }
 export const TAU = Math.PI * 2;
+// モンスターの絵のまわりに細い白いふち(持ち主の希望)。いまの座標で (x0,y0)-(x1,y1) の範囲に draw() で描く物を、別のキャンバスに描いてから
+// 白く塗った写しを8方向へ少しずらして下に敷き、その上に本体を重ねる。影の円などは draw() の外で描くこと
+const OUT = { a: null, b: null };
+export function outlined(draw, x0, y0, x1, y1, px = 1.3) {
+  const T = ctx.getTransform(), W = ctx.canvas.width, H = ctx.canvas.height;
+  const pts = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => T.transformPoint({ x, y }));
+  const bx = Math.max(0, Math.floor(Math.min(...pts.map(p => p.x))) - 3), by = Math.max(0, Math.floor(Math.min(...pts.map(p => p.y))) - 3);
+  const ex = Math.min(W, Math.ceil(Math.max(...pts.map(p => p.x))) + 3), ey = Math.min(H, Math.ceil(Math.max(...pts.map(p => p.y))) + 3), w = ex - bx, h = ey - by;
+  if (w < 4 || h < 4) return;
+  for (const k of ['a', 'b']) { if (!OUT[k]) OUT[k] = document.createElement('canvas'); const c = OUT[k]; if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); } }
+  const oc = OUT.a.getContext('2d'), tc = OUT.b.getContext('2d');
+  oc.setTransform(1, 0, 0, 1, 0, 0); oc.clearRect(0, 0, w, h); oc.globalAlpha = 1; oc.setTransform(T.a, T.b, T.c, T.d, T.e - bx, T.f - by);
+  const back = useCtx(oc); try { draw(); } finally { back(); }
+  tc.setTransform(1, 0, 0, 1, 0, 0); tc.globalCompositeOperation = 'source-over'; tc.clearRect(0, 0, w, h); tc.drawImage(OUT.a, 0, 0, w, h, 0, 0, w, h);
+  tc.globalCompositeOperation = 'source-in'; tc.fillStyle = '#fff'; tc.fillRect(0, 0, w, h); tc.globalCompositeOperation = 'source-over';
+  const r = Math.max(1, px * Math.hypot(T.a, T.b));
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.drawImage(OUT.b, 0, 0, w, h, bx + Math.cos(a) * r, by + Math.sin(a) * r, w, h); }
+  ctx.drawImage(OUT.a, 0, 0, w, h, bx, by, w, h);
+  ctx.restore();
+}
 export const YS = 0.62; // 斜め見下ろし: 地面の奥行きをこの比率で縮める
 
 // 画面サイズ
@@ -187,13 +208,13 @@ export function drawFXAir() {
   for (const n of FX.nums) {
     if (n.big) continue;
     ctx.globalAlpha = 1 - Math.max(0, n.t - .5) / .4; ctx.fillStyle = n.w ? '#ffb347' : '#fff';
-    const y = n.y * YS - n.z - n.t * 40; ctx.strokeText(n.v, n.x, y); ctx.fillText(n.v, n.x, y);
+    const y = n.y * YS - n.z - n.t * 40; ctx.lineJoin = 'round'; ctx.lineWidth = 6.5; ctx.strokeStyle = '#fff'; ctx.strokeText(n.v, n.x, y); ctx.lineWidth = 4; ctx.strokeStyle = '#1a120a'; ctx.strokeText(n.v, n.x, y); ctx.fillText(n.v, n.x, y); // いちばん外に細い白いふち
   }
   for (const n of FX.nums) { // 奥義の大きな数字: ドンと出て、少し縮んで止まる
     if (!n.big) continue;
     const s = n.t < .12 ? 2.6 - n.t / .12 * 1.4 : 1.2, y = n.y * YS - n.z - Math.min(n.t, .3) * 60;
     ctx.globalAlpha = 1 - Math.max(0, n.t - 1.2) / .4; ctx.save(); ctx.translate(n.x, y); ctx.scale(s, s);
-    ctx.font = '400 40px "Dela Gothic One",sans-serif'; ctx.lineWidth = 8; ctx.strokeStyle = '#3a0a00'; ctx.strokeText(n.v, 0, 0);
+    ctx.font = '400 40px "Dela Gothic One",sans-serif'; ctx.lineJoin = 'round'; ctx.lineWidth = 11; ctx.strokeStyle = '#fff'; ctx.strokeText(n.v, 0, 0); ctx.lineWidth = 8; ctx.strokeStyle = '#3a0a00'; ctx.strokeText(n.v, 0, 0);
     const g = ctx.createLinearGradient(0, -34, 0, 4); g.addColorStop(0, '#fffbe0'); g.addColorStop(.5, '#ffd040'); g.addColorStop(1, '#ff7a1a'); ctx.fillStyle = g; ctx.fillText(n.v, 0, 0);
     ctx.restore();
   }
