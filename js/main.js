@@ -826,6 +826,9 @@ function sayPhrase(i) {
 }
 function renderStamps() { $('stamps').innerHTML = settings.phrases.map((t, i) => t ? '<button type="button" data-st="' + i + '" title="キー ' + (i + 1) + '"><i>' + (i + 1) + '</i>' + esc(t) + '</button>' : '').join(''); }
 $('stamps').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (b) { sayPhrase(+b.dataset.st); b.blur(); } });
+// スマホ: 左下の「定型文」ボタンで定型文を出す/しまう(押すと発言)。定型文の並びはボタンの上に出す
+$('stb').addEventListener('click', e => { e.preventDefault(); stage.classList.toggle('ston'); sfx('tick'); });
+if (matchMedia('(pointer:coarse)').matches) stage.appendChild($('stamps'));
 renderStamps();
 
 // ---------- キー ----------
