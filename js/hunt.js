@@ -1546,7 +1546,8 @@ function drawGround(vw, now, camp) {
   if (camp) {
     ctx.fillStyle = tpat('floor_grass', .28, 'brightness(.8) saturate(.85)') || '#6c8a3c'; ctx.fillRect(-200, -200, CW + 400, CH + 400);
     ctx.fillStyle = tpat('floor_field', .3, 'brightness(.85)') || '#8a7650'; ctx.beginPath(); ctx.ellipse(560, 430, 330, 210, 0, 0, TAU); ctx.fill(); // 踏み固められた広場
-    ctx.restore(); roadBand(760, CW + 200, CAMP_EXIT.y, 90); return; // 狩り場へ続く道
+    ctx.beginPath(); for (let x = 800; x <= CW + 160; x += 46) { const w = Math.sin(x * .021) * 10; ctx.ellipse(x, CAMP_EXIT.y + w, 64, 58 + Math.sin(x * .05) * 8, 0, 0, TAU); } ctx.fill(); // 狩り場へ続く道: 広場と同じ土で、ゆるく曲がった踏み跡
+    ctx.restore(); return;
   }
   ctx.fillStyle = (STG.tile && tpat(STG.tile, STG.tsc || .3, STG.k === 'volcano' ? 'brightness(.95)' : 'brightness(.82) saturate(.85)')) || STG.base; ctx.fillRect(0, 0, W, H);
   if (STG.k === 'volcano') {
