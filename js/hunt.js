@@ -30,6 +30,7 @@ const STAGES = {
   orc: { k: 'orc', deco: ['meadow', 'orc', 'orcfort'], base: '#5a4a2a', tile: 'floor_orc', tsc: .5, rocks: 0, border: 'pine', map: '#4a4a28' }, // 森のとりで(持ち主の stage_orc)
   dragon: { k: 'volcano', deco: ['volcano'], tile: 'floor_volcano', tsc: .5, base: '#2c201c', rocks: 0, lava: 1, border: 'crag', map: '#3a2a24' },
 };
+const CAMP_BOTTOM = 540; // キャンプの下の端(下の木の列に入りこまない)
 let STG = STAGES.golem, lavas = [], campTrees = [], campDeco = [], fieldDeco = [], campSolids = [];
 const inField = h => h.hp > 0 && (h === P ? P.zone !== 'camp' : !h.zn); // 狩り場にいる、生きているハンター
 const ATK = k => !!(ACTS[k] && (ACTS[k].hit != null || ACTS[k].hits)); // 当たる瞬間がある技
@@ -58,7 +59,7 @@ export function startHunt(o) {
   for (let y = 60; y <= CH - 40; y += 80) campTrees.push({ x: -10 + rnd() * 20, y: y + rnd() * 20, r: 48 + rnd() * 16 }); for (const y of [80, 160, 640, 720]) campTrees.push({ x: CW + 10 - rnd() * 20, y, r: 48 + rnd() * 16 });
   // 地面の花・草むらなど(殺風景にしない)。キャンプはテント・チェスト・道をよける。狩り場は草原だけ(火山は stage_volcano の絵が届いたら)
   campDeco = scatterDeco(rnd, 40, 60, 140, CW - 40, CH - 30, (x, y) => Math.hypot(x - 300, y - 230) > 170 && Math.hypot(x - CAMP_CHEST.x, y - CAMP_CHEST.y) > 80 && Math.hypot(x - 150, y - 300) > 70 && !(x > 740 && Math.abs(y - CAMP_EXIT.y) < 70) && Math.hypot((x - 560) / 300, (y - 430) / 190) > 1, ['meadow', 'camp']);
-  campSolids = [{ x: 150, y: 300, r: 40 }, { x: CAMP_CHEST.x, y: CAMP_CHEST.y, r: 34 }, { x: CW - 160, y: CAMP_EXIT.y - 70, r: 16 }, ...campTrees.map(t => ({ x: t.x, y: t.y, r: t.r * .55 })), ...campDeco.filter(o => o.d.solid).map(o => ({ x: o.x, y: o.y, r: o.d.solid * o.s }))];
+  campSolids = [{ x: 150, y: 300, r: 40 }, { x: CAMP_CHEST.x, y: CAMP_CHEST.y, r: 34 }, { x: CW - 160, y: CAMP_EXIT.y - 70, r: 16 }, ...campTrees.map(t => ({ x: t.x, y: t.y, r: t.r * .55 })), ...campDeco.filter(o => !o.d.flat).map(o => ({ x: o.x, y: o.y, r: (o.d.solid || Math.max(10, o.d.w * .32)) * o.s }))]; // キャンプの置物は平たい物以外すべてぶつかる
   fieldDeco = scatterDeco(rnd, 170, 80, 120, W - 80, H - 80, (x, y) => !rocks.some(o => Math.hypot(o.x - x, o.y - y) < o.r + 40) && !lavas.some(l => Math.hypot((l.x - x) / (l.rx + 40), (l.y - y) / (l.ry + 30)) < 1) && !(x < 300 && Math.abs(y - FIELD_IN.y) < 70), STG.deco || ['meadow']); // 土地に合った飾り(絵が届くまで出ない物もある)
   tufts = Array.from({ length: 800 }, () => ({ x: rnd() * W, y: rnd() * H, s: 4 + rnd() * 6 }));
   patches = Array.from({ length: 12 }, () => ({ x: rnd() * W, y: rnd() * H, rx: 90 + rnd() * 200, ry: 60 + rnd() * 120 }));
@@ -426,7 +427,7 @@ function shoot(A) {
   const dmg = pj.dmg * (P.wt === 'bw' ? BWC.mul[bl] : 1), spd = P.wt === 'bw' ? BWC.spd[bl] : pj.spd, c = Math.cos(P.a), s2 = Math.sin(P.a);
   const off = P.wt === 'mg' ? 92 : 24; // 魔法は杖の先から
   G.proj.push({ x: P.x + c * off, y: P.y + s2 * off, z: P.wt === 'mg' ? 78 : 40, a: P.a, vx: c * spd, vy: s2 * spd, life: P.wt === 'bw' ? 720 / spd : pj.life, k: pj.k, dmg, r: pj.r + bl * 2, aoe: pj.aoe || 0, n: 1, hit: new Set(), lv, mk: A.k });
-  sfx(pj.k === 'arrow' ? 'swing' : 'charge', pj.k === 'fb' ? 2 : 1);
+  sfx(pj.k === 'arrow' ? 'swing' : pj.k === 'fb' ? 'cast' : 'bigswing'); // 矢・火球・投げ槍
   if (P.wt === 'bw') fxs('bw_shot', P.x + c * 70, P.y + s2 * 70, 46, 70 + bl * 16, .18, { pop: 1, hold: .2, rot: Math.atan2(s2 * YS, c) }); // 弦を離した光
   if (P.wt === 'mg') fxs('mg_tip', P.x + c * off, P.y + s2 * off, 78, 80, .25, { pop: 1, hold: .3, rot: Math.atan2(s2 * YS, c) }); // 杖の先に集まる光
 }
@@ -982,7 +983,7 @@ function pushOut(e, m) {
   if (e === P && P.zone === 'camp') { // キャンプの置物には全部当たり判定(テント・木箱・チェスト・看板・木・茂みなど)
     for (const r of CAMP_RECTS) if (e.x > r[0] - e.r && e.x < r[1] + e.r && e.y > r[2] - e.r && e.y < r[3] + e.r) { const dl = e.x - (r[0] - e.r), dr = r[1] + e.r - e.x, du = e.y - (r[2] - e.r), dd = r[3] + e.r - e.y, mm = Math.min(dl, dr, du, dd); if (mm === dl) e.x = r[0] - e.r; else if (mm === dr) e.x = r[1] + e.r; else if (mm === du) e.y = r[2] - e.r; else e.y = r[3] + e.r; }
     for (const c of campSolids) circOut(e, c.x, c.y, c.r);
-    e.x = cl(e.x, m, CW - m); e.y = cl(e.y, 130, CH - m); return false; }
+    e.x = cl(e.x, m, CW - m); e.y = cl(e.y, 130, CAMP_BOTTOM); return false; }
   if (e === P) for (const o of fieldDeco) if (o.d.solid && !o.gone) circOut(e, o.x, o.y, o.d.solid * o.s); // 茂み・切り株・丸太(モンスターはなぎ倒すので止めない)
   for (const o of rocks) { const dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy), mm = o.r * .95 + e.r; if (d < mm && d > 0) { e.x = o.x + dx / d * mm; e.y = o.y + dy / d * mm; hit = true; } }
   e.x = cl(e.x, m, W - m); e.y = cl(e.y, m, H - m); return hit;
@@ -1347,13 +1348,14 @@ export function stepHunt(dt) {
   follow(P.x, P.y, P.zone === 'camp' ? CW : W, P.zone === 'camp' ? CH : H);
 }
 // 火山の結晶と枯れ木: ぶつかる。モンスターの攻撃(当たる範囲・落ちてくる岩や火の玉・体当たり)で砕けてなくなる
-const WOODC = ['#4a3220', '#9a6a3a', '#6a4a2a'], BREAKS = { vc: ['#ff5a4a', '#ffb0a0', '#ff6a5a'], vt: ['#3a2a20', '#8a5a3a', '#5a4030'], of_pine1: ['#2e4a22', '#6a4a2a', '#3e5a2a'], of_pine2: ['#2e4a22', '#6a4a2a', '#3e5a2a'], of_stump: WOODC, of_totem: WOODC, of_tower: WOODC, of_fire: ['#ff8a2a', '#ffd060', '#8a8478'] }; // 壊れる飾り: 結晶・枯れ木(かけらの色)
+const WOODC = ['#4a3220', '#9a6a3a', '#6a4a2a'], BREAKS = { vc: ['#ff5a4a', '#ffb0a0', '#ff6a5a'], vt: ['#3a2a20', '#8a5a3a', '#5a4030'], of_pine1: ['#2e4a22', '#6a4a2a', '#3e5a2a'], of_pine2: ['#2e4a22', '#6a4a2a', '#3e5a2a'], of_stump: WOODC, of_totem: WOODC, of_tower: WOODC, of_fire: ['#ff8a2a', '#ffd060', '#8a8478'], volcano_obsidian: ['#2a2230', '#6a5a7a', '#3a3040'], volcano_sulfur: ['#e8d020', '#fff27a', '#c8b010'], volcano_glowrock: ['#3a2a24', '#ff7a2a', '#5a3a2a'] }; // 鉱石(結晶・黒曜石・硫黄・溶岩石)はぶつからないが、攻撃で壊れる
+const ORES = { vc: 1, volcano_obsidian: 1, volcano_sulfur: 1, volcano_glowrock: 1 }; // 壊れる飾り: 結晶・枯れ木(かけらの色)
 function crystalHit(r, x, y, a, half) {
   if (!r) return;
   fieldDeco.forEach((o, i) => { if (o.gone || !BREAKS[o.d.n]) return; const dx = o.x - x, dy = o.y - y; if (Math.hypot(dx, dy) > r + 20) return; if (half && Math.abs(ad(Math.atan2(dy, dx), a)) > half) return; breakCrystal(i); });
 }
 function breakCrystal(i) {
-  const o = fieldDeco[i]; if (!o || o.gone) return; o.gone = 1; const C = BREAKS[o.d.n] || BREAKS.vc, tree = o.d.n !== 'vc'; // 結晶以外は大きく砕ける
+  const o = fieldDeco[i]; if (!o || o.gone) return; o.gone = 1; const C = BREAKS[o.d.n] || BREAKS.vc, tree = !ORES[o.d.n]; // 鉱石以外は大きく砕ける
   for (let k = 0; k < (tree ? 10 : 6); k++) { const a = Math.random() * TAU, v = 120 + Math.random() * 180; FX.p.push({ x: o.x, y: o.y, z: tree ? 40 + Math.random() * 60 : 20, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .5, vz: 120 + Math.random() * 160, t: 0, l: .6 + Math.random() * .3, c: k % 2 ? C[0] : C[1] }); }
   burst(o.x, o.y, tree ? 50 : 20, 14, C[2], 200); if (tree) fxs('dust1', o.x, o.y, 20, 140, .8, { add: 0, grow: .5, hold: .3, alpha: .7 }); sfx(tree ? 'crash' : 'break');
 }

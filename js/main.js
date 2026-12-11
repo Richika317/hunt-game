@@ -800,7 +800,7 @@ function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   pollPad();
   stage.classList.toggle('mp', !!net);
-  cv.style.cursor = (isTown()) && mouse.on && ov.hidden && spotAt(mouseWorld().x, mouseWorld().y) ? 'pointer' : scene === 'hunt' && ov.hidden ? 'crosshair' : '';
+  cv.style.cursor = (isTown()) && mouse.on && ov.hidden && spotAt(mouseWorld().x, mouseWorld().y) ? 'pointer' : scene === 'hunt' && ov.hidden ? 'url(assets/ui/cursor_aim.png) 24 24, crosshair' : ''; // 狩りの間は見やすい照準
   if (scene === 'hunt') { if (!paused) stepHunt(dt); drawHunt(); huntHud(); }
   else if (isTown()) { if (ov.hidden) stepTown(dt); drawTown(); townHud(); }
   else drawTitle(now);

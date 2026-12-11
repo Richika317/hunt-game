@@ -53,7 +53,7 @@ function hiss(type, f0, f1, dur, vol, q = 1, out = seG, t = ac.currentTime) {
 }
 // 用意した音声ファイル(assets/audio/se_<名前>.mp3)。無い名前は合成音で鳴らす
 const SE_FILES = ['ui', 'tick', 'open', 'cancel', 'decide', 'craft', 'gem', 'rare', 'clear', 'roar', 'enrage', 'grunt', 'flinch', 'stone', 'crash', 'break', 'roll', 'bigswing', 'swing', 'explode', 'thunder', 'howl', 'piglet',
-  'hit', 'heavy', 'hurt', 'clang', 'ice', 'fire', 'potion', 'cast', 'coin', 'chest', 'item', 'pierce', 'counter', 'just', 'heal', 'bolt', 'buy', 'sell', 'chestopen', 'queststart', 'drink', 'buff']; // 後半はローグアセントの音。chestopen は chest を音の高さはそのまま1.3倍速にしたもの(宝箱が開く音)。drink は持ち主の飲む音を2倍速にしたもの。buff はローグアセントの se_bup を姉妹作と同じく2倍の速さ(音も高く)にしたもの
+  'hit', 'heavy', 'hurt', 'clang', 'ice', 'fire', 'potion', 'cast', 'coin', 'chest', 'item', 'pierce', 'counter', 'just', 'heal', 'bolt', 'buy', 'sell', 'chestopen', 'queststart', 'drink', 'buff', 'charge']; // 後半はローグアセントの音。chestopen は chest を音の高さはそのまま1.3倍速にしたもの(宝箱が開く音)。drink は持ち主の飲む音を2倍速にしたもの。buff はローグアセントの se_bup を姉妹作と同じく2倍の速さ(音も高く)にしたもの
 // 何度も鳴る音は、毎回少しだけ高さを変えて単調にならないように
 const JITTER = { swing: .08, bigswing: .06, hit: .08, heavy: .05, roll: .06, stone: .08, grunt: .05, tick: .04, ui: .03 };
 const SFX = {
@@ -85,6 +85,7 @@ export function sfx(name, arg) {
   if (f && f !== 'loading') {
     const s = ac.createBufferSource(); s.buffer = f;
     const j = JITTER[name]; if (j) s.playbackRate.value = 1 + (Math.random() * 2 - 1) * j;
+    if (name === 'charge') s.playbackRate.value = 1 + ((arg || 1) - 1) * .08; // 溜めの段階が上がるほど少し高く(持ち主の和太鼓: 音を低く・3倍速)
     s.connect(seG); s.start(); return;
   }
   const n = SFX[name] ? name : ALIAS[name];
