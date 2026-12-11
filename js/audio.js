@@ -53,7 +53,7 @@ function hiss(type, f0, f1, dur, vol, q = 1, out = seG, t = ac.currentTime) {
 }
 // 用意した音声ファイル(assets/audio/se_<名前>.mp3)。無い名前は合成音で鳴らす
 const SE_FILES = ['ui', 'tick', 'open', 'cancel', 'decide', 'craft', 'gem', 'rare', 'clear', 'roar', 'enrage', 'grunt', 'flinch', 'stone', 'crash', 'break', 'roll', 'bigswing', 'swing', 'explode', 'thunder', 'howl', 'piglet',
-  'hit', 'heavy', 'hurt', 'clang', 'ice', 'fire', 'potion', 'cast', 'coin', 'chest', 'item', 'pierce', 'counter', 'just', 'heal', 'bolt', 'buy', 'sell', 'chestopen']; // 後半はローグアセントの音。chestopen は chest を音の高さはそのまま1.3倍速にしたもの(宝箱が開く音)
+  'hit', 'heavy', 'hurt', 'clang', 'ice', 'fire', 'potion', 'cast', 'coin', 'chest', 'item', 'pierce', 'counter', 'just', 'heal', 'bolt', 'buy', 'sell', 'chestopen', 'queststart']; // 後半はローグアセントの音。chestopen は chest を音の高さはそのまま1.3倍速にしたもの(宝箱が開く音)
 // 何度も鳴る音は、毎回少しだけ高さを変えて単調にならないように
 const JITTER = { swing: .08, bigswing: .06, hit: .08, heavy: .05, roll: .06, stone: .08, grunt: .05, tick: .04, ui: .03 };
 const SFX = {

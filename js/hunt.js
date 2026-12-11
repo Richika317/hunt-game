@@ -81,7 +81,7 @@ export function startHunt(o) {
   resetFX(); clearLog();
   follow(P.x, P.y, CW, CH, true);
   if (net) bindNet();
-  say(o.quest.name + ' 開始!');
+  say(o.quest.name + ' 開始!'); sfx('queststart'); // 持ち主の音(電車のクラクションを高く2倍速に)
 }
 
 // マルチの受信の登録(部屋主が引き継がれたときにも、新しい接続でもう一度呼ぶ)
