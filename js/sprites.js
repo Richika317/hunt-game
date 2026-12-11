@@ -256,7 +256,7 @@ function hunterPose(h, look) {
     return p;
   }
   // ガード: 奥の手を武器の上に(キーフレームは角度しか持てないので brace はここで入れる)
-  if (an === 'guard') { const gAx = (look && look.w || '').startsWith('ax'); Object.assign(p, sampleKF(gAx ? 'guardAx' : 'guardGs', 0)); p.brace = gAx ? 30 : 30; p.braceO = 0; p.hideFar = gAx; if (A.brace > 0) { const b = Math.min(1, A.brace / .25), j = Math.sin(t / 18) * .03 * b; p.hip += 5 * b; p.lean += .18 * b; p.nT += .2 * b; p.nS -= .35 * b; p.fT -= .35 * b; p.fS = p.fS * (1 - b); p.wx -= 3 * b; p.w += j; p.head -= .1 * b; } return p; } // 受け止めたら腰を落として踏ん張る
+  if (an === 'guard') { const gAx = (look && look.w || '').startsWith('ax'); Object.assign(p, sampleKF(gAx ? 'guardAx' : 'guardGs', 0)); p.brace = gAx ? 30 : 30; p.braceO = 0; p.hideFar = gAx; p.wFlip = gAx; if (A.brace > 0) { const b = Math.min(1, A.brace / .25), j = Math.sin(t / 18) * .03 * b; p.hip += 5 * b; p.lean += .18 * b; p.nT += .2 * b; p.nS -= .35 * b; p.fT -= .35 * b; p.fS = p.fS * (1 - b); p.wx -= 3 * b; p.w += j; p.head -= .1 * b; } return p; } // 受け止めたら腰を落として踏ん張る
   if (an === 'stance') { Object.assign(p, sampleKF('stance', 0)); p.hip += Math.sin(t / 300) * .4; return p; }
   if (an === 'castUp') { Object.assign(p, sampleKF('castUp', Math.min(1, A.t / .3))); return p; }
   if (an === 'breath') { Object.assign(p, sampleKF('breath', 0)); p.wx = Math.sin(t / 30) * 1.2; return p; }
@@ -538,7 +538,7 @@ function hunterBody(x, y, h, look, A, k, p, ap, wl, G, B, Kw, F, lg, lb, lk, lf,
     // 短剣は逆手持ち: 刃は前腕に対して小指側(直角より少し後ろ)へ出る
     const wa = (look.w || '').startsWith('db') && !p.wFix ? Math.atan2(Math.cos(p.nU + p.nF), -Math.sin(p.nU + p.nF)) + (p.gd ?? -2.0) : p.w
     const wt0 = (look.w || '').slice(0, 2), wfix = wt0 === 'rp' || wt0 === 'sp' || wt0 === 'bw' || wt0 === 'ax' || wt0 === 'mg' && ['breath', 'cast', 'castF'].includes(A && (A.anim || (ACTS[k] && ACTS[k].anim))) ? p.lean - (p.chest || 0) : 0; // 突く武器と弓は上体の傾きを打ち消して、狙った向きのまま(先端が真横)
-    ctx.save(); ctx.translate(hx, hy); ctx.rotate(wa + wfix); drawWeapon(look.w, wl, (look.w || '').startsWith('db') ? .72 : 1); ctx.restore();
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate(wa + wfix); if (p.wFlip) ctx.scale(1, -1); drawWeapon(look.w, wl, (look.w || '').startsWith('db') ? .72 : 1); ctx.restore();
   }
   ctx.save(); ctx.translate(sh.nx, sh.ny); drawLimb(true, p.nU, p.nF, 0, true, lg, G); ctx.restore();
   if (k === 'drink') { const ex = sh.nx - Math.sin(p.nU) * LEN.upper, ey = sh.ny + Math.cos(p.nU) * LEN.upper; ctx.fillStyle = '#6fd36a'; ell(ex - Math.sin(p.nU + p.nF) * 15, ey + Math.cos(p.nU + p.nF) * 15, 3.5, 5); }
