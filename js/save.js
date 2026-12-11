@@ -17,7 +17,7 @@ const BASE = ['gs0', 'db0', 'kt0', 'ax0', 'mg0', 'bw0', 'rp0', 'sp0', 'g0', 'b0'
 // stats には記録のほかに、所持金・装備・見た目なども入れる(保護ルールを変えずに済むように)
 const blank = () => ({ items: {}, stats: {
   clears: 0, fails: 0, best: null, rev: 0, savedAt: 0,
-  zenny: 500, owned: [...BASE], equip: { w: 'gs0', g: 'g0', b: 'b0', k: 'k0', f: 'f0' }, lv: {}, ap: { s: 'f', h: 'long', c: '#e8e8f0' }, potG: 0, hname: '', gems: [], sock: {}, book: {}, rooms: [], pouch: { 'ポーション': 10 }, farm: [], sel: '', presets: [], ipresets: [],
+  zenny: 500, owned: [...BASE], equip: { w: 'gs0', g: 'g0', b: 'b0', k: 'k0', f: 'f0' }, lv: {}, ap: { s: 'f', h: 'long', c: '#e8e8f0' }, potG: 0, hname: '', gems: [], sock: {}, book: {}, rooms: [], hr: 1, hn: 0, pouch: { 'ポーション': 10 }, farm: [], sel: '', presets: [], ipresets: [],
 } });
 
 // 読み込んだデータを安全な形にそろえる
@@ -55,6 +55,8 @@ function norm(d) {
   if (typeof s.hname === 'string') b.stats.hname = s.hname.slice(0, 12);
   Object.assign(b.stats, cleanGems({ gems: s.gems, sock: s.sock }));
   // 図鑑の記録: モンスターごとに 見た / 討伐数 / 失敗数 / 部位破壊の回数 / 最速
+  // ハンターランク。古いセーブは倒したボスから決める(ゴーレム→2、オーク族長→3、紅蓮竜→4)
+  { const bk = s.book || {}, k = id => ((bk[id] || {}).hunts | 0) > 0; b.stats.hr = Number.isFinite(s.hr) ? Math.max(1, Math.min(10, s.hr | 0)) : k('dragon') ? 4 : k('orc') ? 3 : k('golem') ? 2 : 1; b.stats.hn = Math.max(0, s.hn | 0); }
   if (s.book && typeof s.book === 'object') for (const [id, r] of Object.entries(s.book)) {
     if (typeof id !== 'string' || id.length > 20 || !r || typeof r !== 'object') continue;
     const br = {}; if (r.br && typeof r.br === 'object') for (const [k, v] of Object.entries(r.br)) if (k.length < 20) br[k] = Math.max(0, v | 0);

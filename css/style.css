@@ -466,7 +466,7 @@ main{height:100%;display:grid;place-items:center}
 .card ul.need li{padding:1px 6px}
 .need .ico{width:22px;height:22px}
 .shd{display:flex;align-items:center;gap:16px;margin-bottom:8px}
-.shd h2{margin:0}.shd .sub{margin:0;text-align:left}
+.shd h2{margin:0;flex:0 0 5.2em;white-space:nowrap}.shd .sub{margin:0;text-align:left}
 .ov>.card>.shd>.btn{margin-left:auto;min-width:0;width:auto;padding:0 28px}
 .smwrap{height:calc(100vh / (var(--ui) * .8) - 100px)}
 .smwrap .pv.big{height:0;flex:1 1 0;min-height:100px}
@@ -495,3 +495,12 @@ main{height:100%;display:grid;place-items:center}
 .qimg{display:block;width:min(78vw,820px);height:auto;margin:0 auto;filter:drop-shadow(0 6px 14px #000c)}
 .qfail .qimg{color:transparent;text-shadow:none;font-size:0}
 .qclear{width:min(60vw,560px);margin:0 auto 6px;animation:qft 1s ease-out}
+
+/* ハンターランクと緊急クエスト */
+.hrbar{position:relative;display:flex;gap:12px;align-items:center;margin:4px 0 10px;padding:8px 14px 12px;border-radius:10px;background:#0006;border:1px solid #6b5533;font-size:14px;color:#e8d6ae}
+.hrbar b{color:#ffcf7a;font-size:17px;white-space:nowrap}
+.hrbar i{position:absolute;left:14px;right:14px;bottom:5px;height:4px;border-radius:2px;background:linear-gradient(90deg,#ff7a2a calc(var(--p)*100%),#3a3024 0)}
+.list li.urgent{border-color:#ff4a2a;box-shadow:0 0 0 1px #ff4a2a,0 0 14px #ff4a2a66;background:linear-gradient(90deg,#5a140c,#2a1a12)}
+.utag{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:6px;background:#e0281a;color:#fff;font-size:13px;animation:upulse 1s ease-in-out infinite alternate}
+@keyframes upulse{from{opacity:.75}to{opacity:1;box-shadow:0 0 8px #ff6a4a}}
+.rkup{color:#ffcf7a;font-weight:700;font-size:18px;text-shadow:0 0 8px #ff7a2a}

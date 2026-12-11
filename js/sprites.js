@@ -351,7 +351,9 @@ const HK = .045, HS = 560 * HK;
 const headRect = im => ctx.drawImage(im, -275 * HK, 4 - 404 * HK, HS, HS);
 // 髪は頭のてっぺん付近を中心に少し大きく、ほんの少し前へ(地肌が見えないように)
 const HAIR_S = 1.03, HAIR_DX = -.15, HPX = (178 - 275) * HK, HPY = 4 + (195 - 404) * HK; // 額の前を中心に広げる(顔の形に合わせた切り抜きはそのまま、後ろだけ広がる)
-const hairRect = im => { ctx.save(); ctx.translate(HPX + HAIR_DX, HPY); ctx.scale(HAIR_S * 1.07, HAIR_S); /* 横幅を少し広げる */ ctx.translate(-HPX, -HPY); headRect(im); ctx.restore(); };
+const HAIR_FWD = { short: -.6, bob: -.6 }; // 髪型ごとに前へずらす量(持ち主の希望: ショートとボブをほんの少し前へ)
+let hairStyle = '';
+const hairRect = im => { ctx.save(); ctx.translate(HPX + HAIR_DX + (HAIR_FWD[hairStyle] || 0), HPY); ctx.scale(HAIR_S * 1.07, HAIR_S); /* 横幅を少し広げる */ ctx.translate(-HPX, -HPY); headRect(im); ctx.restore(); };
 // 髪の画像に色を付ける(明るい灰色で描いた髪に、選んだ色を掛け合わせる)
 const tinted = {};
 // 髪は4枚: <髪型>_back(後ろ髪・体の奥) / _far(奥のもみあげ・顔の奥) / _side(手前のもみあげ) / <髪型>(前髪)。
@@ -370,7 +372,7 @@ function hairImg(h, c, back) {
 const shade = (c, k) => { const n = parseInt(c.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * k))); return '#' + [n >> 16, n >> 8 & 255, n & 255].map(v => f(v).toString(16).padStart(2, '0')).join(''); };
 // 髪の後ろ側(体より奥に描く): ロング・ポニー・ツイン
 function drawHairBack(ap, tilt) {
-  ctx.save(); ctx.translate(0, SHOULDER - 2); ctx.rotate(tilt);
+  hairStyle = ap.h; ctx.save(); ctx.translate(0, SHOULDER - 2); ctx.rotate(tilt);
   const im = hairImg(ap.h, ap.c, true);
   if (im) { hairRect(im); ctx.restore(); return; }
   const sw = Math.sin(performance.now() / 300) * 2;
@@ -381,7 +383,7 @@ function drawHairBack(ap, tilt) {
   ctx.restore();
 }
 function drawHead(ap, tilt) {
-  ctx.save(); ctx.translate(0, SHOULDER - 2); ctx.rotate(tilt);
+  hairStyle = ap.h; ctx.save(); ctx.translate(0, SHOULDER - 2); ctx.rotate(tilt);
   const face = img('assets/head/face_' + ap.s + '.png'), hair = hairImg(ap.h, ap.c, false), far = face && hairImg(ap.h, ap.c, 'far'), side = face && hairImg(ap.h, ap.c, 'side');
   if (far) hairRect(far); // 奥のもみあげ(顔に隠れる)
   if (face) { headRect(face); const top = hairImg(ap.h, ap.c, 'top'); if (top) hairRect(top); if (side) hairRect(side); } // 後ろ髪のうち頭にかぶる部分と手前のもみあげは顔の上

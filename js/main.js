@@ -14,7 +14,7 @@ import { sfx, playBgm, applyVolume } from './audio.js';
 import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease, huntButton, resetButtons, pouchNow, huntRebind, huntChat, huntReload, inCamp } from './hunt.js';
 import { enterTown, leaveTown, stepTown, drawTown, townPress, townClick, spotAt, town, nearSpot, sendChat, setTownLook, showBubble } from './town.js';
 import { Net, MAX_PLAYERS } from './net.js';
-import { CROPS, RECIPES, PLOTS, ITEMS, itemInfo, POUCH_SLOTS, SEXES, HAIRS, HAIR_COLORS, WEAPONS, ARMORS, SLOTS, SHOP, QUESTS, MAX_LV, quest, gear, upgradeCost, atkOf, defOf, totalDef, gearOf, lookOf } from './data.js';
+import { CROPS, RECIPES, PLOTS, ITEMS, itemInfo, POUCH_SLOTS, SEXES, HAIRS, HAIR_COLORS, WEAPONS, ARMORS, SLOTS, SHOP, QUESTS, URGENT_NEED, RANK_BOSS, MAX_LV, quest, gear, upgradeCost, atkOf, defOf, totalDef, gearOf, lookOf } from './data.js';
 
 const isTown = () => scene === 'village' || scene === 'hall' || scene === 'farm';
 let scene = 'title', net = null, paused = false, last = performance.now(), result = null, smithTab = 'w', smithType = 'gs';
@@ -141,6 +141,8 @@ function iconHTML(name) {
 }
 let chestSel = null, chestTab = 'use';
 // チェストから開ける画面の切り替え(アイテム・装備・宝石・見た目・錬金)
+// チェスト・装備・見た目・錬金の見出し: どの画面も同じ形(見出し・タブ・閉じる を1行に)にして、タブの位置がずれないように
+const hubHead = (title, cur) => '<div class="shd"><h2>' + title + '</h2>' + hubTabs(cur) + '<button class="btn sub2" data-act="close">閉じる</button></div>';
 const hubTabs = cur => '<div class="tabs hub">' + [['chest', 'アイテム'], ['equipp', '装備・宝石'], ['home', '見た目'], ['craftp', '錬金']].map(([a, n]) => '<button class="tab' + (cur === a ? ' on' : '') + '" data-act="' + a + '">' + n + '</button>').join('') + '</div>';
 // 装備画面: 左にキャラの絵、真ん中に部位ごとの今の装備(武器・手・体・腰・足・宝石)、右に選んだ部位の持ち物一覧。クリックで付け替え
 // 宝石: 右の一覧で宝石を選ぶと、はめられる空きスロットが光る。光ったスロットを押すとはまる。はまっている宝石を押すと外れる
@@ -202,7 +204,7 @@ function equipPanel() {
   } else info = '<div class="sinfo"><dl class="sdl"><dt>攻撃</dt><dd>×' + atkOf(gear(st.equip.w), st.lv[st.equip.w]).toFixed(2) + '</dd><dt>防御</dt><dd>' + Math.round(totalDef(st) * 100) + '%</dd></dl>' +
     '<h4>発動中のスキル</h4>' + (skills ? '<ul class="chips">' + skills + '</ul>' : '<p class="note">まだありません</p>') + '</div>';
   const trial = it && st.equip[isW(it) ? 'w' : it.slot] !== it.id;
-  show('<div class="shd"><h2>装備</h2>' + hubTabs('equipp') + '<button class="btn sub2" data-act="close">閉じる</button></div>' +
+  show(hubHead('装備', 'equipp') +
     '<div class="smwrap"><div class="pvcol"><canvas id="pv" class="pv big" width="320" height="360" aria-label="見た目のプレビュー"></canvas>' + (trial ? '<p class="trial">試しに着ています</p>' : '') + info + '</div>' +
     '<div class="smlist"><div class="tabs">' + tabs.map(([k, n]) => '<button class="tab' + (eqTab === k ? ' on' : '') + '" data-eqtab="' + k + '">' + n + '</button>').join('') + '</div>' + right + '</div></div>');
   if (trial) { const g = gearOf(st); g[isW(it) ? 'w' : it.slot] = it.id; if (isW(it)) g.wl = st.lv[it.id] || 0; drawPreview(g); } else drawPreview();
@@ -222,10 +224,10 @@ function chestPanel() {
         chestSel.w === 'chest' ? '<div class="row"><button class="sbtn" data-mv="in" data-n="1"' + (inC && room && !full ? '' : ' disabled') + '>手持ちへ1個</button><button class="sbtn" data-mv="in" data-n="99"' + (inC && room && !full ? '' : ' disabled') + '>上限まで</button></div>'
           : '<div class="row"><button class="sbtn" data-mv="out" data-n="1">チェストへ1個</button><button class="sbtn" data-mv="out" data-n="99">全部チェストへ</button></div>');
   }
-  show('<h2>アイテムチェスト</h2>' + hubTabs('chest') + '<h3>手持ち(' + pk.length + '/' + POUCH_SLOTS + 'マス)</h3><div class="grid">' + pouch + '</div>' +
+  show(hubHead('アイテム', 'chest') + '<h3>手持ち(' + pk.length + '/' + POUCH_SLOTS + 'マス)</h3><div class="grid">' + pouch + '</div>' +
     '<h3>チェスト</h3><div class="tabs sub">' + [['use', '消耗品'], ['mat', '素材'], ['farm', '農場'], ['gem', '宝石']].map(([k, n]) => '<button class="tab' + (chestTab === k ? ' on' : '') + '" data-ctab="' + k + '">' + n + '</button>').join('') + '</div>' +
     '<div class="grid">' + (ck.length ? ck.map(n => cell(n, items[n], 'chest')).join('') : '<p class="note">空っぽです</p>') + '</div>' +
-    '<div class="iinfo">' + info + '</div>' + itemPresetHTML(st) + '<div class="row"><button class="btn sub2" data-act="close">閉じる</button></div>');
+    '<div class="iinfo">' + info + '</div>' + itemPresetHTML(st));
 }
 // 持ち物のプリセット(10件): 今の手持ちを保存 / 呼び出すと手持ちを全部チェストに戻してから、そろえ直す
 function itemPresetHTML(st) {
@@ -236,14 +238,14 @@ function itemPresetHTML(st) {
 }
 function homePanel() {
   const st = data().stats, it = Object.entries(data().items);
-  show('<h2>' + (scene === 'village' ? '自宅' : '見た目と名前') + '</h2>' + hubTabs('home') + '<div class="cols"><div class="pvcol"><canvas id="pv" class="pv big" width="320" height="360" aria-label="見た目のプレビュー"></canvas></div><div><h3>ハンターの名前</h3><div class="cin"><input id="hn" maxlength="12" value="' + esc(hname()) + '" aria-label="名前"><button class="sbtn" data-act="savename">変更</button></div>' +
+  show(hubHead(scene === 'village' ? '自宅' : '見た目', 'home') + '<div class="cols"><div class="pvcol"><canvas id="pv" class="pv big" width="320" height="360" aria-label="見た目のプレビュー"></canvas></div><div><h3>ハンターの名前</h3><div class="cin"><input id="hn" maxlength="12" value="' + esc(hname()) + '" aria-label="名前"><button class="sbtn" data-act="savename">変更</button></div>' +
     '<h3>見た目</h3>' +
     '<div class="seg">' + SEXES.map(x => '<button class="tab' + (st.ap.s === x.id ? ' on' : '') + '" data-sex="' + x.id + '">' + x.name + '</button>').join('') + '</div>' +
     '<div class="seg">' + HAIRS.map(x => '<button class="tab' + (st.ap.h === x.id ? ' on' : '') + '" data-hair="' + x.id + '">' + x.name + '</button>').join('') + '</div>' +
     '<div class="seg">' + HAIR_COLORS.map(c => '<button class="sw' + (st.ap.c === c ? ' on' : '') + '" data-hc="' + c + '" style="--c:' + c + '" aria-label="髪の色 ' + c + '"></button>').join('') + '</div>' +
     '<h3>装備</h3><ul class="chips">' + ['w', 'g', 'b', 'k', 'f'].map(k => { const it = gear(st.equip[k]), lv = st.lv[it.id] || 0; return '<li>' + (k === 'w' ? '武器' : SLOTS.find(x => x.k === k).name) + ':' + esc(it.name) + (lv ? ' +' + lv : '') + '</li>'; }).join('') + '</ul><p class="note">作成・変更・強化は鍛冶屋で</p>' +
     '<div class="row" style="margin:8px 0"><button class="sbtn" data-act="chest">アイテムチェスト</button><button class="sbtn" data-act="craftp">錬金</button><button class="sbtn" data-act="jewels">装備・宝石</button><button class="sbtn" data-act="book">モンスター図鑑</button></div>' +
-    '<p class="note">所持金 ' + st.zenny + ' G</p></div></div><button class="btn sub2" data-act="close">閉じる</button>');
+    '<p class="note">所持金 ' + st.zenny + ' G</p></div></div>');
   drawPreview();
 }
 // 自宅のプレビュー(本物と同じ描き方で、少し大きく)
@@ -257,10 +259,14 @@ function drawPreview(trial) {
     g.restore();
   } finally { back(); }
 }
+// 受けられるクエスト: 今のHRまでの普通のクエストと、条件を満たした今のHRの緊急クエスト(終わった緊急クエストは出さない)
+const questOpen = (q, st) => q.rank <= st.hr && (!q.urgent || q.rank === st.hr && st.hn >= URGENT_NEED);
 function questPanel(multi) {
-  show('<h2>' + (multi ? '依頼掲示板' : '依頼受付') + '</h2><p class="sub">' + (multi ? '部屋の全員で出発します(' + net.players.size + '人)' : '「どのクエストに行きますか?」') + '</p><ul class="list">' +
-    QUESTS.map(q => '<li class="gear"><div><b>' + esc(q.name) + '</b> <small>' + '★'.repeat(q.stars) + '</small><div class="cost"><span>' + esc(q.desc) + '</span>' + (q.monster ? '<span>報酬 ' + q.reward + ' G</span>' : '') + '</div></div>' +
-      (q.monster ? '<button class="sbtn" data-quest="' + q.id + '">出発</button>' : '<span class="tag">準備中</span>') + '</li>').join('') +
+  const st = data().stats, need = Math.max(0, URGENT_NEED - st.hn), list = QUESTS.filter(q => questOpen(q, st)).sort((a, b) => (b.urgent | 0) - (a.urgent | 0) || b.rank - a.rank);
+  const qli = q => '<li class="gear' + (q.urgent ? ' urgent' : '') + '"><div><b>' + (q.urgent ? '<span class="utag">緊急</span>' : '') + esc(q.name) + '</b> <small>HR' + q.rank + ' ' + '★'.repeat(q.stars) + '</small><div class="cost"><span>' + esc(q.desc) + '</span>' + (q.monster ? '<span>報酬 ' + q.reward + ' G</span>' : '') + '</div></div>' +
+    (q.monster ? '<button class="sbtn" data-quest="' + q.id + '">出発</button>' : '<span class="tag">準備中</span>') + '</li>';
+  const rk = '<div class="hrbar"><b>ハンターランク ' + st.hr + '</b><span>' + (QUESTS.some(q => q.urgent && q.rank === st.hr) ? (need ? 'HR' + st.hr + 'のクエストをあと ' + need + ' 回クリアすると、緊急クエスト(' + esc(RANK_BOSS[st.hr] || '') + ')が出ます' : '緊急クエストが出ています! クリアするとランクが上がります') : 'いちばん上のランクです') + '</span><i style="--p:' + Math.min(1, st.hn / URGENT_NEED) + '"></i></div>';
+  show('<h2>' + (multi ? '依頼掲示板' : '依頼受付') + '</h2><p class="sub">' + (multi ? '部屋の全員で出発します(' + net.players.size + '人)' : '「どのクエストに行きますか?」') + '</p>' + rk + '<ul class="list">' + list.map(qli).join('') +
     '</ul><button class="btn sub2" data-act="close">閉じる</button>');
 }
 function hallMenu() {
@@ -372,8 +378,9 @@ function leaveRoom() {
 }
 
 // ---------- 狩り ----------
+let curQuest = null;
 function depart(qid, seed, slots) {
-  const q = quest(qid); if (!q || !q.monster) return;
+  const q = quest(qid); if (!q || !q.monster) return; curQuest = q;
   { const bk = data().stats.book; bk[q.monster] = bk[q.monster] || { seen: 1, hunts: 0, fails: 0, br: {}, best: null }; bk[q.monster].seen = 1; }
   S.save(); // 出発前に自動セーブ
   leaveTown(); if (net) net.clear('hunt');
@@ -391,9 +398,12 @@ function departFromBoard(qid) {
 function showResult(r) {
   if (scene !== 'hunt') return;
   result = r;
+  let rkMsg = ''; { const st = data().stats, q = curQuest; // ハンターランク: 今のランクのクエストを数え、緊急クエストを倒したら1つ上げる
+    if (r.clear && q && q.rank === st.hr) { if (q.urgent) { st.hr = Math.min(10, st.hr + 1); st.hn = 0; rkMsg = 'ハンターランクが ' + st.hr + ' に上がった! 新しいクエストを受けられます'; }
+      else if (st.hn < URGENT_NEED) { st.hn++; if (st.hn >= URGENT_NEED && QUESTS.some(x => x.urgent && x.rank === st.hr)) rkMsg = '緊急クエストが出ました!(' + (RANK_BOSS[st.hr] || '') + ')'; else rkMsg = 'HR' + st.hr + 'のクエスト ' + st.hn + ' / ' + URGENT_NEED; } } }
   const stats = '<dl><dt>経過時間</dt><dd>' + fmt(r.time) + '</dd>' + Object.entries((MONSTERS[r.mon] || MONSTERS.golem).parts).filter(([, pt]) => pt.brk).map(([k, pt]) => '<dt>' + esc(pt.name) + '破壊</dt><dd>' + ((r.broken || {})[k] ? '成功' : '—') + '</dd>').join('') + '<dt>倒れた回数</dt><dd>' + r.carts + ' / 3</dd><dt>回避成功</dt><dd>' + r.dodge + '回</dd></dl>';
   const back = '<button class="btn" data-act="back">' + (net ? 'ギルド酒場へ戻る' : '村へ戻る') + '</button>';
-  if (r.clear) show('<img class="qimg qclear" src="assets/ui/quest_clear.png" alt="QUEST CLEAR"><p class="sub">討伐タイム ' + fmt(r.time) + ' / 報酬 ' + r.zenny + ' G</p>' + stats + '<ul class="chips">' + r.items.map(([k, n]) => '<li' + (k === '地脈の宝玉' ? ' class="rare"' : '') + '>' + esc(k) + ' ×' + n + '</li>').join('') + '</ul><p class="sv" id="sv">セーブ中…</p>' + back);
+  if (r.clear) show('<img class="qimg qclear" src="assets/ui/quest_clear.png" alt="QUEST CLEAR"><p class="sub">討伐タイム ' + fmt(r.time) + ' / 報酬 ' + r.zenny + ' G</p>' + (rkMsg ? '<p class="rkup">' + esc(rkMsg) + '</p>' : '') + stats + '<ul class="chips">' + r.items.map(([k, n]) => '<li' + (k === '地脈の宝玉' ? ' class="rare"' : '') + '>' + esc(k) + ' ×' + n + '</li>').join('') + '</ul><p class="sv" id="sv">セーブ中…</p>' + back);
   else { show('<div class="qfail"><img class="qft qimg" src="assets/ui/quest_failed.png" alt="QUEST FAILED"><p class="qfs">' + esc(r.why) + '</p>' + back + '<p class="sv" id="sv">セーブ中…</p></div>'); ov.classList.add('fail'); } // 失敗: 後ろが見えるくらいの暗転にカタカナの大きな文字。戻るボタンはそれぞれが押す
   S.recordHunt({ ...r, broken: r.broken }).then(() => { const e = $('sv'); if (e) e.textContent = S.state().status.text; }); // 帰還後に自動セーブ
 }
@@ -441,11 +451,11 @@ function farmPanel() {
 }
 function craftPanel() {
   const can = r => Math.min(10, ...Object.entries(r.in).map(([k, n]) => Math.floor(have(k) / n)));
-  show('<h2>錬金</h2>' + hubTabs('craftp') + '<p class="sub">素材を組み合わせてアイテムを作る(作った物はチェストへ)</p><ul class="list">' +
+  show(hubHead('錬金', 'craftp') + '<p class="sub">素材を組み合わせてアイテムを作る(作った物はチェストへ)</p><ul class="list">' +
     RECIPES.map((r, i) => { const n = can(r);
       return '<li class="gear"><div class="irow">' + iconHTML(r.out) + '<div><b>' + esc(r.out) + '</b> <small>' + esc(itemInfo(r.out).desc || '') + '</small><div class="cost">' + Object.entries(r.in).map(([k, m]) => '<span class="' + (have(k) >= m ? 'ok' : 'ng') + '">' + esc(k) + ' ' + have(k) + '/' + m + '</span>').join('') + '</div></div></div>' +
         '<div class="bcol"><button class="sbtn" data-craftit="' + i + '" data-n="1"' + (n >= 1 ? '' : ' disabled') + '>1個</button><button class="sbtn key" data-craftit="' + i + '" data-n="' + Math.max(1, n) + '"' + (n >= 2 ? '' : ' disabled') + '>' + Math.max(2, n) + '個</button></div></li>'; }).join('') +
-    '</ul><div class="row"><button class="btn sub2" data-act="chest">チェストを開く</button><button class="btn sub2" data-act="close">閉じる</button></div>');
+    '</ul><div class="row"><button class="btn sub2" data-act="chest">チェストを開く</button></div>');
 }
 
 // ---------- モンスター図鑑 ----------
