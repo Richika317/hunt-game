@@ -1900,7 +1900,7 @@ export function huntHud() {
   el.buf = el.buf || $('jbuf'); el.buf.hidden = !(P.jbuf > 0);
   el.ug = el.ug || $('ug'); el.ug.style.width = P.gauge + '%'; const ugFull = P.gauge >= 100; el.ug.parentNode.parentNode.classList.toggle('full', ugFull);
   if (ugFull && !G.ugWas) { sfx('rare'); say('技ゲージが満タン! 奥義が使える'); } G.ugWas = ugFull; // 満タンになった瞬間に音
-  const party = (net || G.dbgParty) ? [...remotes.values()].slice(0, 7).map(r => '<div class="pm' + (r.hp <= 0 ? ' down' : r.hp < 25 ? ' hpR' : r.hp < 50 ? ' hpY' : '') + '"><div class="pn"><span>' + escName(r.name) + '</span><em>▶</em><img src="assets/ui/wi_' + String(r.look && r.look.w || 'gs').slice(0, 2) + '.png" alt=""></div><i><b style="width:' + Math.max(0, Math.min(100, r.hp | 0)) + '%"></b></i>' + partyBub(r.id) + '</div>').join('') : '';
+  const party = (net || G.dbgParty) ? [...remotes.values()].slice(0, 7).map(r => '<div class="pm' + (r.hp <= 0 ? ' down' : r.hp < 25 ? ' hpR' : r.hp < 50 ? ' hpY' : '') + '"><div class="pn"><span>' + escName(r.name) + '</span><em>▶</em><img src="assets/ui/wi_' + String(r.look && r.look.w || 'gs').slice(0, 2) + '.png" alt=""></div><i><b style="width:' + Math.max(0, Math.min(100, r.hp | 0)) + '%"></b></i>' + (r.hp <= 0 ? '<span class="pdown">ダウン中</span>' : '') + partyBub(r.id) + '</div>').join('') : '';
   if (el.party.dataset.v !== party) { el.party.innerHTML = party; el.party.dataset.v = party; }
   uiFade();
 }

@@ -105,7 +105,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Goth
 #party .pn img{height:14px;width:auto;padding:1px;background:#f6ead0;border:1px solid #e8c06a;border-radius:50%;aspect-ratio:1;object-fit:contain}
 #party i{display:block;height:4px;background:#2a1a10;border-radius:2px;overflow:hidden;margin-top:1px}
 #party i b{display:block;height:100%;background:linear-gradient(#9cf07e,#5cbf48);border-radius:3px}
-#party .down{opacity:.5}
+#party .down{border-color:#ff4030}
+#party .down .pn{opacity:.55}
 #party .down i b{background:#a33}
 .touch #party{bottom:auto;top:calc(var(--hpn,2) * 24px + 130px);max-height:42%}
 /* メニューの中身 */
@@ -565,3 +566,6 @@ img{-webkit-user-drag:none;user-drag:none}
 #party .pbub{position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);max-width:260px;width:max-content;background:#fffaf0;color:#2a1c0c;text-shadow:none;font-size:12px;font-weight:700;padding:3px 9px;border-radius:9px;border:2px solid #3a2a16;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:pbubIn .2s ease-out}
 #party .pbub::before{content:"";position:absolute;left:-8px;top:50%;transform:translateY(-50%);border:6px solid transparent;border-right:7px solid #3a2a16;border-left:0}
 @keyframes pbubIn{from{opacity:0;transform:translate(-6px,-50%)}to{opacity:1;transform:translateY(-50%)}}
+/* ダウン中の仲間: HPバーの上に白いふちの文字 */
+#party .pdown{position:absolute;right:8px;bottom:0;font-size:12px;font-weight:900;color:#e8241a;letter-spacing:.05em;text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff,0 -1px 0 #fff,0 1px 0 #fff,-1px 0 0 #fff,1px 0 0 #fff;animation:pdownB 1s ease-in-out infinite}
+@keyframes pdownB{50%{opacity:.6}}
