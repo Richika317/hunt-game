@@ -699,7 +699,7 @@ function hurt(d, kb, sx, sy) {
   const A = P.act;
   if (P.inv > 0 || P.hp <= 0 || G.state !== 'play' || M.mode === 'dead' || P.zone === 'camp') return; // キャンプでは攻撃を受けない
   const front = Math.abs(ad(Math.atan2(sy - P.y, sx - P.x), P.a)) < 1.2;
-  const stockUp = () => { if (MOVES[P.wt].stock === '回避') { P.stock = Math.min(STOCK_MAX, P.stock + 1); FX.nums.push({ x: P.x, y: P.y, z: 110, v: '回避ストック ' + P.stock, t: 0, w: 1 }); } };
+  const stockUp = () => { if (MOVES[P.wt].stock === '回避') { P.stock = Math.min(STOCK_MAX, P.stock + (A && (A.k === 'rpE' || A.k === 'bwB') ? 2 : 1)); FX.nums.push({ x: P.x, y: P.y, z: 110, v: '回避ストック ' + P.stock, t: 0, w: 1 }); } }; // レイピアの右長押し(戻り突き)・弓の右(飛び退き撃ち)でのジャスト回避は2個
   // ジャスト回避: 回避の出始め(短剣・弓・レイピアは回避ストックが1つたまる)、飛び退き撃ち・戻り突きの出始め
   const justEv = A && !A.spam && (A.k === 'roll' && A.t < .12 && ['db', 'bw', 'rp', 'kt'].includes(P.wt) || A.just && A.t >= A.just[0] && A.t < A.just[1]);
   if (justEv) { if (!A.ev) { A.ev = 1; G.dodge++; justOK('ジャスト回避!'); stockUp(); } return; }
@@ -794,7 +794,7 @@ function checkStrike(m) {
       // 咆哮もジャストできる: 波紋が縁に届く瞬間に回避・ガード・カウンター
       if (pa && !pa.spam && (pa.k === 'roll' && pa.t < .2 && ['db', 'bw', 'rp', 'kt'].includes(P.wt) || pa.k === 'jg' && pa.t < .2 || pa.just && pa.t >= pa.just[0] && pa.t < pa.just[1] || pa.counter && pa.t >= pa.counter[0] && pa.t < pa.counter[1] || pa.parry && pa.t >= pa.parry[0] && pa.t < pa.parry[1])) {
         G.dodge++; justOK(pa.k === 'jg' ? 'ジャストガード!' : pa.counter ? 'カウンター!' : pa.parry ? '相殺!' : 'ジャスト回避!'); P.inv = .4; // ジャスト回避はジャスト回避を持つ武器(短剣・弓・レイピア・刀)だけ
-        if (!pa.k.startsWith('jg') && !pa.counter && !pa.parry && MOVES[P.wt].stock === '回避') P.stock = Math.min(STOCK_MAX, P.stock + 1);
+        if (!pa.k.startsWith('jg') && !pa.counter && !pa.parry && MOVES[P.wt].stock === '回避') P.stock = Math.min(STOCK_MAX, P.stock + (pa.k === 'rpE' || pa.k === 'bwB' ? 2 : 1));
       } else if (!(pa && (pa.k === 'roll' || pa.k === 'down' || pa.k === 'dead'))) { P.act = { k: 'ears', t: 0, dur: 1.3 }; P.buf = null; } } }
 }
 function strike(kind, x, y, r, a) {
