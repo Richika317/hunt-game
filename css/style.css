@@ -482,3 +482,13 @@ main{height:100%;display:grid;place-items:center}
 .glist.mini .gpick{padding:4px 6px;font-size:12px;text-align:left}
 .glist.mini .gpick small{display:block;font-size:11px;opacity:.85}
 .card .smwrap>.pvcol{overflow:auto}
+/* クエスト失敗: 後ろの狩り場が見えるくらいの暗転と、大きなカタカナの文字 */
+.ov.fail{background:rgba(6,3,2,.62);animation:qfin .9s ease-out}
+.ov.fail>.card{background:none!important;border:0!important;box-shadow:none!important;justify-content:center;align-items:center}
+.ov.fail>.card::before,.ov.fail>.card::after{display:none}
+.qfail{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.qft{margin:0;font:400 clamp(44px,8vw,96px)/1.05 "Dela Gothic One",sans-serif;letter-spacing:.06em;color:#d8382a;text-shadow:0 0 18px #000,0 4px 0 #3a0a06,0 0 40px #ff3a2a88;animation:qft 1.2s ease-out}
+.qfs{margin:0;font:700 20px "Zen Kaku Gothic New",sans-serif;color:#f3e6cc;text-shadow:0 2px 6px #000}
+.qfail .sv{margin:0;color:#cbbd9f;text-shadow:0 1px 3px #000}
+@keyframes qfin{from{background:rgba(6,3,2,0)}to{background:rgba(6,3,2,.62)}}
+@keyframes qft{0%{opacity:0;transform:scale(1.3);filter:blur(6px)}60%{opacity:1;transform:scale(.98);filter:blur(0)}100%{transform:scale(1)}}

@@ -117,14 +117,14 @@ function schedule() {
     nextT += spb; step++;
   }
 }
-export function playBgm(name, force) {
+export function playBgm(name, force, once) { // once: 1回だけ流す(ゲームオーバーの曲など)
   wantBgm = name;
   if (!ac || (!force && name === curBgm)) return;
   curBgm = name; clearInterval(seqTimer); seqTimer = 0;
   if (bgmEl) { bgmEl.pause(); bgmEl = null; }
-  const el = new Audio('assets/audio/bgm_' + name + '.mp3'); el.loop = true; el.volume = Math.min(1, settings.bgm * settings.bgm);
+  const el = new Audio('assets/audio/bgm_' + name + '.mp3'); el.loop = !once; el.volume = Math.min(1, settings.bgm * settings.bgm);
   el.play().then(() => { if (curBgm === name) bgmEl = el; else el.pause(); }).catch(() => {
-    if (curBgm !== name) return; // ファイルが無い → 合成の曲
+    if (curBgm !== name || once) return; // ファイルが無い → 合成の曲
     nextT = ac.currentTime + .1; step = 0; seqTimer = setInterval(schedule, 100);
   });
 }

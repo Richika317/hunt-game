@@ -30,7 +30,7 @@ function setScene(s) {
   last = performance.now();
   playBgm(s === 'farm' ? 'village' : s);
 }
-function show(h) { ovc.innerHTML = h; ov.hidden = false; const b = ovc.querySelector('button,input'); if (b) b.focus(); }
+function show(h) { ov.classList.remove('fail'); ovc.innerHTML = h; ov.hidden = false; const b = ovc.querySelector('button,input'); if (b) b.focus(); }
 function hide() { ov.hidden = true; closeCamp(); }
 keys.block = () => !ov.hidden;
 
@@ -394,7 +394,7 @@ function showResult(r) {
   const stats = '<dl><dt>経過時間</dt><dd>' + fmt(r.time) + '</dd><dt>頭部破壊</dt><dd>' + (r.broken.head ? '成功' : '—') + '</dd><dt>剛腕破壊</dt><dd>' + (r.broken.arm ? '成功' : '—') + '</dd><dt>魔晶石破壊</dt><dd>' + (r.broken.crystal ? '成功' : '—') + '</dd><dt>倒れた回数</dt><dd>' + r.carts + ' / 3</dd><dt>回避成功</dt><dd>' + r.dodge + '回</dd></dl>';
   const back = '<button class="btn" data-act="back">' + (net ? 'ギルド酒場へ戻る' : '村へ戻る') + '</button>';
   if (r.clear) show('<h2>クエストクリア!</h2><p class="sub">討伐タイム ' + fmt(r.time) + ' / 報酬 ' + r.zenny + ' G</p>' + stats + '<ul class="chips">' + r.items.map(([k, n]) => '<li' + (k === '地脈の宝玉' ? ' class="rare"' : '') + '>' + esc(k) + ' ×' + n + '</li>').join('') + '</ul><p class="sv" id="sv">セーブ中…</p>' + back);
-  else show('<h2>クエスト失敗</h2><p class="sub">' + esc(r.why) + '</p>' + stats + '<p class="sv" id="sv">セーブ中…</p>' + back);
+  else { show('<div class="qfail"><p class="qft">クエストフェイルド</p><p class="qfs">' + esc(r.why) + '</p>' + back + '<p class="sv" id="sv">セーブ中…</p></div>'); ov.classList.add('fail'); } // 失敗: 後ろが見えるくらいの暗転にカタカナの大きな文字。戻るボタンはそれぞれが押す
   S.recordHunt({ ...r, broken: r.broken }).then(() => { const e = $('sv'); if (e) e.textContent = S.state().status.text; }); // 帰還後に自動セーブ
 }
 function backFromHunt() {

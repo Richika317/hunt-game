@@ -1205,7 +1205,7 @@ function endQuest(clear, why) {
 }
 function finish(m) {
   if (G.result) return;
-  G.state = 'over'; P.act = P.hp > 0 && m.clear ? { k: 'win', t: 0, dur: 99 } : P.act; sfx(m.clear ? 'clear' : 'fail'); if (m.clear) playBgm('clear');
+  G.state = 'over'; P.act = P.hp > 0 && m.clear ? { k: 'win', t: 0, dur: 99 } : P.act; if (m.clear) { sfx('clear'); playBgm('clear'); } else playBgm('gameover', true, true); // 失敗: 姉妹作(ローグアセント)のゲームオーバーの曲
   const rw = [];
   if (m.clear) {
     rw.push(...rollRewards(MON.rewards));
@@ -1564,3 +1564,4 @@ export const debugJ = () => G && (G.jlog || []);
 // 試験用: 岩場の位置と、モンスターを置く
 export const debugRocks = () => rocks.map(o => ({ id: o.id, x: Math.round(o.x), y: Math.round(o.y), r: Math.round(o.r) }));
 export const debugM = o => { if (M) Object.assign(M, o); };
+export const debugG = o => { if (G) Object.assign(G, o); };
