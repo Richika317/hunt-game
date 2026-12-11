@@ -1,8 +1,8 @@
 // 村とギルド酒場。歩き回って施設や人に話しかける。ギルド酒場では他のハンターと同じ部屋にいる。
-import { ctx, TAU, YS, cl, ell, seeded, inp, running, follow, beginWorld, view, nameTag, bubble, stepFX, drawFXAir } from './core.js';
+import { ctx, TAU, YS, cl, ell, seeded, inp, running, follow, beginWorld, view, nameTag, bubble, stepFX, drawFXAir, cachedImg } from './core.js';
 import { drawHunter } from './sprites.js';
 // 村の建物と人の絵(assets/town, assets/npc。持ち主が描いた絵)
-const TIMG = {}; function tImg(p) { if (!(p in TIMG)) { TIMG[p] = null; const im = new Image(); im.onload = () => { TIMG[p] = im; }; im.src = 'assets/' + p + '.png'; } return TIMG[p]; }
+function tImg(p) { return cachedImg('assets/' + p + '.png'); }
 for (const n of ['smith', 'shop', 'tavern', 'home', 'board', 'gem_tent', 'alchemy', 'farm', 'well', 'fence', 'tree', 'camp']) tImg('town/' + n);
 for (const n of ['npc_smith', 'npc_guild', 'npc_shop', 'npc_gem', 'npc_farm']) tImg('npc/' + n);
 // 絵を足元(下の真ん中)を基準に描く。w は横幅

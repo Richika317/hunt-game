@@ -1,7 +1,7 @@
 // キャラと敵の描画。
 // プレイヤー: ポーズ画像(assets/hunters/<見た目ID>/<ポーズ>.png)があればそれを使い、無ければ仮の絵で描く。
 // 敵: パーツごとに関節で動かす。部位破壊したパーツは壊れた絵に差し替える。
-import { ctx, TAU, ell, cl, gfx, spr } from './core.js';
+import { ctx, TAU, ell, cl, gfx, spr, cachedImg } from './core.js';
 
 // ---------- プレイヤー: パーツ組み立て式 ----------
 // 頭(キャラ)・鎧のパーツ・武器を別々に描き、関節の角度で動かす。
@@ -13,14 +13,8 @@ import { ctx, TAU, ell, cl, gfx, spr } from './core.js';
 import { WEAPONS, ARMORS } from './data.js';
 import { ACTS } from './weapons.js';
 import { poseKF, shake } from './mpose.js';
-const imgs = {};
-function img(path) {
-  if (!(path in imgs)) { imgs[path] = null; const im = new Image(); im.onload = () => { imgs[path] = im; }; im.src = path; }
-  return imgs[path];
-}
+function img(path) { return cachedImg(path); } // 画像は core.js の置き場から(最初に全部読み込み済み)
 export function loadFrames() { /* 互換のため残す(画像は必要になったときに読む) */ }
-// 防具と武器の絵は最初に全部読んでおく(装備画面の見本が仮の絵にならないように)
-setTimeout(() => { for (const a of ARMORS) for (const p of ['torso', 'torso_back', 'torso_front', 'cape', 'waist', 'upper', 'fore', 'thigh', 'shin']) if (p === 'torso' || p === 'torso_back' || p === 'torso_front' || p === 'cape' ? a.slot === 'b' : p === 'waist' ? a.slot === 'k' : p === 'upper' || p === 'fore' ? a.slot === 'g' : a.slot === 'f') img('assets/armor/' + a.id + '/' + p + '.png'); for (const w of WEAPONS) img('assets/gear/' + w.id + '.png'); }, 0);
 const LEN = { thigh: 17, shin: 17, upper: 13, fore: 13 };
 const HIP = -34, SHOULDER = -58;
 const lookW = id => (WEAPONS.find(w => w.id === id) || WEAPONS[0]);

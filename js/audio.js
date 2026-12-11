@@ -25,10 +25,17 @@ export function applyVolume() {
   if (bgmEl) bgmEl.volume = Math.min(1, settings.bgm * settings.bgm);
 }
 
+// 音のデータ。ゲーム開始前に preloadAudio で全部取ってくる(鳴らすのは押した後なので、変換はそのとき)
+const bytes = {};
+export function preloadAudio(list, onp) {
+  let n = 0; const step = () => onp && onp(++n, list.length);
+  return Promise.all(list.map(p => fetch(p).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null).then(b => { const m = /se_([^/]+)\.mp3$/.exec(p); if (b && m) bytes['se_' + m[1]] = b; step(); })));
+}
 function loadFile(name) {
   if (name in files) return files[name];
   files[name] = 'loading';
-  fetch('assets/audio/' + name + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => ac.decodeAudioData(b)).then(buf => { files[name] = buf; }).catch(() => { files[name] = null; });
+  const got = bytes[name] ? Promise.resolve(bytes[name].slice(0)) : fetch('assets/audio/' + name + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject());
+  got.then(b => ac.decodeAudioData(b)).then(buf => { files[name] = buf; }).catch(() => { files[name] = null; });
   return 'loading';
 }
 

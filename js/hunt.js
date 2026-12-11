@@ -2,7 +2,7 @@
 // マルチでは部屋主(ホスト)がモンスターを計算し、他の人にはその状態を送る。
 // 自分のハンターの当たり判定は各自のブラウザで行う。
 import { $, ctx, TAU, YS, V, cl, ad, ell, fmt, seeded, inp, running, K, say, clearLog, FX, resetFX, burst, num, stepFX,
-  drawFXGround, drawFXAir, drawFXLines, follow, beginWorld, view, nameTag, bubble, gfx, spr, fxs } from './core.js';
+  drawFXGround, drawFXAir, drawFXLines, follow, beginWorld, view, nameTag, bubble, gfx, spr, fxs, cachedImg } from './core.js';
 import { drawHunter, drawGolem, golemHitParts, GOLEM_PARTS, drawWeapon, drawDragon, dragonHitParts, DRAGON_PARTS, dragonMouth } from './sprites.js';
 // モンスターごとの描き方・当たり判定・部位・呼び名(体の型の仕組み)。新しいモンスターはここに足す
 const MDEF = {
@@ -568,7 +568,7 @@ function drawJustScreen() {
   ctx.globalAlpha = 1;
 }
 // ジャスト成功の演出(場面の中): 体から光の筋、頭の上に大きな文字
-const fxImg = {}; function fxI(n) { if (!(n in fxImg)) { fxImg[n] = null; const im = new Image(); im.onload = () => { fxImg[n] = im; }; im.src = 'assets/fx/' + n + '.png'; } return fxImg[n]; }
+function fxI(n) { return cachedImg('assets/fx/' + n + '.png'); }
 fxI('shield'); fxI('rage');
 function drawRageWorld() { // 激昂した瞬間: 大きな怒りの印がモンスターの頭の上に弾ける
   const R = G.rage, im = fxI('rage'); if (!R || !im) return; const t = R.t, s = t < .15 ? 2.6 - t / .15 * 1.4 : 1.2 + .06 * Math.sin(t * 20), a = t < 1.2 ? 1 : 1 - (t - 1.2) / .4;
@@ -1130,7 +1130,7 @@ export function stepHunt(dt) {
 // ---------- 描画 ----------
 function rockPath(o, cx, cy, s) { ctx.beginPath(); o.v.forEach((m, i) => { const a = i / o.v.length * TAU, x = cx + Math.cos(a) * o.r * m * s, y = cy + Math.sin(a) * o.r * m * s * .8; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); }
 // 岩場・投げる岩・岩のかけらの絵(assets/rocks。持ち主の絵)
-const ROCKI = {}; function rockImg(n) { if (!(n in ROCKI)) { ROCKI[n] = null; const im = new Image(); im.onload = () => { ROCKI[n] = im; }; im.src = 'assets/rocks/' + n + '.png'; } return ROCKI[n]; }
+function rockImg(n) { return cachedImg('assets/rocks/' + n + '.png'); }
 for (const n of ['hold1', 'fall1', 'fall2', 'small', 'crag1', 'crag2', 'crag3', 'frag1', 'frag2', 'shadow']) rockImg(n);
 function rockAt(n, x, y, w, rot, a) { const im = rockImg(n); if (!im) return false; const h = w * im.height / im.width; ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); if (a != null) ctx.globalAlpha *= a; ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore(); return true; }
 function drawRock(o) {
@@ -1248,7 +1248,7 @@ export function drawHunt() {
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(mx + P.x * s, my + P.y * s, 3, 0, TAU); ctx.fill();
   ctx.strokeStyle = '#2a1c0c'; ctx.lineWidth = 4; ctx.strokeRect(mx - 1, my - 1, mw + 2, mh + 2); ctx.strokeStyle = '#c9a256'; ctx.lineWidth = 1.5; ctx.strokeRect(mx - 1, my - 1, mw + 2, mh + 2); // ミニマップの縁(細い線だけ)
 }
-const UIIMG = {}; function uiImg(n) { const p = n.includes('/') ? n : 'ui/' + n; if (!(p in UIIMG)) { UIIMG[p] = null; const im = new Image(); im.onload = () => { UIIMG[p] = im; }; im.src = 'assets/' + p + '.png'; } return UIIMG[p]; }
+function uiImg(n) { return cachedImg('assets/' + (n.includes('/') ? n : 'ui/' + n) + '.png'); }
 uiImg('map_frame'); uiImg('town/tree'); uiImg('town/camp');
 const treeImg = () => uiImg('town/tree');
 

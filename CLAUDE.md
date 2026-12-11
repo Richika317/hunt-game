@@ -48,6 +48,10 @@
 - js/audio.js: assets/audio の se_*.mp3 / bgm_*.mp3 を使い、無い音は合成する。
 - assets/: armor(防具の部品)、gear(武器)、head・hair(顔と髪)、golem(ゴーレムの部品)、items、ui(体力バー・枠・ボタン)、fx(エフェクトと状態アイコン)、town(村の建物・木)、npc(村の人)、audio。
 
+## 画像と音の読み込み
+- ゲームは最初に assets/manifest.json の画像と音を全部読み込んでから始まる(読み込み画面)。画像はすべて core.js の cachedImg を通す(自分で new Image しない)。
+- **画像や音を足したら必ず `python3 tools/manifest.py` を実行してから push する**(一覧に無い物は後から読まれて、ちらつく)。
+
 ## 確認の道具(tools/)
 ローカルで `python3 -m http.server 8765` をゲームのフォルダで動かしてから使う(Playwright が必要)。出力は /tmp/sh、/tmp/mv2、/tmp/gif。
 - sheet2.py 武器 技,技 [コマ数]: 技の動きをコマで並べた画像(例: `python3 tools/sheet2.py kt kt1,kt2 10`)。

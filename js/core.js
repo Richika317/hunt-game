@@ -72,9 +72,27 @@ function renderLog() { $('log').innerHTML = logs.map(l => '<div>' + esc(l.t) + '
 export function tickLog() { if (logs.length && performance.now() - logs[logs.length - 1].at > 4000) { logs.pop(); renderLog(); } }
 export function clearLog() { logs.length = 0; renderLog(); }
 
+// ---- 画像の置き場(全部ここで読む)。ゲーム開始前に preloadAll で全部読み込む ----
+const IMC = new Map();
+// 読み終わっていれば画像、まだなら null(最初に全部読むので、ふだんは必ず画像が返る)
+export function cachedImg(src) {
+  let e = IMC.get(src); if (!e) { e = { im: new Image(), ok: false }; IMC.set(src, e); e.im.onload = () => { e.ok = true; }; e.im.src = src; }
+  return e.ok ? e.im : null;
+}
+// manifest.json の画像を全部読み、描ける状態(decode)にしてから終わる。onp(読んだ数, 全部の数)
+export function preloadImages(list, onp) {
+  let n = 0; const step = () => onp && onp(++n, list.length);
+  return Promise.all(list.map(src => new Promise(res => {
+    let e = IMC.get(src); if (!e) { e = { im: new Image(), ok: false }; IMC.set(src, e); }
+    if (e.ok) { step(); return res(); }
+    const done = () => { step(); res(); };
+    e.im.onload = () => { e.ok = true; (e.im.decode ? e.im.decode().catch(() => {}) : Promise.resolve()).then(done); };
+    e.im.onerror = done; if (!e.im.getAttribute('src')) e.im.src = src; else if (e.im.complete) { e.ok = !!e.im.naturalWidth; done(); }
+  })));
+}
+
 // ---- エフェクトの画像(assets/fx/<名前>.png。持ち主が描いた絵) ----
-const FXIMG = {};
-export function fxImg(n) { if (!(n in FXIMG)) { FXIMG[n] = null; const im = new Image(); im.onload = () => { FXIMG[n] = im; }; im.src = n.startsWith('r:') ? 'assets/rocks/' + n.slice(2) + '.png' : 'assets/fx/' + n + '.png'; } return FXIMG[n]; } // 'r:名前' は岩の絵
+export function fxImg(n) { return cachedImg(n.startsWith('r:') ? 'assets/rocks/' + n.slice(2) + '.png' : 'assets/fx/' + n + '.png'); } // 'r:名前' は岩の絵 // 'r:名前' は岩の絵
 for (const n of ['slash_w', 'slash_g', 'slash_r', 'thrust', 'hit', 'clang', 'star', 'crack', 'dust1', 'dust2', 'debris', 'ring', 'circle_p', 'circle_y', 'circle_b', 'circle_g', 'fireball', 'ice', 'frost', 'beam', 'bolt', 'heal', 'explode', 'orb_p',
   'arrow', 'arrow_c', 'issen', 'arrow_rain', 'pillar', 'flash', 'aura_y', 'aura_b', 'aura_r', 'charge', 'slash_line', 'pierce', 'st_stun', 'st_sleep', 'st_poison', 'st_para', 'st_tired', 'st_dodge', 'st_atk', 'st_def', 'st_stam', 'stock_ev', 'stock_ct', 'stock_empty', 'rage']) fxImg(n);
 // 画像を1枚描く。x,y が中心。w は横幅(高さは絵の比率)。o: rot 回転, a 透明度, add 光らせる(加算), sy 縦のつぶし, h 高さを指定, ax/ay 中心の位置(0〜1)
@@ -194,7 +212,7 @@ export function beginWorld(bg) {
 export const view = () => ({ x: cam.x, y: cam.y, w: V.w / V.zoom, h: V.h / V.zoom });
 
 // 名前の札と吹き出し(持ち主の絵の枠。横に伸ばして使う)
-const UIM = {}; function uiI(n) { if (!(n in UIM)) { UIM[n] = null; const im = new Image(); im.onload = () => { UIM[n] = im; }; im.src = 'assets/ui/' + n + '.png'; } return UIM[n]; }
+function uiI(n) { return cachedImg('assets/ui/' + n + '.png'); }
 uiI('nametag'); uiI('bubble');
 export function nameTag(x, y, text, color) {
   ctx.font = '700 12px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center';

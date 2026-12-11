@@ -396,3 +396,9 @@ main{height:100%;display:grid;place-items:center}
 .list .gear.cur{border:2px solid #ffd35a!important;background:linear-gradient(90deg,#4a3410,#2a2010)!important;box-shadow:0 0 0 1px #fff3b0 inset,0 0 12px 2px #ffc83a;animation:curglow 1.4s ease-in-out infinite}
 .list .gear.cur .tag{background:linear-gradient(#ffe27a,#e0a020);color:#2a1604;border:0;font-weight:700;box-shadow:0 0 8px #ffd35a}
 @keyframes curglow{0%,100%{box-shadow:0 0 0 1px #fff3b0 inset,0 0 8px 1px #ffc83a}50%{box-shadow:0 0 0 1px #fff3b0 inset,0 0 20px 5px #ffd35a}}
+/* 最初の読み込み画面(画像と音を全部読んでから始める) */
+.loading{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;z-index:5;color:#ffe7b0;font:700 18px "Zen Kaku Gothic New",sans-serif;text-shadow:0 2px 4px #000}
+.loading[hidden]{display:none}
+.loading .lbar{width:min(60vw,420px);height:12px;border-radius:99px;background:#1a0e06;border:2px solid #c9a256;overflow:hidden;box-shadow:0 2px 8px #000a}
+.loading .lbar i{display:block;height:100%;width:0;background:linear-gradient(#ffe7a0,#e0a020);transition:width .15s}
+.loading small{font-size:13px;color:#e6d3a8}

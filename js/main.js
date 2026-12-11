@@ -1,5 +1,7 @@
 // 全体の進行: タイトル → 村 ⇄ ギルド酒場 → 狩り → 結果
 import * as S from './save.js';
+import { preloadImages } from './core.js';
+import { preloadAudio } from './audio.js';
 import { $, stage, cv, useCtx, gfx, resize, input, keys, vdown, vup, joy, say, tickLog, clearLog, esc, fmt } from './core.js';
 import { drawHunter, drawGolem, drawDragon } from './sprites.js';
 import { MONSTERS, ELEMS, STATUS, DMG, elemStars } from './monsters.js';
@@ -761,6 +763,16 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 setScene('title'); renderTitle(); S.init();
+// 画像と音を全部読み込んでから「タップしてはじめる」を出す(途中で読むと絵がちらつくため)
+(async () => {
+  const fill = $('lfill'), num = $('lnum'); let a = 0, b = 0, ta = 1, tb = 1;
+  const show = () => { const p = Math.round((a + b) / Math.max(1, ta + tb) * 100); fill.style.width = p + '%'; num.textContent = p + '%'; };
+  try {
+    const mf = await fetch('assets/manifest.json').then(r => r.json()); ta = mf.img.length; tb = mf.audio.length;
+    await Promise.all([preloadImages(mf.img, n => { a = n; show(); }), preloadAudio(mf.audio, n => { b = n; show(); })]);
+  } catch (e) { /* 一覧が読めなくても遊べるように */ }
+  $('loading').hidden = true; $('press').hidden = false;
+})();
 // ロゴとUIの画像があれば使う
 { const lg = new Image(); lg.onload = () => { $('logoimg').src = lg.src; $('logoimg').hidden = false; document.querySelector('.logo').classList.add('has-img'); }; lg.src = 'assets/ui/logo.png'; }
 { const g = new Image(); g.onload = () => document.documentElement.classList.add('ui-gems'); g.src = 'assets/ui/gem.png'; }

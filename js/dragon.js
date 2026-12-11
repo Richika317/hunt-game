@@ -3,11 +3,10 @@
 //   torso + で前かがみ(頭が下がる)、neck + で首を前・下へ振る、wingN/wingF + で翼を上へ広げる、
 //   tail + でしっぽを上げる、flN/flF/hlN/hlF(前脚・後脚、N=手前 F=奥)+ で脚を前へ、
 //   rear + で後脚を軸に前を持ち上げる(立ち上がる)。dx + は後ろ、dy + は下。
-import { ctx, TAU, ell, cl, spr } from './core.js';
+import { ctx, TAU, ell, cl, spr, cachedImg } from './core.js';
 import { poseKF, shake } from './mpose.js';
 
-const IM = {};
-function im(n) { if (!(n in IM)) { IM[n] = null; const i = new Image(); i.onload = () => { IM[n] = i; }; i.src = 'assets/dragon/' + n + '.png'; } return IM[n]; }
+function im(n) { return cachedImg('assets/dragon/' + n + '.png'); }
 for (const n of ['body', 'neck', 'neck_b', 'wingN', 'wingN_b', 'wingF', 'wingF_b', 'tail', 'tail_b', 'flN', 'flF', 'hlN', 'hlF']) im(n);
 
 const K = .62;
