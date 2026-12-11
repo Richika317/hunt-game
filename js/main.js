@@ -843,7 +843,8 @@ if (new URLSearchParams(location.search).has('local')) window.__hg = { hostRoom,
 
 // ダブルタップや右クリック・長押しで、ブラウザのメニューや拡大・文字の選択が出ないように(入力欄は除く)
 { const typing = e => e.target && e.target.closest && e.target.closest('input, textarea');
-  document.addEventListener('contextmenu', e => { if (!typing(e)) e.preventDefault(); });
-  document.addEventListener('dblclick', e => { if (!typing(e)) e.preventDefault(); }, { passive: false });
+  document.addEventListener('contextmenu', e => e.preventDefault()); // 名前の欄でもメニューを出さない
+  document.addEventListener('dblclick', e => { e.preventDefault(); if (typing(e)) { const t = e.target; t.setSelectionRange?.(t.value.length, t.value.length); } }, { passive: false });
+  document.addEventListener('mousedown', e => { if (e.detail > 1) e.preventDefault(); }); // ダブルクリックで文字が選ばれない(名前の欄も)
   document.addEventListener('selectstart', e => { if (!typing(e)) e.preventDefault(); });
   for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, e => e.preventDefault()); }

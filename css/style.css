@@ -508,5 +508,5 @@ main{height:100%;display:grid;place-items:center}
 
 /* ダブルタップで拡大しない・長押しや選択でメニューが出ない */
 html,body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-input,textarea{-webkit-user-select:text;user-select:text}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:none;font-size:max(16px,1em)!important} /* 16px 以上だとスマホで入力のときに拡大しない */
 img{-webkit-user-drag:none;user-drag:none}
