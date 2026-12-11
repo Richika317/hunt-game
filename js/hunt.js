@@ -1819,7 +1819,7 @@ const el = {};
 export function huntHud() {
   for (const k of ['hp', 'red', 'st', 'tm', 'ct', 'pot', 'party']) el[k] = el[k] || $(k);
   const hp = P.hp / P.maxHp * 100, rd = P.red / P.maxHp * 100;
-  el.hp.style.clipPath = 'inset(0 ' + (100 - hp) + '% 0 0)'; el.red.style.clipPath = 'inset(0 ' + Math.max(0, 100 - hp - rd) + '% 0 ' + hp + '%)'; el.st.style.width = Math.max(0, P.st) + '%'; el.st.classList.toggle('tired', !!P.tired);
+  el.hp.style.clipPath = 'inset(0 ' + (100 - hp) + '% 0 0)'; { const lv = hp < 25 ? 'r' : hp < 50 ? 'y' : ''; el.hpw = el.hpw || $('hpw'); if (el.hpw.dataset.lv !== lv) { el.hpw.dataset.lv = lv; el.hpw.classList.toggle('hpY', lv === 'y'); el.hpw.classList.toggle('hpR', lv === 'r'); } } el.red.style.clipPath = 'inset(0 ' + Math.max(0, 100 - hp - rd) + '% 0 ' + hp + '%)'; el.st.style.width = Math.max(0, P.st) + '%'; el.st.classList.toggle('tired', !!P.tired);
   // MP は HP とスタミナの間のゲージに(魔法のときだけ)
   el.mpw = el.mpw || $('mpw'); el.mpf = el.mpf || $('mpf'); const isMg = P.wt === 'mg';
   if (el.mpw.hidden === isMg) { el.mpw.hidden = !isMg; document.documentElement.style.setProperty('--hpn', isMg ? 3 : 2); }
@@ -1843,7 +1843,7 @@ export function huntHud() {
   el.buf = el.buf || $('jbuf'); el.buf.hidden = !(P.jbuf > 0);
   el.ug = el.ug || $('ug'); el.ug.style.width = P.gauge + '%'; const ugFull = P.gauge >= 100; el.ug.parentNode.parentNode.classList.toggle('full', ugFull);
   if (ugFull && !G.ugWas) { sfx('rare'); say('技ゲージが満タン! 奥義が使える'); } G.ugWas = ugFull; // 満タンになった瞬間に音
-  const party = (net || G.dbgParty) ? [...remotes.values()].slice(0, 7).map(r => '<div class="pm' + (r.hp <= 0 ? ' down' : '') + '"><div class="pn"><span>' + escName(r.name) + '</span><em>▶</em><img src="assets/ui/wi_' + String(r.look && r.look.w || 'gs').slice(0, 2) + '.png" alt=""></div><i><b style="width:' + Math.max(0, Math.min(100, r.hp | 0)) + '%"></b></i></div>').join('') : '';
+  const party = (net || G.dbgParty) ? [...remotes.values()].slice(0, 7).map(r => '<div class="pm' + (r.hp <= 0 ? ' down' : r.hp < 25 ? ' hpR' : r.hp < 50 ? ' hpY' : '') + '"><div class="pn"><span>' + escName(r.name) + '</span><em>▶</em><img src="assets/ui/wi_' + String(r.look && r.look.w || 'gs').slice(0, 2) + '.png" alt=""></div><i><b style="width:' + Math.max(0, Math.min(100, r.hp | 0)) + '%"></b></i></div>').join('') : '';
   if (el.party.dataset.v !== party) { el.party.innerHTML = party; el.party.dataset.v = party; }
 }
 const escName = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');

@@ -544,3 +544,16 @@ img{-webkit-user-drag:none;user-drag:none}
 .gico.w img.wbadge{position:absolute;right:1px;bottom:1px;width:auto;height:17px;max-width:none;transform:none;filter:drop-shadow(0 1px 1px #000)}
 .shead .gico.w img.wbadge{height:22px;width:auto}
 .insp .ilab+.gico{margin-left:0}
+/* HP: 半分を切ったら黄色、少ない(1/4未満)と赤。そのときは枠がその色に光る */
+.hpw.hpY #hp{background:linear-gradient(#ffe46a,#d9a820)}
+.hpw.hpR #hp{background:linear-gradient(#ff7a6a,#c8281e)}
+.hpw.hpY .gbar:first-child{animation:hpGlowY 1.2s ease-in-out infinite}
+.hpw.hpR .gbar:first-child{animation:hpGlowR .7s ease-in-out infinite}
+@keyframes hpGlowY{0%,100%{filter:drop-shadow(0 0 2px #ffd84a)}50%{filter:drop-shadow(0 0 7px #ffd84a) drop-shadow(0 0 3px #ffd84a)}}
+@keyframes hpGlowR{0%,100%{filter:drop-shadow(0 0 3px #ff4030)}50%{filter:drop-shadow(0 0 9px #ff4030) drop-shadow(0 0 4px #ff4030)}}
+#party .pm.hpY i b{background:linear-gradient(#ffe46a,#d9a820)}
+#party .pm.hpR i b{background:linear-gradient(#ff7a6a,#c8281e)}
+#party .pm.hpY{border-color:#ffd84a;animation:pmGlowY 1.2s ease-in-out infinite}
+#party .pm.hpR{border-color:#ff4030;animation:pmGlowR .7s ease-in-out infinite}
+@keyframes pmGlowY{0%,100%{box-shadow:0 0 3px #ffd84a}50%{box-shadow:0 0 10px #ffd84a}}
+@keyframes pmGlowR{0%,100%{box-shadow:0 0 4px #ff4030}50%{box-shadow:0 0 12px #ff4030}}
