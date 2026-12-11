@@ -588,7 +588,7 @@ async function onButton(e) {
   else if (a === 'resetphr') { settings.phrases = [...DEF_PHRASES]; saveSettings(); renderStamps(); settingsPanel(); }
   else if (b.dataset.plot) { plotFrom = 'mgr'; plotPanel(+b.dataset.plot); }
   else if (b.dataset.eqtab) { eqTab = b.dataset.eqtab; gemPick = null; eqWType = null; eqSel = null; equipPanel(); }
-  else if (b.dataset.eqtry) { eqSel = b.dataset.eqtry; equipPanel(); }
+  else if (b.dataset.eqtry) { const eb = eqSel === b.dataset.eqtry && document.querySelector('[data-equip="' + b.dataset.eqtry + '"]'); if (eb) eb.click(); else { eqSel = b.dataset.eqtry; equipPanel(); } } // 選んでいるカードをもう一度押すと装備
   else if (b.dataset.ewt) { eqWType = b.dataset.ewt; eqSel = null; equipPanel(); }
   else if (b.dataset.pre) { // 装備のプリセット
     const op = b.dataset.pre, i = +b.dataset.i, nameIn = (($('pname') || {}).value || '').trim().slice(0, 16), st0 = data().stats;
@@ -690,7 +690,7 @@ async function onButton(e) {
   }
   else if (b.dataset.tab) { smithTab = b.dataset.tab; if (smithTab === 'w') smithType = typeOf(data().stats.equip.w); smithPanel(); }
   else if (b.dataset.wtype) { smithType = b.dataset.wtype; smithPanel(); }
-  else if (b.dataset.try) { smithSel = b.dataset.try; smithPanel(); }
+  else if (b.dataset.try) { const eb = smithSel === b.dataset.try && document.querySelector('[data-equip="' + b.dataset.try + '"]'); if (eb) eb.click(); else { smithSel = b.dataset.try; smithPanel(); } } // 持っている装備は、選んでいるカードをもう一度押すと装備
   else if (b.dataset.craft) {
     const it = gear(b.dataset.craft); if (!it || !canPay(it)) return;
     await S.update(d => { pay(d, it); d.stats.owned.push(it.id); d.stats.equip[isW(it) ? 'w' : it.slot] = it.id; });
