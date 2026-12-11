@@ -1104,3 +1104,18 @@ if (new URLSearchParams(location.search).has('local')) window.__hg = { hostRoom,
   document.addEventListener('mousedown', e => { if (e.detail > 1) e.preventDefault(); }); // ダブルクリックで文字が選ばれない(名前の欄も)
   document.addEventListener('selectstart', e => { if (!typing(e)) e.preventDefault(); });
   for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, e => e.preventDefault()); }
+
+// ---------- アプリ化(タイトルの右上) ----------
+// ホーム画面に入れて開いている(アプリ化している)ときはボタンを出さない
+{
+  const isApp = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches && !document.fullscreenElement || navigator.standalone === true;
+  const btn = $('appbtn'); let ask = null;
+  const upd = () => { if (btn) btn.hidden = isApp(); };
+  upd();
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; upd(); });
+  addEventListener('appinstalled', () => { ask = null; if (btn) btn.hidden = true; });
+  if (btn) btn.addEventListener('click', async e => { e.stopPropagation(); sfx('ui');
+    if (ask) { ask.prompt(); const r = await ask.userChoice.catch(() => null); if (r && r.outcome === 'accepted') btn.hidden = true; ask = null; return; }
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+    show('<h2>アプリにする</h2><p class="sub">' + (ios ? 'Safari の下(または上)の「共有」ボタン(四角から矢印)を押して、「ホーム画面に追加」を選んでください。' : 'ブラウザのメニュー(右上の「︙」など)から「アプリをインストール」または「ホーム画面に追加」を選んでください。') + '</p><p class="note">ホーム画面のアイコンから開くと、画面いっぱいのアプリとして遊べます</p><button class="btn" data-act="close">閉じる</button>'); });
+}

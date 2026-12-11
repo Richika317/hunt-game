@@ -688,3 +688,6 @@ img{-webkit-user-drag:none;user-drag:none}
 .sndgrid .note{margin:4px 0}
 .sndgrid .edgerow{margin:2px 0}
 @media (max-width:700px){.sndgrid{grid-template-columns:1fr}}
+/* タイトルの右上: アプリ化ボタン(アプリで開いているときは出さない) */
+.appbtn{position:absolute;top:14px;right:14px;z-index:5;padding:8px 14px;border-radius:10px;border:1px solid #c9a050;background:rgba(30,18,8,.8);color:#ffe3a6;font:700 14px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.appbtn:hover{background:rgba(60,36,14,.9)}
