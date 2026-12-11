@@ -642,7 +642,7 @@ async function onButton(e) {
     const it = gear(b.dataset.equip); await S.update(d => { d.stats.equip[isW(it) ? 'w' : it.slot] = it.id; }); refreshLook(); if (b.dataset.from === 'eq') equipPanel(); else smithPanel();
   } else if (b.dataset.up) {
     const it = gear(b.dataset.up), lv = data().stats.lv[it.id] || 0; if (lv >= MAX_LV) return;
-    const c = upgradeCost(it, lv); if (!canPay(c)) return;
+    const c = upgradeCost(it, lv); if (!canPay(c)) { sfx('no'); return; }
     await S.update(d => { pay(d, c); d.stats.lv[it.id] = lv + 1; });
     say(it.name + ' を +' + (lv + 1) + ' に強化した!'); sfx('craft'); refreshLook(); smithPanel();
   } else if (b.dataset.stab) { shopTab = b.dataset.stab; shopPanel();
@@ -651,7 +651,7 @@ async function onButton(e) {
     await S.update(d => { const c = Math.min(k, d.items[n] || 0); if (!c) return false; d.items[n] -= c; d.stats.zenny += c * pr; }); sfx('sell'); shopPanel();
   } else if (b.dataset.buy) {
     const it = SHOP.find(x => x.id === b.dataset.buy), n = +b.dataset.n || 1;
-    await S.update(d => { if (d.stats.zenny < it.z * n) return false; d.stats.zenny -= it.z * n; d.items[it.id] = (d.items[it.id] || 0) + n; }); sfx('buy'); shopPanel();
+    await S.update(d => { if (d.stats.zenny < it.z * n) { sfx('no'); return false; } d.stats.zenny -= it.z * n; d.items[it.id] = (d.items[it.id] || 0) + n; }); sfx('buy'); shopPanel();
   } else if (b.dataset.quest) { hide(); departFromBoard(b.dataset.quest); }
 }
 ov.addEventListener('click', onButton);
@@ -754,7 +754,6 @@ function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   pollPad();
   stage.classList.toggle('mp', !!net);
-  if (scene === 'farm' && Math.random() < dt / 25) sfx('piglet'); // 農場の動物の声
   cv.style.cursor = (isTown()) && mouse.on && ov.hidden && spotAt(mouseWorld().x, mouseWorld().y) ? 'pointer' : scene === 'hunt' && ov.hidden ? 'crosshair' : '';
   if (scene === 'hunt') { if (!paused) stepHunt(dt); drawHunt(); huntHud(); }
   else if (isTown()) { if (ov.hidden) stepTown(dt); drawTown(); townHud(); }
