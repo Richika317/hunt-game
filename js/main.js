@@ -127,7 +127,7 @@ function iconHTML(name) {
     gem: '<path d="M16 4l9 8-9 16-9-16z" fill="' + c1 + '" stroke="#1a120a" stroke-width="1.5"/><path d="M7 12h18M16 4l-4 8 4 16 4-16z" stroke="#fff6" fill="none"/>' }[sh] || '';
   return '<svg class="ico" viewBox="0 0 32 32" aria-hidden="true">' + g + '</svg>';
 }
-let chestSel = null, chestTab = 'all';
+let chestSel = null, chestTab = 'use';
 // チェストから開ける画面の切り替え(アイテム・装備・宝石・見た目・錬金)
 const hubTabs = cur => '<div class="tabs hub">' + [['chest', 'アイテム'], ['equipp', '装備・宝石'], ['home', '見た目'], ['craftp', '錬金']].map(([a, n]) => '<button class="tab' + (cur === a ? ' on' : '') + '" data-act="' + a + '">' + n + '</button>').join('') + '</div>';
 // 装備画面: 左にキャラの絵、真ん中に部位ごとの今の装備(武器・手・体・腰・足・宝石)、右に選んだ部位の持ち物一覧。クリックで付け替え
@@ -176,7 +176,7 @@ function chestPanel() {
   const cell = (n, c, where) => '<button class="cell' + (chestSel && chestSel.n === n && chestSel.w === where ? ' on' : '') + '" data-cell="' + esc(n) + '" data-w="' + where + '" title="' + esc(n) + '">' + iconHTML(n) + '<b>' + c + '</b></button>';
   const pouch = pk.map(n => cell(n, st.pouch[n], 'pouch')).join('') + '<span class="cell empty"></span>'.repeat(Math.max(0, POUCH_SLOTS - pk.length));
   const order = n => ({ use: 0, farm: 1, seed: 2, gem: 3, mat: 4 }[itemInfo(n).cat] ?? 5);
-  const ck = Object.keys(items).filter(n => items[n] > 0 && (chestTab === 'all' || itemInfo(n).cat === chestTab)).sort((a, b) => order(a) - order(b));
+  const ck = Object.keys(items).filter(n => items[n] > 0 && (chestTab === 'farm' ? ['farm', 'seed'].includes(itemInfo(n).cat) : itemInfo(n).cat === chestTab)).sort((a, b) => order(a) - order(b));
   let info = '<p class="note">マスを選ぶと、くわしく見たり移したりできます</p>';
   if (chestSel) {
     const n = chestSel.n, it = itemInfo(n), inC = items[n] || 0, inP = st.pouch[n] || 0, room = it.cat === 'use' ? Math.max(0, it.max - inP) : 0;
@@ -187,7 +187,7 @@ function chestPanel() {
           : '<div class="row"><button class="sbtn" data-mv="out" data-n="1">チェストへ1個</button><button class="sbtn" data-mv="out" data-n="99">全部チェストへ</button></div>');
   }
   show('<h2>アイテムチェスト</h2>' + hubTabs('chest') + '<h3>手持ち(' + pk.length + '/' + POUCH_SLOTS + 'マス)</h3><div class="grid">' + pouch + '</div>' +
-    '<h3>チェスト</h3><div class="tabs sub">' + [['all', 'すべて'], ['use', '使う物'], ['mat', '素材'], ['farm', '農場'], ['seed', '種'], ['gem', '宝石']].map(([k, n]) => '<button class="tab' + (chestTab === k ? ' on' : '') + '" data-ctab="' + k + '">' + n + '</button>').join('') + '</div>' +
+    '<h3>チェスト</h3><div class="tabs sub">' + [['use', '消耗品'], ['mat', '素材'], ['farm', '農場'], ['gem', '宝石']].map(([k, n]) => '<button class="tab' + (chestTab === k ? ' on' : '') + '" data-ctab="' + k + '">' + n + '</button>').join('') + '</div>' +
     '<div class="grid">' + (ck.length ? ck.map(n => cell(n, items[n], 'chest')).join('') : '<p class="note">空っぽです</p>') + '</div>' +
     '<div class="iinfo">' + info + '</div>' + itemPresetHTML(st) + '<div class="row"><button class="btn sub2" data-act="close">閉じる</button></div>');
 }
