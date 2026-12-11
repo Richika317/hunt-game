@@ -91,7 +91,7 @@ export function startHunt(o) {
   M.max = M.hp; P.hp = P.maxHp;
   G = { proj: [], bolts: [], state: 'play', time: 0, limit: o.quest.limit, quest: o.quest, carts: 0, stones: [], drops: [], dodge: 0, carved: [],
     endT: 0, ult: null, sendT: 0, mTarget: null, struck: -1, result: null };
-  remotes = new Map();
+  remotes = new Map(); { const hb = $('hlog'); if (hb) hb.innerHTML = ''; } // 記録は狩りごとに消す
   resetFX(); clearLog();
   follow(P.x, P.y, CW, CH, true);
   if (net) bindNet();
@@ -107,9 +107,9 @@ function bindNet() {
     net.on('stones', m => { if (!net.isHost) addStones(m); });
     net.on('rockbreak', m => { if (!net.isHost) breakRock(m.id); });
     net.on('cbreak', m => { if (!net.isHost) breakCrystal(m.i | 0); });
-    net.on('say', m => { if (!net.isHost) { const t = String(m.msg).slice(0, 60); say(t); if (/破壊/.test(t)) sfx('break'); if (/激突/.test(t)) sfx('crash'); } });
+    net.on('say', m => { if (!net.isHost) { const t = String(m.msg).slice(0, 60); hlog(t); if (/破壊/.test(t)) sfx('break'); if (/激突/.test(t)) sfx('crash'); } });
     net.on('drop', m => { if (!net.isHost) G.drops.push(m); });
-    net.on('faint', (m, from) => { if (net.isHost) net.broadcast({ t: 'faint', id: from }, from); const r = remotes.get(net.isHost ? from : m.id); if (r) say(r.name + ' がダウンした! 近くで左クリック(調べる)で起こせる'); });
+    net.on('faint', (m, from) => { if (net.isHost) net.broadcast({ t: 'faint', id: from }, from); const r = remotes.get(net.isHost ? from : m.id); if (r) hlog(r.name + ' がダウンした! 近くで左クリック(調べる)で起こせる'); });
     net.on('revive', (m, from) => { if (net.isHost) net.broadcast(m, from); if (m.id === net.myId) revived(); });
     net.on('heal', (m, from) => { if (net.isHost) net.broadcast(m, from); if (Math.hypot(m.x - P.x, m.y - P.y) < 1000) healMe(); });
     net.on('end', m => { if (!net.isHost) finish(m); });
@@ -709,7 +709,16 @@ function explode(p) {
   let best = null; for (const q of hitParts()) if (Math.hypot(q.x - p.x, q.y - p.y) < p.aoe + q.r) { const pr = MD().parts[q.k].pr; if (!best || pr > best.pr) best = Object.assign({ pr }, q); }
   if (best && M.mode !== 'dead') hitPart(best, p.dmg, 2, 'mgF', 0, false);
 }
-function announce(msg) { say(msg); if (/破壊/.test(msg)) sfx('break'); if (/激突/.test(msg)) sfx('crash'); if (net && net.isHost) net.broadcast({ t: 'say', msg }); }
+// 技ゲージの下の記録(拾った素材・部位破壊・激昂・ダウン・討伐など)。item を渡すと名前の後ろにその絵をつける
+function hlog(msg, item) {
+  const box = $('hlog'); if (!box) { say(msg); return; }
+  const d = document.createElement('div'); d.textContent = msg;
+  if (item) { const im = document.createElement('img'); im.src = 'assets/items/' + itemInfo(item).key + '.png'; im.alt = ''; d.appendChild(im); }
+  if (/激昂/.test(msg)) d.className = 'rage'; else if (/討伐/.test(msg)) d.className = 'win'; else if (/ダウン|倒れ/.test(msg)) d.className = 'down'; else if (/破壊/.test(msg)) d.className = 'brk';
+  box.appendChild(d); while (box.children.length > 6) box.firstChild.remove();
+  setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 600); }, 9000);
+}
+function announce(msg) { hlog(msg); if (/破壊/.test(msg)) sfx('break'); if (/激突/.test(msg)) sfx('crash'); if (net && net.isHost) net.broadcast({ t: 'say', msg }); }
 // モンスターにダメージを与える(ホストのみ)
 function applyHit(k, d, lv, sk, from, pd, sv) {
   if (M.mode === 'dead' || !MON.parts[k]) return;
@@ -823,7 +832,7 @@ function clang(msg) {
 function die() {
   P.hp = 0; P.red = 0; P.spOut = 0; G.proj = G.proj.filter(p => p.k !== 'spear'); P.act = { k: 'dead', t: 0, dur: 2.4 }; P.downs = (P.downs || 0) + 1;
   if (!net) { addCart(); if (G.state === 'play') announce('倒れてしまった… 残り ' + (3 - G.carts) + ' 回'); return; }
-  say('ダウン… 仲間に起こしてもらおう'); net.send({ t: 'faint' });
+  hlog('ダウンした… 仲間に起こしてもらおう'); net.send({ t: 'faint' });
 }
 function addCart() {
   G.carts++;
@@ -1568,7 +1577,7 @@ export function stepHunt(dt) {
   G.stones = G.stones.filter(s => s.t < s.land + .35);
   stepProj(dt);
   for (const b of G.bolts) b.t += dt; G.bolts = G.bolts.filter(b => b.t < .35);
-  for (const d of G.drops) if (!d.got && P.hp > 0 && P.zone !== 'camp' && Math.hypot(P.x - d.x, P.y - d.y) < 45) { d.got = 1; G.carved.push(d.item); say('回収: ' + d.item + 'を入手した'); burst(d.x, d.y, 10, 12, '#ffd35a', 90); }
+  for (const d of G.drops) if (!d.got && P.hp > 0 && P.zone !== 'camp' && Math.hypot(P.x - d.x, P.y - d.y) < 45) { d.got = 1; G.carved.push(d.item); hlog('回収: ' + d.item, d.item); burst(d.x, d.y, 10, 12, '#ffd35a', 90); }
   stepFX(dt);
   syncStep(dt);
   if (auth() && G.state === 'play') {
@@ -1966,3 +1975,4 @@ export const debugG = o => { if (G) Object.assign(G, o); };
 export const debugDie = () => { if (P && P.hp > 0) die(); }; // 試験用
 export const debugA = () => P && { a: +P.a.toFixed(2), act: P.act && P.act.k }; // 試験用
 export const debugTap = id => wTap(id); // 試験用
+export const debugDrop = item => { if (G && P) G.drops.push({ x: P.x + 10, y: P.y, item }); }; // 試験用

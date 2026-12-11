@@ -12,9 +12,9 @@ export const ACTIONS = [
 const DEF = {
   up: { key: 'KeyW', alt: 'ArrowUp', pad: 'Pad12' }, down: { key: 'KeyS', alt: 'ArrowDown', pad: 'Pad13' },
   left: { key: 'KeyA', alt: 'ArrowLeft', pad: 'Pad14' }, right: { key: 'KeyD', alt: 'ArrowRight', pad: 'Pad15' },
-  run: { key: 'ShiftLeft', alt: 'ShiftRight', pad: 'Pad7' },
+  run: { key: 'ShiftLeft', alt: 'ControlLeft', pad: 'Pad7' },
   attack: { key: 'Mouse0', alt: 'KeyJ', pad: 'Pad2' }, sub: { key: 'Mouse2', alt: 'KeyK', pad: 'Pad3' },
-  roll: { key: 'Space', alt: '', pad: 'Pad0' }, potion: { key: 'KeyE', alt: '', pad: 'Pad5' }, hipotion: { key: 'KeyQ', alt: '', pad: 'Pad4' }, item: { key: 'KeyC', alt: '', pad: 'Pad11' }, itemNext: { key: 'KeyX', alt: 'Tab', pad: 'Pad10' }, itemPrev: { key: 'KeyZ', alt: '', pad: 'Pad6' },
+  roll: { key: 'Space', alt: '', pad: 'Pad0' }, potion: { key: 'KeyR', alt: '', pad: 'Pad5' }, hipotion: { key: 'KeyG', alt: '', pad: 'Pad4' }, item: { key: 'Mouse1', alt: 'KeyC', pad: 'Pad11' }, itemNext: { key: 'KeyE', alt: 'KeyX', pad: 'Pad10' }, itemPrev: { key: 'KeyQ', alt: 'KeyZ', pad: 'Pad6' },
   interact: { key: 'KeyF', alt: 'Enter', pad: 'Pad0' }, menu: { key: 'Escape', alt: 'KeyP', pad: 'Pad9' },
 };
 const KEY = 'hta-settings-v1';
@@ -24,7 +24,8 @@ function load() {
   let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { s = {}; }
   for (const a of ACTIONS) {
     const d = DEF[a.id], b = (s.bind || {})[a.id] || {};
-    settings.bind[a.id] = { key: typeof b.key === 'string' ? b.key : d.key, alt: d.alt, pad: typeof b.pad === 'string' ? b.pad : d.pad };
+    const re = (s.bv | 0) < 2 && ['run', 'potion', 'hipotion', 'item', 'itemNext', 'itemPrev'].includes(a.id); // 割り当てを変えた所は前の保存を使わない(2: Q/E でアイテム欄、ホイール押しで使う)
+    settings.bind[a.id] = { key: !re && typeof b.key === 'string' ? b.key : d.key, alt: d.alt, pad: typeof b.pad === 'string' ? b.pad : d.pad };
   }
   if (Number.isFinite(s.se)) settings.se = Math.max(0, Math.min(1, s.se));
   if (Number.isFinite(s.bgm)) settings.bgm = Math.max(0, Math.min(1, s.bgm));
@@ -34,7 +35,7 @@ function load() {
   const EK = ['white', 'red', 'blue', 'yellow', 'green', 'purple', 'orange']; if (s.edge && typeof s.edge === 'object') for (const k of ['me', 'foe', 'ally']) if (EK.includes(s.edge[k])) settings.edge[k] = s.edge[k];
   gfx.q = settings.quality; resize();
 }
-export function saveSettings() { try { localStorage.setItem(KEY, JSON.stringify({ bind: Object.fromEntries(Object.entries(settings.bind).map(([k, v]) => [k, { key: v.key, pad: v.pad }])), se: settings.se, bgm: settings.bgm, mouseAim: settings.mouseAim, quality: settings.quality, phrases: settings.phrases, edge: settings.edge })); } catch { /* 保存できない環境 */ } }
+export function saveSettings() { try { localStorage.setItem(KEY, JSON.stringify({ bv: 2, bind: Object.fromEntries(Object.entries(settings.bind).map(([k, v]) => [k, { key: v.key, pad: v.pad }])), se: settings.se, bgm: settings.bgm, mouseAim: settings.mouseAim, quality: settings.quality, phrases: settings.phrases, edge: settings.edge })); } catch { /* 保存できない環境 */ } }
 export function resetBinds() { for (const a of ACTIONS) settings.bind[a.id] = { ...DEF[a.id] }; saveSettings(); }
 load();
 

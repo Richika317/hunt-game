@@ -76,13 +76,13 @@ export function inp() {
   return { x, y, l: Math.min(l, 1) };
 }
 export const running = () => hooks.held('run') || joy.run;
-const GAMEKEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Tab', 'KeyC', 'KeyX', 'KeyG', 'KeyJ', 'KeyK', 'Space', 'KeyE', 'KeyQ', 'KeyR', 'KeyF', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+const GAMEKEYS = ['ControlLeft', 'KeyZ', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Tab', 'KeyC', 'KeyX', 'KeyG', 'KeyJ', 'KeyK', 'Space', 'KeyE', 'KeyQ', 'KeyR', 'KeyF', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 export const keys = { block: () => false };
 function down(c) { if (K.has(c)) return; K.add(c); input.onDown(c); }
 function up(c) { if (!K.has(c)) return; K.delete(c); input.onUp(c); }
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,textarea')) return; // チャット入力中はゲーム操作しない
-  if (!keys.block() && GAMEKEYS.includes(e.code)) e.preventDefault();
+  if (!keys.block() && (GAMEKEYS.includes(e.code) || e.ctrlKey && /^(Key|Digit|Space)/.test(e.code))) e.preventDefault(); // Ctrl でダッシュ中にブラウザの Ctrl+S などが出ないように
   if (e.repeat) return; down(e.code);
 });
 addEventListener('keyup', e => up(e.code));

@@ -584,3 +584,10 @@ img{-webkit-user-drag:none;user-drag:none}
 .ibar.row{gap:8px}
 .ibar.row:empty{display:none!important}
 .ibar.row .ib.cur{width:52px;height:52px}
+/* 技ゲージの下の記録 */
+#hlog{margin-top:6px;display:flex;flex-direction:column;gap:2px;font-size:13px;font-weight:700;pointer-events:none}
+#hlog div{display:flex;align-items:center;gap:4px;width:max-content;max-width:100%;background:rgba(10,6,2,.45);padding:1px 8px 1px 6px;border-radius:6px;animation:hlogIn .25s ease-out;transition:opacity .6s}
+#hlog div img{height:20px;width:auto;filter:drop-shadow(0 1px 1px #000)}
+#hlog div.out{opacity:0}
+#hlog .rage{color:#ff8a6a}#hlog .win{color:#ffe07a}#hlog .down{color:#ff9a9a}#hlog .brk{color:#ffd0a0}
+@keyframes hlogIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
