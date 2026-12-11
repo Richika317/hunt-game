@@ -668,7 +668,7 @@ function applyHit(k, d, lv, sk, from, pd, sv) {
 }
 function stagger(t) { if (M.mode === 'dead') return; M.mode = 'flinch'; M.t = t; M.atk = null; sfx('flinch'); }
 function matk(k) { M.mode = 'atk'; M.atk = { k, t: 0, done: 0 }; M.atkId++; monSound(k); }
-const ULT_NAME = { meteor: 1, cata: 1 }; // 必殺技(名前はモンスターごと: MD().ult)
+const ULT_NAME = { meteor: 1, cata: 1, dsky: 1, dnova: 1 }; // 必殺技(名前はモンスターごと: MD().ult)
 // 攻撃の始まりの声(ホストもほかの人も鳴らす)
 // 必殺技は名前を出さず、声と赤い範囲で知らせる
 function monSound(k) { if (ULT_NAME[k]) { sfx('enrage'); return; } if (k === 'roar') { if (M.enr > 27) sfx('enrage'); } else if (k !== 'jab') sfx('grunt'); }
@@ -762,6 +762,9 @@ function checkStrike(m) {
   else if (m.kind === 'cata') { if (d < m.r) hurt(70, 520, m.x, m.y); sfx('explode'); }
   else if (m.kind === 'claw') { if (d < m.r) hurt(36, 380, m.x, m.y); sfx('crash'); }
   else if (m.kind === 'breath') { const da = Math.abs(ad(Math.atan2(py - m.y, px - m.x), m.a)); if (d < m.r && d > 30 && da < .55) hurt(14, 160, m.x, m.y); }
+  else if (m.kind === 'tailsw') { const da = Math.abs(ad(Math.atan2(py - m.y, px - m.x), m.a)); if (d < m.r && da < 1.35) hurt(26, 360, m.x, m.y); }
+  else if (m.kind === 'gust') { const da = Math.abs(ad(Math.atan2(py - m.y, px - m.x), m.a)); if (d < m.r && da < .65) hurt(6, 560, m.x, m.y); }
+  else if (m.kind === 'ring') { if (Math.abs(d - m.r) < 70) hurt(40, 420, m.x, m.y); }
   else if (m.kind === 'roar') { sfx('roar'); const pa = P.act; if (d < 430 * AR && P.hp > 0 && !(pa && (pa.k === 'roll' || pa.k === 'down' || pa.k === 'dead'))) { P.act = { k: 'ears', t: 0, dur: 1.3 }; P.buf = null; } }
 }
 function strike(kind, x, y, r, a) {
@@ -769,7 +772,7 @@ function strike(kind, x, y, r, a) {
   if (net && net.isHost) net.broadcast({ t: 'strike', ...m });
 }
 function addStones(m) {
-  for (const s of m.list) G.stones.push({ sx: m.sx, sy: m.sy, x: s.x, y: s.y, t: -s.d, land: m.fire ? .9 : 1.15, fire: m.fire });
+  for (const s of m.list) G.stones.push({ sx: s.sx ?? m.sx, sy: s.sy ?? m.sy, x: s.x, y: s.y, t: -s.d, land: m.low ? .55 : m.fire ? .9 : 1.15, fire: m.fire, low: m.low });
 }
 
 // 決まった道筋を動く大技(乱舞・瞬影斬り・納刀乱斬・四方切り抜け)
@@ -928,14 +931,84 @@ function choose(d, toP) {
   else if (d < 170) { if (!fac && r < .6 || r < .3) matk('tail'); else if (r < .75) matk('bite'); else matk(r < .88 ? 'stone' : 'rush'); }
   else { if (r < .4) { M.mode = 'move'; M.t = 1.1; } else if (r < .65) matk('rush'); else if (r < .85) matk('stone'); else matk('bite'); }
 }
-// 紅蓮竜の攻撃の選び方: 近くは噛みつき・踏みつけ・しっぽ、中くらいはブレス、遠くは火球と突進
+// 紅蓮竜の攻撃の選び方: 近くは噛みつき三連・踏みつけ・しっぽなぎ払い(後ろ)、中くらいはブレスと突風、遠くは火球と飛びかかり
 function chooseDragon(d, toP) {
-  const r = Math.random(), fac = Math.abs(ad(toP, M.a)) < .7;
-  if (M.enr > 0 && M.hp < M.max * .7 && G.time - (M.ultT ?? -99) > 45 && (M.hp < M.max * .5 && !M.ultDone || Math.random() < .25)) { M.ultT = G.time; M.ultDone = 1; matk(Math.random() < .5 ? 'meteor' : 'cata'); return; }
-  if (d < 160 && M.enr > 0 && r < .3) { matk('jab'); return; }
-  if (d > 480) { if (r < .35) matk('stone'); else if (r < .7) matk('rush'); else { M.mode = 'move'; M.t = 1.6; } }
-  else if (d < 200) { if (!fac && r < .6 || r < .25) matk('tail'); else if (r < .55) matk('bite'); else if (r < .85) matk('claw'); else matk('breath'); }
-  else { if (r < .35) matk('breath'); else if (r < .55) { M.mode = 'move'; M.t = 1; } else if (r < .75) matk('stone'); else matk('rush'); }
+  const r = Math.random(), back = Math.abs(ad(toP, M.a)) > 1.9;
+  if (M.enr > 0 && M.hp < M.max * .7 && G.time - (M.ultT ?? -99) > 45 && (M.hp < M.max * .5 && !M.ultDone || Math.random() < .25)) { M.ultT = G.time; M.ultDone = 1; matk(Math.random() < .5 ? 'dsky' : 'dnova'); return; }
+  if (back && d < 320) { matk('dsweep'); return; }
+  if (d < 220) { if (r < .4) matk('dbite3'); else if (r < .7) matk('claw'); else if (r < .85) matk('dwing'); else matk('dsweep'); }
+  else if (d < 520) { if (r < .4) matk('breath'); else if (r < .6) matk('dwing'); else if (r < .8) matk('dpounce'); else { M.mode = 'move'; M.t = 1; } }
+  else { if (r < .45) matk('dfball'); else if (r < .85) matk('dpounce'); else { M.mode = 'move'; M.t = 1.6; } }
+}
+// 紅蓮竜だけの技の進み方(ホストが計算)。扱った技なら true
+function dragonStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
+  const k = A.k, t = A.t, mouth = (r = 120) => ({ x: M.x + Math.cos(M.a) * r, y: M.y + Math.sin(M.a) * r });
+  if (k === 'dbite3') { // 噛みつき三連: 首を引いてから、前へ3回食らいつきながら進む
+    const T = .45 * w;
+    if (t < T) turn(toP, 3 * f);
+    else { const i = Math.floor((t - T) / .32), u = (t - T) % .32; A.n = A.n || 0;
+      if (i < 3) { if (u < .12) { fwd(420); turn(toP, 2); } if (A.n <= i && u >= .1) { A.n = i + 1; const m = mouth(130); strike('bite', m.x, m.y, 0); sfx('heavy'); } }
+      else if (t > T + 1.15) endA(); }
+    return true;
+  }
+  if (k === 'dsweep') { // しっぽなぎ払い: 体をひねって、後ろ側をしっぽで大きく払う
+    const T = .55 * w;
+    if (t >= T && !A.done) { A.done = 1; strike('tailsw', M.x, M.y, 250 * AR, M.a + Math.PI); FX.shake = 8; }
+    if (t > T + .7) endA();
+    return true;
+  }
+  if (k === 'dwing') { // 翼の突風: 翼を大きく振り上げ、2回羽ばたいて前を吹き飛ばす
+    const T = .7 * w;
+    if (t < T) turn(toP, 2.5 * f);
+    else { const i = Math.floor((t - T) / .4); A.n = A.n || 0;
+      if (i < 2 && A.n <= i) { A.n = i + 1; strike('gust', M.x, M.y, 380 * AR, M.a); FX.shake = 6; sfx('roll');
+        for (let j = 0; j < 4; j++) { const a = M.a + (Math.random() - .5) * 1, v = 500 + Math.random() * 200; fxs(j % 2 ? 'dust1' : 'dust2', M.x + Math.cos(a) * 140, M.y + Math.sin(a) * 140, 20, 220, .8, { vx: Math.cos(a) * v, vy: Math.sin(a) * v, add: 0, alpha: .75, grow: .6, hold: .2 }); } }
+      if (t > T + 1.1) endA(); }
+    return true;
+  }
+  if (k === 'breath') { // 炎のブレス: ためてから、横に首を振りながら炎を吐く(片側から反対側へなぎ払う)
+    const T = .9 * w;
+    if (t < T) { turn(toP, 2.5 * f); A.a0 = M.a; A.dir = Math.random() < .5 ? 1 : -1; }
+    else if (t < T + 1.4) { M.a = A.a0 + A.dir * (-.8 + 1.6 * (t - T) / 1.4); A.bt = (A.bt || 0) - dt; if (A.bt <= 0) { A.bt = .15; strike('breath', M.x, M.y, 470 * 1.5, M.a); } }
+    else if (t > T + 1.8) endA();
+    return true;
+  }
+  if (k === 'dfball') { // 火球三連: 低く速い火の玉を、ハンターめがけて3つ吐く
+    const T = .6 * w;
+    if (t < T) turn(toP, 3 * f);
+    else { const i = Math.floor((t - T) / .35); A.n = A.n || 0;
+      if (i < 3 && A.n <= i) { A.n = i + 1; turn(toP, 99); const m = mouth(110), dd = Math.min(700, Math.max(250, d + 40)), list = [{ x: cl(M.x + Math.cos(M.a) * dd, 60, W - 60), y: cl(M.y + Math.sin(M.a) * dd, 60, H - 60), d: 0 }];
+        const msg = { list, sx: m.x, sy: m.y, fire: 1, low: 1 }; addStones(msg); if (net && net.isHost) net.broadcast({ t: 'stones', ...msg }); sfx('fire'); }
+      if (t > T + 1.3) endA(); }
+    return true;
+  }
+  if (k === 'dpounce') { // 飛びかかり: 身を低くして、ハンターのいた場所へ跳びかかり、前脚で押しつぶす
+    const T = .7 * w, J = .55;
+    if (t < T) { turn(toP, 3 * f); A.lx = cl(tx, 120, W - 120); A.ly = cl(ty, 120, H - 120); A.sx = M.x; A.sy = M.y; }
+    else if (t < T + J) { const u = (t - T) / J; M.x = A.sx + (A.lx - A.sx) * u; M.y = A.sy + (A.ly - A.sy) * u; M.jz = Math.sin(u * Math.PI) * 160; }
+    else { M.jz = 0; if (!A.done) { A.done = 1; const m = mouth(60); strike('claw', m.x, m.y, 130 * AR); impact(m.x, m.y, 1.6); FX.shake = 14; } if (t > T + J + .6) endA(); }
+    return true;
+  }
+  if (k === 'dsky') { // 必殺 紅蓮流星: 飛び上がり、空から地面を焼く火の列を何本も走らせ、最後に急降下
+    if (t >= .65 && !M.air) M.air = 1;
+    if (t >= .8 && !A.done) { A.done = 1; const list = [], ts = [P, ...remotes.values()].filter(h => h.hp > 0);
+      for (let n = 0; n < 3; n++) { const h = ts[n % Math.max(1, ts.length)] || M, a = Math.random() * TAU, ox = h.x - Math.cos(a) * 520, oy = h.y - Math.sin(a) * 520;
+        for (let i = 0; i < 9; i++) { const x = cl(ox + Math.cos(a) * i * 130, 60, W - 60), y = cl(oy + Math.sin(a) * i * 130, 60, H - 60); list.push({ x, y, sx: x, sy: y - 1, d: n * .9 + i * .09 }); } }
+      const msg = { list, sx: M.x, sy: M.y, fire: 1 }; addStones(msg); if (net && net.isHost) net.broadcast({ t: 'stones', ...msg }); }
+    if (t >= 3.4 && A.lx == null) { A.lx = cl(tx, 120, W - 120); A.ly = cl(ty, 120, H - 120); }
+    if (t >= 4.8 && !A.slam) { A.slam = 1; M.x = A.lx; M.y = A.ly; M.air = 0; strike('slam', M.x, M.y, 230 * AR); fxs('explode', M.x, M.y, 40, 420, .7, { pop: 1, add: 0, hold: .45 }); impact(M.x, M.y, 2.4); FX.shake = 18; }
+    if (t > 5.6) { M.air = 0; endA(); }
+    return true;
+  }
+  if (k === 'dnova') { // 必殺 紅蓮爆炎: 立ち上がって翼を広げ、炎の柱の輪が3重に広がる
+    for (let i = 0; i < 3; i++) { const at = 2.0 + i * .45, r = (170 + i * 170) * AR * .6;
+      if (t >= at && !(A['r' + i])) { A['r' + i] = 1; strike('ring', M.x, M.y, r); FX.shake = 14; sfx('explode');
+        for (let j = 0; j < 10 + i * 4; j++) { const a = j / (10 + i * 4) * TAU; fxs('pillar', M.x + Math.cos(a) * r, M.y + Math.sin(a) * r, 0, 90, .7, { hold: .4 }); fxs('explode', M.x + Math.cos(a) * r, M.y + Math.sin(a) * r, 20, 120, .55, { pop: 1, add: 0 }); } } }
+    if (t < 2 && Math.random() < .4) burst(M.x + (Math.random() - .5) * 200, M.y + (Math.random() - .5) * 120, 10, 2, '#ff7a2a', 120);
+    if (t > 3.4) endA();
+    return true;
+  }
+  return false;
 }
 // 一番近い、生きているハンターを狙う
 function target() {
@@ -963,6 +1036,7 @@ function upM(dt) {
   else if (M.mode === 'atk') {
     const A = M.atk; A.t += dt;
     if (A.k === 'roar') { if (A.t > .35 && !A.done) { A.done = 1; FX.rings.push({ x: M.x, y: M.y, t: 0 }); FX.shake = 8; strike('roar', M.x, M.y, 0); } if (A.t > 1.7) endA(); }
+    else if (MON.id === 'dragon' && dragonStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 竜だけの技 */ }
     else if (A.k === 'bite') {
       const t0 = .6 * w;
       if (A.t < t0) turn(toP, 3 * f);
@@ -1043,7 +1117,7 @@ function snapshot() {
   const ps = [{ id: net.myId, ...myState() }];
   for (const r of remotes.values()) ps.push({ id: r.id, x: Math.round(r.tx), y: Math.round(r.ty), a: r.a, f: r.face, k: r.act ? r.act.k : '', at: r.act ? r.act.t : 0, lv: r.act ? r.act.lv : 0, hp: r.hp, mv: r.moving ? (r.run ? 2 : 1) : 0, so: r.spOut ? 1 : 0 });
   return { t: 'snap', time: +G.time.toFixed(1), carts: G.carts, ps,
-    m: { x: Math.round(M.x), y: Math.round(M.y), a: +M.a.toFixed(2), f: M.face, mode: M.mode, ak: A ? A.k : '', at: A ? +A.t.toFixed(2) : 0, id: M.atkId, air: M.air ? 1 : 0, lx: A && A.lx != null ? Math.round(A.lx) : null, ly: A && A.ly != null ? Math.round(A.ly) : null,
+    m: { x: Math.round(M.x), y: Math.round(M.y), a: +M.a.toFixed(2), f: M.face, mode: M.mode, ak: A ? A.k : '', at: A ? +A.t.toFixed(2) : 0, id: M.atkId, air: M.air ? 1 : 0, jz: Math.round(M.jz || 0), lx: A && A.lx != null ? Math.round(A.lx) : null, ly: A && A.ly != null ? Math.round(A.ly) : null,
       enr: +M.enr.toFixed(1), br: M.broken, pz: M.poisonT > 0 ? 1 : 0, hr: +(M.hp / M.max).toFixed(3), mv: M.moving ? 1 : 0, hp: M.hp > 0 ? 1 : 0, dt: +M.deadT.toFixed(1) } };
 }
 function applySnap(s) {
@@ -1051,7 +1125,7 @@ function applySnap(s) {
   const m = s.m;
   M.tx = m.x; M.ty = m.y; M.ta = m.a; M.face = m.f; M.mode = m.mode; M.enr = m.enr; M.broken = m.br; M.pz = m.pz; M.moving = !!m.mv; M.deadT = m.dt;
   if (m.mode === 'flinch' && M.mode !== 'flinch') sfx('flinch');
-  M.air = m.air; M.hpR = m.hr;
+  M.air = m.air; M.jz = m.jz || 0; M.hpR = m.hr;
   if (m.ak) { if (!M.atk || M.atkId !== m.id) { M.atk = { k: m.ak, t: m.at }; monSound(m.ak); } else M.atk.t = Math.max(M.atk.t, m.at); M.atkId = m.id; if (m.lx != null) { M.atk.lx = m.lx; M.atk.ly = m.ly; } } else M.atk = null;
   if (!m.hp && M.mode !== 'dead') M.mode = 'dead';
   const seen = new Set();
@@ -1115,7 +1189,7 @@ export function stepHunt(dt) {
   if (auth()) rushContact();
   // 竜の炎のブレス: 口から炎が流れ出る(ホストもほかの人も同じ見た目)
   if (M.atk && M.mode === 'atk' && M.atk.k === 'breath' && MON.id === 'dragon') { const w = M.enr > 0 ? .72 : 1, t0 = .9 * w, t = M.atk.t;
-    if (t > t0 && t < t0 + 1.3) { G.brT = (G.brT || 0) - dt; if (G.brT <= 0) { G.brT = .04; const mo = dragonMouth(M, performance.now()), mx = M.x + mo.x * (M.face > 0 ? -1 : 1), z = -mo.y, a = M.a + (Math.random() - .5) * .25, v = 700;
+    if (t > t0 && t < t0 + 1.4) { G.brT = (G.brT || 0) - dt; if (G.brT <= 0) { G.brT = .07; const mo = dragonMouth(M, performance.now()), mx = M.x + mo.x * (M.face > 0 ? -1 : 1), z = -mo.y, a = M.a + (Math.random() - .5) * .25, v = 700;
       fxs('fireball', mx, M.y + 2, z, 120, .55, { vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: -z / .55, rot: Math.atan2(Math.sin(a) * YS, Math.cos(a)), grow: 1.2, hold: .5 }); if (Math.random() < .25) sfx('fire'); } } }
   for (const s of G.stones) {
     s.t += dt;
@@ -1170,8 +1244,14 @@ function drawTelegraph(now) {
     ctx.translate(M.x, M.y * YS); ctx.scale(1, YS); ctx.rotate(M.a); ctx.beginPath(); ctx.rect(30, -75, 620, 150); redArea(.25 + .35 * pulse);
     ctx.fillStyle = 'rgba(255,90,60,.5)'; for (let i = 0; i < 4; i++) { const x = 120 + i * 130 + (now / 4) % 130; ctx.beginPath(); ctx.moveTo(x, -26); ctx.lineTo(x + 30, 0); ctx.lineTo(x, 26); ctx.lineTo(x + 10, 0); ctx.fill(); }
   }
+  else if (A.k === 'dbite3' && A.t < .45 * w + .9) { ctx.translate(M.x, M.y * YS); ctx.scale(1, YS); ctx.rotate(M.a); ctx.beginPath(); ctx.rect(40, -60, 420, 120); redArea(A.t < .45 * w ? .25 + .4 * pulse : .2); }
+  else if (A.k === 'dsweep' && A.t < .55 * w) { ctx.translate(M.x, M.y * YS); ctx.scale(1, YS); ctx.rotate(M.a + Math.PI); ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 250 * AR, -1.35, 1.35); ctx.closePath(); redArea(.3 + .5 * A.t / (.55 * w)); }
+  else if (A.k === 'dwing' && A.t < .7 * w + .8) { ctx.translate(M.x, M.y * YS); ctx.scale(1, YS); ctx.rotate(M.a); ctx.beginPath(); ctx.moveTo(30, 0); ctx.arc(0, 0, 380 * AR, -.65, .65); ctx.closePath(); redArea(A.t < .7 * w ? .2 + .4 * pulse : .15); }
+  else if (A.k === 'dpounce' && A.lx != null && A.t < .7 * w + .55) { const p = cl(A.t / (.7 * w + .55), 0, 1); ctx.beginPath(); ctx.ellipse(A.lx, A.ly * YS, 130 * AR, 130 * AR * YS, 0, 0, TAU); redArea(.3 + .5 * p * pulse); }
+  else if (A.k === 'dsky' && A.lx != null && A.t < 4.8) { const p = cl((A.t - 3.4) / 1.4, 0, 1); ctx.beginPath(); ctx.ellipse(A.lx, A.ly * YS, 230 * AR, 230 * AR * YS, 0, 0, TAU); redArea(.3 + .6 * p * pulse); }
+  else if (A.k === 'dnova' && A.t < 2.9) { for (let i = 0; i < 3; i++) { const r = (170 + i * 170) * AR * .6, at = 2.0 + i * .45; if (A.t > at) continue; ctx.beginPath(); ctx.ellipse(M.x, M.y * YS, r + 70, (r + 70) * YS, 0, 0, TAU); ctx.ellipse(M.x, M.y * YS, Math.max(1, r - 70), Math.max(1, r - 70) * YS, 0, 0, TAU, true); redArea(.15 + .5 * cl(A.t / at, 0, 1) * pulse); } }
   else if (A.k === 'claw' && A.t < .8 * w) { const p = A.t / (.8 * w); ctx.beginPath(); ctx.ellipse(M.x + c * 160, (M.y + s * 160) * YS, 130 * AR, 130 * AR * YS, 0, 0, TAU); redArea(.3 + p * .55); }
-  else if (A.k === 'breath' && A.t < .9 * w + 1.3) { const p = Math.min(1, A.t / (.9 * w)); ctx.translate(M.x, M.y * YS); ctx.scale(1, YS); ctx.rotate(M.a); ctx.beginPath(); ctx.moveTo(30, 0); ctx.arc(0, 0, 470 * 1.5, -.55, .55); ctx.closePath(); redArea(A.t < .9 * w ? .2 + .5 * p * pulse : .25); }
+  else if (A.k === 'breath' && A.t < .9 * w + 1.4) { const p = Math.min(1, A.t / (.9 * w)), a0 = A.a0 ?? M.a; ctx.translate(M.x, M.y * YS); ctx.scale(1, YS); ctx.rotate(a0); ctx.beginPath(); ctx.moveTo(30, 0); ctx.arc(0, 0, 470 * 1.5, -1.35, 1.35); ctx.closePath(); redArea(A.t < .9 * w ? .2 + .5 * p * pulse : .25); }
   else if (A.k === 'meteor' && A.lx != null && A.t < 4.8) { const p = cl((A.t - 3.4) / 1.4, 0, 1); ctx.beginPath(); ctx.ellipse(A.lx, A.ly * YS, 230 * AR, 230 * AR * YS, 0, 0, TAU); redArea(.3 + .6 * p * pulse); ctx.beginPath(); ctx.ellipse(A.lx, A.ly * YS, 230 * AR * p, 230 * AR * p * YS, 0, 0, TAU); ctx.strokeStyle = '#fff6'; ctx.stroke(); }
   else if (A.k === 'cata' && A.t < 2.6) { const p = A.t / 2.6; ctx.beginPath(); ctx.ellipse(M.x, M.y * YS, 420 * AR, 420 * AR * YS, 0, 0, TAU); redArea(.2 + .55 * p * pulse); ctx.beginPath(); ctx.ellipse(M.x, M.y * YS, 420 * AR * p, 420 * AR * p * YS, 0, 0, TAU); ctx.strokeStyle = '#ffd35a'; ctx.lineWidth = 4; ctx.stroke(); }
   ctx.restore();
@@ -1218,7 +1298,7 @@ export function drawHunt() {
       ctx.fillStyle = 'rgba(255,220,90,' + (.25 + .2 * Math.sin(now / 200)) + ')'; ell(d.x, y, 30, 12); const w = 46, hh = w * ic.height / ic.width; ctx.drawImage(ic, d.x - w / 2, y - 14 - hh / 2 + b - 10, w, hh); return; } } ctx.fillStyle = '#8d8473'; ctx.strokeStyle = '#2f2a22'; ctx.lineWidth = 2; ell(d.x, y - 10 + b, 18, 11); ctx.stroke(); ctx.fillStyle = 'rgba(255,220,90,' + (.5 + .5 * Math.sin(now / 160)) + ')'; ell(d.x + 10, y - 24 + b, 3, 3); } });
   for (const s of G.stones) if (s.t >= 0 && s.t < s.land) {
     const p = s.t / s.land, x = s.sx + (s.x - s.sx) * p, y = s.sy + (s.y - s.sy) * p;
-    if (s.fire) { list.push({ y, d: () => { const z = Math.sin(p * Math.PI) * 220 + 60 * (1 - p), vy = (Math.cos(p * Math.PI) * 220 * Math.PI) / s.land, vx = (s.x - s.sx) / s.land, vyy = (s.y - s.sy) / s.land * YS; spr('fireball', x, y * YS - z, 110, { rot: Math.atan2(vyy - vy, vx), ax: .82, add: 1 }); } }); continue; } // 火の玉
+    if (s.fire) { list.push({ y, d: () => { const z = s.low ? 60 * (1 - p) + 20 * Math.sin(p * Math.PI) : Math.sin(p * Math.PI) * 220 + 60 * (1 - p), vy = (Math.cos(p * Math.PI) * 220 * Math.PI) / s.land, vx = (s.x - s.sx) / s.land, vyy = (s.y - s.sy) / s.land * YS; spr('fireball', x, y * YS - z, 110, { rot: Math.atan2(vyy - vy, vx), ax: .82, add: 1 }); } }); continue; } // 火の玉
     list.push({ y, d: () => { const z = Math.sin(p * Math.PI) * 220 + 20 * (1 - p), r = 14 + Math.sin(p * Math.PI) * 6; if (rockAt(s.big ? 'fall1' : 'fall2', x, y * YS - z, 64 + r, s.t * 7)) return; ctx.fillStyle = '#8a7d68'; ctx.strokeStyle = '#3c342b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y * YS - z, r, 0, TAU); ctx.fill(); ctx.stroke(); } });
   }
   for (const p of G.proj) list.push({ y: p.y, d: () => {
@@ -1231,10 +1311,10 @@ export function drawHunt() {
       if (p.k === 'arrow') spr(p.lv >= 2 ? 'arrow_c' : 'arrow', p.x, y, p.lv >= 2 ? 120 : 84, { rot: an, ax: .8, add: p.lv >= 2 ? 1 : 0 });
       else spr(p.k === 'fire' || p.k === 'fb' ? 'fireball' : 'orb_p', p.x, y, p.k === 'fire' ? 230 : p.k === 'fb' ? 170 : 110, { rot: an, ax: .82, add: 1 }); }
   } });
-  if (M.air && M.atk && M.atk.k === 'meteor') { // 跳び上がっている間は、上へ消えていく/落ちてくる
+  if (M.air && M.atk && (M.atk.k === 'meteor' || M.atk.k === 'dsky')) { // 跳び上がっている間は、上へ消えていく/落ちてくる
     const t = M.atk.t, z = t < .8 ? (t / .8) * 700 : t < 4.6 ? 9999 : Math.max(0, (4.8 - t) / .2 * 700), x = t >= 4.6 && M.atk.lx != null ? M.atk.lx : M.x, y = t >= 4.6 && M.atk.ly != null ? M.atk.ly : M.y;
     if (z < 2000) list.push({ y, d: () => { ctx.save(); ctx.translate(0, -z); MD().draw(x, y * YS, M, now); ctx.restore(); } });
-  } else list.push({ y: M.y, d: () => MD().draw(M.x, M.y * YS, M, now) });
+  } else list.push({ y: M.y, d: () => { if (M.jz) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(M.x, M.y * YS, 110, 26); } MD().draw(M.x, M.y * YS - (M.jz || 0), M, now); } }); // jz: 飛びかかりの高さ
   for (const b of G.bolts) list.push({ y: b.y + 1, d: () => { // 雷・流星
     const y = b.y * YS, a = 1 - b.t / .35;
     if (spr('bolt', b.x, y + 20, 230, { h: 460, ay: 1, a, add: 1 })) return; ctx.strokeStyle = b.c || '#fff6a0'; ctx.globalAlpha = a; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(b.x + 30, y - 420);

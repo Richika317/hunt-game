@@ -42,7 +42,9 @@
 - js/main.js: 画面の切り替え、メニュー(鍛冶屋・アイテム屋・装備・チェスト・プリセット・設定など)、ボタンの処理。
 - js/hunt.js: 狩りの場面。右下のアイテム欄(itemList, 前・次で切り替え、真ん中を使う)。操作(huntButton→wDown/wTap/wHold/wHoldEnd)、技の進行(upP)、当たり判定、ゴーレムの動き(upM)、奥義(ultStart/ultStep/ultHit)、HUD、マルチの同期。
 - js/weapons.js: 8武器の技の数値(ACTS)と連撃(MOVES)。技の値の意味はファイルの先頭に書いてある。
-- js/dragon.js: 紅蓮竜の描画と動き(dragonPose のキーフレーム、部品を関節でつなぐ)。
+- js/dragon.js: 紅蓮竜の描画と動き(dragonPose のキーフレーム、部品を関節でつなぐ)。奥の部品は前もって暗くした絵(dark)を使う(毎フレーム filter や shadowBlur を使うと重くなる)。
+  紅蓮竜の技は hunt.js の dragonStep(ゴーレムとは別): 噛みつき三連 dbite3・踏みつけ claw・しっぽなぎ払い dsweep(後ろ)・翼の突風 dwing・首を振るブレス breath・火球三連 dfball・飛びかかり dpounce・咆哮、必殺は紅蓮流星 dsky(空から火の列)と紅蓮爆炎 dnova(炎の柱の輪が3重に広がる)。
+  モンスターごとに技と動きは別々に作る(ほかのモンスターの使い回しにしない)。
 - js/hunt.js の MDEF: モンスターごとの描き方・当たり判定・部位・呼び名・必殺技の名前。新しいモンスターはここに足し、choose と upM に攻撃を足す。
 - js/sprites.js: キャラとゴーレムの描画。キャラは部品(顔・髪4枚・防具・武器)を関節の角度で動かす。
   技の動きは defKF(キーフレーム。u=0.5 が当たる瞬間)、奥義は ultPose/ULT_HITS。

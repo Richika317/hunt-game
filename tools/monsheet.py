@@ -17,9 +17,9 @@ MONS = {
   ] + COMMON_TAIL],
   'dragon': ['drawDragon', [
     ['待機', 'idle', None, 0, 2.6], ['歩き', 'walk', None, 0, 12.5],
-    ['咆哮', 'atk', 'roar', 0, 1.7], ['噛みつき', 'atk', 'bite', 0, 1.15], ['素早い噛みつき', 'atk', 'jab', 0, .7],
-    ['踏みつけ', 'atk', 'claw', 0, 1.55], ['しっぽ回し', 'atk', 'tail', 0, 1.55], ['突進', 'atk', 'rush', 0, 2.35],
-    ['火球', 'atk', 'stone', 0, 1.4], ['炎のブレス', 'atk', 'breath', 0, 2.6], ['紅蓮流星', 'atk', 'meteor', 0, 5.6], ['紅蓮爆炎', 'atk', 'cata', 0, 3.4],
+    ['咆哮', 'atk', 'roar', 0, 1.7], ['噛みつき三連', 'atk', 'dbite3', 0, 1.6], ['踏みつけ', 'atk', 'claw', 0, 1.55],
+    ['しっぽなぎ払い', 'atk', 'dsweep', 0, 1.25], ['翼の突風', 'atk', 'dwing', 0, 1.8], ['炎のブレス', 'atk', 'breath', 0, 2.7],
+    ['火球三連', 'atk', 'dfball', 0, 1.9], ['飛びかかり', 'atk', 'dpounce', 0, 1.9], ['紅蓮流星', 'atk', 'dsky', 0, 5.6], ['紅蓮爆炎', 'atk', 'dnova', 0, 3.4],
   ] + COMMON_TAIL],
 }
 DRAW, ROWS = MONS[MID]

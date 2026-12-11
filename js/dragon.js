@@ -7,6 +7,8 @@ import { ctx, TAU, ell, cl, spr, cachedImg } from './core.js';
 import { poseKF, shake } from './mpose.js';
 
 function im(n) { return cachedImg('assets/dragon/' + n + '.png'); }
+const DARK = {}; // 奥の部品用に、一度だけ暗くした絵を作っておく
+function dark(n) { if (DARK[n]) return DARK[n]; const i = im(n); if (!i) return null; const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.filter = 'brightness(.72)'; g.drawImage(i, 0, 0); return DARK[n] = c; }
 for (const n of ['body', 'neck', 'neck_b', 'wingN', 'wingN_b', 'wingF', 'wingF_b', 'tail', 'tail_b', 'flN', 'flF', 'hlN', 'hlF']) im(n);
 
 const K = .62;
@@ -45,56 +47,63 @@ export function dragonPose(m, now) {
   if (m.mode === 'dead') { Object.assign(p, { neck: .9, wingN: -.3, wingF: -.35, tail: -.3 }); p.rot = cl(m.deadT / 1.2, 0, 1) * 1.5; }
   if (A) {
     const t = A.t;
-    if (A.k === 'bite') { // 噛みつき: 首を高く引いて、ためて、前へ食らいつく
-      const T = .6 * w;
-      kf(p, t, [[T * .6, { neck: -.6, torso: -.15, wingN: .35, wingF: .3, dx: 10, flN: -.15 }], [T, { neck: -.72, torso: -.2, dx: 14 }, 'i'],
-        [T + .1, { neck: .95, torso: .3, dx: -40, flN: .5, flF: .2, hlN: -.3, dy: 8 }, 'o'], [T + .35, { neck: .85 }], [T + .55, 'base']]);
-    } else if (A.k === 'jab') { // 素早い噛みつき
-      kf(p, t, [[.2, { neck: -.35, dx: 6 }], [.28, { neck: .8, torso: .2, dx: -26, flN: .35 }, 'o'], [.45, {}], [.7, 'base']]);
+    if (A.k === 'dbite3') { // 噛みつき三連: 首を引いて、前へ3回食らいつく
+      const T = .45 * w;
+      if (t < T) kf(p, t, [[T, { neck: -.65, torso: -.15, wingN: .3, wingF: .25, dx: 10, flN: -.15 }]]);
+      else { const i = Math.min(2, Math.floor((t - T) / .32)), u = (t - T) - i * .32, q = u < .1 ? u / .1 : Math.max(0, 1 - (u - .1) / .22);
+        Object.assign(p, { neck: -.4 + 1.3 * q, torso: .25 * q, dx: -30 * q, flN: .45 * q, hlN: -.25 * q, wingN: .3, wingF: .25 });
+        if (t > T + .96) kf(p, t - T - .96, [[.2, 'base']]); }
     } else if (A.k === 'claw') { // 踏みつけ: 後脚で立ち上がり、前脚で地面を叩き割る
       const T = .8 * w;
       kf(p, t, [[T * .7, { rear: .42, neck: -.35, wingN: .9, wingF: .8, flN: .9, flF: .7, tail: -.2, dx: 6 }], [T, { rear: .48, wingN: 1, flN: 1 }, 'i'],
         [T + .1, { rear: -.06, neck: .45, wingN: .2, wingF: .15, flN: .15, flF: -.05, torso: .15, dy: 10, dx: -18 }, 'o'], [T + .45, { dy: 8 }], [T + .75, 'base']]);
-    } else if (A.k === 'tail') { // しっぽ回し: しっぽを振り上げ、その場で一回転
-      const T = .55 * w, S = .55;
-      kf(p, t, [[T * .8, { tail: .7, torso: .1, neck: .3, wingN: .4, wingF: .35, dx: -8 }], [T, { tail: .85 }, 'i'], [T + S, { tail: -.1, neck: .1 }], [T + S + .45, 'base']]);
-      if (t >= T && t < T + S) { const c = Math.cos((t - T) / S * TAU); p.flipX = (c < 0 ? -1 : 1) * Math.max(.5, Math.abs(c)); }
-    } else if (A.k === 'rush') { // 突進: 頭を低く、翼をたたんで走る
-      const T = .85 * w;
-      if (t < T + .05) kf(p, t, [[.4, { torso: .3, neck: .55, wingN: -.3, wingF: -.35, tail: .25, flN: .5, hlN: -.4, dy: 10, dx: 14 }], [T, { dx: 18 }]]);
-      else if (t < T + 1.15) { const s = Math.sin(t * 20); Object.assign(p, { torso: .25, neck: .6, wingN: -.2 + s * .1, wingF: -.25, tail: .3, flN: s * .8, hlF: s * .8, flF: -s * .8, hlN: -s * .8, dy: -Math.abs(s) * 8, dx: -6 }); }
-      else kf(p, t - T - 1.15, [[.1, { torso: -.1, neck: -.1, flN: .7, dy: 8, dx: -10 }, 'o'], [.35, 'base']]);
-    } else if (A.k === 'stone') { // 火球: 首を引いて胸をふくらませ、火の玉を吐く
+    } else if (A.k === 'dsweep') { // しっぽなぎ払い: 首を前に低く、しっぽを高く振り上げてから、後ろを大きく払う
+      const T = .55 * w;
+      kf(p, t, [[T * .85, { tail: .95, neck: .45, torso: .2, wingN: .45, wingF: .4, hlN: -.25, dx: -10 }], [T, { tail: 1.05 }, 'i'],
+        [T + .12, { tail: -.75, torso: -.05, neck: .2, hlN: .3, dx: 12 }, 'o'], [T + .4, { tail: -.6 }], [T + .7, 'base']]);
+    } else if (A.k === 'dwing') { // 翼の突風: 翼を高く振り上げ、2回大きく羽ばたく
       const T = .7 * w;
-      kf(p, t, [[T * .8, { neck: -.7, torso: -.25, wingN: .5, wingF: .45, dx: 10, flN: -.2 }], [T, { neck: -.8 }, 'i'],
-        [T + .12, { neck: .5, torso: .15, dx: -16 }, 'o'], [T + .35, {}], [T + .7, 'base']]);
-    } else if (A.k === 'breath') { // 炎のブレス: 首を高く引いてため、前へ炎を吐き続ける
+      if (t < T) kf(p, t, [[T, { wingN: 1.35, wingF: 1.25, rear: .2, neck: -.3, tail: .3 }]]);
+      else { const ph = ((t - T) % .4) / .4, q = ph < .3 ? ph / .3 : 1 - (ph - .3) / .7; Object.assign(p, { wingN: 1.35 - 2 * q, wingF: 1.25 - 1.9 * q, rear: .2 - .1 * q, neck: -.3 + .3 * q, tail: .3, dy: -4 * q });
+        if (t > T + .8) kf(p, t - T - .8, [[.3, 'base']]); }
+    } else if (A.k === 'breath') { // 炎のブレス: 首を高く引いてため、首を振りながら前へ吐き続ける
       const T = .9 * w;
       kf(p, t, [[T * .8, { neck: -.8, torso: -.3, rear: .15, wingN: .7, wingF: .6, tail: .3, dx: 12 }], [T, { neck: -.9 }, 'i'],
-        [T + .15, { neck: .35, torso: .1, rear: 0, dx: -10, flN: .3 }, 'o'], [T + 1.3, { neck: .45 }], [T + 1.7, 'base']]);
-      if (t > T && t < T + 1.3) p.dx += shake(4);
+        [T + .15, { neck: .35, torso: .1, rear: 0, dx: -10, flN: .3 }, 'o'], [T + 1.4, { neck: .45 }], [T + 1.8, 'base']]);
+      if (t > T && t < T + 1.4) p.dx += shake(4);
+    } else if (A.k === 'dfball') { // 火球三連: 胸をふくらませ、首を突き出して3回吐く
+      const T = .6 * w;
+      if (t < T) kf(p, t, [[T, { neck: -.7, torso: -.25, wingN: .5, wingF: .45, dx: 10 }]]);
+      else { const u = ((t - T) % .35) / .35, q = u < .25 ? u / .25 : 1 - (u - .25) / .75; Object.assign(p, { neck: -.5 + 1.0 * q, torso: -.1 + .2 * q, dx: 6 - 14 * q, wingN: .5, wingF: .45 });
+        if (t > T + 1.05) kf(p, t - T - 1.05, [[.25, 'base']]); }
+    } else if (A.k === 'dpounce') { // 飛びかかり: 低く身を沈め、翼を広げて跳び、前脚から着地
+      const T = .7 * w, J = .55;
+      kf(p, t, [[T, { torso: .25, neck: .4, wingN: -.3, wingF: -.35, flN: .5, hlN: .6, dy: 18 }, 'i'],
+        [T + .15, { torso: -.2, neck: -.3, wingN: 1.2, wingF: 1.1, flN: -.7, flF: -.6, hlN: -.8, hlF: -.7, dy: 0 }, 'o'], [T + J - .1, { flN: .9, flF: .8, neck: .3, torso: .2 }],
+        [T + J, { torso: .35, neck: .7, flN: .2, wingN: .3, dy: 14 }, 'o'], [T + J + .3, {}], [T + J + .6, 'base']]);
     } else if (A.k === 'roar') { // 咆哮: 身を縮め、翼を大きく広げて天に吠える
       kf(p, t, [[.28, { neck: .5, torso: .2, wingN: -.2, wingF: -.25, dy: 10 }],
         [.42, { neck: -.85, torso: -.3, rear: .25, wingN: 1.1, wingF: 1, tail: .5 }, 'o'], [1.4, { neck: -.8 }], [1.7, 'base']]);
       if (t > .42 && t < 1.4) p.dx += shake(6);
-    } else if (A.k === 'meteor') { // 紅蓮流星: 深くかがんで飛び上がり、空から火の雨を降らせ、急降下で叩きつける
+    } else if (A.k === 'dsky') { // 紅蓮流星: 深くかがんで飛び上がり、空で羽ばたき、急降下で叩きつける
       kf(p, t, [[.5, { torso: .3, neck: .4, wingN: 1.2, wingF: 1.1, flN: .6, hlN: .6, dy: 22 }],
         [.65, { torso: -.2, neck: -.4, wingN: -.4, wingF: -.45, flN: -.5, hlN: -.6, flF: -.5, hlF: -.6, dy: -10 }, 'o'], [4.6, {}],
         [4.8, { neck: .5, wingN: 1.2, wingF: 1.1, flN: .7, flF: .6 }],
         [4.9, { torso: .3, neck: .8, wingN: .4, wingF: .35, flN: .2, hlN: .2, dy: 18 }, 'o'], [5.25, {}], [5.6, 'base']]);
-      if (t > .65 && t < 4.6) { const f = Math.sin(t * 14); p.wingN = f * .9; p.wingF = f * .8; } // 空中で羽ばたく
-    } else if (A.k === 'cata') { // 紅蓮爆炎: 翼で身を包んで力をため、一気に広げて周りを焼き払う
-      kf(p, t, [[1.2, { wingN: -.5, wingF: -.55, neck: .6, torso: .2, tail: -.1, dy: 12 }], [2.5, { wingN: -.6, neck: .7 }], [2.6, {}],
-        [2.7, { wingN: 1.3, wingF: 1.2, neck: -.8, torso: -.3, rear: .2, tail: .6, dy: 0 }, 'o'], [3.05, {}], [3.4, 'base']]);
-      if (t < 2.6) p.dx += shake(8 * cl(t / 2.6, 0, 1));
+      if (t > .65 && t < 4.6) { const fl = Math.sin(t * 14); p.wingN = fl * .9; p.wingF = fl * .8; }
+    } else if (A.k === 'dnova') { // 紅蓮爆炎: 立ち上がって翼で身を包み、力をため、炎の輪のたびに翼を広げて吠える
+      kf(p, t, [[1.2, { rear: .35, wingN: -.5, wingF: -.55, neck: .5, tail: -.1, dy: 4 }], [1.95, { rear: .45, wingN: -.6, neck: .6 }, 'i'],
+        [2.05, { rear: .3, wingN: 1.3, wingF: 1.2, neck: -.85, tail: .6 }, 'o'], [2.9, { neck: -.8 }], [3.4, 'base']]);
+      if (t < 2) p.dx += shake(8 * cl(t / 2, 0, 1)); else if (t < 2.9) p.dx += shake(4);
     }
   }
   return p;
 }
 
 // 部品を1つ、つく場所 at(胴の絵の px)に関節を合わせて、角度 a で描く
+let DIM = false; // true のあいだ part は暗い絵を使う
 function part(n, a, b) {
-  const P = PART[n.replace('_b', '')], i = im(n); if (!i) return;
+  const P = PART[n.replace('_b', '')], i = DIM ? dark(n) : im(n); if (!i) return;
   const s = K * P.s;
   ctx.save(); ctx.translate(bx(P.at[0]), by(P.at[1])); if (a) ctx.rotate(a);
   ctx.drawImage(i, -P.j[0] * s, -P.j[1] * s, i.width * s, i.height * s); ctx.restore();
@@ -116,17 +125,15 @@ export function drawDragon(x, y, m, now) {
   if (p.rot) ctx.rotate(p.rot);
   if (dead) ctx.globalAlpha = Math.max(0, 1 - Math.max(0, (m.deadT || 0) - 1.6) * .8);
   if (m.hitT > 0) ctx.translate((Math.random() - .5) * 4, 0);
-  if (enr && !dead) { ctx.shadowColor = '#ff4a1a'; ctx.shadowBlur = 16; }
   // 後脚を軸に前を持ち上げる(立ち上がり)
   const hip = [bx(203), 0]; ctx.translate(hip[0], hip[1]); ctx.rotate(p.rear); ctx.translate(-hip[0], -hip[1]);
   const lean = fn => { const c = [bx(BODY_C[0]), by(BODY_C[1])]; ctx.save(); ctx.translate(c[0], c[1]); ctx.rotate(-p.torso); ctx.translate(-c[0], -c[1]); fn(); ctx.restore(); };
-  const dim = fn => { ctx.save(); ctx.filter = 'brightness(.72)'; fn(); ctx.restore(); }; // 奥の部品は暗く
+  const dim = fn => { DIM = true; fn(); DIM = false; }; // 奥の部品は暗く(前もって暗くした絵)
   // 奥から: 奥の翼・奥の脚 → 手前の翼・しっぽ(付け根の球は胴に隠れる)→ 胴 → 首 → 手前の脚
   lean(() => dim(() => part(B.wing ? 'wingF_b' : 'wingF', -p.wingF)));
   dim(() => { part('hlF', p.hlF - p.rear); part('flF', p.flF + p.rear * .3); });
   lean(() => { part(B.wing ? 'wingN_b' : 'wingN', -p.wingN); part(B.tail ? 'tail_b' : 'tail', -p.tail); part('body', 0); part(B.head ? 'neck_b' : 'neck', -p.neck * .9); }); // 首の球は胴の筒の口にはめる
   part('hlN', p.hlN - p.rear); part('flN', p.flN - p.rear * .2); // 立ち上がっても後脚は地面に
-  ctx.shadowBlur = 0;
   ctx.restore();
   // 状態異常の印
   const top = y - 300 * DS;
