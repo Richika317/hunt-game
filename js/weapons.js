@@ -55,18 +55,18 @@ export const ACTS = {
   mg1: { dur: .4, hit: .15, dmg: 9, rng: 66, arc: 2.0, lg: 18, anim: 'staff1', mpGain: 9 },
   mg2: { dur: .4, hit: .15, dmg: 9, rng: 66, arc: 2.0, lg: 18, anim: 'staff2', mpGain: 9 },
   mg3: { dur: .52, hit: .2, dmg: 13, rng: 76, arc: 1.2, lg: 30, anim: 'staff3', mpGain: 12 },
-  mgF: { dur: .4, hit: .14, anim: 'cast', proj: { k: 'fb', spd: 600, life: 1.0, dmg: 15, r: 10 }, mp: 7 },
+  mgF: { dur: .4, hit: .14, anim: 'cast', proj: { k: 'fb', spd: 600, life: 1.0, dmg: 13, r: 10 }, mp: 7 },
   mgI: { dur: 99, anim: 'breath', hold: 1, every: .12, mpDrain: 22, cone: { rng: 180, arc: 1.0, dmg: 12 } },
   mgT: { dur: 99, anim: 'castUp', hold: 1 },
   mgB: { dur: .7, hit: .12, anim: 'castF', beam: { len: 640, w: 44, dmg: 90 }, mp: 35 },
   mgH: { dur: 1.0, hit: .35, anim: 'castUp' },
   // 弓
-  bw1: { dur: .36, hit: .12, crouch: .55, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .75, dmg: 9, r: 6 } },
-  bw2: { dur: .48, hit: .2, crouch: 1.0, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .75, dmg: 13, r: 6 } },
-  bw3: { dur: .66, hit: .3, crouch: 1.5, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .8, dmg: 20, r: 7 } },
-  bwB: { dur: .5, hit: .2, anim: 'backshot', proj: { k: 'arrow', spd: 900, life: .75, dmg: 14, r: 6 }, back: 190, iframe: [0, .3], just: [0, .22], cost: 15 },
+  bw1: { dur: .36, hit: .12, crouch: .55, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .75, dmg: 7, r: 6 } },
+  bw2: { dur: .48, hit: .2, crouch: 1.0, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .75, dmg: 10, r: 6 } },
+  bw3: { dur: .66, hit: .3, crouch: 1.5, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .8, dmg: 15, r: 7 } },
+  bwB: { dur: .5, hit: .2, anim: 'backshot', proj: { k: 'arrow', spd: 900, life: .75, dmg: 10, r: 6 }, back: 190, iframe: [0, .3], just: [0, .22], cost: 15 },
   bwC: { dur: 99, anim: 'draw', hold: 1 },
-  bwV: { dur: .62, hits: [.06, .16, .26], anim: 'shoot', crouch: 1.3, proj: { k: 'arrow', spd: 850, life: .8, dmg: 15, r: 7 } }, // チャージを離したときの3連射
+  bwV: { dur: .62, hits: [.06, .16, .26], anim: 'shoot', crouch: 1.3, proj: { k: 'arrow', spd: 850, life: .8, dmg: 11, r: 7 } }, // チャージを離したときの3連射
   bwL: { dur: 1.45, anim: 'beamC', beamAt: 1.0 },
   // レイピア
   rp1: { dur: .26, hit: .09, dmg: 10, rng: 102, arc: .7, lg: 22, anim: 'lunge', weak: .25 },
