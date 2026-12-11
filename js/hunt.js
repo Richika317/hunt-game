@@ -637,12 +637,13 @@ function drawUlt(layer) {
 }
 // 画面全体: 暗転・黒帯・閃光
 // ジャスト成功の演出(画面): 白い閃光、まわりの色、集中線
+const JA = .82; // ジャスト系の演出の濃さ(持ち主の希望でほんの少し薄く)
 function drawJustScreen() {
   const J = G.jfx; if (!J || J.t > .9) return; const t = J.t;
-  if (t < .12) { ctx.fillStyle = 'rgba(255,255,255,' + (.55 * (1 - t / .12)) + ')'; ctx.fillRect(0, 0, V.w, V.h); }
+  if (t < .12) { ctx.fillStyle = 'rgba(255,255,255,' + (.55 * JA * (1 - t / .12)) + ')'; ctx.fillRect(0, 0, V.w, V.h); }
   const a = Math.max(0, 1 - t / .8), g = ctx.createRadialGradient(V.w / 2, V.h / 2, V.h * .25, V.w / 2, V.h / 2, V.h * .85);
-  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, J.col); ctx.globalAlpha = a * .45; ctx.fillStyle = g; ctx.fillRect(0, 0, V.w, V.h);
-  if (t < .45) { ctx.globalAlpha = (1 - t / .45) * .7; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; const cx = V.w / 2, cy = V.h / 2, R = Math.hypot(cx, cy);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, J.col); ctx.globalAlpha = a * .45 * JA; ctx.fillStyle = g; ctx.fillRect(0, 0, V.w, V.h);
+  if (t < .45) { ctx.globalAlpha = (1 - t / .45) * .7 * JA; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; const cx = V.w / 2, cy = V.h / 2, R = Math.hypot(cx, cy);
     for (let i = 0; i < 36; i++) { const an = i / 36 * TAU + (i % 2) * .05, r0 = R * (.55 + .15 * ((i * 37) % 7) / 7); ctx.beginPath(); ctx.moveTo(cx + Math.cos(an) * r0, cy + Math.sin(an) * r0); ctx.lineTo(cx + Math.cos(an) * R, cy + Math.sin(an) * R); ctx.stroke(); } }
   ctx.globalAlpha = 1;
 }
@@ -656,8 +657,8 @@ function drawRageWorld() { // 激昂した瞬間: 大きな怒りの印がモン
 function drawJustWorld() {
   drawRageWorld();
   const J = G.jfx; if (!J || J.t > 1.1) return; const t = J.t, x = P.x, y = P.y * YS - 40;
-  if (/ガード|相殺/.test(J.msg)) { const im = fxI('shield'); if (im) { const s = t < .12 ? .5 + t / .12 * .7 : 1.2 + t * .2, S = 120 * s; ctx.save(); ctx.globalAlpha = Math.max(0, t < .5 ? 1 : 1 - (t - .5) / .4); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(im, x + Math.cos(P.a) * 26 - S / 2, y - S / 2, S, S); ctx.restore(); } } // ジャストガードの盾
-  if (t < .35) { ctx.save(); ctx.globalAlpha = 1 - t / .35; ctx.strokeStyle = J.col; ctx.lineCap = 'round';
+  if (/ガード|相殺/.test(J.msg)) { const im = fxI('shield'); if (im) { const s = t < .12 ? .5 + t / .12 * .7 : 1.2 + t * .2, S = 120 * s; ctx.save(); ctx.globalAlpha = JA * Math.max(0, t < .5 ? 1 : 1 - (t - .5) / .4); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(im, x + Math.cos(P.a) * 26 - S / 2, y - S / 2, S, S); ctx.restore(); } } // ジャストガードの盾
+  if (t < .35) { ctx.save(); ctx.globalAlpha = (1 - t / .35) * JA; ctx.strokeStyle = J.col; ctx.lineCap = 'round';
     for (let i = 0; i < 14; i++) { const an = i / 14 * TAU, r0 = 30 + t * 300, r1 = r0 + 60 + (i % 3) * 30; ctx.lineWidth = 5 - (i % 2) * 2; ctx.beginPath(); ctx.moveTo(x + Math.cos(an) * r0, y + Math.sin(an) * r0 * .7); ctx.lineTo(x + Math.cos(an) * r1, y + Math.sin(an) * r1 * .7); ctx.stroke(); }
     ctx.restore(); }
   const s = t < .1 ? 1.7 - t / .1 * .7 : 1, ty = y - 90 - Math.min(t, .3) * 40;
@@ -795,8 +796,8 @@ function justOK(msg) { P.inv = Math.max(P.inv, JUST_INV); // ジャストガー�
   const ev = /回避/.test(msg), col = ev ? '#6ae4ff' : /カウンター/.test(msg) ? '#ff5a5a' : '#ffc83a';
   G.jfx = { t: 0, msg: msg.replace(/[!!].*$/, '!'), ev, col, x: P.x, y: P.y };
   FX.rings.push({ x: P.x, y: P.y, t: 0, R: 260, l: .55, c: col, w: 16 }, { x: P.x, y: P.y, t: 0, R: 140, l: .35, c: '#fff', w: 9 });
-  fxs('flash', P.x, P.y, 50, 260, .3, { pop: 1, hold: .2 }); if (ev) fxs('st_dodge', P.x - Math.cos(P.a) * 30, P.y - Math.sin(P.a) * 30, 50, 120, .55, { add: 1, alpha: .8, flip: P.face > 0 });
-  burst(P.x, P.y, 50, 40, col, 420); burst(P.x, P.y, 60, 20, '#fff', 300); FX.shake = Math.max(FX.shake, ev ? 6 : 12); // ジャスト系ではモンスターを止めない(のけぞり・ヒットストップ・スローなし)
+  fxs('flash', P.x, P.y, 50, 260, .3, { pop: 1, hold: .2, alpha: JA }); if (ev) fxs('st_dodge', P.x - Math.cos(P.a) * 30, P.y - Math.sin(P.a) * 30, 50, 120, .55, { add: 1, alpha: .8 * JA, flip: P.face > 0 });
+  burst(P.x, P.y, 50, 34, col, 420); burst(P.x, P.y, 60, 16, '#fff', 300); FX.shake = Math.max(FX.shake, ev ? 6 : 12); // ジャスト系ではモンスターを止めない(のけぞり・ヒットストップ・スローなし)
 }
 // 武器で弾いたときの火花と音
 // 岩場が砕ける: かけらが飛び散り、土煙が上がって、岩はなくなる
