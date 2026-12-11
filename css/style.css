@@ -505,3 +505,8 @@ main{height:100%;display:grid;place-items:center}
 @keyframes upulse{from{opacity:.75}to{opacity:1;box-shadow:0 0 8px #ff6a4a}}
 .rkup{color:#ffcf7a;font-weight:700;font-size:18px;text-shadow:0 0 8px #ff7a2a}
 
+
+/* ダブルタップで拡大しない・長押しや選択でメニューが出ない */
+html,body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea{-webkit-user-select:text;user-select:text}
+img{-webkit-user-drag:none;user-drag:none}

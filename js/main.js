@@ -840,3 +840,10 @@ if (new URLSearchParams(location.search).has('local')) window.__hg = { hostRoom,
 
 // タイトルの右下にバージョン
 { const v = document.getElementById('ver'); if (v) v.textContent = 'バージョン ' + VERSION; }
+
+// ダブルタップや右クリック・長押しで、ブラウザのメニューや拡大・文字の選択が出ないように(入力欄は除く)
+{ const typing = e => e.target && e.target.closest && e.target.closest('input, textarea');
+  document.addEventListener('contextmenu', e => { if (!typing(e)) e.preventDefault(); });
+  document.addEventListener('dblclick', e => { if (!typing(e)) e.preventDefault(); }, { passive: false });
+  document.addEventListener('selectstart', e => { if (!typing(e)) e.preventDefault(); });
+  for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, e => e.preventDefault()); }
