@@ -12,7 +12,7 @@ const OUT = { a: null, b: null };
 export const EDGE_COLORS = [['white', '白', '#ffffff'], ['red', '赤', '#ff3b3b'], ['blue', '青', '#3b8bff'], ['yellow', '黄', '#ffe03b'], ['green', '緑', '#3bd66a'], ['purple', '紫', '#b45cff'], ['orange', 'オレンジ', '#ff9a2a']];
 let edgeCol = '#ffffff';
 export function setEdge(k) { edgeCol = (EDGE_COLORS.find(c => c[0] === k) || EDGE_COLORS[0])[2]; }
-export function outlined(draw, x0, y0, x1, y1, px = 1.3) {
+export function outlined(draw, x0, y0, x1, y1, px = 1.3, white = 0) {
   const T = ctx.getTransform(), W = ctx.canvas.width, H = ctx.canvas.height;
   const pts = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => T.transformPoint({ x, y }));
   const bx = Math.max(0, Math.floor(Math.min(...pts.map(p => p.x))) - 3), by = Math.max(0, Math.floor(Math.min(...pts.map(p => p.y))) - 3);
@@ -28,6 +28,7 @@ export function outlined(draw, x0, y0, x1, y1, px = 1.3) {
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.drawImage(OUT.b, 0, 0, w, h, bx + Math.cos(a) * r, by + Math.sin(a) * r, w, h); }
   ctx.drawImage(OUT.a, 0, 0, w, h, bx, by, w, h);
+  if (white > 0) { tc.globalCompositeOperation = 'source-in'; tc.fillStyle = '#fff'; tc.fillRect(0, 0, w, h); tc.globalCompositeOperation = 'source-over'; ctx.globalAlpha = white; ctx.drawImage(OUT.b, 0, 0, w, h, bx, by, w, h); } // 少し白く(無敵のあいだ)
   ctx.restore();
 }
 export const YS = 0.62; // 斜め見下ろし: 地面の奥行きをこの比率で縮める

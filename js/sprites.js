@@ -481,7 +481,7 @@ export function drawHunter(x, y, h, look) {
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ell(x, y, 18, 7);
   const anM = A && (A.anim || (ACTS[k] && ACTS[k].anim));
   if ((look.w || '').startsWith('mg') && ['cast', 'castF', 'castUp', 'breath'].includes(anM)) magicCircle(x, y, k === 'mgH' ? '#7aff9a' : k === 'mgT' || k === 'mgB' ? '#ffe46a' : k === 'mgI' ? '#8ad8ff' : '#c89aff', A.t); // 魔法を使っている間は足元に魔法陣
-  outlined(() => hunterBody(x, y, h, look, A, k, p, ap, wl, G, B, Kw, F, lg, lb, lk, lf, sh, anM), x - 230, y - 260, x + 230, y + 40); // 細い白いふち(持ち主の希望)
+  outlined(() => hunterBody(x, y, h, look, A, k, p, ap, wl, G, B, Kw, F, lg, lb, lk, lf, sh, anM), x - 230, y - 260, x + 230, y + 40, 1.3, h.inv > 0 && !(h.hp <= 0) ? .3 + .08 * Math.sin(performance.now() / 60) : 0); // 細い白いふち(持ち主の希望)。無敵のあいだは少し白く
   ctx.restore();
 }
 function hunterBody(x, y, h, look, A, k, p, ap, wl, G, B, Kw, F, lg, lb, lk, lf, sh, anM) {
