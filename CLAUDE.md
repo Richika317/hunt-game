@@ -130,6 +130,8 @@
 
 - 手持ちは10マス(data.js POUCH_SLOTS、持ち主の希望)。前のセーブであふれた分はチェストへ戻す(save.js norm)。
 
+- 影狼・黒騎の武器(段階6・7)は、前の切り方がとなりの絵のはみ出し(大剣の刃先が短剣の絵に入るなど)を拾っていたので、tools/cuts/wolf_D・knight_D から絵のまとまりごとに切り直した(1.66)。前の切り抜きは tools/gear_orig。武器の一枚絵を切るときは、マスで区切らず「つながった絵のまとまり」ごとに切る。
+
 ## 画像と音の読み込み
 - ゲームは最初に assets/manifest.json の画像と音を全部読み込んでから始まる(読み込み画面)。画像はすべて core.js の cachedImg を通す(自分で new Image しない)。
 - 一度読み込んだ画像と音は端末にしまっておき、2回目からは増えた物・中身が変わった物だけ読み込む(sw.js がしまう係。manifest.json の h にファイルごとの目印、main.js の dropChanged が前回の目印 localStorage hta-asset-h と比べて変わった物を消す)。
