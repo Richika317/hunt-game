@@ -810,7 +810,7 @@ function toggleFull() {
   else if (f.requestFullscreen) f.requestFullscreen().catch(() => say('この端末ではフルスクリーンにできません'));
 }
 $('fsbtn').addEventListener('click', toggleFull);
-if (!document.fullscreenEnabled) { $('fsbtn').hidden = true; }
+$('fsbtn').hidden = true; // 全画面は設定(音と画質)のボタンから(持ち主の希望で画面のボタンは出さない)
 document.addEventListener('fullscreenchange', () => { $('fsbtn').textContent = document.fullscreenElement ? '戻す' : '全画面'; setTimeout(resize, 50); });
 $('chatbar').addEventListener('submit', e => { e.preventDefault(); const i = $('chatin'); sendChat(i.value); i.value = ''; i.blur(); });
 // 定型文: 設定で変えられる。ギルド酒場でも狩りの最中でも、ボタンか数字キー1〜8(コントローラーは十字キーで1〜4)で送る

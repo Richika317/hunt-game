@@ -1,2 +1,2 @@
 // ゲームのバージョン。更新して push するたびに 0.01 ずつ上げる(持ち主との約束: 返事で毎回「バージョン ○○」と伝える)
-export const VERSION = '1.52';
+export const VERSION = '1.53';
