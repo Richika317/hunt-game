@@ -179,7 +179,7 @@ function free(A) {
 const BTN = { L: { down: 0, t: 0, used: 0, hold: 0 }, R: { down: 0, t: 0, used: 0, hold: 0 }, both: null };
 const HOLD_L = .2, HOLD_R = .2, BOTH_GAP = .14, BOTH_HOLD = .4;
 const now = () => performance.now() / 1000;
-export function huntButton(id, isDown) {
+export function huntButton(id, isDown, fromPad) {
   if (!P || G.state !== 'play') return;
   if (isDown && id === 'L' && nearChest() && !P.act) { onCamp('chest'); return; }
   if (isDown && id === 'L' && !P.act && P.hp > 0) { const dr = downedNear(); if (dr) { startRevive(dr); return; } } // ダウンした仲間の近くで左: 起こす
@@ -188,7 +188,7 @@ export function huntButton(id, isDown) {
   if (isDown) {
     if (b.down) return;
     Object.assign(b, { down: 1, t, used: 0, hold: 0 });
-    if (o.down && !o.hold && t - o.t < BOTH_GAP) { BTN.both = { t, held: 0 }; b.used = o.used = 1; return; } // 同時押し
+    if (o.down && !o.hold && t - o.t < BOTH_GAP && !fromPad) { BTN.both = { t, held: 0 }; b.used = o.used = 1; return; } // 同時押し(コントローラーは同時押しの奥義なし。LB で奥義)
     if (P.hp > 0 && wDown(id)) b.used = 1;
     return;
   }

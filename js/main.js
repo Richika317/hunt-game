@@ -813,6 +813,11 @@ if (!document.fullscreenEnabled) { $('fsbtn').hidden = true; }
 document.addEventListener('fullscreenchange', () => { $('fsbtn').textContent = document.fullscreenElement ? '戻す' : '全画面'; setTimeout(resize, 50); });
 $('chatbar').addEventListener('submit', e => { e.preventDefault(); const i = $('chatin'); sendChat(i.value); i.value = ''; i.blur(); });
 // 定型文: 設定で変えられる。ギルド酒場でも狩りの最中でも、ボタンか数字キー1〜8(コントローラーは十字キーで1〜4)で送る
+// コントローラーで定型文を選ぶ表示
+let phSel = null;
+function phShow() { let e = $('phsel'); if (!e) { e = document.createElement('div'); e.id = 'phsel'; stage.appendChild(e); } e.hidden = false;
+  e.innerHTML = '<b>◀</b><span>' + esc(settings.phrases[phSel] || '') + '</span><b>▶</b><small>' + (phSel + 1) + '/8 ・ B: 発言 ・ ↑: やめる</small>'; }
+function phClose() { phSel = null; const e = $('phsel'); if (e) e.hidden = true; }
 function sayPhrase(i) {
   const t = settings.phrases[i]; if (!t || !net) return false;
   if (scene === 'hall') sendChat(t); else if (scene === 'hunt') huntChat(t); else return false;
@@ -841,14 +846,19 @@ input.onDown = c => {
   if (isWaiting()) return;
   if (padNav(c)) return;
   const acts = actionsOf(c);
-  { const m = /^Digit([1-8])$/.exec(c) || (scene === 'hunt' && /^Pad1([2-5])$/.exec(c));
-    if (m && ov.hidden && !paused && net && (scene === 'hall' || scene === 'hunt')) { sayPhrase(c.startsWith('Pad') ? +m[1] - 2 : +m[1] - 1); return; } }
+  { const m = /^Digit([1-8])$/.exec(c);
+    if (m && ov.hidden && !paused && net && (scene === 'hall' || scene === 'hunt')) { sayPhrase(+m[1] - 1); return; } }
+  // コントローラー: 十字↑で定型文を選ぶ(←→で選ぶ、Bで発言、もう一度↑でやめる)。十字↓は何もしない
+  if (c.startsWith('Pad') && phSel != null) { if (!(ov.hidden && !paused && net && (scene === 'hall' || scene === 'hunt'))) phClose();
+    else { if (c === 'Pad12') { phClose(); return; } if (c === 'Pad14' || c === 'Pad15') { phSel = (phSel + (c === 'Pad15' ? 1 : -1) + 8) % 8; phShow(); sfx('tick'); return; } if (c === 'Pad1') { sayPhrase(phSel); phClose(); return; } if (c === 'Pad13') return; } }
+  if (c === 'Pad12' && ov.hidden && !paused && net && (scene === 'hall' || scene === 'hunt')) { phSel = 0; phShow(); sfx('tick'); return; }
+  if (c === 'Pad13' || c === 'Pad12') return;
   if (scene === 'hunt') {
     if (acts.includes('menu')) { togglePause(); return; }
     if (paused || !ov.hidden) return;
     if (c === 'Mouse2' && net && inCamp()) { const m = mouseWorld(); if (inspectAt(m.x, m.y)) return; }
     for (const a of acts) {
-      if (a === 'attack') huntButton('L', true); else if (a === 'sub') huntButton('R', true); else if (a === 'interact') huntPress('interact');
+      if (a === 'attack') huntButton('L', true, c.startsWith('Pad')); else if (a === 'sub') huntButton('R', true, c.startsWith('Pad')); else if (a === 'interact') huntPress('interact');
       else { const m = { roll: 'roll', potion: 'drink', hipotion: 'drinkG', item: 'item', itemNext: 'itemNext', itemPrev: 'itemPrev', ult: 'ult' }[a]; if (m) huntPress(m); }
     }
   } else if (isTown()) {
@@ -859,7 +869,7 @@ input.onDown = c => {
     if (acts.includes('interact') || c === 'T:attack') townPress('act');
   } else if (scene === 'title' && ov.hidden && !$('press').hidden && S.state().ready && (acts.length || c === 'Space' || c.startsWith('Pad'))) openMenu();
 };
-input.onUp = c => { if (scene !== 'hunt') return; const a = actionsOf(c); if (a.includes('attack')) huntButton('L', false); if (a.includes('sub')) huntButton('R', false); };
+input.onUp = c => { if (scene !== 'hunt') return; const a = actionsOf(c); if (a.includes('attack')) huntButton('L', false, c.startsWith('Pad')); if (a.includes('sub')) huntButton('R', false, c.startsWith('Pad')); };
 
 // ---------- タッチ ----------
 if (matchMedia('(pointer:coarse)').matches) stage.classList.add('touch');

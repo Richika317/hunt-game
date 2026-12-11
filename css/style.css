@@ -591,3 +591,8 @@ img{-webkit-user-drag:none;user-drag:none}
 #hlog div.out{opacity:0}
 #hlog .rage{color:#ff8a6a}#hlog .win{color:#ffe07a}#hlog .down{color:#ff9a9a}#hlog .brk{color:#ffd0a0}
 @keyframes hlogIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+/* コントローラーの定型文えらび */
+#phsel{position:absolute;left:50%;bottom:190px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:8px 16px;background:rgba(20,12,6,.82);border:2px solid #e8c06a;border-radius:12px;color:#fff;font:700 16px "Zen Kaku Gothic New",sans-serif;z-index:5;zoom:var(--ui);flex-wrap:wrap;justify-content:center;max-width:90%}
+#phsel[hidden]{display:none}
+#phsel b{color:#e8c06a}
+#phsel small{flex-basis:100%;text-align:center;font-size:11px;color:#d8c8a8}
