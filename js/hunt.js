@@ -313,6 +313,7 @@ function begin(A) {
   if (A.cut) { if (A.back) P.a = a + Math.PI; A.sx = P.x; A.sy = P.y; A.hitDone = 0; }
   if (A.combo !== false && MOVES[P.wt].combo.includes(k)) { P.comboI = MOVES[P.wt].combo.indexOf(k); }
   if (k === 'rpE' || k === 'bwB') { A.sx = P.x; A.sy = P.y; }
+  if (k === 'spX') fxs('sp_fan', P.x + Math.cos(P.a) * 110, P.y + Math.sin(P.a) * 110, 55, 200, .45, { pop: 1, hold: .4, rot: Math.atan2(Math.sin(P.a) * YS, Math.cos(P.a)) }); // 相殺の構えの光
   if (k === 'rpE') fxs('rp_flip', P.x - Math.cos(P.a) * 75, P.y - Math.sin(P.a) * 75, 70, 190, .45, { hold: .5, flip: Math.cos(P.a) > 0 ? 1 : 0 }); // バク転の弧
   if (k === 'bwB') fxs('bw_slide', P.x - Math.cos(P.a) * 60, P.y - Math.sin(P.a) * 60, 10, 200, .45, { hold: .3, alpha: .9, flip: Math.cos(P.a) > 0 ? 0 : 1 }); // 低く滑る跡
   if (!A.seq) return;
@@ -347,15 +348,15 @@ const hitParts = () => M.air ? [] : MD().hit(M); // 跳んでいる間は当た�
 const WFX = { kt1: 'kt_men', kt2: 'kt_do', kt3: 'kt_tsuki', ktCs: 'kt_age', kt3s: 'kt_do', gs1: 'gs_down', gs2: 'gs_sweep', gsO: 'gs_parry', mg1: 'mg_hit', mg2: 'mg_hit', mg3: 'mg_hit', ax1: 'ax_down', axO: 'ax_up', db1: 'db_a', db2: 'db_b', db3: 'db_c', db4: 'db_spin' };
 const fxOf = A => A.k === 'axR' ? 'ax_drop' : A.k === 'gsR' ? ['gs_c1', 'gs_c1', 'gs_c2', 'gs_c3', 'gs_crit'][Math.min(4, A.lv || 0)] : WFX[A.k];
 const CUTFX = { kt4: 'kt_nuke', ktD: 'kt_nuke', dbD: 'db_dash', rpD: 'rp_line' }; // 切り抜けの通り道に残る一閃
-const SPARK = { kt: 'kt_spark', db: 'db_spark', gs: 'gs_guard', ax: 'ax_guard', bw: 'bw_hit', rp: 'rp_star' }; // 当たった所の火花
+const SPARK = { kt: 'kt_spark', db: 'db_spark', gs: 'gs_guard', ax: 'ax_guard', bw: 'bw_hit', rp: 'rp_star', sp: 'sp_star' }; // 当たった所の火花
 const SWING_BIG = { gs1: 1, gs2: 1, gsR: 1, gsO: 1, ax1: 1, axR: 1, axO: 1, db4: 1, ktCs: 1, sp3: 1 };
 const lvv = (v, lv) => Array.isArray(v) ? v[Math.min(lv, v.length - 1)] : v;
 // 近接攻撃: 届く範囲の部位のうち、一番優先度の高い部位に当てる
 function swing(A) {
   const lv = A.lv || 0, dmg = lvv(A.dmg, lv) * (A.boost || 1), rng = lvv(A.rng, lv), arc = lvv(A.arc, lv);
   const wf = fxOf(A);
-  const RPF = { rp1: 'rp_thrust', rp2: 'rp_thrust', rp3: 'rp_big', rpE: 'rp_thrust2' }[A.k]; // レイピアの突きは持ち主の光の筋(弧は出さない)
-  if (RPF) { const an = Math.atan2(Math.sin(P.a) * YS, Math.cos(P.a)), L = rng * (A.k === 'rp1' || A.k === 'rp2' ? 1.3 : 1.7); fxs(RPF, P.x + Math.cos(P.a) * L * .45, P.y + Math.sin(P.a) * L * .45, 50, L, .25, { pop: 1, hold: .35, rot: an }); if (A.k === 'rpE') fxs('rp_burst', P.x + Math.cos(P.a) * rng, P.y + Math.sin(P.a) * rng, 55, 160, .3, { pop: 1, hold: .3, rot: an }); if (A.k === 'rp3') fxs('rp_petals', P.x + Math.cos(P.a) * rng * .8, P.y + Math.sin(P.a) * rng * .8, 60, 150, .6, { hold: .4, rot: an, vz: 20 }); }
+  const RPF = { rp1: 'rp_thrust', rp2: 'rp_thrust', rp3: 'rp_big', rpE: 'rp_thrust2', sp1: 'sp_thrust', sp2: 'sp_thrust', sp3: 'sp_big', spR: 'sp_line', spX: 'sp_twist' }[A.k]; // 槍も同じく // レイピアの突きは持ち主の光の筋(弧は出さない)
+  if (RPF) { const an = Math.atan2(Math.sin(P.a) * YS, Math.cos(P.a)), L = rng * (A.k === 'rp1' || A.k === 'rp2' || A.k === 'spR' ? 1.3 : 1.7); fxs(RPF, P.x + Math.cos(P.a) * L * .45, P.y + Math.sin(P.a) * L * .45, 50, L, .25, { pop: 1, hold: .35, rot: an, alpha: P.wt === 'sp' ? .75 : 1 }); if (A.k === 'rpE') fxs('rp_burst', P.x + Math.cos(P.a) * rng, P.y + Math.sin(P.a) * rng, 55, 160, .3, { pop: 1, hold: .3, rot: an }); if (A.k === 'spX') fxs('sp_shards', P.x + Math.cos(P.a) * rng, P.y + Math.sin(P.a) * rng, 60, 170, .4, { hold: .3, rot: an }); if (A.k === 'rp3') fxs('rp_petals', P.x + Math.cos(P.a) * rng * .8, P.y + Math.sin(P.a) * rng * .8, 60, 150, .6, { hold: .4, rot: an, vz: 20 }); }
   else if (arc < 6) FX.arcs.push({ x: P.x, y: P.y, a: P.a, arc, r: rng * (A.k === 'gsR' ? 1 + .12 * lv : 1), t: 0, big: !!SWING_BIG[A.k], gold: A.k === 'gsR' && lv >= 3 || A.boost > 1 || A.k === 'ktCs', img: wf });
   else if (wf) fxs(wf, P.x, P.y, 46, rng * 2.3, .32, { pop: 1, hold: .35 }); // 短剣の回転斬り
   else FX.rings.push({ x: P.x, y: P.y, t: 0, R: rng, l: .6, c: lv >= 5 ? '#ffb040' : '#fff0d0', w: lv >= 5 ? 12 : 7, fill: lv >= 5 ? 'rgba(255,150,40,.25)' : null });
@@ -399,7 +400,7 @@ function hitPart(best, dmg, lv, k, weak, melee) {
   burst(best.x, best.y, 90, 6 + lv * 3, el > 0 ? (P.elem[0] === 'fire' ? '#ff7a3a' : '#ffe04a') : best.k === 'head' ? '#ffb347' : '#f4ead6', 220);
   { const big = lv >= 2 || SWING_BIG[k]; fxs(best.k === 'head' || el > 6 ? 'star' : 'hit', best.x + (Math.random() - .5) * 20, best.y, 90 + (Math.random() - .5) * 30, (big ? 150 : 95) + lv * 20, big ? .3 : .2, { pop: 1, rot: Math.random() * TAU, hold: .3 });
     if (SPARK[P.wt]) fxs(P.wt === 'bw' && lv >= 2 ? 'bw_spark' : P.wt === 'rp' && big ? 'rp_cross' : SPARK[P.wt], best.x, best.y, 90, (big ? 150 : 110) + lv * 15, .25, { pop: 1, rot: Math.random() * TAU, hold: .3 }); // 武器ごとの火花
-    if (P.wt === 'sp') fxs('pierce', best.x, best.y, 90, 120 + lv * 20, .22, { pop: 1, rot: Math.atan2(Math.sin(P.a) * YS, Math.cos(P.a)) + .6 }); } // 突きは貫く光
+    }
   M.hitT = .08; sfx(lv >= 2 || SWING_BIG[k] ? 'heavy' : 'hit');
   if (el > 0 && P.elem[0] === 'thunder' && performance.now() - (G.thT || 0) > 600) { G.thT = performance.now(); sfx('thunder'); }
   const sk = k === 'gsR' || k === 'axR' || k === 'mgB' || k === 'bwL' || k === 'ktU' ? 'chop' : k === 'gs1' || k === 'gs2' || k === 'ax1' || k === 'ktCs' || k === 'gsO' || k === 'axO' ? 's3' : k;
@@ -520,7 +521,7 @@ function ultHit(final) {
     else if (w === 'mg') { for (let i = 0; i < 3; i++) G.bolts.push({ x: x + R(-130, 130), y: y + R(-80, 80), t: 0, c: i % 2 ? '#c8a0ff' : '#fff6a0' }); FX.shake = 10; sfx('thunder'); }
     else if (w === 'bw') { const tx = x + R(-40, 40), ty = y + R(-30, 30); FX.lines.push({ x1: P.x + Math.cos(P.a) * 30, y1: P.y + Math.sin(P.a) * 30, x2: tx, y2: ty, t: 0, l: .12, c: c[1], w: 4, z: 44 + (P.z || 0), z2: 60, core: 1 }); burst(tx, ty, 60, 6, c[1], 200); FX.shake = 3; sfx('swing'); }
     else if (w === 'rp') { const a = P.a + R(-.25, .25), sx = x + R(-50, 50), sy = y + R(-40, 40); ufx('thrust', { x1: P.x, y1: P.y, x2: sx, y2: sy, life: .14, c: c[1] }); ufx('star', { x: sx, y: sy, s: R(40, 70), life: .3, c: U.n % 2 ? c[0] : '#fff' }); FX.shake = 5; sfx('hit'); }
-    else if (w === 'sp') { ufx('thrust', { x1: P.x, y1: P.y, x2: x + Math.cos(P.a) * 160, y2: y + Math.sin(P.a) * 160, life: .25, c: c[1], wd: 26 }); ufx('ring', { x, y, R: 200, life: .35, c: c[0] }); FX.shake = 12; sfx('heavy'); }
+    else if (w === 'sp') { ufx('thrust', { x1: P.x, y1: P.y, x2: x + Math.cos(P.a) * 160, y2: y + Math.sin(P.a) * 160, life: .25, c: c[1], wd: 26 }); ufx('ring', { x, y, R: 200, life: .35, c: c[0] }); fxs('sp_star', x, y, 90, 150, .3, { pop: 1, hold: .3, rot: Math.random() * TAU }); FX.shake = 12; sfx('heavy'); }
     burst(x, y, 70, 16, c[1], 300);
   } else { // とどめ
     FX.shake = 34; ufx('flash', { life: .22, c: '#fff' }); ufx('crack', { x, y, life: 1.0, n: 9, seed: Math.random() * 99 });
@@ -530,6 +531,7 @@ function ultHit(final) {
     if (w === 'ax') for (let i = 0; i < 22; i++) { const a = i / 14 * TAU; ufx('spike', { x: x + Math.cos(a) * R(60, 260), y: y + Math.sin(a) * R(40, 180), h: R(120, 220), life: 1.2 }); }
     if (w === 'bw') fxs('bw_rain', x, y, 60, 420, .7, { hold: .5 }); // 降りそそぐ光の矢
     if (w === 'bw') for (let i = 0; i < 40; i++) ufx('arrow', { x: x + R(-260, 260), y: y + R(-170, 170), life: .5, d: R(0, .3), c: i % 3 ? c[1] : '#fff' }); // 矢の雨
+    if (w === 'sp') { fxs('sp_ground', x, y, 0, 420, .9, { pop: 1, hold: .5 }); fxs('sp_multi', x, y, 120, 360, .5, { hold: .4, rot: -Math.PI / 2 }); } // 奥義のしめ: 天から突き立つ槍
     if (w === 'rp') { ufx('star', { x, y, s: 260, life: .6, c: c[0] }); fxs('rp_ring', x, y, 0, 360, .8, { g: 1, pop: 1, grow: .4, hold: .4 }); fxs('rp_land', x, y, 20, 330, .6, { pop: 1, hold: .4 }); } // 奥義のしめ
     for (let i = 0; i < 4; i++) burst(x + R(-60, 60), y + R(-40, 40), 80, 30, i % 2 ? c[0] : c[1], 620);
     for (let i = 0; i < 24; i++) FX.p.push({ x, y, z: 30, vx: R(-500, 500), vy: R(-300, 300), vz: R(300, 700), t: 0, l: R(.6, 1.1), c: '#8a7d68' }); // 飛び散る岩
@@ -905,7 +907,7 @@ function upP(dt) {
       if (A.t >= .3 && A.t < .48) trail(P.x, P.y, P.x - Math.cos(P.a) * 30, P.y - Math.sin(P.a) * 30, 'rgba(255,170,220,.8)');
       if (A.t >= A.hit && !A.done) { A.done = 1; swing(A); }
     }
-    else if (k === 'spW') { const u = cl(A.t / .2, 0, 1), e = u * (2 - u); P.x = A.sx + (A.tx - A.sx) * e; P.y = A.sy + (A.ty - A.sy) * e; if (u >= 1 && P.spCatch) { P.spCatch = 0; P.spOut = 0; G.proj = G.proj.filter(p => p.k !== 'spear'); } }
+    else if (k === 'spW') { const u = cl(A.t / .2, 0, 1), e = u * (2 - u); P.x = A.sx + (A.tx - A.sx) * e; P.y = A.sy + (A.ty - A.sy) * e; if (!A.dfx) { A.dfx = 1; fxs('sp_dash', (A.sx + A.tx) / 2, (A.sy + A.ty) / 2, 50, Math.max(160, Math.hypot(A.tx - A.sx, A.ty - A.sy) * 1.1), .35, { hold: .3, rot: Math.atan2((A.ty - A.sy) * YS, A.tx - A.sx) }); } if (u >= 1 && !A.gfx) { A.gfx = 1; fxs('sp_ground', P.x + Math.cos(P.a) * 40, P.y + Math.sin(P.a) * 40, 0, 200, .6, { pop: 1, hold: .4 }); } if (u >= 1 && P.spCatch) { P.spCatch = 0; P.spOut = 0; G.proj = G.proj.filter(p => p.k !== 'spear'); } }
     else if (k === 'bwB') { // 飛び退きながら撃つ
       if (A.t < .38) { const s = A.back / .38 * 2 * (1 - A.t / .38); P.x -= Math.cos(P.a) * s * dt; P.y -= Math.sin(P.a) * s * dt; if (Math.random() < .7) FX.p.push({ x: P.x + (Math.random() - .5) * 16, y: P.y + 2, z: 2, vx: Math.cos(P.a) * (30 + Math.random() * 60), vy: (Math.random() - .5) * 30, vz: 20 + Math.random() * 40, t: 0, l: .4, c: 'rgba(200,185,150,.75)' }); } // 地面を滑る砂ぼこり
       if (A.t >= A.hit && !A.done) { A.done = 1; shoot(A); }
@@ -1490,7 +1492,7 @@ export function drawHunt() {
     const y = p.y * YS - (p.z ?? 40);
     if (p.k === 'spear') { // 投げた槍は武器の絵をそのまま使う(穂先が飛ぶ向き)
       const an = Math.atan2(Math.sin(p.a) * YS, Math.cos(p.a)); ctx.save(); ctx.translate(p.x, y); ctx.rotate(an);
-      if (p.lv) { ctx.strokeStyle = 'rgba(140,200,255,.55)'; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(-90, 0); ctx.lineTo(10, 0); ctx.stroke(); }
+      if (!p.ret) spr(p.lv >= 2 ? 'sp_big' : 'sp_throw', 30, 0, p.lv >= 2 ? 230 : 170, { ax: .97, add: 1, a: .85 }); // 飛ぶ槍の光の尾(持ち主の絵)
       ctx.translate(-70, 0); drawWeapon(P.look.w, P.look.wl || 0); ctx.restore(); }
     else { const an = Math.atan2(Math.sin(p.a) * YS, Math.cos(p.a)); // 矢・火球・魔法弾(絵は右向き)
       if (p.k === 'arrow') { const tr = ['bw_a1', 'bw_a2', 'bw_a3', 'bw_a3'][p.lv || 0]; spr(tr, p.x, y, [110, 160, 190, 210][p.lv || 0], { rot: an, ax: .97, add: 1, a: .9 }); } // 光の尾(持ち主の絵)
