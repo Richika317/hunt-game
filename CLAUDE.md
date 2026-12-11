@@ -100,7 +100,12 @@
 - オーク族長は完成(クエスト通常/上級・素材7種・武器8種(段階5)・防具(シリーズ5)・図鑑)。
 - 影狼は完成(クエスト通常/上級・素材7種・武器8種(段階6)・防具(シリーズ6)・図鑑・狩り場)。
 - 堕ちた騎士は完成(クエスト通常/上級・素材7種・武器8種(段階7)・防具(シリーズ7)・図鑑・狩り場)。画像発注リストの絵はすべて届いて入れ済み(2026-12-11)。
-- ほかのモンスターは今のところなし。1体ごとに docs/new_monster_checklist.md の全部(素材・武器・防具も)。画像は発注リストに入れてある。
+- 次のモンスター29体(2026-12-11 に発注リストの 13章に追加。1体ごとに *_A 元絵 / *_B 壊れた姿 / *_C 防具と素材 / *_D 武器):
+  新しく考えた4体: bear 氷の巨大熊・eagle 雷の大鷲・spider 毒の大蜘蛛・worm 砂の大ワーム。
+  姉妹作のボス7体: skel 骸骨王・dknight 闇の騎士・iceq 氷の女王・tbeast 雷獣・fangel 堕天使長・shadowk 魔王の影・mlord 迷宮の主。
+  姉妹作のユニーク18体: horn・gryphon・dragoon(草原)、elder・fqueen・trent(森)、nept・kraken・adrag(海)、judge・sunleo・storm(浮島)、sunknight・eclipse・celestial(神殿)、titan・cdragon・obsi(洞窟)。
+  狩り場は土地ごとに12か所(stage_<id> と deco_<id>): snow・cliff・desert・crypt・abyss・maze・meadow2・deepwood・shore・sky・temple・cave。同じ土地のモンスターは同じ狩り場を使う。
+  届いたら1体ずつ docs/new_monster_checklist.md の全部(影狼・堕ちた騎士と同じやり方)。武器の段階・防具のシリーズは 8 から順に。1体ごとに docs/new_monster_checklist.md の全部(素材・武器・防具も)。画像は発注リストに入れてある。
 - 届いた画像は入れ替え済み: エフェクト(assets/fx、core.js の spr/fxs で描く)、画面の部品(assets/ui)、村の建物と人(assets/town, assets/npc)。
   岩(assets/rocks): 岩場・投げる岩・持ち上げる岩・倒した後の岩の山。ゴーレムが突進でぶつかった岩場は砕けて消える(breakRock、マルチは rockbreak で同期)。
   村の地面・道・小物(sheet_town2)とギルド酒場の中(sheet_hall)も入れ替え済み: 草地・石畳・床は pat() で敷き詰め(明るすぎるので DIMG で前もって暗くする。外の地面も草地にして余白を出さない)、道は road() で帯に並べる。木は forest() で村・農場の外側を囲む(中には生やさない)。宝箱は近づくと開く。依頼係は掲示板の右横のカウンターの奥。掲示板は通り抜けない(town.js solids)。
