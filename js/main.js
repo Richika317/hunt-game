@@ -14,7 +14,7 @@ import { TYPES, typeOf, ACTS } from './weapons.js';
 import { UNKNOWN, APPRAISE_COST, SKILLS, RARITY, appraise, gemName, gemLv, skill, slotsOf, skillsOf } from './gems.js';
 import { ACTIONS, settings, saveSettings, resetBinds, actionsOf, codeName, waitInput, isWaiting, mouse, mouseWorld, pollPad, pad, DEF_PHRASES } from './controls.js';
 import { sfx, playBgm, applyVolume } from './audio.js';
-import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease, huntButton, resetButtons, pouchNow, huntRebind, huntChat, huntReload, inCamp, remoteAt as huntRemoteAt } from './hunt.js';
+import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease, huntButton, resetButtons, pouchNow, huntRebind, huntChat, huntReload, inCamp, remoteAt as huntRemoteAt, huntRollTo } from './hunt.js';
 import { enterTown, leaveTown, stepTown, drawTown, townPress, townClick, spotAt, town, nearSpot, sendChat, setTownLook, showBubble, remoteAt as townRemoteAt } from './town.js';
 import { Net, MAX_PLAYERS } from './net.js';
 import { CROPS, RECIPES, PLOTS, ITEMS, itemInfo, POUCH_SLOTS, SEXES, HAIRS, HAIR_COLORS, WEAPONS, ARMORS, SLOTS, SHOP, QUESTS, URGENT_NEED, RANK_BOSS, MAX_LV, quest, gear, upgradeCost, atkOf, defOf, totalDef, gearOf, lookOf } from './data.js';
@@ -868,6 +868,12 @@ jz.addEventListener('pointerdown', e => { e.preventDefault(); jid = e.pointerId;
 jz.addEventListener('pointermove', e => { if (e.pointerId !== jid) return; let dx = e.clientX - jo.x, dy = e.clientY - jo.y; const l = Math.hypot(dx, dy); joy.run = l > 80; const m = Math.min(l, 50); if (l > 0) { dx = dx / l * m; dy = dy / l * m; } joy.x = dx / 50; joy.y = dy / 50; kn.firstChild.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; });
 const jEnd = e => { if (e.pointerId !== jid) return; jid = null; joy.x = joy.y = 0; joy.run = false; kn.style.display = 'none'; };
 jz.addEventListener('pointerup', jEnd); jz.addEventListener('pointercancel', jEnd);
+// スマホ: 画面の右側をすばやくなぞると、その向きに回避
+{ const sz = $('swz'); let sw = null;
+  sz.addEventListener('pointerdown', e => { e.preventDefault(); sw = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }; try { sz.setPointerCapture(e.pointerId); } catch { /* 無視 */ } });
+  sz.addEventListener('pointerup', e => { if (!sw || e.pointerId !== sw.id) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y, dt = performance.now() - sw.t; sw = null;
+    if (scene === 'hunt' && ov.hidden && !paused && Math.hypot(dx, dy) > 36 && dt < 450) huntRollTo(Math.atan2(dy / YS, dx)); });
+  sz.addEventListener('pointercancel', () => { sw = null; }); }
 for (const b of document.querySelectorAll('.pad .tb')) {
   const c = b.dataset.c;
   b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); vdown(c); });

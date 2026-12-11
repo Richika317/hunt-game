@@ -324,6 +324,7 @@ function banner(name, big) {
 // 選んで使えるアイテム(ポーション以外の、手持ちの使う物)
 const selList = () => Object.keys(P.pouch).filter(n => P.pouch[n] > 0 && n !== 'ポーション' && n !== 'ハイポーション' && itemInfo(n).cat === 'use');
 // 右下のアイテム欄に並ぶ物(ポーション・ハイポーションはいつも、ほかは持っている物だけ)
+document.addEventListener('pointerdown', e => { const u = e.target.closest && e.target.closest('[data-iu]'); if (!u || !P || !G || G.state !== 'play') return; e.preventDefault(); e.stopPropagation(); P.sel = u.dataset.iu; huntPress('item'); }, true); // スマホ: 下の真ん中の持ち物を押すと使う
 document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('[data-ib]'); if (!b || !P || !G || G.state !== 'play') return; e.preventDefault(); e.stopPropagation(); huntPress(b.dataset.ib); }, true); // 右下のアイテム欄をタップ
 const itemList = () => ['ポーション', 'ハイポーション', ...selList()];
 const itemCount = n => n === 'ポーション' ? P.pot : n === 'ハイポーション' ? P.potG : P.pouch[n] || 0;
@@ -1619,6 +1620,8 @@ export function huntReload(s) {
     wt, elem: wpn.elem, stat: wpn.stat, pouch: { ...s.pouch }, pot: s.pouch['ポーション'] || 0, potG: s.pouch['ハイポーション'] || 0 });
   P.hp = Math.min(P.hp, P.maxHp); G.lookV = (G.lookV || 0) + 1;
 }
+// スマホ: なぞった向きに回避(スティックを倒していればそちらが優先)
+export function huntRollTo(a) { if (!P || G.state !== 'play') return; if (inp().l <= .2) P.a = a; huntPress('roll'); }
 export const inCamp = () => !!P && P.zone === 'camp';
 // その位置にいる(同じ場所の)ほかのプレイヤー
 export function remoteAt(wx, wy) { if (!P) return null; const z = P.zone === 'camp' ? 1 : 0; let best = null, bd = 1e9; for (const r of remotes.values()) { if ((r.zn || 0) !== z) continue; const dx = Math.abs(wx - r.x), dy = r.y - wy; if (dx < 38 && dy > -20 && dy < 170) { const d = dx + Math.abs(dy - 70) * .3; if (d < bd) { bd = d; best = r; } } } return best && { name: best.name, look: best.look }; }
@@ -1892,9 +1895,15 @@ export function huntHud() {
   if (el.mpw.hidden === isMg) { el.mpw.hidden = !isMg; document.documentElement.style.setProperty('--hpn', isMg ? 3 : 2); }
   if (isMg) el.mpf.style.width = Math.max(0, P.mp) + '%';
   el.tm.textContent = fmt(G.limit - G.time); el.ct.textContent = '';
-  el.pot.textContent = '';
+  el.pot.textContent = ''; el.potb = el.potb || document.querySelector('.potb.pot'); el.hipb = el.hipb || document.querySelector('.potb.hip'); if (el.potb) el.potb.classList.toggle('none', !(P.pot > 0)); if (el.hipb) el.hipb.classList.toggle('none', !(P.potG > 0));
   // 右下のアイテム欄: 真ん中が今のアイテム、左右に前と次
-  el.ibar = el.ibar || $('ibar'); { const L = itemList(); if (!L.includes(P.sel)) P.sel = L[0]; const i = L.indexOf(P.sel), pv = L[(i - 1 + L.length) % L.length], nx = L[(i + 1) % L.length];
+  el.ibar = el.ibar || $('ibar');
+  if (document.querySelector('.touch')) { // スマホ: ポーション以外の持っている物(強化の飲み物・テレポートなど)を画面の下の真ん中に並べる。ポーションは右下のボタン
+    const L = selList(), v = 'T|' + L.map(n => n + ':' + itemCount(n)).join(',');
+    if (el.ibar.dataset.v !== v) { el.ibar.dataset.v = v; el.ibar.classList.add('row');
+      el.ibar.innerHTML = L.map(n => '<button class="ib cur" data-iu="' + escName(n) + '" aria-label="' + escName(n) + 'を使う"><img src="assets/items/' + itemInfo(n).key + '.png" alt=""><b>' + itemCount(n) + '</b></button>').join(''); }
+  } else { el.ibar.classList.remove('row'); }
+  if (!document.querySelector('.touch')) { const L = itemList(); if (!L.includes(P.sel)) P.sel = L[0]; const i = L.indexOf(P.sel), pv = L[(i - 1 + L.length) % L.length], nx = L[(i + 1) % L.length];
     const ic = n => '<img src="assets/items/' + itemInfo(n).key + '.png" alt="">', v = [P.sel, itemCount(P.sel), pv, itemCount(pv), nx, itemCount(nx), L.length].join('|');
     if (el.ibar.dataset.v !== v) { el.ibar.dataset.v = v;
       el.ibar.innerHTML = (L.length > 1 ? '<button class="ib side" data-ib="itemPrev" aria-label="前のアイテム">' + ic(pv) + '<b>' + itemCount(pv) + '</b></button>' : '') +
