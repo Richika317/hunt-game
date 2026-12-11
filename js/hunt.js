@@ -845,7 +845,7 @@ const reviveTime = dn => 5 + 2 * Math.max(0, (dn || 1) - 1);
 // 近くでダウンしている仲間(同じ狩り場)
 function downedNear() { if (!net || P.hp <= 0) return null; let best = null, bd = 80; for (const r of remotes.values()) { if (r.hp > 0 || (r.zn || 0) !== (P.zone === 'camp' ? 1 : 0)) continue; const d = Math.hypot(r.x - P.x, r.y - P.y); if (d < bd) { bd = d; best = r; } } return best; }
 function startRevive(r) { P.act = { k: 'revive', t: 0, dur: 999, id: r.id, need: reviveTime(r.dn) }; P.buf = null; P.a = Math.atan2(r.y - P.y, r.x - P.x); P.face = r.x < P.x ? -1 : 1; say(r.name + ' を起こしている…(回避でやめる)'); }
-function revived() { if (P.hp > 0) return; Object.assign(P, { hp: P.maxHp * .5, red: 0, st: 100, inv: 2, act: null, buf: null }); fxs('mg_heal', P.x, P.y, 50, 150, 1.1, { fadeIn: 1, hold: .5 }); sfx('heal'); announce('仲間に起こしてもらった!'); }
+function revived() { if (P.hp > 0) return; Object.assign(P, { hp: 1, red: 0, st: 100, inv: 2, act: null, buf: null }); fxs('mg_heal', P.x, P.y, 50, 150, 1.1, { fadeIn: 1, hold: .5 }); sfx('heal'); announce('仲間に起こしてもらった!'); }
 
 // ホストから届いた攻撃(自分に当たるか確かめる)
 // 大剣の溜めの光の色: 0・1段階目はそのまま、2段階目オレンジ、3段階目赤
