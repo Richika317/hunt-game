@@ -617,3 +617,12 @@ img{-webkit-user-drag:none;user-drag:none}
 #lstack{position:absolute;left:10px;bottom:56px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;zoom:var(--ui);z-index:6;pointer-events:none}
 #lstack #stamps{pointer-events:auto}
 #lstack #party{position:static;zoom:1;max-height:none}
+/* 錬金: 名前の下に説明、その下に必要な素材を1つずつ改行。作れないボタンは暗くして押せない */
+.list.craft .cinfo{display:flex;flex-direction:column;gap:2px}
+.list.craft .cinfo small{color:#d8c8a8}
+.list.craft .cost{display:flex;flex-direction:column;align-items:flex-start;gap:1px;margin-top:3px}
+.sbtn:disabled{opacity:.45;filter:grayscale(.6);pointer-events:none}
+/* 自宅の見た目: 左のハンターの枠は上下いっぱい */
+.homepv{align-self:stretch;display:flex;align-items:stretch}
+.homepv .pv.big{width:auto;height:min(78vh,600px);max-width:100%;object-fit:contain}
+.sbtn.key:disabled,.sbtn:disabled{background:#3a3228!important;color:#7a6e5a!important;box-shadow:none!important}

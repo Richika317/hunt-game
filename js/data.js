@@ -246,13 +246,18 @@ export const RANK_BOSS = ['', 'ゴーレム', 'オーク族長', '紅蓮竜', '�
 export const quest = id => QUESTS.find(q => q.id === id);
 
 // 見た目に関わる装備だけを取り出す(マルチで他の人に送る)
-export const gearOf = st => ({ w: st.equip.w, wl: st.lv[st.equip.w] || 0, g: st.equip.g, b: st.equip.b, k: st.equip.k, f: st.equip.f });
+// 重ね着(st.layer): 見た目だけ別の持っている装備にする。武器は同じ種類のときだけ。e に本当の装備(調べる画面の「装備」タブ用)
+export const gearOf = st => { const e = st.equip, L = st.layer || {}, ok = k => L[k] && L[k] !== e[k] && (st.owned || []).includes(L[k]) && (k !== 'w' || L.w.slice(0, 2) === e.w.slice(0, 2));
+  const o = { w: e.w, wl: st.lv[e.w] || 0, g: e.g, b: e.b, k: e.k, f: e.f }, ly = ['w', 'g', 'b', 'k', 'f'].filter(ok);
+  if (ly.length) { o.e = { ...o }; for (const k of ly) o[k] = L[k]; if (ly.includes('w')) o.wl = 0; }
+  return o; };
 export const cleanGear = g => {
   const o = { w: 'gs0', wl: 0, g: 'g0', b: 'b0', k: 'k0', f: 'f0' };
   if (!g || typeof g !== 'object') return o;
   if (WEAPONS.some(w => w.id === g.w)) o.w = g.w; else if (/^w[0-3]$/.test(g.w || '')) o.w = 'gs' + g.w[1];
   for (const k of ['g', 'b', 'k', 'f']) if (ARMORS.some(a => a.id === g[k] && a.slot === k)) o[k] = g[k];
   o.wl = Math.max(0, Math.min(MAX_LV, g.wl | 0));
+  if (g.e && typeof g.e === 'object' && !g.e.e) o.e = cleanGear(g.e);
   return o;
 };
 export const lookOf = (ap, g) => ({ ap: cleanAp(ap), ...cleanGear(g) });

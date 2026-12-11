@@ -17,7 +17,7 @@ const BASE = ['gs0', 'db0', 'kt0', 'ax0', 'mg0', 'bw0', 'rp0', 'sp0', 'g0', 'b0'
 // stats には記録のほかに、所持金・装備・見た目なども入れる(保護ルールを変えずに済むように)
 const blank = () => ({ items: {}, stats: {
   clears: 0, fails: 0, best: null, rev: 0, savedAt: 0,
-  zenny: 500, owned: [...BASE], equip: { w: 'gs0', g: 'g0', b: 'b0', k: 'k0', f: 'f0' }, lv: {}, ap: { s: 'f', h: 'long', c: '#e8e8f0' }, potG: 0, hname: '', gems: [], sock: {}, book: {}, rooms: [], hr: 1, hn: 0, pouch: { 'ポーション': 10 }, farm: [], sel: '', presets: [], ipresets: [],
+  zenny: 500, owned: [...BASE], equip: { w: 'gs0', g: 'g0', b: 'b0', k: 'k0', f: 'f0' }, lv: {}, ap: { s: 'f', h: 'long', c: '#e8e8f0' }, potG: 0, hname: '', gems: [], sock: {}, book: {}, rooms: [], hr: 1, layer: {}, hn: 0, pouch: { 'ポーション': 10 }, farm: [], sel: '', presets: [], ipresets: [],
 } });
 
 // 読み込んだデータを安全な形にそろえる
@@ -70,7 +70,10 @@ function norm(d) {
   if (Array.isArray(s.presets)) b.stats.presets = s.presets.slice(0, 100).map(p => {
     if (!p || typeof p !== 'object' || !p.e) return null; const e = {}; for (const k of ['w', 'g', 'b', 'k', 'f']) if (typeof p.e[k] === 'string' && p.e[k].length < 8) e[k] = p.e[k];
     const sk = {}; if (p.sk && typeof p.sk === 'object') for (const [id, arr] of Object.entries(p.sk)) if (id.length < 8 && Array.isArray(arr)) sk[id] = arr.slice(0, 3).map(u => typeof u === 'string' ? u.slice(0, 24) : null);
-    return { n: nm(p.n), e, sk }; });
+    const ly = {}; if (p.ly && typeof p.ly === 'object') for (const k of ['w', 'g', 'b', 'k', 'f']) if (typeof p.ly[k] === 'string' && p.ly[k].length < 8) ly[k] = p.ly[k];
+    return { n: nm(p.n), e, sk, ly }; });
+  // 重ね着(見た目だけ別の装備)
+  if (s.layer && typeof s.layer === 'object') { b.stats.layer = {}; for (const k of ['w', 'g', 'b', 'k', 'f']) if (typeof s.layer[k] === 'string' && s.layer[k].length < 8) b.stats.layer[k] = s.layer[k]; }
   if (Array.isArray(s.ipresets)) b.stats.ipresets = s.ipresets.slice(0, 10).map(p => { if (!p || typeof p !== 'object' || !p.it) return null; const it = {}; for (const [k, v] of Object.entries(p.it)) if (k.length < 40 && (v | 0) > 0) it[rn(k)] = Math.min(99, v | 0); return { n: nm(p.n), it }; });
   // ギルド酒場の入室履歴(新しい順に最大8件)
   if (Array.isArray(s.rooms)) b.stats.rooms = s.rooms.filter(r => r && /^[A-Z0-9]{4}$/.test(r.code)).slice(0, 8).map(r => ({ code: r.code, at: Number.isFinite(r.at) ? r.at : 0, host: typeof r.host === 'string' ? r.host.slice(0, 12) : '' }));
