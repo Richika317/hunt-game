@@ -93,7 +93,7 @@
   岩(assets/rocks): 岩場・投げる岩・持ち上げる岩・倒した後の岩の山。ゴーレムが突進でぶつかった岩場は砕けて消える(breakRock、マルチは rockbreak で同期)。
   村の地面・道・小物(sheet_town2)とギルド酒場の中(sheet_hall)も入れ替え済み: 草地・石畳・床は pat() で敷き詰め(明るすぎるので DIMG で前もって暗くする。外の地面も草地にして余白を出さない)、道は road() で帯に並べる。木は forest() で村・農場の外側を囲む(中には生やさない)。宝箱は近づくと開く。依頼係は掲示板の右横のカウンターの奥。掲示板は通り抜けない(town.js solids)。
   地面のタイル(sheet_floor: floor_wood/grass/stone/field)はつなぎ目なしの絵。村・酒場・キャンプ・ゴーレムの狩り場で使う。古い地面の絵は seamless() で端を混ぜて使う。
-  地面の飾り(js/deco.js): 花・草むら・茂み・キノコ・小石・切り株などを村・農場・キャンプ・草原の狩り場に散らす(建物・道・話しかける所はよける)。絵は assets/town/deco_<名前>.png(発注リストの sheet_deco、名前は deco.js の DECO)。花や草の16個(sheet_deco)は入れ替え済み。土地ごとの飾り(DECO_SETS: farm(届いて入れ済み。woodpile の代わりにススキ pampas)・camp(届いて入れ済み。firewood の代わりに麦わらの束 straw)・volcano・orc・wolf・knight、絵は deco_<土地>_<名前>.png、発注リストの 12章)は届いたら切って置くだけで出る。土地を足すたびに DECO_SETS と発注リストに足す。clover・leaves・puddle は平たいので人より下に描く。茂み・切り株・丸太はぶつかる(solid)。
+  地面の飾り(js/deco.js): 花・草むら・茂み・キノコ・小石・切り株などを村・農場・キャンプ・草原の狩り場に散らす(建物・道・話しかける所はよける)。絵は assets/town/deco_<名前>.png(発注リストの sheet_deco、名前は deco.js の DECO)。花や草の16個(sheet_deco)は入れ替え済み。土地ごとの飾り(DECO_SETS: farm(届いて入れ済み。woodpile の代わりにススキ pampas)・camp(届いて入れ済み。firewood の代わりに麦わらの束 straw)・volcano(届いて入れ済み)・orc・wolf・knight、絵は deco_<土地>_<名前>.png、発注リストの 12章)は届いたら切って置くだけで出る。土地を足すたびに DECO_SETS と発注リストに足す。clover・leaves・puddle は平たいので人より下に描く。茂み・切り株・丸太はぶつかる(solid)。
   クエスト開始の音は se_queststart(持ち主の電車のクラクションを音の高さ・速さ2倍に)。
   ポーション類を飲む音は se_drink(持ち主の飲む音を2倍速)。飲み終わって回復したら se_heal(ヒール魔法も)。強化系の飲み物(アタック・ディフェンス・スタミナ)は se_buff(ローグアセントの se_bup を2倍速、姉妹作と同じ)。
   チェストを開ける音は se_chestopen(se_chest を音の高さそのままで1.3倍速)。
