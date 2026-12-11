@@ -381,7 +381,7 @@ export function drawTown() {
   // 入れる所(酒場の扉・自宅・農場や村への道・酒場の出口)にうっすらワープの光
   for (const s of map.spots) if (WARPS.includes(s.id)) list.push({ y: s.y + 29, d: () => warpFx(s.x, (s.y + 30) * YS) });
   // 話せる人・調べられる物は細い白いふちで描く(人の絵は drawHunter が自分でふちをつける)
-  for (const s of map.spots) if (s.npc || s.deco || s.board || s.chest || s.plot || s.table || s.sign) list.push({ y: s.y, d: () => {
+  for (const s of map.spots) if (s.npc || s.deco || s.board || s.chest || s.plot || s.table || s.sign) list.push({ y: s.plot ? -1e9 : s.y, d: () => { // 畑はいつも人より下(地面と同じ)
     if (s.npc && !(s.pic && tImg('npc/' + s.pic))) { drawNPC(s); return; }
     const y = s.y * YS; if (s.chest) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(s.x + 3, y + 2, 32, 9); } // 影はふちの外
     setEdge('white'); NOSH = true; try { outlined(() => drawNPC(s), s.x - 170, y - 240, s.x + 260, y + 50, 1.1); } finally { NOSH = false; } } });

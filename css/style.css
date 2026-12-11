@@ -108,7 +108,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Goth
 #party .down{border-color:#ff4030}
 #party .down .pn{opacity:.55}
 #party .down i b{background:#a33}
-.touch #party{bottom:auto;top:calc(var(--hpn,2) * 24px + 130px);max-height:42%}
 /* メニューの中身 */
 .card .list{display:grid;gap:8px;text-align:left;margin:0 0 12px}
 .card .list li.gear{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#2a2318;border:1px solid #5a4630;border-radius:10px;padding:10px 12px;font-size:15px}
@@ -601,7 +600,7 @@ img{-webkit-user-drag:none;user-drag:none}
 #stb{display:none;position:absolute;left:10px;bottom:10px;width:64px;height:40px;font-size:12px;z-index:6;zoom:var(--ui)}
 .touch.stage.mp[data-scene~=hunt] #stb,.touch.stage.mp[data-scene~=hall] #stb{display:block}
 .touch.ston #stb{background:#e8c06acc;color:#2a1400}
-.touch #stamps{position:absolute;left:10px;bottom:56px;display:grid;grid-template-columns:repeat(2,max-content);gap:4px;z-index:6;zoom:var(--ui)} /* スマホ: 左下に横並びで折り返してまとめる(下の真ん中は持ち物が並ぶので) */
+#lstack #stamps{position:static;zoom:1;display:grid;grid-template-columns:repeat(2,max-content);gap:4px} /* スマホ: 左下に横並びで折り返してまとめる(下の真ん中は持ち物が並ぶので) */
 .stage:not(.mp) #stamps{display:none!important}
 #party{transition:opacity .25s,bottom .2s}
 .stage.ston:not(.touch) #stamps{display:grid!important;grid-template-columns:repeat(2,max-content);justify-content:end} /* パソコン: 定型文は2列(4段) */
@@ -610,8 +609,11 @@ img{-webkit-user-drag:none;user-drag:none}
 .ibar .ib.cur.none img{filter:grayscale(1) drop-shadow(0 2px 2px #000a)}
 .ibar .ib b{color:#1a1208;text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff,0 -1px 0 #fff,0 1px 0 #fff,-1px 0 0 #fff,1px 0 0 #fff} /* アイテムの個数は黒い字に白いふち */
 .touch #stamps button{min-height:26px;padding:0 8px;font-size:11px}
-.touch #party{max-height:calc(100% - var(--hpn,2) * 24px - 130px - 150px)} /* スマホ: 仲間の一覧はいつも同じ大きさ(下に定型文が出ても重ならない高さ) */
 /* スマホ: 狩りの記録は右上の時間の下に3行まで(左の仲間の一覧と重ならないように) */
 .touch #hlog{position:absolute;right:12px;top:calc(var(--hpn,2) * 24px + 52px);align-items:flex-end;zoom:var(--ui);margin:0;color:#f3ead6;text-shadow:0 1px 2px #000;z-index:2}
 .touch #hlog div:nth-last-child(n+4){display:none}
 .stage:not([data-scene~=hunt]) #hlog{display:none}
+/* スマホ: 左下に仲間の一覧(パソコンと同じ)、その上に定型文。定型文ボタンの上から縦に積む */
+#lstack{position:absolute;left:10px;bottom:56px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;zoom:var(--ui);z-index:6;pointer-events:none}
+#lstack #stamps{pointer-events:auto}
+#lstack #party{position:static;zoom:1;max-height:none}

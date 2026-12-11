@@ -828,7 +828,7 @@ function renderStamps() { $('stamps').innerHTML = settings.phrases.map((t, i) =>
 $('stamps').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (b) { sayPhrase(+b.dataset.st); b.blur(); } });
 // スマホ: 左下の「定型文」ボタンで定型文を出す/しまう(押すと発言)。定型文の並びはボタンの上に出す
 $('stb').addEventListener('click', e => { e.preventDefault(); stage.classList.toggle('ston'); sfx('tick'); });
-if (matchMedia('(pointer:coarse)').matches) { stage.appendChild($('stamps')); stage.appendChild($('hlog')); } // スマホ: 狩りの記録は右上(時間の下)へ。左は仲間の一覧
+if (matchMedia('(pointer:coarse)').matches) { const ls = document.createElement('div'); ls.id = 'lstack'; ls.append($('stamps'), $('party')); stage.appendChild(ls); stage.appendChild($('hlog')); } // スマホ: 左下に仲間の一覧、その上に定型文(縦に積む) // スマホ: 狩りの記録は右上(時間の下)へ。左は仲間の一覧
 renderStamps();
 
 // ---------- キー ----------
