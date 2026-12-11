@@ -17,13 +17,13 @@ const rnd = seeded(5);
 const VILLAGE = {
   id: 'village', name: 'ナギの村', W: 1600, H: 1100, spawn: { x: 800, y: 700 }, ground: '#6f8f3e',
   buildings: [
-    { x: 800, y: 250, w: 380, d: 120, h: 150, roof: '#7a3a24', wall: '#c8a878', label: 'ギルド酒場', big: 1, img: 'tavern', iw: 520 },
-    { x: 400, y: 360, w: 260, d: 100, h: 110, roof: '#3e4652', wall: '#9a8f80', label: '鍛冶屋', chimney: 1, img: 'smith', iw: 360 },
-    { x: 1200, y: 360, w: 220, d: 90, h: 90, roof: '#b8452e', wall: '#d8c09a', label: 'アイテム屋', stall: 1, img: 'shop', iw: 300 },
-    { x: 380, y: 860, w: 220, d: 100, h: 100, roof: '#8a6a3a', wall: '#e0cfa8', label: '自宅', img: 'home', iw: 290 },
+    { x: 800, y: 250, w: 380, d: 120, h: 150, roof: '#7a3a24', wall: '#c8a878', label: 'ギルド酒場', big: 1, img: 'tavern', iw: 420 },
+    { x: 400, y: 360, w: 260, d: 100, h: 110, roof: '#3e4652', wall: '#9a8f80', label: '鍛冶屋', chimney: 1, img: 'smith', iw: 300 },
+    { x: 1200, y: 360, w: 220, d: 90, h: 90, roof: '#b8452e', wall: '#d8c09a', label: 'アイテム屋', stall: 1, img: 'shop', iw: 250 },
+    { x: 380, y: 860, w: 220, d: 100, h: 100, roof: '#8a6a3a', wall: '#e0cfa8', label: '自宅', img: 'home', iw: 240 },
   ],
   spots: [
-    { id: 'hall', x: 800, y: 270, r: 60, label: 'ギルド酒場に入る' },
+    { id: 'hall', x: 843, y: 270, r: 60, label: 'ギルド酒場に入る' }, // 絵の扉の前
     { id: 'smith', x: 400, y: 420, r: 60, label: '鍛冶屋の親方', pic: 'npc_smith', npc: { ap: { s: 'm', h: 'short', c: '#e8e8f0' }, g: 'g2', b: 'b0', k: 'k0', f: 'f2' } },
     { id: 'shop', x: 1200, y: 410, r: 60, label: 'アイテム屋', pic: 'npc_shop', npc: { ap: { s: 'f', h: 'bob', c: '#c8742a' }, g: 'g0', b: 'b0', k: 'k0', f: 'f0' } },
     { id: 'home', x: 380, y: 880, r: 60, label: '自宅' },
@@ -36,7 +36,7 @@ const VILLAGE = {
 };
 const FARM = {
   id: 'farm', name: '農場', W: 1200, H: 820, spawn: { x: 120, y: 560 }, ground: '#7a9a46',
-  buildings: [{ x: 960, y: 260, w: 240, d: 90, h: 100, roof: '#6a4a2a', wall: '#d8c09a', label: '納屋', img: 'home', iw: 300 }],
+  buildings: [{ x: 960, y: 260, w: 240, d: 90, h: 100, roof: '#6a4a2a', wall: '#d8c09a', label: '納屋', img: 'home', iw: 250 }],
   spots: [
     ...Array.from({ length: PLOTS }, (_, i) => ({ id: 'plot' + i, i, x: 300 + (i % 3) * 170, y: 380 + Math.floor(i / 3) * 190, r: 60, label: '畑 ' + (i + 1), plot: 1 })),
     { id: 'craft', x: 960, y: 330, r: 60, label: '錬金台', table: 1 },
@@ -73,8 +73,8 @@ for (let i = 0; i < 60; i++) {
 for (const [x, y] of [[560, 440], [600, 450], [1060, 430], [1340, 440], [520, 900], [1080, 880]]) VILLAGE.props.push({ k: 'barrel', x, y, solid: 14 });
 for (const [x, y] of [[660, 560], [940, 560], [660, 840], [940, 840]]) VILLAGE.props.push({ k: 'lamp', x, y, solid: 8 });
 VILLAGE.props.push({ k: 'well', x: 800, y: 700 - 90, solid: 34 });
-VILLAGE.props.push({ k: 'pic', p: 'gem_tent', x: 1090, y: 650, w: 200 });
-for (let i = 0; i < 7; i++) FARM.props.push({ k: 'pic', p: 'fence', x: 230 + i * 92, y: 770, w: 100 });
+VILLAGE.props.push({ k: 'pic', p: 'gem_tent', x: 1080, y: 650, w: 150 });
+for (let i = 0; i < 9; i++) FARM.props.push({ k: 'pic', p: 'fence', x: 230 + i * 72, y: 770, w: 80 });
 for (const [x, y] of [[300, 420], [800, 420], [300, 600], [800, 600]]) HALL.props.push({ k: 'table', x: x + 0, y, solid: 50 });
 HALL.props.push({ k: 'table', x: 1000, y: 420, solid: 50 });
 
@@ -213,8 +213,8 @@ function drawBuilding(b) {
 function drawProp(p) {
   const y = p.y * YS, t = performance.now();
   if (p.k === 'pic') { if (p.w) foot('town/' + p.p, p.x, y + 6, p.w); return; }
-  if (p.k === 'tree' && foot('town/tree', p.x, y + 8, p.r * 3.2)) return;
-  if (p.k === 'well' && foot('town/well', p.x, y + 8, 110)) return;
+  if (p.k === 'tree' && foot('town/tree', p.x, y + 8, p.r * 2.6)) return;
+  if (p.k === 'well' && foot('town/well', p.x, y + 8, 85)) return;
   if (p.k === 'tree') {
     ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(p.x + 5, y + 2, p.r * .8, p.r * .28);
     ctx.fillStyle = '#4a3420'; ctx.fillRect(p.x - 6, y - 30, 12, 30);
@@ -253,7 +253,7 @@ function drawNPC(s) {
     }
     return;
   }
-  if (s.table && foot('town/alchemy', s.x, y + 10, 130)) return;
+  if (s.table && foot('town/alchemy', s.x, y + 10, 100)) return;
   if (s.table) { ctx.fillStyle = '#6a4424'; ctx.fillRect(s.x - 40, y - 26, 8, 26); ctx.fillRect(s.x + 32, y - 26, 8, 26); ctx.fillStyle = '#8a5c30'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2; ctx.fillRect(s.x - 46, y - 34, 92, 12); ctx.strokeRect(s.x - 46, y - 34, 92, 12);
     ctx.fillStyle = '#6fd36a'; ell(s.x - 22, y - 42, 6, 8); ctx.fillStyle = '#5a8ae0'; ell(s.x, y - 44, 5, 10); ctx.fillStyle = '#d8c8a8'; ell(s.x + 22, y - 40, 9, 5); return; }
   if (s.sign) { ctx.fillStyle = '#5a3e22'; ctx.fillRect(s.x - 3, y - 50, 6, 50); ctx.fillStyle = '#8a5c30'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2; ctx.fillRect(s.x - 34, y - 62, 68, 22); ctx.strokeRect(s.x - 34, y - 62, 68, 22);
@@ -265,13 +265,13 @@ function drawNPC(s) {
     ctx.fillStyle = '#e0c060'; ctx.fillRect(s.x - 32, y - 32, 64, 4); ctx.fillRect(s.x - 4, y - 34, 8, 12); ctx.fillRect(s.x - 30, y - 12, 60, 3);
     return;
   }
-  if (s.board && foot('town/board', s.x, y + 6, 140)) { /* 掲示板の絵 */ }
+  if (s.board && foot('town/board', s.x, y + 6, 105)) { /* 掲示板の絵 */ }
   else if (s.board) {
     ctx.fillStyle = '#5a3e22'; ctx.fillRect(s.x - 56, y - 70, 8, 70); ctx.fillRect(s.x + 48, y - 70, 8, 70);
     ctx.fillStyle = '#8a5c30'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2; ctx.fillRect(s.x - 60, y - 110, 120, 60); ctx.strokeRect(s.x - 60, y - 110, 120, 60);
     ctx.fillStyle = '#f0e4c8'; for (let i = 0; i < 5; i++) ctx.fillRect(s.x - 50 + i * 21, y - 102 + (i % 2) * 8, 16, 22);
   }
-  if (s.pic && tImg('npc/' + s.pic)) { const fc = s.x > 800 ? -1 : 1, H = s.pic === 'npc_farm' ? 92 : s.pic === 'npc_smith' ? 116 : 108, im = tImg('npc/' + s.pic); foot('npc/' + s.pic, s.x + (s.board ? 80 : 0), y + 4, H * im.width / im.height, fc > 0); return; } // 村の人の絵(左向きの絵なので、右を向くときは反転)
+  if (s.pic && tImg('npc/' + s.pic)) { const fc = s.x > 800 ? -1 : 1, H = s.pic === 'npc_farm' ? 80 : s.pic === 'npc_smith' ? 104 : 98, im = tImg('npc/' + s.pic); foot('npc/' + s.pic, s.x + (s.board ? 80 : 0), y + 4, H * im.width / im.height, fc > 0); return; } // 村の人の絵(左向きの絵なので、右を向くときは反転)
   if (s.npc) drawHunter(s.x + (s.board ? 80 : 0), y, { face: s.x > 800 ? -1 : 1, act: null, moving: false, walk: 0 }, { ap: s.npc.ap, w: null, g: s.npc.g, b: s.npc.b, k: s.npc.k, f: s.npc.f });
 }
 export function drawTown() {
@@ -285,7 +285,7 @@ export function drawTown() {
     ctx.fillStyle = '#a89070'; ell(800, 640, 260, 220);
     ctx.strokeStyle = 'rgba(80,60,40,.25)'; ctx.lineWidth = 2; for (let r = 40; r < 260; r += 36) { ctx.beginPath(); ctx.ellipse(800, 640, r, r * .85, 0, 0, TAU); ctx.stroke(); }
     ctx.strokeStyle = '#9a8060'; ctx.lineWidth = 60; ctx.lineCap = 'round';
-    for (const [x, y] of [[400, 440], [1200, 440], [380, 900], [1200, 900], [800, 300], [1600, 640]]) { ctx.beginPath(); ctx.moveTo(800, 640); ctx.lineTo(x, y); ctx.stroke(); }
+    for (const [x, y] of [[400, 440], [1200, 440], [380, 900], [1200, 900], [843, 290], [1600, 640]]) { ctx.beginPath(); ctx.moveTo(800, 640); ctx.lineTo(x, y); ctx.stroke(); }
   } else if (map === HALL) {
     ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 2; for (let y = 0; y < map.H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(map.W, y); ctx.stroke(); }
     ctx.fillStyle = '#8a2a22'; ctx.fillRect(470, 250, 160, 470);
@@ -312,3 +312,4 @@ export function drawTown() {
 }
 export function setTownLook(av, gear, name) { if (T) { T.look = lookOf(av, gear); T.name = name; } }
 export const townDebug = () => T && { x: Math.round(T.x), y: Math.round(T.y), goto: T.goto && { x: T.goto.x, y: T.goto.y, s: T.goto.spot && T.goto.spot.id }, near: near && near.id };
+export const debugPos = (x, y) => { if (T) { T.x = x; T.y = y; T.goto = null; } }; // 試験用
