@@ -749,11 +749,11 @@ function hurt(d, kb, sx, sy) {
   }
   // 受け流し(刀): 構えから右を合わせると、弾いてカウンター。カウンターストックが1つたまる
   if (A && !A.spam && A.counter && A.t >= A.counter[0] && A.t < A.counter[1]) {
-    P.stock = Math.min(STOCK_MAX, P.stock + 1); clang('カウンター! (ストック ' + P.stock + ')'); P.inv = .25; startMove('ktCs'); P.defT = G.time; return;
+    P.stock = Math.min(STOCK_MAX, P.stock + 1); clang('カウンター! (ストック ' + P.stock + ')'); P.inv = Math.max(P.inv, JUST_INV); startMove('ktCs'); P.defT = G.time; return;
   }
   // ガード(大剣・斧): 押した直後に受けるとジャストガード(ノーダメージで強化)
   if (A && A.k === 'jg' && front) {
-    if (A.t < .2 && !A.spam) { justOK('ジャストガード!'); clang(); A.t = .26; A.brace = .5; A.dur = Math.max(A.dur, A.t + .5); P.inv = .4; const a = Math.atan2(P.y - sy, P.x - sx); P.x += Math.cos(a) * 16; P.y += Math.sin(a) * 16; return; } // モンスターはのけぞらせない(止めない) // 踏ん張って受け止めた姿のまま
+    if (A.t < .2 && !A.spam) { justOK('ジャストガード!'); clang(); A.t = .26; A.brace = .5; A.dur = Math.max(A.dur, A.t + .5); P.inv = Math.max(P.inv, JUST_INV); const a = Math.atan2(P.y - sy, P.x - sx); P.x += Math.cos(a) * 16; P.y += Math.sin(a) * 16; return; } // モンスターはのけぞらせない(止めない) // 踏ん張って受け止めた姿のまま
     A.brace = .4; A.dur = Math.max(A.dur, A.t + .4);
     P.st -= 20; P.hp -= Math.round(d * .3 * (1 - P.def)); P.inv = .5; sfx('hit'); FX.shake = Math.max(FX.shake, 5); const a = Math.atan2(P.y - sy, P.x - sx); P.x += Math.cos(a) * 40; P.y += Math.sin(a) * 40; return;
   }
@@ -773,7 +773,8 @@ function hurt(d, kb, sx, sy) {
   P.tired = 0;
 }
 // ジャスト成功の演出と強化(6秒間、攻撃 +25%)
-function justOK(msg) {
+const JUST_INV = 1;
+function justOK(msg) { P.inv = Math.max(P.inv, JUST_INV); // ジャストガード・ジャスト回避・カウンターが決まったら1秒無敵
   (G.jlog = G.jlog || []).push(msg);
   say(msg); sfx('clear'); // 攻撃力アップはなし(あとで宝石のスキルにする)
   // 派手な演出: 白い閃光・色の衝撃波・放射線・大きな文字・一瞬寄るカメラ
@@ -832,7 +833,7 @@ function checkStrike(m) {
   else if (m.kind === 'roar') { sfx('roar'); const pa = P.act; if (d < 430 * AR && P.hp > 0 && P.inv <= 0) {
       // 咆哮もジャストできる: 波紋が縁に届く瞬間に回避・ガード・カウンター
       if (pa && !pa.spam && (pa.k === 'roll' && pa.t < .2 && ['db', 'bw', 'rp', 'kt'].includes(P.wt) || pa.k === 'jg' && pa.t < .2 || pa.just && pa.t >= pa.just[0] && pa.t < pa.just[1] || pa.counter && pa.t >= pa.counter[0] && pa.t < pa.counter[1] || pa.parry && pa.t >= pa.parry[0] && pa.t < pa.parry[1])) {
-        G.dodge++; justOK(pa.k === 'jg' ? 'ジャストガード!' : pa.counter ? 'カウンター!' : pa.parry ? '相殺!' : 'ジャスト回避!'); P.inv = .4; // ジャスト回避はジャスト回避を持つ武器(短剣・弓・レイピア・刀)だけ
+        G.dodge++; justOK(pa.k === 'jg' ? 'ジャストガード!' : pa.counter ? 'カウンター!' : pa.parry ? '相殺!' : 'ジャスト回避!'); P.inv = Math.max(P.inv, JUST_INV); // ジャスト回避はジャスト回避を持つ武器(短剣・弓・レイピア・刀)だけ
         if (!pa.k.startsWith('jg') && !pa.counter && !pa.parry && MOVES[P.wt].stock === '回避') P.stock = Math.min(STOCK_MAX, P.stock + (pa.k === 'rpE' || pa.k === 'bwB' ? 2 : 1));
       } else if (!(pa && (pa.k === 'roll' || pa.k === 'down' || pa.k === 'dead'))) { P.act = { k: 'ears', t: 0, dur: 1.3 }; P.buf = null; } } }
 }
