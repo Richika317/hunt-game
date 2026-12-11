@@ -2,7 +2,7 @@
 // マルチでは部屋主(ホスト)がモンスターを計算し、他の人にはその状態を送る。
 // 自分のハンターの当たり判定は各自のブラウザで行う。
 import { $, ctx, TAU, YS, V, cl, ad, ell, fmt, seeded, inp, running, K, say, clearLog, FX, resetFX, burst, num, stepFX,
-  drawFXGround, drawFXAir, drawFXLines, setEdge, follow, beginWorld, view, nameTag, bubble, gfx, spr, fxs, cachedImg, cam, outlined } from './core.js';
+  drawFXGround, drawFXAir, drawFXLines, setEdge, follow, beginWorld, view, nameTag, bubble, gfx, spr, fxs, cachedImg, cam, outlined, warpFx } from './core.js';
 import { drawHunter, drawGolem, golemHitParts, GOLEM_PARTS, drawWeapon, drawDragon, dragonHitParts, DRAGON_PARTS, dragonMouth, drawOrc, orcHitParts, ORC_PARTS, drawWolf, wolfHitParts, WOLF_PARTS, drawKnight, knightHitParts, KNIGHT_PARTS } from './sprites.js';
 // モンスターごとの描き方・当たり判定・部位・呼び名(体の型の仕組み)。新しいモンスターはここに足す
 const MDEF = {
@@ -1874,6 +1874,7 @@ function campProps(list, now) {
     if (near) { ctx.strokeStyle = 'rgba(255,220,140,' + (.5 + .3 * Math.sin(now / 200)) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(CAMP_CHEST.x, CAMP_CHEST.y * YS + 6, 50, 16, 0, 0, TAU); ctx.stroke(); }
   } });
   list.push({ y: CAMP_EXIT.y - 70, d: () => signTo(CW - 160, CAMP_EXIT.y - 70, '狩り場へ') });
+  list.push({ y: CAMP_EXIT.y - 1, d: () => warpFx(CW - 45, CAMP_EXIT.y * YS, 44) }); // 狩り場への出口にうっすらワープの光
 }
 function uiImg(n) { return cachedImg('assets/' + (n.includes('/') ? n : 'ui/' + n) + '.png'); }
 for (const n of ['floor_knight', 'floor_knight2', 'kn_wall1', 'kn_wall2', 'kn_pillar1', 'kn_pillar2', 'kn_statue', 'kn_brazier', 'floor_wolf', 'floor_wolf2', 'wf_tree1', 'wf_tree2', 'wf_bluetree', 'wf_shrine', 'floor_orc', 'of_fence', 'of_gate', 'of_hut', 'of_tower', 'of_bonepile', 'of_pine1', 'of_pine2', 'floor_volcano', 'v_lava1', 'v_lava2', 'v_crag1', 'v_crag2', 'v_wall', 'v_haze']) cachedImg('assets/town/' + n + '.png');

@@ -254,6 +254,18 @@ export function nameTag(x, y, text, color) {
   if (im) ctx.drawImage(im, x - w / 2, y - 19, w, 24); else { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.roundRect(x - w / 2 + 11, y - 15, w - 22, 18, 9); ctx.fill(); }
   ctx.fillStyle = color || '#fff'; ctx.fillText(text, x, y - 3);
 }
+// 入れる所(扉・道の出口)のうっすらしたワープの光: 地面の淡い輪と、上へ昇っていく光の粒。x,y は地面(画面の座標)
+export function warpFx(x, y, R = 34, col = '160,220,255') {
+  const t = performance.now() / 1000;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(x, y, 2, x, y, R); g.addColorStop(0, 'rgba(' + col + ',.22)'); g.addColorStop(.7, 'rgba(' + col + ',.1)'); g.addColorStop(1, 'rgba(' + col + ',0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, R, R * .38, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(' + col + ',' + (.18 + .08 * Math.sin(t * 2.4)) + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x, y, R * .82, R * .31, 0, 0, Math.PI * 2); ctx.stroke();
+  for (let i = 0; i < 12; i++) { const ph = (t * .45 + i / 12 + (i * .37) % .2) % 1, ox = Math.sin(i * 7.31) * R * .75, a = Math.sin(ph * Math.PI) * .55, py = y + Math.cos(i * 3.1) * R * .2 - ph * 70, r = 1.4 + (i % 3) * .6;
+    ctx.fillStyle = 'rgba(' + col + ',' + a * .5 + ')'; ctx.beginPath(); ctx.arc(x + ox + Math.sin(t * 2 + i) * 3, py, r * 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,' + a + ')'; ctx.beginPath(); ctx.arc(x + ox + Math.sin(t * 2 + i) * 3, py, r, 0, Math.PI * 2); ctx.fill(); }
+  ctx.restore();
+}
 // マルチの名札: ランク・武器の種類のアイコン・名前
 export function rankTag(x, y, text, hr, wt, color) {
   ctx.font = '700 12px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center';

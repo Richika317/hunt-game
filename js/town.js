@@ -1,6 +1,6 @@
 // 村とギルド酒場。歩き回って施設や人に話しかける。ギルド酒場では他のハンターと同じ部屋にいる。
 import { settings } from './controls.js';
-import { ctx, TAU, YS, cl, ell, seeded, inp, running, follow, beginWorld, view, nameTag, rankTag, bubble, outlined, stepFX, drawFXAir, cachedImg, setEdge } from './core.js';
+import { ctx, TAU, YS, cl, ell, seeded, inp, running, follow, beginWorld, view, nameTag, rankTag, bubble, outlined, warpFx, stepFX, drawFXAir, cachedImg, setEdge } from './core.js';
 import { drawHunter } from './sprites.js';
 // 村の建物と人の絵(assets/town, assets/npc。持ち主が描いた絵)
 function tImg(p) { return cachedImg('assets/' + p + '.png'); }
@@ -299,6 +299,7 @@ function drawProp(p) {
     ctx.fillStyle = '#d8c080'; ell(p.x - 18, y - 32, 8, 5); ctx.fillStyle = '#c8a060'; ell(p.x + 16, y - 30, 7, 4);
   }
 }
+const WARPS = ['hall', 'home', 'tofarm', 'tovillage', 'exit'];
 let NOSH = false; // ふちをつけて描くときは影を描かない(影までふちがつくため)
 function drawNPC(s) {
   const y = s.y * YS;
@@ -377,6 +378,8 @@ export function drawTown() {
   const list = [];
   for (const b of map.buildings) list.push({ y: b.y, d: () => drawBuilding(b) });
   for (const p of map.props) if (p.x > vw.x - 100 && p.x < vw.x + vw.w + 100) list.push({ y: p.k === 'deco' && p.d.flat ? -1e5 + p.y : p.y, d: () => drawProp(p) }); // 平たい飾りは一番下
+  // 入れる所(酒場の扉・自宅・農場や村への道・酒場の出口)にうっすらワープの光
+  for (const s of map.spots) if (WARPS.includes(s.id)) list.push({ y: s.y + 29, d: () => warpFx(s.x, (s.y + 30) * YS) });
   // 話せる人・調べられる物は細い白いふちで描く(人の絵は drawHunter が自分でふちをつける)
   for (const s of map.spots) if (s.npc || s.deco || s.board || s.chest || s.plot || s.table || s.sign) list.push({ y: s.y, d: () => {
     if (s.npc && !(s.pic && tImg('npc/' + s.pic))) { drawNPC(s); return; }
