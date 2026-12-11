@@ -217,26 +217,26 @@ export const SHOP = [
 // そのランクの普通のクエストを5回クリアすると、そのランクの緊急クエストが出る(URGENT_NEED)。10階層ごとのボス(姉妹作と同じ順)が緊急クエストのボス
 export const URGENT_NEED = 5;
 export const QUESTS = [
+  // 普通のクエストはモンスターをゲームに入れた順にランクへ(持ち主の希望): HR1 ゴーレム → HR2 紅蓮竜 → HR3 オーク族長 → HR4 影狼・堕ちた騎士(HR5 ができるまでは騎士もここ)
+  // 緊急クエストは姉妹作の10階層ごとのボスの順(RANK_BOSS)
   // HR1
-  { id: 'q_wolf', rank: 1, name: '影狼討伐', stars: 1, monster: 'wolf', limit: 900, reward: 600, hpMul: .7, dmgMul: .75, desc: '月夜の森にひそむ影狼を討伐せよ。影にまぎれて素早く襲ってくる', gems: [0, 1], gemP: .2 },
-  { id: 'q_knight', rank: 1, name: '堕ちた騎士討伐', stars: 1, monster: 'knight', limit: 900, reward: 650, hpMul: .7, dmgMul: .75, desc: '崩れた城跡をさまよう、黒い鎧の騎士を討伐せよ', gems: [0, 1], gemP: .2 },
-  { id: 'q_golem', rank: 1, urgent: 1, name: '【緊急】岩巨人ゴーレム', stars: 2, monster: 'golem', limit: 900, reward: 1000, desc: '岩場に岩巨人が現れた! 倒せばハンターランクが上がる', gems: [0, 1], gemP: .4 },
+  { id: 'q_golem2', rank: 1, name: '岩巨人ゴーレム討伐', stars: 1, monster: 'golem', limit: 900, reward: 600, hpMul: .8, dmgMul: .85, desc: '岩場に現れた岩巨人を討伐せよ', gems: [0, 1], gemP: .2 },
+  { id: 'q_golem', rank: 1, urgent: 1, name: '【緊急】岩巨人ゴーレム', stars: 2, monster: 'golem', limit: 900, reward: 1000, hpMul: 1.2, desc: '怒り狂った岩巨人が村の近くに! 倒せばハンターランクが上がる', gems: [0, 1], gemP: .4 },
   // HR2
-  { id: 'q_golem2', rank: 2, name: '岩巨人ゴーレム討伐', stars: 3, monster: 'golem', limit: 900, reward: 900, desc: '岩場に現れた岩巨人を討伐せよ', gems: [0, 1], gemP: .25 },
-  { id: 'q_wolf2', rank: 2, name: '影狼討伐', stars: 3, monster: 'wolf', limit: 900, reward: 1100, desc: '月夜の森の影狼。前より力をつけている', gems: [0, 1], gemP: .28 },
-  { id: 'q_knight2', rank: 2, name: '堕ちた騎士討伐', stars: 3, monster: 'knight', limit: 900, reward: 1200, desc: '城跡の黒い騎士。盾の構えに気をつけろ', gems: [0, 1], gemP: .28 },
+  { id: 'q_dragon2', rank: 2, name: '紅蓮竜討伐', stars: 3, monster: 'dragon', limit: 900, reward: 1100, hpMul: .85, dmgMul: .9, desc: '火山のふもとに降り立った紅蓮竜を討伐せよ', gems: [0, 1], gemP: .25 },
   { id: 'q_orc', rank: 2, urgent: 1, name: '【緊急】オーク族長', stars: 4, monster: 'orc', limit: 900, reward: 1800, desc: 'オークの族長が森のとりでで暴れている! 倒せばハンターランクが上がる', gems: [0, 1], gemP: .45 },
   // HR3
   { id: 'q_orc2', rank: 3, name: 'オーク族長討伐', stars: 5, monster: 'orc', limit: 900, reward: 1400, desc: '森のとりでを根城にするオークの族長を討伐せよ', gems: [0, 1], gemP: .3 },
   { id: 'q_golem_hr', rank: 3, name: '【上級】岩巨人ゴーレム討伐', stars: 5, monster: 'golem', limit: 900, reward: 2000, hpMul: 2.2, dmgMul: 1.4, desc: '強くなった岩巨人。未鑑定の宝石が必ず手に入る', gems: [1, 2], gemP: 1 },
-  { id: 'q_wolf_hr', rank: 3, name: '【上級】影狼討伐', stars: 5, monster: 'wolf', limit: 900, reward: 2400, hpMul: 1.8, dmgMul: 1.3, desc: '紫の眼を燃やす影狼。未鑑定の宝石が必ず手に入る', gems: [1, 2], gemP: 1 },
-  { id: 'q_dragon', rank: 3, urgent: 1, name: '【緊急】紅蓮竜', stars: 6, monster: 'dragon', limit: 900, reward: 2600, desc: '火山のふもとに紅蓮竜が降り立った! 倒せばハンターランクが上がる', gems: [0, 1], gemP: .5 },
+  { id: 'q_dragon', rank: 3, urgent: 1, name: '【緊急】紅蓮竜', stars: 6, monster: 'dragon', limit: 900, reward: 2600, hpMul: 1.2, desc: '怒りに燃える紅蓮竜が火山から飛び立った! 倒せばハンターランクが上がる', gems: [0, 1], gemP: .5 },
   // HR4
-  { id: 'q_dragon2', rank: 4, name: '紅蓮竜討伐', stars: 7, monster: 'dragon', limit: 900, reward: 1800, desc: '火山のふもとに降り立った紅蓮竜を討伐せよ', gems: [0, 1], gemP: .3 },
-  { id: 'q_orc_hr', rank: 4, name: '【上級】オーク族長討伐', stars: 7, monster: 'orc', limit: 900, reward: 2600, hpMul: 2.2, dmgMul: 1.4, desc: '戦化粧で猛り狂う族長。未鑑定の宝石が必ず手に入る', gems: [1, 2], gemP: 1 },
-  { id: 'q_knight_hr', rank: 4, name: '【上級】堕ちた騎士討伐', stars: 7, monster: 'knight', limit: 900, reward: 3600, hpMul: 2.2, dmgMul: 1.4, desc: '黒い力に飲まれた騎士。未鑑定の宝石が必ず手に入る', gems: [1, 2], gemP: 1 },
+  { id: 'q_wolf', rank: 4, name: '影狼討伐', stars: 7, monster: 'wolf', limit: 900, reward: 1500, desc: '月夜の森にひそむ影狼を討伐せよ。影にまぎれて素早く襲ってくる', gems: [0, 1], gemP: .3 },
+  { id: 'q_knight', rank: 4, name: '堕ちた騎士討伐', stars: 7, monster: 'knight', limit: 900, reward: 1800, desc: '崩れた城跡をさまよう、黒い鎧の騎士を討伐せよ', gems: [0, 1], gemP: .32 },
   { id: 'q_dragon_hr', rank: 4, name: '【上級】紅蓮竜討伐', stars: 8, monster: 'dragon', limit: 900, reward: 3200, hpMul: 2.2, dmgMul: 1.4, desc: '怒りに燃える紅蓮竜。未鑑定の宝石が必ず手に入る', gems: [1, 2], gemP: 1 },
-  { id: 'q_skel', rank: 4, urgent: 1, name: '【緊急】骸骨王', stars: 8, monster: null, desc: '画像の準備中(HR4の緊急クエスト)' },
+  { id: 'q_orc_hr', rank: 4, name: '【上級】オーク族長討伐', stars: 8, monster: 'orc', limit: 900, reward: 2600, hpMul: 2.2, dmgMul: 1.4, desc: '戦化粧で猛り狂う族長。未鑑定の宝石が必ず手に入る', gems: [1, 2], gemP: 1 },
+  { id: 'q_wolf_hr', rank: 4, name: '【上級】影狼討伐', stars: 9, monster: 'wolf', limit: 900, reward: 3200, hpMul: 2.2, dmgMul: 1.4, desc: '紫の眼を燃やす影狼。未鑑定の宝石が必ず手に入る', gems: [1, 2], gemP: 1 },
+  { id: 'q_knight_hr', rank: 4, name: '【上級】堕ちた騎士討伐', stars: 9, monster: 'knight', limit: 900, reward: 3600, hpMul: 2.2, dmgMul: 1.4, desc: '黒い力に飲まれた騎士。未鑑定の宝石が必ず手に入る', gems: [1, 2], gemP: 1 },
+  { id: 'q_skel', rank: 4, urgent: 1, name: '【緊急】骸骨王', stars: 9, monster: null, desc: '画像の準備中(HR4の緊急クエスト)' },
 ];
 // HRごとの緊急クエストのボス(姉妹作の10階層ごとのボスと同じ順)。まだ作っていないボスは準備中
 export const RANK_BOSS = ['', 'ゴーレム', 'オーク族長', '紅蓮竜', '骸骨王', '闇の騎士', '氷の女王', '雷獣', '堕天使長', '魔王の影', '迷宮の主'];
