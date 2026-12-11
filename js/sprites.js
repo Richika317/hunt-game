@@ -256,7 +256,7 @@ function hunterPose(h, look) {
     return p;
   }
   // ガード: 奥の手を武器の上に(キーフレームは角度しか持てないので brace はここで入れる)
-  if (an === 'guard') { const gAx = (look && look.w || '').startsWith('ax'); Object.assign(p, sampleKF(gAx ? 'guardAx' : 'guardGs', 0)); p.brace = gAx ? 27 : 24; p.braceO = 0; if (A.brace > 0) { const b = Math.min(1, A.brace / .25), j = Math.sin(t / 18) * .03 * b; p.hip += 5 * b; p.lean += .18 * b; p.nT += .2 * b; p.nS -= .35 * b; p.fT -= .35 * b; p.fS = p.fS * (1 - b); p.wx -= 3 * b; p.w += j; p.head -= .1 * b; } return p; } // 受け止めたら腰を落として踏ん張る
+  if (an === 'guard') { const gAx = (look && look.w || '').startsWith('ax'); Object.assign(p, sampleKF(gAx ? 'guardAx' : 'guardGs', 0)); p.brace = gAx ? 40 : 44; p.braceO = 0; if (A.brace > 0) { const b = Math.min(1, A.brace / .25), j = Math.sin(t / 18) * .03 * b; p.hip += 5 * b; p.lean += .18 * b; p.nT += .2 * b; p.nS -= .35 * b; p.fT -= .35 * b; p.fS = p.fS * (1 - b); p.wx -= 3 * b; p.w += j; p.head -= .1 * b; } return p; } // 受け止めたら腰を落として踏ん張る
   if (an === 'stance') { Object.assign(p, sampleKF('stance', 0)); p.hip += Math.sin(t / 300) * .4; return p; }
   if (an === 'castUp') { Object.assign(p, sampleKF('castUp', Math.min(1, A.t / .3))); return p; }
   if (an === 'breath') { Object.assign(p, sampleKF('breath', 0)); p.wx = Math.sin(t / 30) * 1.2; return p; }
@@ -516,7 +516,7 @@ function hunterBody(x, y, h, look, A, k, p, ap, wl, G, B, Kw, F, lg, lb, lk, lf,
     const L1 = LEN.upper, L2 = LEN.fore + 2, dx = tx - sh.fx, dy = ty - sh.fy, D = Math.min(L1 + L2 - .5, Math.max(2, Math.hypot(dx, dy)));
     const base = Math.atan2(-dx, dy), al = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + D * D - L2 * L2) / (2 * L1 * D)))), U = base + (p.bendS || 1) * al;
     const exf = sh.fx - Math.sin(U) * L1, eyf = sh.fy + Math.cos(U) * L1; p.fU = U; p.fF = Math.atan2(-(tx - exf), ty - eyf) - U; }
-  if (!farFront && !p.brace) { ctx.save(); ctx.translate(sh.fx, sh.fy); drawLimb(false, p.fU, p.fF, 0, true, lg, G); ctx.restore(); }
+  if (!farFront) { ctx.save(); ctx.translate(sh.fx, sh.fy); drawLimb(false, p.fU, p.fF, 0, true, lg, G); ctx.restore(); }
   drawCape(lb, B, sway, p.run);
   drawHairBack(ap, p.head);
   const split = hasSplit(B);
@@ -540,7 +540,6 @@ function hunterBody(x, y, h, look, A, k, p, ap, wl, G, B, Kw, F, lg, lb, lk, lf,
     const wt0 = (look.w || '').slice(0, 2), wfix = wt0 === 'rp' || wt0 === 'sp' || wt0 === 'bw' || wt0 === 'ax' || wt0 === 'mg' && ['breath', 'cast', 'castF'].includes(A && (A.anim || (ACTS[k] && ACTS[k].anim))) ? p.lean - (p.chest || 0) : 0; // 突く武器と弓は上体の傾きを打ち消して、狙った向きのまま(先端が真横)
     ctx.save(); ctx.translate(hx, hy); ctx.rotate(wa + wfix); drawWeapon(look.w, wl, (look.w || '').startsWith('db') ? .72 : 1); ctx.restore();
   }
-  if (p.brace && p.w != null) { ctx.save(); ctx.translate(sh.fx, sh.fy); drawLimb(false, p.fU, p.fF, 0, true, lg, G); ctx.restore(); } // ガードで押さえる手は武器の手前(見えるように)
   ctx.save(); ctx.translate(sh.nx, sh.ny); drawLimb(true, p.nU, p.nF, 0, true, lg, G); ctx.restore();
   if (k === 'drink') { const ex = sh.nx - Math.sin(p.nU) * LEN.upper, ey = sh.ny + Math.cos(p.nU) * LEN.upper; ctx.fillStyle = '#6fd36a'; ell(ex - Math.sin(p.nU + p.nF) * 15, ey + Math.cos(p.nU + p.nF) * 15, 3.5, 5); }
   ctx.restore();
