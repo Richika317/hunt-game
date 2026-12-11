@@ -3,6 +3,7 @@ import * as S from './save.js';
 import { preloadImages } from './core.js';
 import { preloadAudio } from './audio.js';
 import { $, stage, cv, useCtx, gfx, resize, input, keys, vdown, vup, joy, say, tickLog, clearLog, esc, fmt } from './core.js';
+import { VERSION } from './version.js';
 import { drawHunter, drawGolem, drawDragon, drawOrc, drawWolf, drawKnight } from './sprites.js';
 import { MONSTERS, ELEMS, STATUS, DMG, elemStars } from './monsters.js';
 import { drawTitle } from './title.js';
@@ -836,3 +837,6 @@ startUpdateCheck(); // ゲームが更新されたら左下に知らせる
 requestAnimationFrame(frame);
 // 試験用(?local のときだけ)
 if (new URLSearchParams(location.search).has('local')) window.__hg = { hostRoom, joinRoom, departFromBoard, get net() { return net; }, get scene() { return scene; }, showBubble };
+
+// タイトルの右下にバージョン
+{ const v = document.getElementById('ver'); if (v) v.textContent = 'バージョン ' + VERSION; }

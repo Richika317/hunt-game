@@ -504,3 +504,5 @@ main{height:100%;display:grid;place-items:center}
 .utag{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:6px;background:#e0281a;color:#fff;font-size:13px;animation:upulse 1s ease-in-out infinite alternate}
 @keyframes upulse{from{opacity:.75}to{opacity:1;box-shadow:0 0 8px #ff6a4a}}
 .rkup{color:#ffcf7a;font-weight:700;font-size:18px;text-shadow:0 0 8px #ff7a2a}
+
+#ver{position:absolute;right:14px;bottom:10px;color:#fff4d8aa;font:700 13px "Zen Kaku Gothic New",sans-serif;text-shadow:0 1px 3px #000}
