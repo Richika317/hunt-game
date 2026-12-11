@@ -29,7 +29,7 @@ const CW = 1200, CH = 760, CAMP_SPAWN = { x: 600, y: 470 }, CAMP_CHEST = { x: 52
 // 狩り場はモンスターごと(地面・置物・まわり)。golem: 岩場の草原 / dragon: 火山
 const STAGES = {
   golem: { k: 'field', deco: ['meadow'], base: '#6c8a3c', tile: 'floor_field', tsc: .45, rocks: 1, tufts: 1, border: 'tree', map: '#55722f' },
-  knight: { k: 'knight', deco: ['meadow', 'knight'], base: '#3a3a38', tile: 'floor_stone', tsc: .4, rocks: 0, border: 'tree', map: '#3a3a40' }, // 崩れた城跡(仮: stage_knight が届いたら入れ替え)
+  knight: { k: 'knight', deco: ['knight', 'ruins'], base: '#5a5a5c', tile: 'floor_knight', tsc: .42, rocks: 0, border: 'ruin', map: '#4a4a50' }, // 崩れた城跡(持ち主の stage_knight)
   wolf: { k: 'wolf', deco: ['wolf', 'wolfwood'], base: '#1e2430', tile: 'floor_wolf', tsc: .5, rocks: 0, border: 'wolfwood', map: '#2a3040' }, // 月夜の森(持ち主の stage_wolf)
   orc: { k: 'orc', deco: ['meadow', 'orc', 'orcfort'], base: '#5a4a2a', tile: 'floor_orc', tsc: .5, rocks: 0, border: 'pine', map: '#4a4a28' }, // 森のとりで(持ち主の stage_orc)
   dragon: { k: 'volcano', deco: ['volcano'], tile: 'floor_volcano', tsc: .5, base: '#2c201c', rocks: 0, lava: 1, border: 'crag', map: '#3a2a24' },
@@ -70,6 +70,7 @@ export function startHunt(o) {
   trees = [];
   for (let x = -20; x <= W + 20; x += 70) trees.push({ x: x + rnd() * 20, y: -20 + rnd() * 30, r: 46 + rnd() * 20 }, { x: x + rnd() * 20, y: H + 20 - rnd() * 30, r: 46 + rnd() * 20 });
   for (let y = 50; y <= H - 50; y += 70) trees.push({ x: -20 + rnd() * 30, y: y + rnd() * 20, r: 46 + rnd() * 20 }); for (let y = 50; y <= H - 50; y += 70) trees.push( { x: W + 20 - rnd() * 30, y: y + rnd() * 20, r: 46 + rnd() * 20 });
+  if (STG.k === 'knight') for (const [n, w, sr, x, y] of [['kn_statue', 150, 46, W - 330, 240], ['kn_brazier', 64, 18, W - 470, 300], ['kn_brazier', 64, 18, W - 190, 300]]) { fieldDeco = fieldDeco.filter(o => Math.hypot(o.x - x, o.y - y) > sr + 60); fieldDeco.push({ d: { n, img: 'town/' + n, w, solid: sr }, x, y, s: 1 }); } // 奥の騎士の像と、両わきのかがり火
   if (STG.k === 'wolf') { const [x, y] = [W - 320, 230]; fieldDeco = fieldDeco.filter(o => Math.hypot(o.x - x, o.y - y) > 110); fieldDeco.push({ d: { n: 'wf_shrine', img: 'town/wf_shrine', w: 170, solid: 50 }, x, y, s: 1 }); } // 森の奥の古いほこら
   if (STG.k === 'orc') { // オークのとりで: 上は木の柵と門、まわりは針葉樹。小屋・見張り台・骨の山を端に置く
     trees = trees.filter(t => t.y > 60); for (let x = 40, k = 0; x <= W + 60; x += 168, k++) trees.push({ x, y: -6, r: 60, fence: Math.abs(x - W / 2) < 90 ? 'of_gate' : 'of_fence' });
@@ -1513,7 +1514,7 @@ export function stepHunt(dt) {
   follow(P.x, P.y, P.zone === 'camp' ? CW : W, P.zone === 'camp' ? CH : H);
 }
 // 火山の結晶と枯れ木: ぶつかる。モンスターの攻撃(当たる範囲・落ちてくる岩や火の玉・体当たり)で砕けてなくなる
-const WOODC = ['#4a3220', '#9a6a3a', '#6a4a2a'], BREAKS = { vc: ['#ff5a4a', '#ffb0a0', '#ff6a5a'], vt: ['#3a2a20', '#8a5a3a', '#5a4030'], of_pine1: ['#2e4a22', '#6a4a2a', '#3e5a2a'], of_pine2: ['#2e4a22', '#6a4a2a', '#3e5a2a'], of_stump: WOODC, of_totem: WOODC, of_tower: WOODC, wf_tree1: WOODC, wf_tree2: WOODC, wf_bluetree: ['#3a4a8a', '#6a7ac8', '#4a3a3a'], of_fire: ['#ff8a2a', '#ffd060', '#8a8478'], volcano_obsidian: ['#2a2230', '#6a5a7a', '#3a3040'], volcano_sulfur: ['#e8d020', '#fff27a', '#c8b010'], volcano_glowrock: ['#3a2a24', '#ff7a2a', '#5a3a2a'] }; // 鉱石(結晶・黒曜石・硫黄・溶岩石)はぶつからないが、攻撃で壊れる
+const WOODC = ['#4a3220', '#9a6a3a', '#6a4a2a'], BREAKS = { vc: ['#ff5a4a', '#ffb0a0', '#ff6a5a'], vt: ['#3a2a20', '#8a5a3a', '#5a4030'], of_pine1: ['#2e4a22', '#6a4a2a', '#3e5a2a'], of_pine2: ['#2e4a22', '#6a4a2a', '#3e5a2a'], of_stump: WOODC, of_totem: WOODC, of_tower: WOODC, kn_pillar1: ['#8a8a8c', '#c8c8c8', '#6a6a6c'], kn_pillar2: ['#8a8a8c', '#c8c8c8', '#6a6a6c'], kn_brazier: ['#7a8aff', '#c8d0ff', '#5a5a5c'], kn_banner: ['#2a2a2c', '#6a6a6c', '#4a4a4c'], wf_tree1: WOODC, wf_tree2: WOODC, wf_bluetree: ['#3a4a8a', '#6a7ac8', '#4a3a3a'], of_fire: ['#ff8a2a', '#ffd060', '#8a8478'], volcano_obsidian: ['#2a2230', '#6a5a7a', '#3a3040'], volcano_sulfur: ['#e8d020', '#fff27a', '#c8b010'], volcano_glowrock: ['#3a2a24', '#ff7a2a', '#5a3a2a'] }; // 鉱石(結晶・黒曜石・硫黄・溶岩石)はぶつからないが、攻撃で壊れる
 const ORES = { vc: 1, volcano_obsidian: 1, volcano_sulfur: 1, volcano_glowrock: 1 }; // 壊れる飾り: 結晶・枯れ木(かけらの色)
 function crystalHit(r, x, y, a, half) {
   if (!r) return;
@@ -1669,7 +1670,7 @@ export function drawHunt() {
   else {
   for (const o of fieldDeco) if (!o.gone && o.x > vw.x - 80 && o.x < vw.x + vw.w + 80) list.push({ y: o.d.flat ? -1e5 : o.y - 30, d: () => drawDeco(o) }); // 花や草は足元より奥に描く(人が上に重なる)
   for (const o of rocks) list.push({ y: o.y, d: () => drawRock(o) });
-  for (const t of trees) if (t.x > vw.x - 120 && t.x < vw.x + vw.w + 120) list.push({ y: t.y, d: () => t.fence ? drawFence(t) : STG.border === 'crag' ? drawCrag(t) : STG.border === 'pine' ? drawPine(t) : STG.border === 'wolfwood' ? drawWolfTree(t) : drawTree(t) }); // 火山は黒い岩山
+  for (const t of trees) if (t.x > vw.x - 120 && t.x < vw.x + vw.w + 120) list.push({ y: t.y, d: () => t.fence ? drawFence(t) : STG.border === 'crag' ? drawCrag(t) : STG.border === 'pine' ? drawPine(t) : STG.border === 'wolfwood' ? drawWolfTree(t) : STG.border === 'ruin' ? drawRuin(t) : drawTree(t) }); // 火山は黒い岩山
   for (const d of G.drops) if (!d.got) list.push({ y: d.y, d: () => { const b = Math.sin(now / 250) * 3, y = d.y * YS;
     { const ic = cachedImg('assets/items/' + itemInfo(d.item).key + '.png'); if (ic) { // 壊した部位の素材の絵が光りながら落ちている
       ctx.fillStyle = 'rgba(255,220,90,' + (.25 + .2 * Math.sin(now / 200)) + ')'; ell(d.x, y, 30, 12); const w = 46, hh = w * ic.height / ic.width; ctx.drawImage(ic, d.x - w / 2, y - 14 - hh / 2 + b - 10, w, hh); return; } } ctx.fillStyle = '#8d8473'; ctx.strokeStyle = '#2f2a22'; ctx.lineWidth = 2; ell(d.x, y - 10 + b, 18, 11); ctx.stroke(); ctx.fillStyle = 'rgba(255,220,90,' + (.5 + .5 * Math.sin(now / 160)) + ')'; ell(d.x + 10, y - 24 + b, 3, 3); } });
@@ -1734,7 +1735,8 @@ function drawGround(vw, now, camp) {
     ctx.beginPath(); for (let x = 800; x <= CW + 160; x += 46) { const w = Math.sin(x * .021) * 10; ctx.ellipse(x, CAMP_EXIT.y + w, 64, 58 + Math.sin(x * .05) * 8, 0, 0, TAU); } ctx.fill(); // 狩り場へ続く道: 広場と同じ土で、ゆるく曲がった踏み跡
     ctx.restore(); return;
   }
-  ctx.fillStyle = (STG.tile && tpat(STG.tile, STG.tsc || .3, STG.k === 'volcano' || STG.k === 'wolf' ? 'brightness(.95)' : 'brightness(.82) saturate(.85)')) || STG.base; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = (STG.tile && tpat(STG.tile, STG.tsc || .3, STG.k === 'knight' ? 'brightness(.78)' : STG.k === 'volcano' || STG.k === 'wolf' ? 'brightness(.95)' : 'brightness(.82) saturate(.85)')) || STG.base; ctx.fillRect(0, 0, W, H);
+  if (STG.k === 'knight') { const mp = tpat('floor_knight2', .42, 'brightness(.78)'); if (mp) { ctx.fillStyle = mp; for (const [x, y, r] of [[W * .25, H * .7, 260], [W * .7, H * .35, 280], [W * .5, H * .8, 200]]) for (let i = 0; i < 4; i++) { ctx.globalAlpha = .28; ctx.beginPath(); ctx.ellipse(x, y, r * (1 - i * .18), r * .75 * (1 - i * .18), 0, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; } } // 草の生えた石畳(ふちをぼかす)
   if (STG.k === 'wolf') { const mp = tpat('floor_wolf2', .5); if (mp) { ctx.fillStyle = mp; for (const [x, y, r] of [[W * .32, H * .42, 300], [W * .66, H * .62, 260], [W * .55, H * .22, 200]]) for (let i = 0; i < 4; i++) { ctx.globalAlpha = .28; ctx.beginPath(); ctx.ellipse(x, y, r * (1 - i * .18), r * .75 * (1 - i * .18), 0, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; } } // 月明かりの差す所(ふちをぼかす)
   if (STG.k === 'volcano') {
     if (!STG.tile) { ctx.fillStyle = 'rgba(70,52,44,.5)'; for (const p of patches) ell(p.x, p.y, p.rx, p.ry); } // 灰の積もった所(地面の絵が無いとき)
@@ -1772,6 +1774,7 @@ function roadBand(x0, x1, y, w) {
 }
 // 火山のまわりの黒い岩山(仮の絵。発注リストの stage_volcano が届いたら入れ替える)
 // オークのとりでのまわり: 針葉樹と木の柵・門(持ち主の stage_orc)
+function drawRuin(t) { const n = ['kn_wall1', 'kn_pillar1', 'kn_wall2', 'kn_pillar2'][Math.floor(Math.abs(t.x * 7 + t.y * 13)) % 4], im = cachedImg('assets/town/' + n + '.png'); if (!im) return drawTree(t); const w = t.r * (n.includes('wall') ? 3.6 : 2), h = w * im.height / im.width; ctx.save(); ctx.translate(t.x, t.y * YS + 8); if ((t.x + t.y) % 2 < 1) ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); } // 城跡のまわりの崩れた城壁と柱
 function drawWolfTree(t) { const n = ['wf_tree1', 'wf_bluetree', 'wf_tree2'][Math.floor(Math.abs(t.x * 7 + t.y * 13)) % 3], im = cachedImg('assets/town/' + n + '.png'); if (!im) return drawTree(t); const w = t.r * 3.4, h = w * im.height / im.width; ctx.save(); ctx.translate(t.x, t.y * YS + 8); if ((t.x + t.y) % 2 < 1) ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); } // 月夜の森のまわりの木
 function drawPine(t) { const n = Math.floor(Math.abs(t.x * 7 + t.y * 13)) % 3 ? 'of_pine1' : 'of_pine2', im = cachedImg('assets/town/' + n + '.png'); if (!im) return drawTree(t); const w = t.r * 3, h = w * im.height / im.width; ctx.save(); ctx.translate(t.x, t.y * YS + 8); if ((t.x + t.y) % 2 < 1) ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); }
 function drawFence(t) { const im = cachedImg('assets/town/' + t.fence + '.png'); if (!im) return; const w = t.fence === 'of_gate' ? 190 : 175, h = w * im.height / im.width; ctx.drawImage(im, t.x - w / 2, t.y * YS + 10 - h, w, h); }
@@ -1804,7 +1807,7 @@ function campProps(list, now) {
   list.push({ y: CAMP_EXIT.y - 70, d: () => signTo(CW - 160, CAMP_EXIT.y - 70, '狩り場へ') });
 }
 function uiImg(n) { return cachedImg('assets/' + (n.includes('/') ? n : 'ui/' + n) + '.png'); }
-for (const n of ['floor_wolf', 'floor_wolf2', 'wf_tree1', 'wf_tree2', 'wf_bluetree', 'wf_shrine', 'floor_orc', 'of_fence', 'of_gate', 'of_hut', 'of_tower', 'of_bonepile', 'of_pine1', 'of_pine2', 'floor_volcano', 'v_lava1', 'v_lava2', 'v_crag1', 'v_crag2', 'v_wall', 'v_haze']) cachedImg('assets/town/' + n + '.png');
+for (const n of ['floor_knight', 'floor_knight2', 'kn_wall1', 'kn_wall2', 'kn_pillar1', 'kn_pillar2', 'kn_statue', 'kn_brazier', 'floor_wolf', 'floor_wolf2', 'wf_tree1', 'wf_tree2', 'wf_bluetree', 'wf_shrine', 'floor_orc', 'of_fence', 'of_gate', 'of_hut', 'of_tower', 'of_bonepile', 'of_pine1', 'of_pine2', 'floor_volcano', 'v_lava1', 'v_lava2', 'v_crag1', 'v_crag2', 'v_wall', 'v_haze']) cachedImg('assets/town/' + n + '.png');
 uiImg('map_frame'); uiImg('town/tree'); uiImg('town/camp'); uiImg('town/signpost'); uiImg('town/chest'); uiImg('town/chest_open'); uiImg('town/crates');
 const treeImg = () => uiImg('town/tree');
 

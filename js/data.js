@@ -33,7 +33,7 @@ export const MAT = {
   // 影狼
   wHide: '影狼の黒毛皮', wFang: '影狼の牙', wClaw: '影狼の鉤爪', wMane: '影のたてがみ', wTail: '影狼の尾', wEye: '影狼の紫眼', wOrb: '影月の宝玉',
   // 堕ちた騎士
-  kPlate: '黒鉄の鎧片', kCloth: '血染めの布', kBlade: '堕ちた刃のかけら', kHelm: '砕けた兜飾り', kShield: '黒鉄の盾片', kCape: '騎士のマント', kSoul: '堕ちた騎士の魂',
+  kPlate: '黒鉄の鎧片', kCloth: '黒鉄の塊', kBlade: '堕ちた刃のかけら', kHelm: '砕けた兜飾り', kShield: '黒鉄の盾片', kCape: '騎士のマント', kSoul: '堕ちた騎士団の紋章',
 };
 
 // 武器: 8種類 × 5段階(鉄・岩砕き・ゴーレム・地脈・紅蓮竜)。atk は攻撃力の倍率。モンスターを足したら段階(系統)を足す
@@ -101,7 +101,7 @@ SERIES.forEach((s, i) => SLOTS.forEach(sl => {
   if (i === 5 && sl.k === 'k') cost[MAT.oPaint] = 1;
   if (i === 6 && sl.k === 'b') cost[MAT.wEye] = 1; // 影牙の鎧(体)は紫眼、腰は尾
   if (i === 6 && sl.k === 'k') cost[MAT.wTail] = 1;
-  if (i === 7 && sl.k === 'b') cost[MAT.kSoul] = 1; // 黒騎の鎧(体)は魂、腰は血染めの布
+  if (i === 7 && sl.k === 'b') cost[MAT.kSoul] = 1; // 黒騎の鎧(体)は紋章、腰は黒鉄の塊
   if (i === 7 && sl.k === 'k') cost[MAT.kCloth] = 1;
   ARMORS.push({ id: sl.k + i, slot: sl.k, series: i, name: s.n + (i ? 'の' + PIECE[sl.k][1] : PIECE[sl.k][0]), def: s.def / 4, cost, z: s.z, look: s.look });
 }));
@@ -155,12 +155,12 @@ export const ITEMS = {
   [MAT.wEye]: { key: 'w_eye', cat: 'mat', desc: '頭を壊すとまれに手に入る、紫に光る眼の結晶', icon: ['orb', '#a050ff', '#e0b0ff'] },
   [MAT.wOrb]: { key: 'w_orb', cat: 'mat', desc: 'まれに手に入る、影と月の力を宿した宝玉', icon: ['orb', '#6a3aa0', '#d0a0ff'] },
   [MAT.kPlate]: { key: 'k_plate', cat: 'mat', desc: '堕ちた騎士の黒い鎧のかけら。重く丈夫', icon: ['plate', '#3a3838'] },
-  [MAT.kCloth]: { key: 'k_cloth', cat: 'mat', desc: '腰に下げた血のように赤い布', icon: ['plate', '#7a1a22'] },
+  [MAT.kCloth]: { key: 'k_cloth', cat: 'mat', desc: '騎士の体からはがれ落ちた、黒い鉄の塊。重い', icon: ['rock', '#3a3838'] },
   [MAT.kBlade]: { key: 'k_blade', cat: 'mat', desc: '大剣から欠け落ちた黒い刃', icon: ['rock', '#4a4648'] },
   [MAT.kHelm]: { key: 'k_helm', cat: 'mat', desc: '兜を壊すと手に入る、角のような兜飾り', icon: ['rock', '#5a5658', '#c8282a'] },
   [MAT.kShield]: { key: 'k_shield', cat: 'mat', desc: '盾を壊すと手に入る、黒鉄の盾のかけら', icon: ['plate', '#4a4648'] },
   [MAT.kCape]: { key: 'k_cape', cat: 'mat', desc: 'マントを壊すと手に入る、ぼろぼろの赤いマント', icon: ['plate', '#5a1a22'] },
-  [MAT.kSoul]: { key: 'k_soul', cat: 'mat', desc: 'まれに手に入る、さまよう騎士の魂の光', icon: ['orb', '#c8282a', '#ffb0a0'] },
+  [MAT.kSoul]: { key: 'k_soul', cat: 'mat', desc: 'まれに手に入る、堕ちた騎士団の紋章。今も黒い力がしみ出ている', icon: ['orb', '#4a4648', '#c8d0ff'] },
   [MAT.oMedal]: { key: 'o_medal', cat: 'mat', desc: 'まれに手に入る、族長の金の勲章', icon: ['orb', '#e0b040', '#fff0a0'] },
   '未鑑定の宝石': { key: 'gem_raw', cat: 'gem', desc: '宝石鑑定士に見せるとスキル付きの宝石になる', icon: ['rock', '#8a7a6a', '#d8c8a8'] },
   // 錬金で作る、狩りで使う物(アイテム選択で使う)
@@ -197,7 +197,7 @@ export const RECIPES = [
   { out: 'アタックポーション', n: 2, in: { '魔力草': 1, [MAT.dFlame]: 1 } }, // 竜の炎袋で2つ作れる
   { out: 'アタックポーション', n: 2, in: { 'ハチミツ': 1, [MAT.oPaint]: 1 } }, // 戦化粧の壺でも2つ
   { out: 'スタミナポーション', n: 2, in: { 'ハチミツ': 1, [MAT.wEye]: 1 } }, // 影狼の紫眼でも2つ
-  { out: 'ディフェンスポーション', n: 2, in: { 'ハチミツ': 1, [MAT.kCloth]: 1 } }, // 血染めの布でも2つ
+  { out: 'ディフェンスポーション', n: 2, in: { 'ハチミツ': 1, [MAT.kCloth]: 1 } }, // 黒鉄の塊でも2つ
 ];
 export const itemInfo = n => ITEMS[n] || { key: '', cat: 'mat', desc: '', icon: ['rock', '#8a8070'] };
 export const POUCH_SLOTS = 24; // 手持ちのマス数
