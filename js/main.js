@@ -9,7 +9,7 @@ import { drawHunter, drawGolem, drawDragon, drawOrc, drawWolf, drawKnight } from
 import { MONSTERS, ELEMS, STATUS, DMG, elemStars } from './monsters.js';
 import { drawTitle } from './title.js';
 import { startUpdateCheck } from './update.js';
-import { TYPES, typeOf } from './weapons.js';
+import { TYPES, typeOf, ACTS } from './weapons.js';
 import { UNKNOWN, APPRAISE_COST, SKILLS, RARITY, appraise, gemName, gemLv, skill, slotsOf, skillsOf } from './gems.js';
 import { ACTIONS, settings, saveSettings, resetBinds, actionsOf, codeName, waitInput, isWaiting, mouse, mouseWorld, pollPad, pad, DEF_PHRASES } from './controls.js';
 import { sfx, playBgm, applyVolume } from './audio.js';
@@ -105,7 +105,7 @@ function smithPanel() {
     '<div class="smwrap"><div class="pvcol"><canvas id="pv" class="pv big" width="320" height="360" aria-label="試しに着た見た目"></canvas>' +
     (it.id !== cur.id ? '<p class="trial">試しに着ています</p>' : '') + info + '</div>' +
     '<div class="smlist"><div class="tabs">' + tabs.map(t => '<button class="tab' + (t.k === smithTab ? ' on' : '') + '" data-tab="' + t.k + '">' + t.name + '</button>').join('') + '</div>' +
-    (smithTab === 'w' ? '<div class="tabs sub wt">' + TYPES.map(t => '<button class="tab' + (t.id === smithType ? ' on' : '') + '" data-wtype="' + t.id + '">' + t.name + '</button>').join('') + '</div><p class="note">' + esc(ty.tip) + ' / 特殊操作: ' + esc(ty.spec) + '</p>' : '') +
+    (smithTab === 'w' ? '<div class="tabs sub wt">' + TYPES.map(t => '<button class="tab' + (t.id === smithType ? ' on' : '') + '" data-wtype="' + t.id + '">' + t.name + '</button>').join('') + '</div>' : '') +
     '<p class="note">押すと左のハンターに試しに着せられます</p><ul class="sgrid">' + list.map(card).join('') + '</ul></div></div>');
   const g = gearOf(st); g[slotK(it)] = it.id; if (isW(it)) g.wl = lv;
   drawPreview(g);
@@ -285,8 +285,44 @@ function roomsHTML() {
   return '<h3>最近の部屋</h3><ul class="list">' + rs.map(r => '<li class="gear"><div><b class="code">' + esc(r.code) + '</b> <small>' + ago(r.at) + (r.host ? '・自分が作った部屋' : '・参加した部屋') + '</small></div>' +
     '<div class="bcol"><button class="sbtn" data-rejoin="' + esc(r.code) + '">' + (r.host ? 'この番号で作る' : '入る') + '</button>' + (r.host ? '<button class="sbtn key" data-rejoin="' + esc(r.code) + '" data-asguest="1">入る</button>' : '') + '</div></li>').join('') + '</ul>';
 }
+// 操作方法: 武器ごとのタブ。技を押すと、その技の動きを左でくり返し見せる(動く絵)
+const CTRL = {
+  gs: [['左クリック', '大振り(2連)', [['gs1'], ['gs2']]], ['左長押し → 離す', '溜め斬り(3段階。溜まった瞬間に離すと強い)', [['gsC', 1.5], ['gsR', 0, { lv: 3 }]]], ['右クリック', 'ガード(合わせるとジャストガード)', [['jg', 1.2]]], ['右を押したまま左', '相殺斬り(敵の攻撃を弾いて斬る)', [['gsO']]]],
+  db: [['左クリック', '連続斬り', [['db1'], ['db2'], ['db3'], ['db4']]], ['右クリック', '踏み込み斬り', [['dbD']]], ['左長押し', '十連乱舞(回避ストック2)', [['dbR']]], ['右長押し', '瞬影斬り(回避ストック1)', [['dbT']]]],
+  kt: [['左クリック', '面・胴・突き・切り抜け', [['kt1'], ['kt2'], ['kt3'], ['kt4']]], ['右クリック', '踏み込み切り抜け', [['ktD']]], ['右長押し', '構え', [['ktK', 1.4]]], ['構え中に右', '受け流し → 斬り上げ(カウンター)', [['ktCt'], ['ktCs']]], ['構え中に左', '三連斬り', [['kt3s']]], ['左長押し', '納刀乱斬(カウンターストックを全部)', [['ktU']]]],
+  ax: [['左クリック', '重い一撃', [['ax1']]], ['左長押し → 離す', '溜め叩き割り(5段階で範囲が広がる。溜め中も歩ける)', [['axC', 1.6], ['axR', 0, { lv: 4 }]]], ['右クリック', 'ガード(合わせるとジャストガード)', [['jg', 1.2]]], ['右を押したまま左', '相殺', [['axO']]]],
+  mg: [['左クリック', '杖で3連撃(MPが回復)', [['mg1'], ['mg2'], ['mg3']]], ['右クリック', '火球', [['mgF']]], ['左長押し', '氷のブレス', [['mgI', 1.4]]], ['右長押し → 離す', '雷光', [['mgT', 1.1], ['mgB']]], ['右の最大溜め中に左', 'ヒール(MPが満タンのとき)', [['mgT', .6], ['mgH']]]],
+  bw: [['左クリック', '射撃(連打で弱・中・強)', [['bw1'], ['bw2'], ['bw3']]], ['左長押し → 離す', 'チャージ → 3連射', [['bwC', 1.3], ['bwV']]], ['右クリック', '飛び退き撃ち', [['bwB']]], ['右長押し', '光の一閃(回避ストックを全部)', [['bwL']]]],
+  rp: [['左クリック', '突き', [['rp1'], ['rp2'], ['rp3']]], ['右クリック', '突進突き', [['rpD']]], ['右長押し', '飛び退いて戻り突き(バク転)', [['rpE']]], ['左長押し', '四方切り抜け(回避ストックの数だけ)', [['rpU']]]],
+  sp: [['左クリック', '突き', [['sp1'], ['sp2'], ['sp3']]], ['右クリック', '槍投げ(戻るまで投げられない)', [['spT']]], ['左長押し', '連続突き', [['spR', 1.4]]], ['右長押し → 離す', '溜め投げ(当たると敵のもとへ飛ぶ)', [['spC', 1.3], ['spT']]], ['右の最大溜め中に左', '相殺の3連突き', [['spC', .5], ['spX']]]],
+};
+let ctrlType = 'gs', ctrlSel = 0, ctrlRAF = 0;
+function ctrlPanel() {
+  const ty = TYPES.find(t => t.id === ctrlType), list = CTRL[ctrlType], cur = list[ctrlSel] || list[0];
+  const bk = (id) => { const b = settings.bind[id]; return b ? [b.key, b.alt].filter(Boolean).map(codeName).join(' / ') : ''; };
+  show('<div class="shd"><h2>操作方法</h2><div class="tabs hub">' + TYPES.map(t => '<button class="tab' + (t.id === ctrlType ? ' on' : '') + '" data-ctype="' + t.id + '">' + t.name + '</button>').join('') + '</div><button class="btn sub2" data-act="close">閉じる</button></div>' +
+    '<div class="smwrap"><div class="pvcol"><canvas id="cpv" class="pv big" width="320" height="360" aria-label="技の動き"></canvas><p class="trial">' + esc(cur[0]) + ' : ' + esc(cur[1]) + '</p><p class="note">' + esc(ty.tip) + '</p></div>' +
+    '<div class="smlist"><p class="note">技を押すと、左でその動きをくり返し見られます</p><ul class="list ctrl">' + list.map(([k, n], i) => '<li class="gear' + (i === ctrlSel ? ' sel' : '') + '"><button class="cmv" data-cmove="' + i + '"><b>' + esc(k) + '</b><span>' + esc(n) + '</span></button></li>').join('') +
+    '</ul><h3>どの武器でも</h3><ul class="list ctrl"><li class="gear"><div class="cmv"><b>' + esc(bk('roll') || 'スペース') + '</b><span>回避(出始めは無敵。合わせるとジャスト回避)</span></div></li><li class="gear"><div class="cmv"><b>左右を同時に長押し</b><span>奥義(技ゲージが満タンのとき)</span></div></li></ul></div></div>');
+  ctrlAnim(cur[2]);
+}
+function ctrlAnim(seq) {
+  cancelAnimationFrame(ctrlRAF);
+  const st = data().stats, own = st.owned.filter(id => id.startsWith(ctrlType) && gear(id)).sort().pop() || (ctrlType + '0');
+  const g0 = gearOf(st); g0.w = own; g0.wl = st.lv[own] || 0; const look = lookOf(st.ap, g0);
+  const parts = seq.map(([k, d, ex]) => ({ k, ex, d: d || Math.min(ACTS[k] && ACTS[k].dur < 99 ? ACTS[k].dur : 1.2, 2.5) })), total = parts.reduce((a, p) => a + p.d, 0) + .5, t0 = performance.now();
+  const step = () => {
+    const c = $('cpv'); if (!c) return; ctrlRAF = requestAnimationFrame(step);
+    let t = ((performance.now() - t0) / 1000) % total, p = null; for (const q of parts) { if (t < q.d) { p = q; break; } t -= q.d; }
+    const gc = c.getContext('2d'), back = useCtx(gc); setEdge(settings.edge.me);
+    try { gc.clearRect(0, 0, c.width, c.height); gc.save(); gc.translate(c.width / 2 + 55, c.height - 24); gc.scale(2.4, 2.4);
+      drawHunter(0, 0, { face: -1, act: p ? { k: p.k, t, dur: p.d, lv: 0, ...(p.ex || {}) } : null, moving: false, walk: 0 }, look); gc.restore();
+    } catch (e) { gc.restore?.(); } finally { back(); }
+  };
+  step();
+}
 function menuPanel() {
-  show('<h2>メニュー</h2><button class="btn" data-act="close">村にもどる</button><div class="row" style="margin-top:12px"><button class="btn sub2" data-act="book">モンスター図鑑</button><button class="btn sub2" data-act="settings">設定</button><button class="btn sub2" data-act="title">タイトルへ</button></div>');
+  show('<h2>メニュー</h2><button class="btn" data-act="close">村にもどる</button><div class="row" style="margin-top:12px"><button class="btn sub2" data-act="book">モンスター図鑑</button><button class="btn sub2" data-act="ctrl">操作方法</button><button class="btn sub2" data-act="settings">設定</button><button class="btn sub2" data-act="title">タイトルへ</button></div>');
 }
 
 // 狩りのベースキャンプのチェスト: 今の手持ちをセーブに入れてからチェストを開く。閉じたら装備と手持ちを狩りに反映する
@@ -583,6 +619,9 @@ async function onButton(e) {
   else if (a === 'title') { if (net) { net.leave(); net = null; } hide(); setScene('title'); renderTitle(); openMenu(); }
   else if (a === 'records') recordsPanel();
   else if (a === 'book') bookPanel();
+  else if (a === 'ctrl') { ctrlSel = 0; ctrlPanel(); }
+  else if (b.dataset.ctype) { ctrlType = b.dataset.ctype; ctrlSel = 0; ctrlPanel(); }
+  else if (b.dataset.cmove != null) { ctrlSel = +b.dataset.cmove; ctrlPanel(); }
   else if (a === 'chest') { chestSel = null; chestPanel(); }
   else if (a === 'craftp') craftPanel();
   else if (a === 'equipp') equipPanel();

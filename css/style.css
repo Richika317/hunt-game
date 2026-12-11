@@ -516,3 +516,8 @@ img{-webkit-user-drag:none;user-drag:none}
 .edgerow b{width:7.5em;color:#e8d6ae;font-size:14px}
 .edgec{min-width:0;padding:4px 10px;border-radius:8px;border:2px solid var(--c);background:#0006;color:var(--c);font:700 13px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
 .edgec.on{background:var(--c);color:#1a120a;box-shadow:0 0 8px var(--c)}
+/* 操作方法 */
+.list.ctrl li{padding:0}
+.list.ctrl .cmv{display:flex;gap:12px;align-items:center;width:100%;min-height:44px;padding:6px 12px;background:none;border:0;color:#f3ead6;text-align:left;font:14px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.list.ctrl .cmv b{flex:0 0 11em;color:#ffcf7a}
+.list.ctrl li.sel{box-shadow:0 0 0 2px #ffb347 inset;background:#3a2a14}
