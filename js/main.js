@@ -627,7 +627,7 @@ function settingsPanel() {
       '<p class="note">音が出ないときは、画面を一度クリック(タップ)してください</p>';
   } else if (setTab === 'phr') {
     body = '<p class="note">マルチプレイ中に送れる言葉です。ギルド酒場でも狩りの最中でも、数字キー 1〜8 か画面のボタンで送れます(コントローラーは十字キー ↑↓←→ で1〜4)</p><ul class="list phr">' +
-      settings.phrases.map((t, i) => '<li class="gear"><b class="pn">' + (i + 1) + '</b><input data-phr="' + i + '" maxlength="20" value="' + esc(t) + '" aria-label="定型文 ' + (i + 1) + '"></li>').join('') +
+      settings.phrases.map((t, i) => '<li class="gear"><b class="pn">' + (i + 1) + '</b><input data-phr="' + i + '" maxlength="16" value="' + esc(t) + '" aria-label="定型文 ' + (i + 1) + '"></li>').join('') +
       '</ul><div class="row"><button class="btn sub2" data-act="resetphr">初期設定に戻す</button></div>';
   } else {
     const slot = setTab === 'key' ? 'key' : 'pad';
@@ -640,7 +640,7 @@ function settingsPanel() {
   const back = scene === 'hunt' ? 'resume' : scene === 'title' ? 'close' : 'close';
   show('<h2>設定</h2><div class="tabs">' + tabs.map(([k, n]) => '<button class="tab' + (k === setTab ? ' on' : '') + '" data-act="stab" data-t="' + k + '">' + n + '</button>').join('') + '</div>' + body +
     '<div class="row" style="margin-top:12px"><button class="btn" data-act="' + back + '">' + (scene === 'hunt' ? '狩りに戻る' : '閉じる') + '</button></div>');
-  for (const inp of ovc.querySelectorAll('[data-phr]')) inp.addEventListener('change', () => { settings.phrases[+inp.dataset.phr] = inp.value.trim().slice(0, 20); saveSettings(); renderStamps(); });
+  for (const inp of ovc.querySelectorAll('[data-phr]')) inp.addEventListener('change', () => { settings.phrases[+inp.dataset.phr] = inp.value.trim().slice(0, 16); saveSettings(); renderStamps(); });
   for (const [id, key, out] of [['vse', 'se', 'ose'], ['vbgm', 'bgm', 'obgm']]) {
     const r = $(id); if (!r) continue;
     r.addEventListener('input', () => { settings[key] = r.value / 100; $(out).textContent = r.value; applyVolume(); });

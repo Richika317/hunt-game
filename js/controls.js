@@ -33,7 +33,7 @@ function load() {
   if (typeof s.mouseAim === 'boolean') settings.mouseAim = s.mouseAim;
   if (typeof s.wheelRev === 'boolean') settings.wheelRev = s.wheelRev;
   if (['high', 'std', 'low'].includes(s.quality)) settings.quality = s.quality;
-  if (Array.isArray(s.phrases)) settings.phrases = DEF_PHRASES.map((d, i) => typeof s.phrases[i] === 'string' ? s.phrases[i].slice(0, 20) : d);
+  if (Array.isArray(s.phrases)) settings.phrases = DEF_PHRASES.map((d, i) => typeof s.phrases[i] === 'string' ? s.phrases[i].slice(0, 16) : d);
   const EK = ['white', 'red', 'blue', 'yellow', 'green', 'purple', 'orange']; if (s.edge && typeof s.edge === 'object') for (const k of ['me', 'foe', 'ally']) if (EK.includes(s.edge[k])) settings.edge[k] = s.edge[k];
   gfx.q = settings.quality; resize();
 }

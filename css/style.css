@@ -245,7 +245,7 @@ table.hz,table.rw{border-collapse:collapse;width:100%;font-size:13px;margin:0 0 
 .list .gear.cur{border-color:#ffcf7a;box-shadow:inset 0 0 0 1px #ffcf7a55}
 /* 定型文 */
 .stamps button i{font-style:normal;font-size:10px;opacity:.65;margin-right:4px}
-.stage.mp[data-scene~=hunt] #chatbar{display:flex!important;left:50%;bottom:10px;transform:translateX(-50%);width:min(620px,60%);z-index:2}
+.stage.mp[data-scene~=hunt] #chatbar{display:flex!important;left:auto;right:215px;bottom:10px;transform:none;width:auto;z-index:2} /* パソコン: アイテム欄の左(仲間の吹き出しとも重ならない) */
 .stage.mp[data-scene~=hunt] #chatbar .cin{display:none}
 .stage.mp[data-scene~=hunt] .stamps{justify-content:center;gap:4px}
 .stage.mp[data-scene~=hunt] .stamps button{min-height:28px;padding:0 9px;font-size:11px;background:#0008}
@@ -601,8 +601,13 @@ img{-webkit-user-drag:none;user-drag:none}
 #stb{display:none;position:absolute;left:10px;bottom:10px;width:64px;height:40px;font-size:12px;z-index:6;zoom:var(--ui)}
 .touch.stage.mp[data-scene~=hunt] #stb,.touch.stage.mp[data-scene~=hall] #stb{display:block}
 .touch.ston #stb{background:#e8c06acc;color:#2a1400}
-.touch #stamps{position:absolute;left:10px;bottom:56px;width:min(330px,38%);display:flex;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;gap:5px;z-index:6;zoom:var(--ui)} /* スマホ: 左下に横並びで折り返してまとめる(下の真ん中は持ち物が並ぶので) */
+.touch #stamps{position:absolute;left:10px;bottom:56px;display:grid;grid-template-columns:repeat(2,max-content);gap:4px;z-index:6;zoom:var(--ui)} /* スマホ: 左下に横並びで折り返してまとめる(下の真ん中は持ち物が並ぶので) */
 .stage:not(.mp) #stamps{display:none!important}
 #party{transition:opacity .25s,bottom .2s}
-.stage.ston:not(.touch) #stamps{display:grid!important;grid-template-columns:repeat(4,max-content);justify-content:center} /* パソコン: 定型文は4つずつ2段 */
+.stage.ston:not(.touch) #stamps{display:grid!important;grid-template-columns:repeat(2,max-content);justify-content:end} /* パソコン: 定型文は2列(4段) */
 .ibar .ib.side{background:rgba(24,14,6,.72);border:1.5px solid rgba(200,160,90,.55);border-radius:10px;box-shadow:inset 0 0 6px #0008} /* 左右(前・次)は縁を抑えめに */
+.ibar .ib.cur img{filter:drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff) drop-shadow(0 2px 2px #000a)} /* 使える真ん中のアイテムは細い白いふち */
+.ibar .ib.cur.none img{filter:grayscale(1) drop-shadow(0 2px 2px #000a)}
+.ibar .ib b{color:#1a1208;text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff,0 -1px 0 #fff,0 1px 0 #fff,-1px 0 0 #fff,1px 0 0 #fff} /* アイテムの個数は黒い字に白いふち */
+.touch #stamps button{min-height:26px;padding:0 8px;font-size:11px}
+.touch.ston #party{max-height:calc(100% - var(--hpn,2) * 24px - 130px - 150px)} /* スマホ: 定型文を出している間は仲間の一覧を短くして重ならないように */
