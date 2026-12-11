@@ -889,7 +889,7 @@ function upP(dt) {
       if (A.t < A.beamAt) { if (Math.random() < .5) { const a = Math.random() * TAU; FX.p.push({ x: P.x + Math.cos(a) * 80, y: P.y + Math.sin(a) * 50, z: 50, vx: -Math.cos(a) * 160, vy: -Math.sin(a) * 100, vz: 0, t: 0, l: .45, c: '#bff4ff' }); } }
       else { // 一瞬の閃光と同時に5連続で当たる
         if (!A.n0) { A.n0 = 1; A.n = 0; A.pw = 1 + .35 * P.stock; P.stock = 0; sfx('thunder'); sfx('bigswing'); G.wflash = .14; FX.shake = Math.max(FX.shake, 10); beam(760, 40, 0, 'bwL', '#bff4ff', 0, .16); }
-        while (A.n < 5 && A.t >= A.beamAt + A.n * .03) { A.n++; beamHit(760, 40, 15 * A.pw, 'bwL', '#bff4ff'); } }
+        while (A.n < 5 && A.t >= A.beamAt + A.n * .03) { A.n++; beamHit(760, 40, 30 * A.pw, 'bwL', '#bff4ff'); } } // 1発30(前は15の2倍)×5回
     }
     else if (hitsOf(A).length) { // 当たる瞬間がある技(近接・弾・光線)
       const hs = hitsOf(A); A.hi = A.hi || 0;
