@@ -1,5 +1,6 @@
 // 村とギルド酒場。歩き回って施設や人に話しかける。ギルド酒場では他のハンターと同じ部屋にいる。
-import { ctx, TAU, YS, cl, ell, seeded, inp, running, follow, beginWorld, view, nameTag, bubble, stepFX, drawFXAir, cachedImg } from './core.js';
+import { settings } from './controls.js';
+import { ctx, TAU, YS, cl, ell, seeded, inp, running, follow, beginWorld, view, nameTag, bubble, stepFX, drawFXAir, cachedImg, setEdge } from './core.js';
 import { drawHunter } from './sprites.js';
 // 村の建物と人の絵(assets/town, assets/npc。持ち主が描いた絵)
 function tImg(p) { return cachedImg('assets/' + p + '.png'); }
@@ -338,7 +339,7 @@ function drawNPC(s) {
     ctx.fillStyle = '#f0e4c8'; for (let i = 0; i < 5; i++) ctx.fillRect(s.x - 50 + i * 21, y - 102 + (i % 2) * 8, 16, 22);
   }
   if (s.pic && tImg('npc/' + s.pic)) { const fc = s.x > 800 ? -1 : 1, H = s.pic === 'npc_farm' ? 80 : s.pic === 'npc_smith' ? 104 : 98, im = tImg('npc/' + s.pic); foot('npc/' + s.pic, s.x + (s.board ? 80 : 0), y + 4, H * im.width / im.height, fc > 0); return; } // 村の人の絵(左向きの絵なので、右を向くときは反転)
-  if (s.npc) drawHunter(s.x + (s.board ? 80 : 0), y, { face: s.x > 800 ? -1 : 1, act: null, moving: false, walk: 0 }, { ap: s.npc.ap, w: null, g: s.npc.g, b: s.npc.b, k: s.npc.k, f: s.npc.f });
+  if (s.npc) { setEdge('white'); } if (s.npc) drawHunter(s.x + (s.board ? 80 : 0), y, { face: s.x > 800 ? -1 : 1, act: null, moving: false, walk: 0 }, { ap: s.npc.ap, w: null, g: s.npc.g, b: s.npc.b, k: s.npc.k, f: s.npc.f });
 }
 export function drawTown() {
   const now = performance.now();
@@ -374,8 +375,8 @@ export function drawTown() {
   for (const b of map.buildings) list.push({ y: b.y, d: () => drawBuilding(b) });
   for (const p of map.props) if (p.x > vw.x - 100 && p.x < vw.x + vw.w + 100) list.push({ y: p.k === 'deco' && p.d.flat ? -1e5 + p.y : p.y, d: () => drawProp(p) }); // 平たい飾りは一番下
   for (const s of map.spots) if (s.npc || s.deco || s.board || s.chest || s.plot || s.table || s.sign) list.push({ y: s.y, d: () => drawNPC(s) });
-  for (const r of remotes.values()) list.push({ y: r.y, d: () => { drawHunter(r.x, r.y * YS, r, r.look); nameTag(r.x, r.y * YS - 104, r.name); const b = bubbles.get(r.id); if (b && b.until > now) bubble(r.x, r.y * YS - 122, b.text); } });
-  list.push({ y: T.y, d: () => { drawHunter(T.x, T.y * YS, T, T.look); if (net) nameTag(T.x, T.y * YS - 104, T.name, '#ffd98a'); const b = net && bubbles.get(net.myId); if (b && b.until > now) bubble(T.x, T.y * YS - 122, b.text); } });
+  for (const r of remotes.values()) list.push({ y: r.y, d: () => { setEdge(settings.edge.ally); drawHunter(r.x, r.y * YS, r, r.look); nameTag(r.x, r.y * YS - 104, r.name); const b = bubbles.get(r.id); if (b && b.until > now) bubble(r.x, r.y * YS - 122, b.text); } });
+  list.push({ y: T.y, d: () => { setEdge(settings.edge.me); drawHunter(T.x, T.y * YS, T, T.look); if (net) nameTag(T.x, T.y * YS - 104, T.name, '#ffd98a'); const b = net && bubbles.get(net.myId); if (b && b.until > now) bubble(T.x, T.y * YS - 122, b.text); } });
   list.sort((a, b) => a.y - b.y); for (const o of list) o.d();
   if (near) { const y = (near.y + 30) * YS; ctx.strokeStyle = 'rgba(255,220,140,' + (.5 + .3 * Math.sin(now / 200)) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(near.x + (near.npc && near.board ? 80 : 0), near.y * YS + 4, 40, 14, 0, 0, TAU); ctx.stroke(); }
   if (T.goto && !T.goto.spot) { ctx.strokeStyle = 'rgba(255,230,160,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(T.goto.x, T.goto.y * YS, 14, 6, 0, 0, TAU); ctx.stroke(); }

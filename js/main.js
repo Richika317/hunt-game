@@ -2,6 +2,7 @@
 import * as S from './save.js';
 import { preloadImages } from './core.js';
 import { preloadAudio } from './audio.js';
+import { setEdge, EDGE_COLORS } from './core.js';
 import { $, stage, cv, useCtx, gfx, resize, input, keys, vdown, vup, joy, say, tickLog, clearLog, esc, fmt } from './core.js';
 import { VERSION } from './version.js';
 import { drawHunter, drawGolem, drawDragon, drawOrc, drawWolf, drawKnight } from './sprites.js';
@@ -250,7 +251,7 @@ function homePanel() {
   drawPreview();
 }
 // 自宅のプレビュー(本物と同じ描き方で、少し大きく)
-function drawPreview(trial) {
+function drawPreview(trial) { setEdge(settings.edge.me);
   const c = $('pv'); if (!c) return;
   const g = c.getContext('2d'), st = data().stats, back = useCtx(g);
   try {
@@ -543,7 +544,7 @@ function settingsPanel() {
   let body = '';
   if (setTab === 'snd') {
     body = '<h3>画質</h3><div class="tabs sub">' + [['high', '高画質'], ['std', '標準'], ['low', '軽量']].map(([k, n]) => '<button class="tab' + (settings.quality === k ? ' on' : '') + '" data-act="quality" data-q="' + k + '">' + n + '</button>').join('') + '</div><p class="note">重いときは「軽量」に。画面を大きくしても描く細かさは変わらないので重くなりません</p>' +
-      '<div class="row" style="margin:6px 0 10px"><button class="sbtn" data-act="fullscreen">フルスクリーン切り替え</button></div><h3>音量</h3>' + '<div class="vol"><label for="vse">効果音(SE)</label><input type="range" id="vse" min="0" max="100" value="' + Math.round(settings.se * 100) + '"><output id="ose">' + Math.round(settings.se * 100) + '</output></div>' +
+      '<h3>ふちの色</h3>' + [['me', '自分'], ['ally', '味方(マルチ)'], ['foe', '敵']].map(([w, n]) => '<div class="edgerow"><b>' + n + '</b>' + EDGE_COLORS.map(([k, cn, c]) => '<button class="edgec' + (settings.edge[w] === k ? ' on' : '') + '" data-act="edge" data-w="' + w + '" data-c="' + k + '" style="--c:' + c + '" title="' + cn + '">' + cn + '</button>').join('') + '</div>').join('') + '<div class="row" style="margin:6px 0 10px"><button class="sbtn" data-act="fullscreen">フルスクリーン切り替え</button></div><h3>音量</h3>' + '<div class="vol"><label for="vse">効果音(SE)</label><input type="range" id="vse" min="0" max="100" value="' + Math.round(settings.se * 100) + '"><output id="ose">' + Math.round(settings.se * 100) + '</output></div>' +
       '<div class="vol"><label for="vbgm">BGM</label><input type="range" id="vbgm" min="0" max="100" value="' + Math.round(settings.bgm * 100) + '"><output id="obgm">' + Math.round(settings.bgm * 100) + '</output></div>' +
       '<p class="note">音が出ないときは、画面を一度クリック(タップ)してください</p>';
   } else if (setTab === 'phr') {
@@ -671,6 +672,7 @@ async function onButton(e) {
   else if (a === 'stab') { setTab = b.dataset.t; settingsPanel(); }
   else if (a === 'rebind') { b.textContent = '入力待ち…'; b.classList.add('wait'); waitInput(b.dataset.id, b.dataset.slot, () => settingsPanel()); }
   else if (a === 'resetkeys') { resetBinds(); settingsPanel(); }
+  else if (a === 'edge') { settings.edge[b.dataset.w] = b.dataset.c; saveSettings(); settingsPanel(); }
   else if (a === 'quality') { settings.quality = b.dataset.q; gfx.q = b.dataset.q; saveSettings(); resize(); settingsPanel(); }
   else if (a === 'fullscreen') toggleFull();
   else if (a === 'mouseaim') { settings.mouseAim = !settings.mouseAim; saveSettings(); settingsPanel(); }

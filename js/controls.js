@@ -19,7 +19,7 @@ const DEF = {
 };
 const KEY = 'hta-settings-v1';
 export const DEF_PHRASES = ['よろしく!', '行こう!', 'ナイス!', 'ありがとう!', '回復します', '頭をねらって!', '助けて!', 'おつかれさま!'];
-export const settings = { bind: {}, se: .8, bgm: .5, mouseAim: true, quality: 'std', phrases: [...DEF_PHRASES] };
+export const settings = { bind: {}, se: .8, bgm: .5, mouseAim: true, quality: 'std', phrases: [...DEF_PHRASES], edge: { me: 'white', foe: 'red', ally: 'blue' } }; // edge: ふちの色(自分・敵・味方)
 function load() {
   let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { s = {}; }
   for (const a of ACTIONS) {
@@ -31,9 +31,10 @@ function load() {
   if (typeof s.mouseAim === 'boolean') settings.mouseAim = s.mouseAim;
   if (['high', 'std', 'low'].includes(s.quality)) settings.quality = s.quality;
   if (Array.isArray(s.phrases)) settings.phrases = DEF_PHRASES.map((d, i) => typeof s.phrases[i] === 'string' ? s.phrases[i].slice(0, 20) : d);
+  const EK = ['white', 'red', 'blue', 'yellow', 'green', 'purple', 'orange']; if (s.edge && typeof s.edge === 'object') for (const k of ['me', 'foe', 'ally']) if (EK.includes(s.edge[k])) settings.edge[k] = s.edge[k];
   gfx.q = settings.quality; resize();
 }
-export function saveSettings() { try { localStorage.setItem(KEY, JSON.stringify({ bind: Object.fromEntries(Object.entries(settings.bind).map(([k, v]) => [k, { key: v.key, pad: v.pad }])), se: settings.se, bgm: settings.bgm, mouseAim: settings.mouseAim, quality: settings.quality, phrases: settings.phrases })); } catch { /* 保存できない環境 */ } }
+export function saveSettings() { try { localStorage.setItem(KEY, JSON.stringify({ bind: Object.fromEntries(Object.entries(settings.bind).map(([k, v]) => [k, { key: v.key, pad: v.pad }])), se: settings.se, bgm: settings.bgm, mouseAim: settings.mouseAim, quality: settings.quality, phrases: settings.phrases, edge: settings.edge })); } catch { /* 保存できない環境 */ } }
 export function resetBinds() { for (const a of ACTIONS) settings.bind[a.id] = { ...DEF[a.id] }; saveSettings(); }
 load();
 

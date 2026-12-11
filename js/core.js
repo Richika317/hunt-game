@@ -8,6 +8,10 @@ export const TAU = Math.PI * 2;
 // モンスターの絵のまわりに細い白いふち(持ち主の希望)。いまの座標で (x0,y0)-(x1,y1) の範囲に draw() で描く物を、別のキャンバスに描いてから
 // 白く塗った写しを8方向へ少しずらして下に敷き、その上に本体を重ねる。影の円などは draw() の外で描くこと
 const OUT = { a: null, b: null };
+// ふちの色(設定で変えられる)。描く前に setEdge で決める(自分・敵・味方)
+export const EDGE_COLORS = [['white', '白', '#ffffff'], ['red', '赤', '#ff3b3b'], ['blue', '青', '#3b8bff'], ['yellow', '黄', '#ffe03b'], ['green', '緑', '#3bd66a'], ['purple', '紫', '#b45cff'], ['orange', 'オレンジ', '#ff9a2a']];
+let edgeCol = '#ffffff';
+export function setEdge(k) { edgeCol = (EDGE_COLORS.find(c => c[0] === k) || EDGE_COLORS[0])[2]; }
 export function outlined(draw, x0, y0, x1, y1, px = 1.3) {
   const T = ctx.getTransform(), W = ctx.canvas.width, H = ctx.canvas.height;
   const pts = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => T.transformPoint({ x, y }));
@@ -19,7 +23,7 @@ export function outlined(draw, x0, y0, x1, y1, px = 1.3) {
   oc.setTransform(1, 0, 0, 1, 0, 0); oc.clearRect(0, 0, w, h); oc.globalAlpha = 1; oc.setTransform(T.a, T.b, T.c, T.d, T.e - bx, T.f - by);
   const back = useCtx(oc); try { draw(); } finally { back(); }
   tc.setTransform(1, 0, 0, 1, 0, 0); tc.globalCompositeOperation = 'source-over'; tc.clearRect(0, 0, w, h); tc.drawImage(OUT.a, 0, 0, w, h, 0, 0, w, h);
-  tc.globalCompositeOperation = 'source-in'; tc.fillStyle = '#fff'; tc.fillRect(0, 0, w, h); tc.globalCompositeOperation = 'source-over';
+  tc.globalCompositeOperation = 'source-in'; tc.fillStyle = edgeCol; tc.fillRect(0, 0, w, h); tc.globalCompositeOperation = 'source-over';
   const r = Math.max(1, px * Math.hypot(T.a, T.b));
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.drawImage(OUT.b, 0, 0, w, h, bx + Math.cos(a) * r, by + Math.sin(a) * r, w, h); }

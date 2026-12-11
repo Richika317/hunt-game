@@ -92,6 +92,7 @@
 
 ## 白いふち
 - モンスター(rig.js の drawRig・ゴーレムの drawGolemCut)とハンター(sprites.js の drawHunter → hunterBody)は、core.js の outlined() で細い白いふちをつけて描く(別のキャンバスに描き、白く塗った写しを8方向にずらして下に敷く)。影の円や状態の印は outlined の外で描く。
+- ふちの色は設定(音と画質のタブ「ふちの色」)で自分・味方・敵ごとに選べる(白・赤・青・黄・緑・紫・オレンジ)。初めは自分=白、味方=青、敵=赤。controls.js の settings.edge、描く前に core.js の setEdge() で色を決める。村の人は白。
 - ダメージの数字も、いちばん外に細い白いふち(core.js の数字の描画)。
 
 ## 画像と音の読み込み

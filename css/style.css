@@ -510,3 +510,9 @@ main{height:100%;display:grid;place-items:center}
 html,body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:none;font-size:max(16px,1em)!important} /* 16px 以上だとスマホで入力のときに拡大しない */
 img{-webkit-user-drag:none;user-drag:none}
+
+/* ふちの色の選択 */
+.edgerow{display:flex;align-items:center;gap:6px;margin:4px 0;flex-wrap:wrap}
+.edgerow b{width:7.5em;color:#e8d6ae;font-size:14px}
+.edgec{min-width:0;padding:4px 10px;border-radius:8px;border:2px solid var(--c);background:#0006;color:var(--c);font:700 13px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.edgec.on{background:var(--c);color:#1a120a;box-shadow:0 0 8px var(--c)}
