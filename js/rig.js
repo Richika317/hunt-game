@@ -19,7 +19,7 @@ function img(r, n, dk) {
   if (DARK[k]) return DARK[k];
   if (!i.complete || !i.naturalWidth) return null;
   const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight;
-  const g = c.getContext('2d'); g.filter = 'brightness(.68) saturate(.9)'; g.drawImage(i, 0, 0); return DARK[k] = c;
+  const g = c.getContext('2d'); g.filter = 'brightness(.78) saturate(.92)'; g.drawImage(i, 0, 0); return DARK[k] = c;
 }
 
 // 2次元の変換 [a, b, c, d, e, f](canvas の transform と同じ並び)

@@ -43,7 +43,8 @@
 - js/main.js: 画面の切り替え、メニュー(鍛冶屋・アイテム屋・装備・チェスト・プリセット・設定など)、ボタンの処理。
 - js/hunt.js: 狩りの場面。右下のアイテム欄(itemList, 前・次で切り替え、真ん中を使う)。操作(huntButton→wDown/wTap/wHold/wHoldEnd)、技の進行(upP)、当たり判定、ゴーレムの動き(upM)、奥義(ultStart/ultStep/ultHit)、HUD、マルチの同期。
 - js/weapons.js: 8武器の技の数値(ACTS)と連撃(MOVES)。技の値の意味はファイルの先頭に書いてある。
-- js/dragon.js: 紅蓮竜の描画と動き(dragonPose のキーフレーム)。今は assets/dragon の部品(関節の球つき)で描いている。assets/dragon2 の細かい部品は別々に描かれていて元絵と形が合わず、使えなかった(持ち主の絵なので消していない)。奥の部品は前もって暗くした絵(dark)を使う(毎フレーム filter や shadowBlur を使うと重くなる)。
+- js/dragon.js: 紅蓮竜の描画と動き(dragonPose のキーフレーム)。全身の元絵1枚(tools/cuts/dragon_A.png、壊れた姿 dragon_B.png)を tools/cuts/dragon.json の切り方で25個の部品(首3節・頭・あご・翼(手前は内と外)・脚は各3つ・しっぽ4節)に切った assets/dragon3 を js/rig.js で描く。angles() がポーズを部品ごとの角度に分ける。体が下がるとひざを曲げる。口は jaw。
+  assets/dragon(前の部品)と assets/dragon2(別々に描いた部品)は使っていないが、持ち主の絵なので消さずに残し、manifest.py の SKIP で読み込まないようにしてある。奥の部品は前もって暗くした絵(dark)を使う(毎フレーム filter や shadowBlur を使うと重くなる)。
   紅蓮竜の技は hunt.js の dragonStep(ゴーレムとは別): 噛みつき三連 dbite3・踏みつけ claw・しっぽなぎ払い dsweep(後ろ)・翼の突風 dwing・首を振るブレス breath・火球三連 dfball・飛びかかり dpounce・咆哮、必殺は紅蓮流星 dsky(空から火の列)と紅蓮爆炎 dnova(炎の柱の輪が3重に広がる)。
   モンスターごとに技と動きは別々に作る(ほかのモンスターの使い回しにしない)。
 - js/rig.js: 全身1枚から切り分けたモンスターの部品(tools/cut_monster.py が作る rig.js)を関節の角度で描く。切り分けは docs/monster_cut.md の「道具」。
@@ -54,7 +55,7 @@
 - js/town.js: 村とギルド酒場。js/data.js: 装備・アイテム・クエストのデータ。js/save.js: セーブ(端末+Firebase)。norm() で読み込みを整える(新しい項目はここにも足す)。
 - js/net.js: マルチ(PeerJS)。部屋主がモンスターを計算する。部屋主が抜けても同じ部屋コードで引き継ぐ。
 - js/audio.js: assets/audio の se_*.mp3 / bgm_*.mp3 を使い、無い音は合成する。
-- assets/: armor(防具の部品)、gear(武器)、head・hair(顔と髪)、golem(ゴーレムの部品)、items、ui(体力バー・枠・ボタン)、fx(エフェクトと状態アイコン)、town(村の建物・木)、npc(村の人)、audio。
+- assets/: armor(防具の部品)、gear(武器)、head・hair(顔と髪)、golem(ゴーレムの部品)、items、ui(体力バー・枠・ボタン)、fx(エフェクトと状態アイコン)、town(村の建物・木・地面・小物・酒場の中)、npc(村の人)、audio。
 
 ## 画像と音の読み込み
 - ゲームは最初に assets/manifest.json の画像と音を全部読み込んでから始まる(読み込み画面)。画像はすべて core.js の cachedImg を通す(自分で new Image しない)。
@@ -71,8 +72,9 @@
 - sprite_view.html: キャラとモンスターだけを描く確認用ページ(上の道具が使う)。`<base href="/">` が無いと画像が読めず仮の絵が写る。
 
 ## 残っている作業
-- 紅蓮竜は実装済み(クエスト・素材7種・武器8種(段階4)・防具(シリーズ4)・図鑑)。元絵1枚(発注リスト dragon_cut_A/B)が届いたら docs/monster_cut.md の方法で切り分けて組み直す(切り分けの道具 cut_monster.py と描く仕組み js/rig.js は用意済み。あとは tools/cuts/dragon.json を書き、dragon.js を rig で描くように替える)。
+- 紅蓮竜は完成(クエスト・素材7種・武器8種(段階4)・防具(シリーズ4)・図鑑。絵は元絵1枚から切り分けて組み直し済み)。
 - ほかのモンスター(オーク族長・影狼・堕ちた騎士)。1体ごとに docs/new_monster_checklist.md の全部(素材・武器・防具も)。画像は発注リストに入れてある。
 - 届いた画像は入れ替え済み: エフェクト(assets/fx、core.js の spr/fxs で描く)、画面の部品(assets/ui)、村の建物と人(assets/town, assets/npc)。
   岩(assets/rocks): 岩場・投げる岩・持ち上げる岩・倒した後の岩の山。ゴーレムが突進でぶつかった岩場は砕けて消える(breakRock、マルチは rockbreak で同期)。
-  まだコードで描いている物: 小さな火花の粒、奥義の巨大な剣と岩のトゲ、宝箱・樽・街灯・机。slot_frame.png はまだ使っていない。
+  村の地面・道・小物(sheet_town2)とギルド酒場の中(sheet_hall)も入れ替え済み: 草地・石畳・床は pat() で敷き詰め、道は road() で帯に並べる。宝箱は近づくと開く。依頼係はカウンターの奥。
+  まだコードで描いている物: 小さな火花の粒、奥義の巨大な剣と岩のトゲ。slot_frame.png はまだ使っていない。

@@ -9,7 +9,8 @@
 #   "parts": { 名前: { "parent": 親の名前 or null, "pivot": [x, y](回る点=切り口の真ん中), "poly": [[x, y], …](切り取る形。親の側へ少し食い込ませる),
 #                      "broken": true(壊れた姿の絵からも同じ形で切る), "grp": "head"(部位破壊の部位。壊れたらこの部位の部品が壊れた絵になる) } , … },
 #   "copies": [ { "from": ["flN_u", …], "to": ["flF_u", …], "shift": [dx, dy], "scale": .92 } ](奥の脚・奥の翼は手前の部品を少し小さく暗くして使う),
-#   "order": [描く順(奥から手前)]
+#   "order": [描く順(奥から手前)], "scale": .5(部品を縮めて保存。座標は元絵の px のまま書く)
+#   部品に "dark": true で、前もって少し暗くした絵で描く(奥の脚など)
 # }
 # 部品はすべて元絵の座標のまま使うので、角度を全部 0 にすると元絵とぴったり同じになる(check.png で確かめる)。
 import json, os, sys
@@ -62,11 +63,21 @@ def cut(spec_path):
   brk = load(rp(S['broken'])) if S.get('broken') else None
   if brk is not None and brk.shape != src.shape:  # 壊れた姿の絵の大きさがちがうときは合わせる
     brk = np.array(Image.fromarray(brk).resize((w, h), Image.LANCZOS))
+  k = S.get('scale', 1)  # 部品を小さくして保存(座標は元絵の px で書いたまま、ここで縮める)
+  if k != 1:
+    rs = lambda a: np.array(Image.fromarray(a).resize((round(w * k), round(h * k)), Image.LANCZOS))
+    src = rs(src); brk = rs(brk) if brk is not None else None; h, w = src.shape[:2]
+    sc = lambda q: [round(q[0] * k, 2), round(q[1] * k, 2)]
+    S['ground'] *= k; S['center'] *= k
+    for P in S['parts'].values(): P['pivot'] = sc(P['pivot']); P['poly'] = [sc(q) for q in P['poly']]
   outdir = S['out']; os.makedirs(outdir, exist_ok=True)
-  rig = {'w': w, 'h': h, 'ground': S['ground'], 'center': S['center'], 'parts': {}, 'order': S['order']}
+  for f in os.listdir(outdir):  # 前に切った部品を消してから書く
+    if f.endswith('.png'): os.remove(os.path.join(outdir, f))
+  rig = {'scale': k, 'w': w, 'h': h, 'ground': S['ground'], 'center': S['center'], 'parts': {}, 'order': S['order']}
   for n, P in S['parts'].items():
     m = mask_of(P['poly'], w, h); x, y, pw, ph = crop(src, m, n, outdir)
     e = {'img': n, 'x': x, 'y': y, 'w': pw, 'h': ph, 'pivot': P['pivot'], 'parent': P.get('parent'), 'grp': P.get('grp')}
+    if P.get('dark'): e['dark'] = 1
     if P.get('broken') and brk is not None:
       bx, by, bw, bh = crop(brk, m, n + '_b', outdir); e['b'] = {'img': n + '_b', 'x': bx, 'y': by, 'w': bw, 'h': bh}
     rig['parts'][n] = e
