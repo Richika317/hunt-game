@@ -170,6 +170,7 @@ function wDown(id) {
     if (id === 'L') { faceInput(); startMove('kt3s'); return true; } // 構えを解いて三連
   }
   if (w === 'bw' && id === 'R' && A && A.k === 'bwC' && A.lv > 0) { faceInput(); startMove('bwB', { lv: A.lv }); BTN.L.used = 1; return true; } // チャージ中の右: チャージを使って飛び退き撃ち
+  if (w === 'sp' && id === 'L' && A && A.k === 'spC' && A.lv >= 3) { faceInput(); startMove('spX'); BTN.R.used = 1; return true; } // 槍: 投げの溜めが最大のときに左で、相殺して3連突き
   if (w === 'mg' && id === 'L' && A && A.k === 'mgT' && A.full) { // ヒール
     if (P.mp < 100) { say('ヒールにはMPが満タン必要'); return true; }
     P.mp = 0; act('mgH'); return true;
@@ -872,8 +873,8 @@ function upP(dt) {
       if (A.mpDrain) { P.mp -= A.mpDrain * dt; if (P.mp <= 0) { P.mp = 0; P.act = null; say('MPが足りない'); return; } }
       P.x += v.x * 165 * .3 * dt; P.y += v.y * 165 * .3 * dt; turnTo(5);
       A.nt = (A.nt || 0) - dt;
-      if (A.cone && Math.random() < .5) fxs('frost', P.x + Math.cos(P.a) * 170, P.y + Math.sin(P.a) * 170, 52, 300, .35, { rot: Math.atan2(Math.sin(P.a) * YS, Math.cos(P.a)), alpha: .7, hold: .2 });
-      if (A.cone) for (let i = 0; i < 3; i++) { const a = P.a + (Math.random() - .5) * A.cone.arc, sp = 300 + Math.random() * 200; FX.p.push({ x: P.x + Math.cos(P.a) * 100, y: P.y + Math.sin(P.a) * 100, z: 52, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 10, t: 0, l: .38, c: Math.random() < .5 ? '#d8f4ff' : '#8ad0ff' }); }
+      if (A.cone && Math.random() < .25) fxs('frost', P.x + Math.cos(P.a) * 170, P.y + Math.sin(P.a) * 170, 52, 300, .35, { rot: Math.atan2(Math.sin(P.a) * YS, Math.cos(P.a)), alpha: .28, hold: .2, add: 0 }); // 氷は薄く(敵が見えるように)
+      if (A.cone) for (let i = 0; i < 1; i++) { const a = P.a + (Math.random() - .5) * A.cone.arc, sp = 300 + Math.random() * 200; FX.p.push({ x: P.x + Math.cos(P.a) * 100, y: P.y + Math.sin(P.a) * 100, z: 52, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 10, t: 0, l: .38, c: Math.random() < .5 ? '#d8f4ff' : '#8ad0ff' }); }
       if (A.nt <= 0) { A.nt = A.every; if (A.cone) cone(A); else swing(A); }
     } else if (k === 'gsC' || k === 'axC' || k === 'bwC' || k === 'spC' || k === 'mgT') { // 溜め
       const step = { gsC: .55, axC: .5, bwC: .45, spC: .5, mgT: 1.1 }[k], max = { gsC: 3, axC: 5, bwC: 3, spC: 3, mgT: 1 }[k], lv = Math.min(max, Math.floor(A.t / step));
@@ -1228,7 +1229,7 @@ export function drawHunt() {
       ctx.translate(-70, 0); drawWeapon(P.look.w, P.look.wl || 0); ctx.restore(); }
     else { const an = Math.atan2(Math.sin(p.a) * YS, Math.cos(p.a)); // 矢・火球・魔法弾(絵は右向き)
       if (p.k === 'arrow') spr(p.lv >= 2 ? 'arrow_c' : 'arrow', p.x, y, p.lv >= 2 ? 120 : 84, { rot: an, ax: .8, add: p.lv >= 2 ? 1 : 0 });
-      else spr(p.k === 'fire' || p.k === 'fb' ? 'fireball' : 'orb_p', p.x, y, p.k === 'fire' ? 150 : p.k === 'fb' ? 100 : 80, { rot: an, ax: .82, add: 1 }); }
+      else spr(p.k === 'fire' || p.k === 'fb' ? 'fireball' : 'orb_p', p.x, y, p.k === 'fire' ? 230 : p.k === 'fb' ? 170 : 110, { rot: an, ax: .82, add: 1 }); }
   } });
   if (M.air && M.atk && M.atk.k === 'meteor') { // 跳び上がっている間は、上へ消えていく/落ちてくる
     const t = M.atk.t, z = t < .8 ? (t / .8) * 700 : t < 4.6 ? 9999 : Math.max(0, (4.8 - t) / .2 * 700), x = t >= 4.6 && M.atk.lx != null ? M.atk.lx : M.x, y = t >= 4.6 && M.atk.ly != null ? M.atk.ly : M.y;
@@ -1239,7 +1240,8 @@ export function drawHunt() {
     if (spr('bolt', b.x, y + 20, 230, { h: 460, ay: 1, a, add: 1 })) return; ctx.strokeStyle = b.c || '#fff6a0'; ctx.globalAlpha = a; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(b.x + 30, y - 420);
     for (let i = 1; i <= 6; i++) ctx.lineTo(b.x + (Math.random() - .5) * 30 * (1 - i / 6), y - 420 + i * 70); ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.globalAlpha = 1; } });
   for (const r of remotes.values()) list.push({ y: r.y, d: () => { drawHunter(r.x, r.y * YS, { ...r, alpha: r.hp <= 0 ? .5 : 1 }, r.look); nameTag(r.x, r.y * YS - 104, r.name); drawBubble(r.id, r.x, r.y * YS - 122); } });
-  list.push({ y: P.y, d: () => { if (P.z > 0) { ctx.fillStyle = 'rgba(0,0,0,.3)'; ell(P.x, P.y * YS, 18 * Math.max(.3, 1 - P.z / 900), 7 * Math.max(.3, 1 - P.z / 900)); } drawHunter(P.x, P.y * YS - (P.z || 0), { ...P, alpha: P.inv > 0 && P.act?.k !== 'dead' && Math.floor(P.inv * 16) % 2 ? .6 : 1 }, P.look); if (P.act && P.act.k === 'tired') spr('st_tired', P.x + (P.face > 0 ? 18 : -18), P.y * YS - 108 + Math.sin(performance.now() / 200) * 3, 46, { flip: P.face < 0 }); if (net) { nameTag(P.x, P.y * YS - 104, P.name, '#ffd98a'); drawBubble(net.myId, P.x, P.y * YS - 122); } } });
+  list.push({ y: P.y, d: () => { if (P.z > 0) { ctx.fillStyle = 'rgba(0,0,0,.3)'; ell(P.x, P.y * YS, 18 * Math.max(.3, 1 - P.z / 900), 7 * Math.max(.3, 1 - P.z / 900)); } drawHunter(P.x, P.y * YS - (P.z || 0), { ...P, alpha: P.inv > 0 && P.act?.k !== 'dead' && Math.floor(P.inv * 16) % 2 ? .6 : 1 }, P.look);{ const A = P.act; if (A && ['gsC', 'axC', 'bwC', 'spC', 'mgT'].includes(A.k)) { const mx = { gsC: 1.65, axC: 2.5, bwC: 1.35, spC: 1.5, mgT: 1.1 }[A.k], q = Math.min(1, A.t / mx); spr('charge', P.x, P.y * YS - 45, 50 + 150 * q, { a: .45 + .4 * q, add: 1, rot: performance.now() / 600 }); } } // 溜めの光(だんだん大きく)
+ if (P.act && P.act.k === 'tired') spr('st_tired', P.x + (P.face > 0 ? 18 : -18), P.y * YS - 108 + Math.sin(performance.now() / 200) * 3, 46, { flip: P.face < 0 }); if (net) { nameTag(P.x, P.y * YS - 104, P.name, '#ffd98a'); drawBubble(net.myId, P.x, P.y * YS - 122); } } });
   list.sort((a, b) => a.y - b.y); for (const o of list) o.d();
   drawFXLines(); drawFXAir(); drawUlt('air'); drawJustWorld();
   ctx.restore();

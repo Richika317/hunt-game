@@ -34,10 +34,10 @@ export const ACTS = {
   dbR: { dur: 1.5, anim: 'dbCut', seq: 1, cost: 26, stock: 2 },
   dbT: { dur: .55, anim: 'dbCut', seq: 1, cost: 14, stock: 1 },
   // 刀
-  kt1: { dur: .8, hits: [.19, .47], dmg: 16, rng: 84, arc: 2.1, lg: 30, anim: 'kt2a' },
-  kt2: { dur: .8, hits: [.19, .47], dmg: 17, rng: 84, arc: 2.1, lg: 30, anim: 'kt2b' },
-  kt3: { dur: .46, cut: { d: 210, t0: .06, t1: .24 }, dmg: 22, rng: 50, anim: 'cut' },
-  kt4: { dur: .5, cut: { d: 210, t0: .08, t1: .26 }, dmg: 26, rng: 50, anim: 'cut', back: 1 },
+  kt1: { dur: .56, hit: .28, dmg: 22, rng: 92, arc: 1.7, lg: 30, anim: 'ktMen' }, // 1撃目: 面
+  kt2: { dur: .56, hit: .27, dmg: 22, rng: 94, arc: 2.5, lg: 28, anim: 'ktDo' }, // 2撃目: 胴
+  kt3: { dur: .52, hit: .25, dmg: 24, rng: 116, arc: .8, lg: 44, anim: 'ktTsuki' }, // 3撃目: 突き
+  kt4: { dur: .5, cut: { d: 220, t0: .06, t1: .24 }, dmg: 30, rng: 50, anim: 'cut' }, // 4撃目: 切り抜け
   ktD: { dur: .52, cut: { d: 180, t0: .1, t1: .32 }, dmg: 18, rng: 50, anim: 'cut', cost: 14 },
   ktK: { dur: 4, anim: 'stance' },
   ktCt: { dur: .5, anim: 'stanceCt', counter: [0, .3] },
@@ -81,6 +81,7 @@ export const ACTS = {
   sp3: { dur: .5, hit: .2, dmg: 25, rng: 132, arc: .9, lg: 44, anim: 'spThrust' },
   spR: { dur: 99, anim: 'rapid', hold: 1, every: .1, dmg: 7, rng: 120, arc: .8, stam: 22 },
   spC: { dur: 99, anim: 'throwC', hold: 1, stam: 9 },
+  spX: { dur: .95, hits: [.22, .44, .66], dmg: 22, rng: 140, arc: .8, lg: 26, anim: 'rapid', parry: [0, .4] }, // 溜め最大+左: 出始めは相殺(受けても弾く)、そのまま3連突き
   spT: { dur: .42, hit: .16, anim: 'throw' },
   spW: { dur: .3, anim: 'cut' }, // 投げた槍のもとへ飛ぶ
   // 奥義(左右同時長押し。技ゲージを全部使う)

@@ -87,6 +87,12 @@ const KT_UP = { w: .3, nU: 2.95, nF: .25, lean: -.05, chest: .1, hip: 1, head: .
 const KT_IN = { nT: .95, nS: -.45, fT: -.78, fS: 0, hip: 4, lean: .22, chest: -.06, head: 0 }; // 踏み込み
 defKF('kt2a', [[0, KT_CHU], [.14, KT_UP], [.25, { w: -3.0, nU: 1.75, nF: 0, wx: 10, ...KT_IN }], [.36, { w: -3.1, wx: 9 }],
   [.46, { w: -1.0, nU: 2.7, nF: .3, wx: 4, lean: .05, chest: .1, hip: 2 }], [.6, { w: -3.45, nU: 1.3, nF: .1, wx: 12, ...KT_IN, hip: 6, lean: .26 }], [.74, { w: -3.6, wx: 11 }], [1, KT_CHU]], { abs: 1 });
+// 刀の連撃(1打ずつ): 面(上から振り下ろす)→ 胴(横に払う)→ 突き → 切り抜け(cut)。打ったら中段に戻る
+defKF('ktMen', [[0, KT_CHU], [.3, KT_UP], [.38, { ...KT_UP, nU: 3.05 }], [.5, { w: -3.0, nU: 1.75, nF: 0, wx: 12, ...KT_IN }], [.7, { w: -3.15, wx: 12, ...KT_IN }], [1, KT_CHU]]);
+defKF('ktDo', [[0, KT_CHU], [.3, { w: -1.5, nU: 1.95, nF: .95, wx: -8, lean: -.02, chest: .14, hip: 2, nT: .4, nS: -.25, fT: -.5, fS: -.3 }], [.38, { w: -1.4, nU: 2.0, nF: 1.0, wx: -9, chest: .16 }],
+  [.5, { w: -3.45, nU: 1.35, nF: .05, wx: 16, ...KT_IN, chest: -.14 }], [.7, { w: -3.8, nU: 1.05, nF: .1, wx: 16, ...KT_IN }], [1, KT_CHU]]);
+defKF('ktTsuki', [[0, KT_CHU], [.3, { w: -2.95, nU: .4, nF: 1.45, wx: -10, lean: -.04, hip: 3, nT: .35, nS: -.25, fT: -.45, fS: -.3 }], [.38, { w: -2.95, nU: .35, nF: 1.5, wx: -12 }],
+  [.5, { w: -3.05, nU: 1.5, nF: .02, wx: 24, ...KT_IN, lean: .32, hip: 6 }], [.7, { w: -3.05, nU: 1.45, nF: .05, wx: 22, ...KT_IN, lean: .3 }], [1, KT_CHU]]);
 defKF('kt2b', [[0, KT_CHU], [.1, { w: -2.9, nU: .6, nF: 1.1, wx: -4 }], [.24, { w: -3.1, nU: 1.65, nF: 0, wx: 16, ...KT_IN }], [.42, { ...KT_UP, wx: 6 }],
   [.58, { w: -3.0, nU: 1.75, nF: 0, wx: 16, ...KT_IN }], [.74, { w: -3.1, wx: 15 }], [1, KT_CHU]], { abs: 1 });
 defKF('kt3s', [[0, { w: .32, nU: .35, nF: 1.55, lean: .32, hip: 9, nT: .75, nS: -1.05, fT: -.65, fS: -.55, head: .3 }], [.15, { w: 3.9, ao: .1, lean: .3, hip: 6, ...LUNGE, head: .1 }],
@@ -212,7 +218,7 @@ function hunterPose(h, look) {
       const L = run ? FOOT_RUN : FOOT_WALK;
       [p.nT, p.nS] = legIK(footAt(L, ph), dg); [p.fT, p.fS] = legIK(footAt(L, (ph + .5) % 1), dg);
       const sw = Math.cos(TAU * (ph + .05)); // 手前の足が前にあるほど +1
-      if (run) { p.nU = -1.15 * sw + .1; p.fU = 1.15 * sw + .1; p.nF = 1.6 - .2 * sw; p.fF = 1.6 + .2 * sw; p.lean = .3 + .015 * Math.sin(2 * TAU * ph); p.bodyX = 2.5; p.head = .3; p.run = 1; p.pelvis = .12 * sw; p.chest = -.05 * sw; }
+      if (run) { p.nU = -1.15 * sw + .1; p.fU = 1.15 * sw + .1; p.nF = 1.6 - .2 * sw; p.fF = 1.6 + .2 * sw; p.lean = .5 + .02 * Math.sin(2 * TAU * ph); p.bodyX = 5; p.head = -.25; p.run = 1; p.pelvis = .12 * sw; p.chest = .06 - .05 * sw; /* 前かがみで走る(頭は前を見る) */ }
       else { p.nU = -.4 * sw + .08; p.fU = .4 * sw + .08; p.nF = p.fF = .35; p.lean = .07; p.pelvis = .08 * sw; p.chest = -.03 * sw; }
     } else { p.hip = Math.sin(t / 400) * .8; p.nU += Math.sin(t / 400) * .03; }
     return p;
@@ -454,7 +460,7 @@ export function drawWeapon(wid, lv, scale = 1, onBack = false) {
 // 足元の小さな魔法陣(地面に貼り付く楕円。外の輪・内の輪・回る六芒星・まわりの点)
 function magicCircle(x, y, c, t) {
   const R = 30 * Math.min(1, t / .15), a = performance.now() / 900;
-  if (spr({ '#7aff9a': 'circle_g', '#ffe46a': 'circle_y', '#8ad8ff': 'circle_b' }[c] || 'circle_p', x, y, R * 2.9, { rot: a * .6, sy: .38, a: .95, add: 1 })) return; // 持ち主の魔法陣の絵
+  if (spr({ '#7aff9a': 'circle_g', '#ffe46a': 'circle_y', '#8ad8ff': 'circle_b' }[c] || 'circle_p', x, y, R * 2.9, { sy: .38, a: .95, add: 1 })) return; // 持ち主の魔法陣の絵(回さない。魔法を使っている間だけ足元に)
   ctx.save(); ctx.translate(x, y); ctx.scale(1, .38); ctx.strokeStyle = c; ctx.shadowColor = c; ctx.shadowBlur = gfx.q === 'low' ? 0 : 10; ctx.globalAlpha = .85;
   ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.stroke(); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, R * .78, 0, TAU); ctx.stroke();
   for (const o of [0, Math.PI / 3]) { ctx.beginPath(); for (let i = 0; i <= 3; i++) { const q = a + o + i * TAU / 3; i ? ctx.lineTo(Math.cos(q) * R * .78, Math.sin(q) * R * .78) : ctx.moveTo(Math.cos(q) * R * .78, Math.sin(q) * R * .78); } ctx.stroke(); }

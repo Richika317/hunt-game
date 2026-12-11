@@ -11,7 +11,7 @@ async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(); pg=await b.new_page(viewport={'width':W,'height':Hh})
     errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
-    await pg.goto('http://localhost:8765/tools/sprite_view.html'); await pg.wait_for_timeout(300)
+    await pg.goto('http://localhost:8765/tools/sprite_view.html'); await pg.wait_for_function('() => !!window.draw'); await pg.wait_for_timeout(300)
     await pg.evaluate(f"(()=>{{const c=document.getElementById('c'); c.width={W}; c.height={Hh};}})()")
     for _ in range(3): await pg.evaluate(JS,{'w':w,'rows':rows,'n':n,'cw':cw,'rh':rh}); await pg.wait_for_timeout(400)
     await pg.locator('#c').screenshot(path=f'/tmp/sh/{w}_{rows[0]}.png')

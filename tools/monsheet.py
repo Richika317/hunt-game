@@ -41,7 +41,7 @@ JS = """(a)=>{const c=document.getElementById('c'),g=c.getContext('2d');
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(); pg = await b.new_page(viewport={'width': 1600, 'height': 1200})
-    await pg.goto('http://localhost:8765/tools/sprite_view.html'); await pg.wait_for_timeout(500)
+    await pg.goto('http://localhost:8765/tools/sprite_view.html'); await pg.wait_for_function('() => !!window.draw'); await pg.wait_for_timeout(500)
     await pg.evaluate("(d)=>window.draw({items:[{x:100,y:300,s:.5,mon:d,m:{}}]})", DRAW)
     await pg.wait_for_load_state('networkidle'); await pg.wait_for_timeout(1500) # 画像の読み込みを待つ(待たないと仮の描画が写る)
     for k in range(0, len(ROWS), PER):
