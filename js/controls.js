@@ -14,12 +14,12 @@ const DEF = {
   left: { key: 'KeyA', alt: 'ArrowLeft', pad: '' }, right: { key: 'KeyD', alt: 'ArrowRight', pad: '' }, // コントローラーの移動は左スティック(変えられない)
   run: { key: 'ShiftLeft', alt: 'ControlLeft', pad: 'Pad5' },
   attack: { key: 'Mouse0', alt: 'KeyJ', pad: 'Pad3' }, sub: { key: 'Mouse2', alt: 'KeyK', pad: 'Pad2' },
-  roll: { key: 'Space', alt: '', pad: 'Pad0' }, potion: { key: 'KeyR', alt: '', pad: '' }, hipotion: { key: 'KeyG', alt: '', pad: '' }, item: { key: 'Mouse1', alt: 'KeyC', pad: 'Pad1' }, itemNext: { key: 'KeyE', alt: 'KeyX', pad: 'Pad7', padAlt: 'Pad15' }, itemPrev: { key: 'KeyQ', alt: 'KeyZ', pad: 'Pad6', padAlt: 'Pad14' }, ult: { key: '', alt: '', pad: 'Pad4' },
+  roll: { key: 'Space', alt: '', pad: 'Pad0' }, potion: { key: 'KeyR', alt: '', pad: '' }, hipotion: { key: 'KeyG', alt: '', pad: '' }, item: { key: 'Mouse1', alt: 'KeyC', pad: 'Pad1' }, itemNext: { key: 'KeyE', alt: 'KeyX', pad: 'Pad7', padAlt: 'Pad15' }, itemPrev: { key: 'KeyQ', alt: '', pad: 'Pad6', padAlt: 'Pad14' }, ult: { key: '', alt: '', pad: 'Pad4' },
   interact: { key: 'KeyF', alt: 'Enter', pad: 'Pad0' }, menu: { key: 'Escape', alt: 'KeyP', pad: 'Pad9' },
 };
 const KEY = 'hta-settings-v1';
 export const DEF_PHRASES = ['よろしく!', '行こう!', 'ナイス!', 'ありがとう!', '回復します', '頭をねらって!', '助けて!', 'おつかれさま!'];
-export const settings = { bind: {}, se: .8, bgm: .5, mouseAim: true, quality: 'std', phrases: [...DEF_PHRASES], edge: { me: 'white', foe: 'red', ally: 'blue' } }; // edge: ふちの色(自分・敵・味方)
+export const settings = { bind: {}, se: .8, bgm: .5, mouseAim: true, wheelRev: false, quality: 'std', phrases: [...DEF_PHRASES], edge: { me: 'white', foe: 'red', ally: 'blue' } }; // edge: ふちの色(自分・敵・味方)
 function load() {
   let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { s = {}; }
   for (const a of ACTIONS) {
@@ -31,12 +31,13 @@ function load() {
   if (Number.isFinite(s.se)) settings.se = Math.max(0, Math.min(1, s.se));
   if (Number.isFinite(s.bgm)) settings.bgm = Math.max(0, Math.min(1, s.bgm));
   if (typeof s.mouseAim === 'boolean') settings.mouseAim = s.mouseAim;
+  if (typeof s.wheelRev === 'boolean') settings.wheelRev = s.wheelRev;
   if (['high', 'std', 'low'].includes(s.quality)) settings.quality = s.quality;
   if (Array.isArray(s.phrases)) settings.phrases = DEF_PHRASES.map((d, i) => typeof s.phrases[i] === 'string' ? s.phrases[i].slice(0, 20) : d);
   const EK = ['white', 'red', 'blue', 'yellow', 'green', 'purple', 'orange']; if (s.edge && typeof s.edge === 'object') for (const k of ['me', 'foe', 'ally']) if (EK.includes(s.edge[k])) settings.edge[k] = s.edge[k];
   gfx.q = settings.quality; resize();
 }
-export function saveSettings() { try { localStorage.setItem(KEY, JSON.stringify({ bv: 3, bind: Object.fromEntries(Object.entries(settings.bind).map(([k, v]) => [k, { key: v.key, pad: v.pad }])), se: settings.se, bgm: settings.bgm, mouseAim: settings.mouseAim, quality: settings.quality, phrases: settings.phrases, edge: settings.edge })); } catch { /* 保存できない環境 */ } }
+export function saveSettings() { try { localStorage.setItem(KEY, JSON.stringify({ bv: 3, bind: Object.fromEntries(Object.entries(settings.bind).map(([k, v]) => [k, { key: v.key, pad: v.pad }])), se: settings.se, bgm: settings.bgm, mouseAim: settings.mouseAim, wheelRev: settings.wheelRev, quality: settings.quality, phrases: settings.phrases, edge: settings.edge })); } catch { /* 保存できない環境 */ } }
 export function resetBinds() { for (const a of ACTIONS) settings.bind[a.id] = { padAlt: '', ...DEF[a.id] }; saveSettings(); }
 load();
 

@@ -631,7 +631,7 @@ function settingsPanel() {
       '</ul><div class="row"><button class="btn sub2" data-act="resetphr">初期設定に戻す</button></div>';
   } else {
     const slot = setTab === 'key' ? 'key' : 'pad';
-    body = (slot === 'key' ? '<div class="row" style="margin-bottom:10px"><button class="sbtn' + (settings.mouseAim ? '' : ' off') + '" data-act="mouseaim">マウスの方向を向く:' + (settings.mouseAim ? 'オン' : 'オフ') + '</button></div>' :
+    body = (slot === 'key' ? '<div class="row" style="margin-bottom:10px"><button class="sbtn' + (settings.mouseAim ? '' : ' off') + '" data-act="mouseaim">マウスの方向を向く:' + (settings.mouseAim ? 'オン' : 'オフ') + '</button><button class="sbtn" data-act="wheelrev">ホイールを奥に回すと:' + (settings.wheelRev ? 'アイテム欄を右へ' : 'アイテム欄を左へ') + '</button></div>' :
       '<p class="note">' + (pad.on ? '接続中: ' + esc(pad.name.slice(0, 40)) : 'コントローラーが見つかりません。つないでボタンを押してください') + '</p><p class="note">左スティックで移動、右スティックで向き</p>') +
       '<ul class="list binds">' + ACTIONS.filter(a => slot === 'key' || !['up', 'down', 'left', 'right'].includes(a.id)).map(a => { const b = settings.bind[a.id];
         return '<li class="gear"><div><b>' + esc(a.name) + '</b>' + (slot === 'key' && b.alt ? ' <small>予備: ' + esc(codeName(b.alt)) + '</small>' : '') + '</div><button class="sbtn key" data-act="rebind" data-id="' + a.id + '" data-slot="' + slot + '">' + esc(codeName(b[slot])) + '</button></li>'; }).join('') +
@@ -757,6 +757,7 @@ async function onButton(e) {
   else if (a === 'quality') { settings.quality = b.dataset.q; gfx.q = b.dataset.q; saveSettings(); resize(); settingsPanel(); }
   else if (a === 'fullscreen') toggleFull();
   else if (a === 'mouseaim') { settings.mouseAim = !settings.mouseAim; saveSettings(); settingsPanel(); }
+  else if (a === 'wheelrev') { settings.wheelRev = !settings.wheelRev; saveSettings(); settingsPanel(); }
   else if (a === 'account') { if (S.state().user) S.logout(); else S.login().catch(err => { console.error(err); say('ログインに失敗しました'); }); }
   else if (a === 'host') hostRoom();
   else if (a === 'hostsame') hostRoom(b.dataset.code);
@@ -846,6 +847,7 @@ input.onDown = c => {
   if (isWaiting()) return;
   if (padNav(c)) return;
   const acts = actionsOf(c);
+  if (c === 'KeyZ' && ov.hidden && !paused && net && (scene === 'hall' || scene === 'hunt')) { stage.classList.toggle('ston'); sfx('tick'); return; } // パソコン: Z で定型文のボタンを出す/しまう(押すと発言)
   { const m = /^Digit([1-8])$/.exec(c);
     if (m && ov.hidden && !paused && net && (scene === 'hall' || scene === 'hunt')) { sayPhrase(+m[1] - 1); return; } }
   // コントローラー: 十字↑で定型文を選ぶ(←→で選ぶ、Bで発言、もう一度↑でやめる)。十字↓は何もしない
@@ -863,7 +865,7 @@ input.onDown = c => {
     }
   } else if (isTown()) {
     if (!ov.hidden) { if (acts.includes('menu')) hide(); return; }
-    if (c === 'Mouse0') { const m = mouseWorld(); townClick(m.x, m.y); return; }
+    if (c === 'Mouse0') { const m = mouseWorld(), n = nearSpot(), sp = spotAt(m.x, m.y); if (n && (sp === n || !sp && Math.hypot(m.x - n.x, m.y - (n.y + 30)) < 160)) { townPress('act'); return; } townClick(m.x, m.y); return; } // 近くの人・物を左クリックで話す・調べる
     if (c === 'Mouse2') { const m = mouseWorld(); if (inspectAt(m.x, m.y)) return; }
     if (acts.includes('menu')) { if (scene !== 'hall') menuPanel(); else show('<h2>メニュー</h2><button class="btn" data-act="close">もどる</button><div class="row" style="margin-top:12px"><button class="btn sub2" data-act="book">モンスター図鑑</button><button class="btn sub2" data-act="settings">設定</button></div>'); return; }
     if (acts.includes('interact') || c === 'T:attack') townPress('act');
@@ -879,7 +881,7 @@ jz.addEventListener('pointermove', e => { if (e.pointerId !== jid) return; let d
 const jEnd = e => { if (e.pointerId !== jid) return; jid = null; joy.x = joy.y = 0; joy.run = false; kn.style.display = 'none'; };
 jz.addEventListener('pointerup', jEnd); jz.addEventListener('pointercancel', jEnd);
 // パソコン: 狩りの間はマウスホイールの前後で右下のアイテムを切り替える
-{ let wt = 0; cv.addEventListener('wheel', e => { if (scene !== 'hunt' || !ov.hidden || paused) return; e.preventDefault(); const n = performance.now(); if (n - wt < 110 || Math.abs(e.deltaY) < 1) return; wt = n; huntPress(e.deltaY > 0 ? 'itemNext' : 'itemPrev'); }, { passive: false }); }
+{ let wt = 0; cv.addEventListener('wheel', e => { if (scene !== 'hunt' || !ov.hidden || paused) return; e.preventDefault(); const n = performance.now(); if (n - wt < 110 || Math.abs(e.deltaY) < 1) return; wt = n; huntPress((e.deltaY > 0) !== settings.wheelRev ? 'itemNext' : 'itemPrev'); }, { passive: false }); } // 向きは設定で入れ替えられる(wheelRev)
 // スマホ: 画面の右側をすばやくなぞると、その向きに回避
 { const sz = $('swz'); let sw = null;
   sz.addEventListener('pointerdown', e => { e.preventDefault(); sw = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }; try { sz.setPointerCapture(e.pointerId); } catch { /* 無視 */ } });
