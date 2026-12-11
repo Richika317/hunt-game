@@ -6,6 +6,7 @@ import { setEdge, EDGE_COLORS } from './core.js';
 import { cachedImg, spr } from './core.js';
 import { $, stage, cv, useCtx, gfx, resize, input, keys, vdown, vup, joy, say, tickLog, clearLog, esc, fmt, V, cam, YS } from './core.js';
 import { VERSION } from './version.js';
+import { ultHitsOf } from './sprites.js';
 import { drawHunter, drawGolem, drawDragon, drawOrc, drawWolf, drawKnight } from './sprites.js';
 import { MONSTERS, ELEMS, STATUS, DMG, elemStars } from './monsters.js';
 import { drawTitle } from './title.js';
@@ -317,49 +318,83 @@ const CTRL = {
   rp: [['左クリック', '突き', [['rp1'], ['rp2'], ['rp3']]], ['右クリック', '突進突き', [['rpD']]], ['右長押し', '飛び退いて戻り突き(バク転)', [['rpE']]], ['左長押し', '四方切り抜け(回避ストックの数だけ)', [['rpU']]]],
   sp: [['左クリック', '突き', [['sp1'], ['sp2'], ['sp3']]], ['右クリック', '槍投げ(戻るまで投げられない)', [['spT']]], ['左長押し', '連続突き', [['spR', 1.4]]], ['右長押し → 離す', '溜め投げ(当たると敵のもとへ飛ぶ)', [['spC', 1.3], ['spT']]], ['右の最大溜め中に左', '貫きの高速突進(出始めは相殺)', [['spC', .5], ['spX']]]],
 };
+// どの武器でも使う操作(押すと動きを見せる)
+const CTRL_COMMON = [['回避', '回避(出始めは無敵。合わせるとジャスト回避)', [['roll', .55]]], ['左右を同時に長押し', '奥義(技ゲージが満タンのとき。スマホは奥義ボタン、コントローラーは LB)', [['ult', 2.6]]]];
 let ctrlType = 'gs', ctrlSel = 0, ctrlRAF = 0;
 function ctrlPanel() {
-  const ty = TYPES.find(t => t.id === ctrlType), list = CTRL[ctrlType], cur = list[ctrlSel] || list[0];
+  const ty = TYPES.find(t => t.id === ctrlType), list = CTRL[ctrlType], all = [...list, ...CTRL_COMMON], cur = all[ctrlSel] || list[0];
   const bk = (id) => { const b = settings.bind[id]; return b ? [b.key, b.alt].filter(Boolean).map(codeName).join(' / ') : ''; };
   show('<div class="shd"><h2>操作方法</h2><div class="tabs hub">' + TYPES.map(t => '<button class="tab' + (t.id === ctrlType ? ' on' : '') + '" data-ctype="' + t.id + '">' + wti(t.id) + t.name + '</button>').join('') + '</div><button class="btn sub2" data-act="close">閉じる</button></div>' +
     '<div class="smwrap cwide"><div class="pvcol"><canvas id="cpv" class="pv big" width="600" height="460" aria-label="技の動き"></canvas><p class="trial">' + esc(cur[0]) + ' : ' + esc(cur[1]) + '</p><p class="note">' + esc(ty.tip) + '</p></div>' +
     '<div class="smlist"><p class="note">技を押すと、左でその動きをくり返し見られます</p><ul class="list ctrl">' + list.map(([k, n], i) => '<li class="gear' + (i === ctrlSel ? ' sel' : '') + '"><button class="cmv" data-cmove="' + i + '"><b>' + esc(k) + '</b><span>' + esc(n) + '</span></button></li>').join('') +
-    '</ul><h3>どの武器でも</h3><ul class="list ctrl"><li class="gear"><div class="cmv"><b>' + esc(bk('roll') || 'スペース') + '</b><span>回避(出始めは無敵。合わせるとジャスト回避)</span></div></li><li class="gear"><div class="cmv"><b>左右を同時に長押し</b><span>奥義(技ゲージが満タンのとき)</span></div></li></ul></div></div>');
+    '</ul><h3>どの武器でも</h3><ul class="list ctrl">' + CTRL_COMMON.map(([k, n], i) => '<li class="gear' + (list.length + i === ctrlSel ? ' sel' : '') + '"><button class="cmv" data-cmove="' + (list.length + i) + '"><b>' + esc(i === 0 ? bk('roll') || 'スペース' : k) + '</b><span>' + esc(n) + '</span></button></li>').join('') + '</ul></div></div>');
   ctrlAnim(cur[2]);
 }
-// 操作方法の動き: 樽を敵に見立てて、技が当たるところを見せる
+// 操作方法の動き: 樽を敵に見立てて、技が当たるところを見せる(当たるとエフェクト。守りの技は樽が小さな樽を投げてきて、それをジャストで受ける)
+const CTRL_FX = { gs1: 'gs_down', gs2: 'gs_sweep', gsR: 'gs_down', gsO: 'gs_parry', kt1: 'kt_men', kt2: 'kt_do', kt3: 'kt_tsuki', kt4: 'kt_nuke', ktD: 'kt_nuke', ktCs: 'kt_age', kt3s: 'kt_do', ktU: 'kt_cross',
+  db1: 'db_a', db2: 'db_b', db3: 'db_c', db4: 'db_spin', dbD: 'db_dash', dbR: 'db_spin', dbT: 'db_dash', ax1: 'ax_down', axR: 'ax_down', axO: 'ax_up', mg1: 'mg_hit', mg2: 'mg_hit', mg3: 'mg_hit', mgF: 'explode', mgB: 'mg_bolt', mgI: 'ice',
+  bw1: 'bw_hit', bw2: 'bw_hit', bw3: 'bw_hit', bwV: 'bw_hit', bwB: 'bw_hit', bwL: 'issen', rp1: 'rp_thrust', rp2: 'rp_thrust', rp3: 'rp_big', rpD: 'rp_line', rpE: 'rp_thrust2', rpU: 'rp_line', sp1: 'sp_thrust', sp2: 'sp_thrust', sp3: 'sp_big', spR: 'sp_thrust', spX: 'sp_line', spT: 'sp_star' };
 const CTRL_SPARK = { kt: 'kt_spark', db: 'db_spark', gs: 'gs_guard', ax: 'ax_guard', mg: 'mg_hit', bw: 'bw_hit', rp: 'rp_star', sp: 'sp_star' };
+// 守りの技: 小さな樽が届く時刻(その技の中で)と、出る文字
+const CTRL_JUST = { jg: [.1, 'ジャストガード!'], gsO: [.15, '相殺!'], axO: [.15, '相殺!'], spX: [.06, '相殺!'], ktCt: [.08, 'カウンター!'], roll: [.06, 'ジャスト回避!'], dbD: [.06, 'ジャスト回避!'], rpE: [.1, 'ジャスト回避!'], bwB: [.08, 'ジャスト回避!'] };
+const CTRL_PROJ = { bw1: 'bw_a1', bw2: 'bw_a1', bw3: 'bw_a1', bwV: 'bw_a2', bwB: 'bw_a1', mgF: 'fireball', spT: 'sp_line' };
 function ctrlAnim(seq) {
   cancelAnimationFrame(ctrlRAF);
   const st = data().stats, own = st.owned.filter(id => id.startsWith(ctrlType) && gear(id)).sort().pop() || (ctrlType + '0');
   const g0 = gearOf(st); g0.w = own; g0.wl = st.lv[own] || 0; const look = lookOf(st.ap, g0);
-  const parts = seq.map(([k, d, ex]) => ({ k, ex, d: d || Math.min(ACTS[k] && ACTS[k].dur < 99 ? ACTS[k].dur : 1.2, 2.5) })), total = parts.reduce((a, p) => a + p.d, 0) + .5, t0 = performance.now();
-  // 樽までの距離(近接は届く所、飛び道具は少し遠く)と、当たる時刻・威力
-  let reach = 0; for (const p of parts) { const a = ACTS[p.k] || {}; reach = Math.max(reach, a.proj || a.beam ? 135 : (a.rng || 0) * .75 + (a.lg || 0) * .5); }
-  const dist = Math.max(55, Math.min(135, reach || 80)), hits = [];
-  { let base = 0; for (const p of parts) { const a = ACTS[p.k] || {}, dm = a.dmg || a.proj && a.proj.dmg || a.beam && a.beam.dmg || a.cut && a.cut.dmg || 10, fly = a.proj ? dist / (a.proj.spd || 700) : 0;
+  const AC = k => ACTS[k] || {};
+  const parts = seq.map(([k, d, ex]) => ({ k, ex, d: d || Math.min(AC(k).dur < 99 ? AC(k).dur : 1.2, 2.5) }));
+  if (seq.some(([k]) => k === 'bwL')) parts.push({ k: 'roll', d: .5, ex: { back: 1 } }); // 一閃は放った反動で後ろへ転がる
+  if (parts.some(p => CTRL_JUST[p.k] && !(p.ex && p.ex.back))) parts.unshift({ k: '', d: .6 }); // 守りの技: 樽が投げる間を先に取る
+  const total = parts.reduce((a, p) => a + p.d, 0) + .7, t0 = performance.now();
+  // 樽までの距離(近接は届く所、飛び道具は少し遠く)
+  let reach = 0; for (const p of parts) { const a = AC(p.k); reach = Math.max(reach, a.proj || a.beam ? 150 : (a.rng || 0) * .75 + (a.lg || 0) * .5); }
+  const dist = Math.max(70, Math.min(150, reach || 90)), evs = [];
+  // 動き(前へ進む量)を時刻ごとに: 切り抜け・踏み込み・突進・後ろへの回避
+  { let base = 0; for (const p of parts) { const a = AC(p.k), ex = p.ex || {};
       let ts = a.hits || (a.hit != null ? [a.hit] : a.cut ? [(a.cut.t0 + a.cut.t1) / 2] : []);
       if (a.every) { ts = []; for (let t = a.hit || 0; t < p.d; t += a.every) ts.push(t); }
-      for (const t of ts) if (t + fly < p.d + .3) hits.push({ t: base + t + fly, dm: Math.round(dm * (a.proj && a.proj.n || 1)) });
-      base += p.d; } }
+      if (p.k === 'ktU' || p.k === 'dbR' || p.k === 'rpU' || p.k === 'dbT') ts = [.3, .55, .8, 1.05].filter(t => t < p.d);
+      if (p.k === 'ult') ts = ultHitsOf(ctrlType);
+      const fly = a.proj ? dist / (a.proj.spd || 700) : 0;
+      for (const t of ts) evs.push({ t: base + t + fly, k: p.k, proj: CTRL_PROJ[p.k], from: base + t });
+      if (CTRL_JUST[p.k] && !ex.back) evs.push({ t: base + CTRL_JUST[p.k][0], just: CTRL_JUST[p.k][1], k: p.k });
+      p.base = base; base += p.d; } }
+  const moveAt = T => { // その時刻に前へ何だけ進んでいるか(終わったら元の位置へ戻る)
+    let off = 0;
+    for (const p of parts) { const a = AC(p.k), ex = p.ex || {}, t = T - p.base; if (t < 0) break; const u = Math.min(t, p.d);
+      if (a.cut) off += a.cut.d * Math.max(0, Math.min(1, (u - a.cut.t0) / Math.max(.01, a.cut.t1 - a.cut.t0)));
+      else if (p.k === 'roll') off += (ex.back ? -.55 : 1) * 130 * Math.min(1, u / p.d) * (2 - Math.min(1, u / p.d));
+      else if (a.seq) off += 0;
+      else if (a.lg) { const h = (a.hits || [a.hit || 0])[0]; off += a.lg * Math.max(0, Math.min(1, u / Math.max(.05, h))); } }
+    off = Math.max(-80, Math.min(off, dist + 75)); // 絵の外へ出ないように(樽を少し通り過ぎるまで)
+    const back = total - .7; if (T > back) off *= Math.max(0, 1 - (T - back) / .45); return off; };
   const step = () => {
     const c = $('cpv'); if (!c) return; ctrlRAF = requestAnimationFrame(step);
     const T = ((performance.now() - t0) / 1000) % total; let t = T, p = null; for (const q of parts) { if (t < q.d) { p = q; break; } t -= q.d; }
     const gc = c.getContext('2d'), back = useCtx(gc); setEdge(settings.edge.me);
-    try { gc.clearRect(0, 0, c.width, c.height); gc.save(); const S = 1.8, hx = c.width / 2 + dist * S / 2 + 10; gc.translate(hx, c.height - 95); gc.scale(S, S);
-      // 樽(敵の代わり)
-      const bx = -dist, hit = hits.filter(h => T >= h.t && T - h.t < .5), last = hit.length ? hit[hit.length - 1] : null, ag = last ? T - last.t : 9, shake = ag < .18 ? Math.sin(ag * 90) * 4 * (1 - ag / .18) : 0;
+    try { gc.clearRect(0, 0, c.width, c.height); gc.save(); const S = 1.8, hx0 = c.width / 2 + dist * S / 2 + 10; gc.translate(hx0, c.height - 95); gc.scale(S, S);
+      const off = moveAt(T), px = -off; // 左を向いているので、前へ進むと左へ
+      // 樽(敵の代わり)。当たると揺れて光る
+      const bx = -dist, hit = evs.filter(e => !e.just && T >= e.t && T - e.t < .45), last = hit.length ? hit[hit.length - 1] : null, ag = last ? T - last.t : 9, shake = ag < .18 ? Math.sin(ag * 90) * 4 * (1 - ag / .18) : 0;
       gc.fillStyle = 'rgba(0,0,0,.3)'; gc.beginPath(); gc.ellipse(bx, 0, 24, 8, 0, 0, Math.PI * 2); gc.fill();
-      const bi = cachedImg('assets/town/barrel.png'); if (bi && bi.width) { const w = 50, h = w * bi.height / bi.width; gc.drawImage(bi, bx - w / 2 + shake, -h + 2, w, h);
-        if (ag < .12) { gc.save(); gc.globalAlpha = .55 * (1 - ag / .12); gc.globalCompositeOperation = 'lighter'; gc.drawImage(bi, bx - w / 2 + shake, -h + 2, w, h); gc.restore(); } }
-      drawHunter(0, 0, { face: -1, act: p ? { k: p.k, t, dur: p.d, lv: 0, ...(p.ex || {}) } : null, moving: false, walk: 0 }, look);
-      // 当たった火花と数字
-      for (const h of hit) { const u = T - h.t;
-        if (u < .3) spr(CTRL_SPARK[ctrlType] || 'hit', bx, -34, 46 * (1 + u * 1.5), { a: 1 - u / .3 });
-        gc.save(); gc.globalAlpha = Math.max(0, 1 - u / .5); gc.font = '900 15px "Zen Kaku Gothic New",sans-serif'; gc.textAlign = 'center'; gc.lineJoin = 'round';
-        const y = -64 - u * 40; gc.lineWidth = 5; gc.strokeStyle = '#fff'; gc.strokeText(h.dm, bx + 8, y); gc.lineWidth = 3; gc.strokeStyle = '#3a1a08'; gc.strokeText(h.dm, bx + 8, y); gc.fillStyle = '#ffd24a'; gc.fillText(h.dm, bx + 8, y); gc.restore(); }
+      const bi = cachedImg('assets/town/barrel.png'); const drawBarrel = (x, y, w, rot) => { if (!bi || !bi.width) return; const h = w * bi.height / bi.width; gc.save(); gc.translate(x, y); if (rot) gc.rotate(rot); gc.drawImage(bi, -w / 2, -h, w, h); gc.restore(); };
+      drawBarrel(bx + shake, 2, 50); if (ag < .12 && bi && bi.width) { gc.save(); gc.globalAlpha = .55 * (1 - ag / .12); gc.globalCompositeOperation = 'lighter'; drawBarrel(bx + shake, 2, 50); gc.restore(); }
+      // 守りの技: 小さな樽が飛んでくる(届く .55秒前に投げる)
+      for (const e of evs) if (e.just) { const u = (T - (e.t - .55)) / .55;
+        if (u >= 0 && u <= 1) { const x = bx + (px - bx) * u, y = -30 - Math.sin(u * Math.PI) * 60; drawBarrel(x, y + 14, 24, u * 9); }
+        if (T >= e.t && T - e.t < .7) { const v = T - e.t; if (/回避/.test(e.just)) spr('st_dodge', px + 30, -50, 60, { a: 1 - v / .7 }); else spr(e.just === 'ジャストガード!' ? 'shield' : 'clang', px - 24, -50, 70 * (1 + v), { a: 1 - v / .7, add: 1 });
+          gc.save(); gc.globalAlpha = Math.min(1, 1.6 - v * 2); gc.font = '400 15px "Dela Gothic One",sans-serif'; gc.textAlign = 'center'; gc.lineWidth = 5; gc.strokeStyle = '#1a0a00'; gc.strokeText(e.just, px, -118 - v * 20); gc.fillStyle = /回避/.test(e.just) ? '#8ae8ff' : /カウンター/.test(e.just) ? '#ff8a8a' : '#ffd24a'; gc.fillText(e.just, px, -118 - v * 20); gc.restore(); } }
+      drawHunter(px, 0, { face: -1, act: p && p.k ? { k: p.k, t, dur: p.d, lv: 0, ...(p.ex || {}), ...(p.k === 'ult' ? { name: 'ult' } : {}) } : null, moving: false, walk: 0 }, look);
+      // 飛び道具は手元から樽へ飛ぶ
+      for (const e of evs) if (e.proj && T >= e.from && T < e.t) { const u = (T - e.from) / Math.max(.01, e.t - e.from); spr(e.proj, px - 20 + (bx - px + 20) * u, -40, 46, { flip: true }); }
+      // 当たったときのエフェクト(ダメージの数字は出さない)
+      for (const h of hit) { const u = T - h.t, fx = h.k === 'ult' ? CTRL_FX[ctrlType + '1'] || 'flash' : CTRL_FX[h.k];
+        if (h.k === 'ult' && u < .25) spr('flash', bx, -40, 160 * (1 + u * 2), { a: .8 * (1 - u / .25), add: 1 });
+        if (u < .35 && fx) spr(fx, bx + 6, -40, 90 * (1 + u * .8), { a: 1 - u / .35, flip: true });
+        if (u < .3) spr(CTRL_SPARK[ctrlType] || 'hit', bx, -34, 46 * (1 + u * 1.5), { a: 1 - u / .3 }); }
       gc.restore();
-    } catch (e) { gc.restore?.(); } finally { back(); }
+    } catch (e) { if (!ctrlAnim.err) { ctrlAnim.err = 1; console.error(e); } gc.restore?.(); } finally { back(); }
   };
   step();
 }
