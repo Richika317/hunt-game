@@ -902,6 +902,7 @@ const svE = $('svs'); let svT = 0;
 S.onChange(() => {
   if (scene === 'title') renderTitle();
   const st = S.state().status; if (!st.text) return;
+  if (st.kind !== 'err') { svE.classList.remove('on'); return; } // 「セーブ中…」「セーブしました」は出さない(持ち主の希望)。失敗したときだけ出す
   svE.textContent = st.text; svE.className = 'svs ' + st.kind + ' on';
   clearTimeout(svT); if (st.kind !== 'busy') svT = setTimeout(() => svE.classList.remove('on'), 3500);
 });
