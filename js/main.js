@@ -322,7 +322,7 @@ function ctrlPanel() {
   const ty = TYPES.find(t => t.id === ctrlType), list = CTRL[ctrlType], cur = list[ctrlSel] || list[0];
   const bk = (id) => { const b = settings.bind[id]; return b ? [b.key, b.alt].filter(Boolean).map(codeName).join(' / ') : ''; };
   show('<div class="shd"><h2>操作方法</h2><div class="tabs hub">' + TYPES.map(t => '<button class="tab' + (t.id === ctrlType ? ' on' : '') + '" data-ctype="' + t.id + '">' + wti(t.id) + t.name + '</button>').join('') + '</div><button class="btn sub2" data-act="close">閉じる</button></div>' +
-    '<div class="smwrap cwide"><div class="pvcol"><canvas id="cpv" class="pv big" width="600" height="380" aria-label="技の動き"></canvas><p class="trial">' + esc(cur[0]) + ' : ' + esc(cur[1]) + '</p><p class="note">' + esc(ty.tip) + '</p></div>' +
+    '<div class="smwrap cwide"><div class="pvcol"><canvas id="cpv" class="pv big" width="600" height="460" aria-label="技の動き"></canvas><p class="trial">' + esc(cur[0]) + ' : ' + esc(cur[1]) + '</p><p class="note">' + esc(ty.tip) + '</p></div>' +
     '<div class="smlist"><p class="note">技を押すと、左でその動きをくり返し見られます</p><ul class="list ctrl">' + list.map(([k, n], i) => '<li class="gear' + (i === ctrlSel ? ' sel' : '') + '"><button class="cmv" data-cmove="' + i + '"><b>' + esc(k) + '</b><span>' + esc(n) + '</span></button></li>').join('') +
     '</ul><h3>どの武器でも</h3><ul class="list ctrl"><li class="gear"><div class="cmv"><b>' + esc(bk('roll') || 'スペース') + '</b><span>回避(出始めは無敵。合わせるとジャスト回避)</span></div></li><li class="gear"><div class="cmv"><b>左右を同時に長押し</b><span>奥義(技ゲージが満タンのとき)</span></div></li></ul></div></div>');
   ctrlAnim(cur[2]);
@@ -346,7 +346,7 @@ function ctrlAnim(seq) {
     const c = $('cpv'); if (!c) return; ctrlRAF = requestAnimationFrame(step);
     const T = ((performance.now() - t0) / 1000) % total; let t = T, p = null; for (const q of parts) { if (t < q.d) { p = q; break; } t -= q.d; }
     const gc = c.getContext('2d'), back = useCtx(gc); setEdge(settings.edge.me);
-    try { gc.clearRect(0, 0, c.width, c.height); gc.save(); const S = 2.2, hx = c.width / 2 + dist * S / 2 + 10; gc.translate(hx, c.height - 75); gc.scale(S, S);
+    try { gc.clearRect(0, 0, c.width, c.height); gc.save(); const S = 1.8, hx = c.width / 2 + dist * S / 2 + 10; gc.translate(hx, c.height - 95); gc.scale(S, S);
       // 樽(敵の代わり)
       const bx = -dist, hit = hits.filter(h => T >= h.t && T - h.t < .5), last = hit.length ? hit[hit.length - 1] : null, ag = last ? T - last.t : 9, shake = ag < .18 ? Math.sin(ag * 90) * 4 * (1 - ag / .18) : 0;
       gc.fillStyle = 'rgba(0,0,0,.3)'; gc.beginPath(); gc.ellipse(bx, 0, 24, 8, 0, 0, Math.PI * 2); gc.fill();
