@@ -75,7 +75,7 @@
   ポーズ: torso・head・aArm/aElb/sword(刃の向き = aArm + aElb + sword − .55。0.82 で水平に前、大きいほど上・後ろ)・sArm/sElb/shield(盾の腕は絵では後ろへ下げている)・fLeg/bLeg・cape・glow(剣にたまる黒い力)。大きさ SC .27。
   技は hunt.js の knightStep/chooseKnight: 横斬り kslash・突き kthrust・盾打ち kbash・三連斬り kcombo・跳び斬り kleap・盾構え kguard(構えている間は攻撃が1/4しか通らず、最後に斬り返す)・鬨の声、必殺は堕剣・黒月 kdark(前へ3回、だんだん遠くまで)・堕天墜撃 kfall(跳んで落ち、周りに黒い柱6本)。
   素材 MAT.k*(黒鉄の鎧片・血染めの布・刃のかけら・兜飾り・盾片・マント・魂)、武器は段階7「黒騎」(龍)、防具シリーズ7「黒騎」、部位破壊は兜・盾・マント。
-  狩り場 STAGES.knight は崩れた城跡(持ち主の stage_knight: 地面 floor_knight(暗めに)、草の生えた石畳 floor_knight2、まわりは城壁と柱 drawRuin、奥に騎士の像とかがり火、散らす物は deco.js の ruins と knight)。柱・かがり火・旗はモンスターの攻撃で壊れる。
+  狩り場 STAGES.knight は崩れた城跡(持ち主の stage_knight: 地面 floor_knight(暗めに)、草の生えた石畳 floor_knight2、まわりは城壁と柱 drawRuin、奥に騎士の像とかがり火、散らす物は deco.js の ruins と knight)。柱・かがり火・旗・墓石・がれき・騎士の像・れんがなど、ぶつかる物はすべてモンスターの攻撃で壊れる。
 - js/rig.js: 全身1枚から切り分けたモンスターの部品(tools/cut_monster.py が作る rig.js)を関節の角度で描く。切り分けは docs/monster_cut.md の「道具」。
 - js/hunt.js の MDEF: モンスターごとの描き方・当たり判定・部位・呼び名・必殺技の名前。新しいモンスターはここに足し、choose と upM に攻撃を足す。
 - js/sprites.js: キャラとゴーレムの描画。キャラは部品(顔・髪4枚・防具・武器)を関節の角度で動かす。
