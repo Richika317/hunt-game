@@ -626,3 +626,36 @@ img{-webkit-user-drag:none;user-drag:none}
 .homepv{align-self:stretch;display:flex;align-items:stretch}
 .homepv .pv.big{width:auto;height:min(78vh,600px);max-width:100%;object-fit:contain}
 .sbtn.key:disabled,.sbtn:disabled{background:#3a3228!important;color:#7a6e5a!important;box-shadow:none!important}
+/* 装備・鍛冶屋の左の列: 上半分にハンター、下半分に情報(高さは半分ずつで固定) */
+.card .smwrap>.pvcol.split{display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:8px;overflow:hidden;height:100%;align-self:stretch}
+.pvcol.split .pvtop{position:relative;min-height:0;display:flex;justify-content:center;align-items:center;background:rgba(0,0,0,.25);border-radius:10px;overflow:hidden}
+.pvcol.split .pvtop canvas{height:100%;width:auto;max-width:100%;object-fit:contain}
+.pvcol.split .pvtop .trial{position:absolute;bottom:4px;left:0;right:0;margin:0;text-align:center}
+.pvbtns{position:absolute;left:6px;top:6px;display:flex;gap:4px;z-index:1}
+.pvbtns .tab{padding:3px 10px;font-size:12px}
+.pvcol.split .pvbot{min-height:0;overflow:auto}
+/* 装備の頭: 絵の下にスロット、右に名前と数値、いちばん右にボタン */
+.ghead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:start}
+.ghead .gimg{display:flex;flex-direction:column;align-items:center;width:84px}
+.ghead .gimg .gico{width:84px;height:84px}
+.socks.big{display:flex;flex-wrap:nowrap;justify-content:center;gap:0;width:84px;margin-top:2px}
+.socks.big .sock{width:16px;height:20px;font-size:17px;padding:0;line-height:16px;min-width:0;border:0;background:none;color:#e8d8b0}
+.socks.big .sock.full{color:var(--c)}
+.socks.big .sock.glow{color:#fff27a;text-shadow:0 0 6px #ffd94a}
+.ghead .free{font-size:10px;color:#cdb98f;white-space:nowrap;margin-top:1px}
+.ghead .gtx{display:flex;flex-direction:column;min-width:0}
+.ghead .gtx>small{color:#cdb98f}
+.ghead .gtx .sdl{margin:4px 0 0}
+.ghead .gact{display:flex;flex-direction:column;gap:6px}
+.ghead .gact .sbtn{white-space:nowrap}
+/* スキルと技の一覧(装備画面のスキルボタン) */
+.skpop{position:absolute;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:5}
+.skbox{background:#2a1d12;border:2px solid #c9a050;border-radius:12px;padding:14px 18px;width:min(640px,92%);max-height:86%;overflow:auto;text-align:left}
+.mvlist{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+.mvlist li{display:grid;grid-template-columns:150px 1fr;gap:8px;font-size:13px;border-bottom:1px solid rgba(255,255,255,.08);padding:3px 0}
+.mvlist b{color:#ffd58a}
+.pvcol.split .pvbot>.sinfo{min-height:100%;box-sizing:border-box;margin:0}
+.skbox .shd{display:flex;justify-content:space-between;align-items:center;margin:0 0 6px}
+.skbox .shd h3{margin:0}
+.skbox,.skbox *{text-align:left}
+.mvlist li{justify-items:start}
