@@ -21,12 +21,12 @@ export const SKILLS = [
 ];
 export const skill = id => SKILLS.find(s => s.id === id);
 // レア度は6段階(持ち主の希望)。色は 白・青・紫・黄・緑・赤、略は R・E・U・L・∞。宝石の名前もレア度ごと(安い石 → 高い石)
-// 確率: コモン45 レア30 エピック15 ユニーク5 レジェンド4 インフィニティ1(%)
+// 確率: コモン35 レア30 エピック20 ユニーク10 レジェンド4 インフィニティ1(%)
 export const RARITY = [
-  { r: 1, p: .45, lv: 1, color: '#eeeeee', name: 'コモン', ab: '', gem: 'クォーツ' },
+  { r: 1, p: .35, lv: 1, color: '#eeeeee', name: 'コモン', ab: '', gem: 'クォーツ' },
   { r: 2, p: .30, lv: 2, color: '#5aa8ff', name: 'レア', ab: 'R', gem: 'アクアマリン' },
-  { r: 3, p: .15, lv: 3, color: '#b07cff', name: 'エピック', ab: 'E', gem: 'アメジスト' },
-  { r: 4, p: .05, lv: 4, color: '#ffd84a', name: 'ユニーク', ab: 'U', gem: 'トパーズ' },
+  { r: 3, p: .20, lv: 3, color: '#b07cff', name: 'エピック', ab: 'E', gem: 'アメジスト' },
+  { r: 4, p: .10, lv: 4, color: '#ffd84a', name: 'ユニーク', ab: 'U', gem: 'トパーズ' },
   { r: 5, p: .04, lv: 5, color: '#4ee08a', name: 'レジェンド', ab: 'L', gem: 'エメラルド' },
   { r: 6, p: .01, lv: 6, color: '#ff4a4a', name: 'インフィニティ', ab: '∞', gem: 'ルビー' },
 ];
