@@ -20,44 +20,52 @@ export const SKILLS = [
   { id: 'elem', name: '属性強化', desc: '属性ダメージ +12%/Lv', color: '#ff8a5a' },
 ];
 export const skill = id => SKILLS.find(s => s.id === id);
-// レア度: ★1〜★4。★が高いほどスキルのレベルが高い
+// レア度は6段階(持ち主の希望)。色は 白・青・紫・黄・緑・赤、略は R・E・U・L・∞。宝石の名前もレア度ごと(安い石 → 高い石)
+// 確率: コモン45 レア30 エピック15 ユニーク5 レジェンド4 インフィニティ1(%)
 export const RARITY = [
-  { r: 1, p: .58, lv: 1, color: '#9ad0ff', name: 'コモン' },
-  { r: 2, p: .29, lv: 2, color: '#7ee06a', name: 'レア' },
-  { r: 3, p: .11, lv: 3, color: '#b48cff', name: 'エピック' },
-  { r: 4, p: .02, lv: 4, color: '#ffcf4a', name: 'レジェンド' },
+  { r: 1, p: .45, lv: 1, color: '#eeeeee', name: 'コモン', ab: '', gem: 'クォーツ' },
+  { r: 2, p: .30, lv: 2, color: '#5aa8ff', name: 'レア', ab: 'R', gem: 'アクアマリン' },
+  { r: 3, p: .15, lv: 3, color: '#b07cff', name: 'エピック', ab: 'E', gem: 'アメジスト' },
+  { r: 4, p: .05, lv: 4, color: '#ffd84a', name: 'ユニーク', ab: 'U', gem: 'トパーズ' },
+  { r: 5, p: .04, lv: 5, color: '#4ee08a', name: 'レジェンド', ab: 'L', gem: 'エメラルド' },
+  { r: 6, p: .01, lv: 6, color: '#ff4a4a', name: 'インフィニティ', ab: '∞', gem: 'ルビー' },
 ];
+export const SKILL_MAX = 10; // 1つのスキルの合計レベルの上限
 // 鑑定(ランダム)
 export function appraise() {
   let x = Math.random(), ra = RARITY[0];
   for (const r of RARITY) { if (x < r.p) { ra = r; break; } x -= r.p; }
   const sk = SKILLS[Math.floor(Math.random() * SKILLS.length)];
-  return { u: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), s: sk.id, r: ra.r };
+  return { u: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), s: sk.id, r: ra.r, v: 2 };
 }
 export const gemLv = g => RARITY[g.r - 1].lv;
-export const gemName = g => skill(g.s).name + '珠 ' + '★'.repeat(g.r);
+export const gemName = g => RARITY[g.r - 1].gem + '【' + skill(g.s).name + '】';
+export const MERGE_N = 5; // いらない宝石5個 → 未鑑定の宝石1個
 
 // スロットの数(武器は段階、防具はシリーズと部位で違う)
 export function slotsOf(id) {
   const w = WEAPONS.find(x => x.id === id);
-  if (w) return [1, 1, 2, 3, 3][w.tier] ?? 1;
+  // スロットは最大5。強い装備ほど多い(前より減らないように前の数とくらべて多い方)
+  if (w) return Math.min(5, Math.max([1, 1, 2, 3, 3][w.tier] ?? 1, 1 + Math.floor(w.tier / 2)));
   const a = ARMORS.find(x => x.id === id);
-  if (a) return ([0, 1, 1, 2, 2][a.series] ?? 1) + (a.slot === 'b' && a.series >= 2 ? 1 : 0) + (a.slot === 'g' && a.series === 1 ? 1 : 0);
+  if (a) return Math.min(5, Math.max(([0, 1, 1, 2, 2][a.series] ?? 1), Math.floor((a.series + 1) / 2)) + (a.slot === 'b' && a.series >= 2 ? 1 : 0) + (a.slot === 'g' && a.series === 1 ? 1 : 0));
   return 0;
 }
-// 今の装備にはまっている宝石から、スキルの合計レベルを出す(各スキル最大5)
+// 今の装備にはまっている宝石から、スキルの合計レベルを出す(各スキル最大 SKILL_MAX)
 export function skillsOf(st) {
   const out = {};
   for (const id of Object.values(st.equip)) for (const u of (st.sock[id] || [])) {
     const g = st.gems.find(x => x.u === u); if (!g) continue;
-    out[g.s] = Math.min(5, (out[g.s] || 0) + gemLv(g));
+    out[g.s] = Math.min(SKILL_MAX, (out[g.s] || 0) + gemLv(g));
   }
   return out;
 }
 export function cleanGems(st) {
   const OLD = { whet: 'gauge', sharp: 'elem' }; // なくなったスキルは別のスキルに置きかえる
   if (Array.isArray(st.gems)) for (const g of st.gems) if (g && OLD[g.s]) g.s = OLD[g.s];
-  const gems = Array.isArray(st.gems) ? st.gems.filter(g => g && typeof g.u === 'string' && g.u.length < 20 && skill(g.s) && g.r >= 1 && g.r <= 4).slice(0, 300) : [];
+  // 前の4段階(★4=レジェンド)を6段階に直す: 古い★4 → レジェンド(5)
+  if (Array.isArray(st.gems)) for (const g of st.gems) if (g && !g.v) { if (g.r === 4) g.r = 5; g.v = 2; }
+  const gems = Array.isArray(st.gems) ? st.gems.filter(g => g && typeof g.u === 'string' && g.u.length < 20 && skill(g.s) && g.r >= 1 && g.r <= 6).slice(0, 300) : [];
   const sock = {}, used = new Set();
   if (st.sock && typeof st.sock === 'object') for (const [id, arr] of Object.entries(st.sock)) {
     const n = slotsOf(id); if (!n || !Array.isArray(arr)) continue;

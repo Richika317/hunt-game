@@ -12,7 +12,7 @@ import { MONSTERS, ELEMS, STATUS, DMG, elemStars } from './monsters.js';
 import { drawTitle } from './title.js';
 import { startUpdateCheck } from './update.js';
 import { TYPES, typeOf, ACTS } from './weapons.js';
-import { UNKNOWN, APPRAISE_COST, SKILLS, RARITY, appraise, gemName, gemLv, skill, slotsOf, skillsOf } from './gems.js';
+import { UNKNOWN, APPRAISE_COST, MERGE_N, SKILLS, RARITY, appraise, gemName, gemLv, skill, slotsOf, skillsOf } from './gems.js';
 import { ACTIONS, settings, saveSettings, resetBinds, actionsOf, codeName, waitInput, isWaiting, mouse, mouseWorld, pollPad, pad, DEF_PHRASES } from './controls.js';
 import { sfx, playBgm, applyVolume } from './audio.js';
 import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease, huntButton, resetButtons, pouchNow, huntRebind, huntChat, huntReload, inCamp, remoteAt as huntRemoteAt, huntRollTo } from './hunt.js';
@@ -133,6 +133,15 @@ function shopPanel() {
     '<p class="note">狩りに持っていくには、チェストから手持ちに移してください</p><div class="row"><button class="btn sub2" data-act="chest">チェストを開く</button><button class="btn sub2" data-act="close">閉じる</button></div>');
 }
 // ---------- アイテムチェストと手持ち ----------
+// 説明の吹き出し(data-tip): パソコンはマウスを乗せると出る。スマホは長押しで出る(そのときは押した扱いにしない)
+const tipEl = document.createElement('div'); tipEl.id = 'tip'; document.body.appendChild(tipEl);
+let tipT = 0, tipLong = 0;
+const tipHide = () => { tipEl.style.display = 'none'; };
+const tipShow = (el, x, y) => { tipEl.textContent = el.dataset.tip; tipEl.style.display = 'block'; const r = tipEl.getBoundingClientRect(); tipEl.style.left = Math.max(6, Math.min(innerWidth - r.width - 6, x + 14)) + 'px'; tipEl.style.top = (y - r.height - 12 < 6 ? y + 18 : y - r.height - 12) + 'px'; };
+document.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const el = e.target.closest && e.target.closest('[data-tip]'); if (el) tipShow(el, e.clientX, e.clientY); else tipHide(); });
+document.addEventListener('pointerdown', e => { tipHide(); clearTimeout(tipT); tipLong = 0; if (e.pointerType !== 'touch') return; const el = e.target.closest && e.target.closest('[data-tip]'); if (el) tipT = setTimeout(() => { tipLong = 1; tipShow(el, e.clientX, e.clientY); }, 450); });
+for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => clearTimeout(tipT));
+document.addEventListener('click', e => { if (tipLong) { tipLong = 0; e.stopPropagation(); e.preventDefault(); setTimeout(tipHide, 1500); } }, true);
 const iconOK = {}; // 画像があるアイコン
 for (const [n, it] of Object.entries(ITEMS)) { const im = new Image(); im.onload = () => { iconOK[n] = im.src; }; im.src = 'assets/items/' + it.key + '.png'; }
 function iconHTML(name) {
@@ -165,7 +174,7 @@ const gearIcon = it => { const src = isW(it) ? 'assets/gear/' + it.id + '.png' :
 const wti = id => '<img class="wti" src="assets/ui/wi_' + id + '.png" alt="">'; // 武器の種類のアイコン
 // 装備の宝石スロット(◇空き / ◆はまっている)と、はめられる宝石の一覧。鍛冶屋(from='sm')と装備(from='eq')で同じ物を使う
 function socksHTML(st, id, from) { const n = slotsOf(id), arr = st.sock[id] || []; return n ? Array.from({ length: n }, (_, i) => { const g = st.gems.find(x => x.u === arr[i]);
-  return '<button class="sock' + (g ? ' full' : '') + (gemPick && !g ? ' glow' : '') + '" data-sock="' + id + '" data-i="' + i + '" data-from="' + from + '" title="' + (g ? esc(gemName(g)) + '(押すと外す)' : '空きスロット') + '"' + (g ? ' style="--c:' + RARITY[g.r - 1].color + '"' : '') + '>' + (g ? '◆' : '◇') + '</button>'; }).join('') : '<small class="nos">スロットなし</small>'; }
+  return '<button class="sock' + (g ? ' full' : '') + (gemPick && !g ? ' glow' : '') + '" data-sock="' + id + '" data-i="' + i + '" data-from="' + from + '" data-tip="' + (g ? gemTip(g) + '\n(押すと外す)' : '空きスロット') + '"' + (g ? ' style="--c:' + RARITY[g.r - 1].color + '"' : '') + '>' + (g ? (RARITY[g.r - 1].ab || '◆') : '◇') + '</button>'; }).join('') : '<small class="nos">スロットなし</small>'; }
 // 左の列: 上半分にハンター(左上の「立ち」「攻撃」で動きをくり返す)、下半分にくわしい情報。高さは半分ずつで固定
 const pvCol = (info, trial) => '<div class="pvcol split"><div class="pvtop"><div class="pvbtns">' + [['idle', '立ち'], ['atk', '攻撃']].map(([k, n]) => '<button class="tab' + (pvAnim === k ? ' on' : '') + '" data-pva="' + k + '">' + n + '</button>').join('') + '</div><canvas id="pv" class="pv" width="300" height="300" aria-label="見た目のプレビュー"></canvas>' + (trial ? '<p class="trial">試しに着ています</p>' : '') + '</div><div class="pvbot">' + info + '</div></div>';
 // 装備の頭: 絵の下に宝石スロット(絵の幅の中。持っていない物も同じ形)と「空きスロット」、右に名前と数値、いちばん右にボタン
@@ -177,7 +186,7 @@ const gearHead = (st, it, lv, from, statHTML, btns) => { const own = st.owned.in
 function gemPickHTML(st, from) {
   const used = new Set(Object.values(st.sock).flat().filter(Boolean)), gs = st.gems.filter(g => !used.has(g.u)).sort((a, b) => b.r - a.r || a.s.localeCompare(b.s));
   return '<h4>はめる宝石' + (gemPick ? '(光ったスロットを押す)' : '(選んでからスロットを押す。◆を押すと外れる)') + '</h4>' +
-    (gs.length ? '<div class="glist mini">' + gs.map(g => '<button class="gpick' + (gemPick === g.u ? ' on' : '') + '" data-gpick="' + g.u + '" data-from="' + from + '" style="--c:' + RARITY[g.r - 1].color + '"><b>' + esc(gemName(g)) + '</b><small>' + esc(skill(g.s).desc) + ' Lv' + gemLv(g) + '</small></button>').join('') + '</div>' : '<p class="note">はめられる宝石がありません(宝石鑑定士で鑑定しよう)</p>');
+    (gs.length ? rTabs(gs, 'pk', from) + gemGrid(gs, g => gemBtn(g, (gemPick === g.u ? 'on' : '') + ' mini', 'data-gpick="' + g.u + '" data-from="' + from + '"')) : '<p class="note">はめられる宝石がありません(宝石鑑定士で鑑定しよう)</p>');
 }
 // 装備(チェストの中): 鍛冶屋と同じ見た目。左に自分(押した装備を試しに着る)と選んだ装備のくわしい情報、右に持っている装備のカード
 let eqSel = null, eqSkPop = false;
@@ -202,7 +211,7 @@ function equipPanel() {
     const gs = st.gems.slice().sort((a, b) => (used.has(a.u) - used.has(b.u)) || b.r - a.r || a.s.localeCompare(b.s));
     right = '<p class="note">' + (gemPick ? '光っているスロット(◇)を押すと、はめられます' : '下の宝石を選んでから、光ったスロットを押してはめます。はまっている宝石(◆)を押すと外れます') + '</p>' +
       '<div class="eqgems">' + ['w', 'g', 'b', 'k', 'f'].map(slotRow).join('') + '</div>' +
-      (gs.length ? '<div class="glist">' + gs.map(g => '<button class="gpick' + (gemPick === g.u ? ' on' : '') + '" data-gpick="' + g.u + '"' + (used.has(g.u) ? ' disabled' : '') + ' style="--c:' + RARITY[g.r - 1].color + '"><b>' + esc(gemName(g)) + '</b><small>' + esc(skill(g.s).desc) + ' Lv' + gemLv(g) + (used.has(g.u) ? '(装着中)' : '') + '</small></button>').join('') + '</div>' : '<p class="note">宝石を持っていません。宝石鑑定士で鑑定しよう</p>');
+      (gs.length ? rTabs(gs, 'eq') + gemGrid(gs, g => gemBtn(g, gemPick === g.u ? 'on' : '', 'data-gpick="' + g.u + '"', used.has(g.u), used.has(g.u) ? '(装着中)' : '')) : '<p class="note">宝石を持っていません。宝石鑑定士で鑑定しよう</p>');
   } else {
     const wt = eqWType || gear(st.equip.w).type;
     const list = (eqTab === 'w' ? WEAPONS.filter(w => w.type === wt) : ARMORS.filter(a => a.slot === eqTab)).filter(x => st.owned.includes(x.id));
@@ -657,26 +666,44 @@ function bookDetail(id) {
 }
 
 // ---------- 宝石 ----------
+// レア度のタブ(すべて・コモン〜インフィニティ)で分け、3つずつ並べる。スキルの説明はマウスを乗せる(スマホは長押し)と出る(data-tip)
+let gemRTab = 0, mergeSel = [];
+const gemTip = g => esc(gemName(g) + '\n' + RARITY[g.r - 1].name + ' / ' + skill(g.s).name + ' Lv' + gemLv(g) + '\n' + skill(g.s).desc);
+const rTabs = (gs, attr, pf) => '<div class="tabs sub rtabs">' + [[0, 'すべて', '#d8c8a8'], ...RARITY.map(r => [r.r, r.name, r.color])].map(([k, n, c]) => '<button class="tab' + (gemRTab === k ? ' on' : '') + '" data-grt="' + k + '" data-for="' + attr + '"' + (pf ? ' data-pf="' + pf + '"' : '') + ' style="--rc:' + c + '">' + n + ' <small>' + gs.filter(g => !k || g.r === k).length + '</small></button>').join('') + '</div>';
+const gemBtn = (g, cls, data, dis, tail) => { const r = RARITY[g.r - 1];
+  return '<button class="gpick ' + cls + '" ' + data + (dis ? ' disabled' : '') + ' style="--c:' + r.color + '" data-tip="' + gemTip(g) + '"><span class="rr">' + r.name + '</span><b>' + esc(r.gem) + '</b><small>' + esc(skill(g.s).name) + ' Lv' + gemLv(g) + (tail || '') + '</small></button>'; };
+const gemGrid = (gs, fn) => { const list = gs.filter(g => !gemRTab || g.r === gemRTab); return list.length ? '<div class="glist g3">' + list.map(fn).join('') + '</div>' : '<p class="note">このレア度の宝石はありません</p>'; };
 const gemChip = g => '<span class="gchip" style="--c:' + RARITY[g.r - 1].color + '">' + esc(gemName(g)) + '</span>';
 function gemShop() {
-  const st = data().stats, n = have(UNKNOWN), max = Math.min(10, n, Math.floor(st.zenny / APPRAISE_COST));
-  show('<h2>宝石鑑定士</h2><p class="sub">「未鑑定の宝石を見せてごらん。何が出るかはお楽しみ」</p>' +
-    '<div class="gemhero"><div class="gemicon raw"></div><div><b>未鑑定の宝石 ×' + n + '</b><br><small>1個 ' + APPRAISE_COST + ' G で鑑定 / 所持金 ' + st.zenny + ' G</small></div></div>' +
-    '<div class="row"><button class="btn" data-act="appraise" data-n="1"' + (max >= 1 ? '' : ' disabled') + '>1回鑑定</button><button class="btn" data-act="appraise" data-n="' + Math.max(1, max) + '"' + (max >= 2 ? '' : ' disabled') + '>' + Math.max(2, max) + '回鑑定</button></div>' +
-    '<h3>出る確率</h3><ul class="chips">' + RARITY.map(r => '<li style="border-color:' + r.color + '">' + '★'.repeat(r.r) + ' ' + r.name + ' ' + Math.round(r.p * 100) + '%</li>').join('') + '</ul>' +
-    '<p class="note">未鑑定の宝石は【上級】のクエストで必ず、通常のクエストでもたまに手に入ります</p><button class="btn sub2" data-act="close">閉じる</button>');
+  const st = data().stats, n = have(UNKNOWN), can = k => n >= k && st.zenny >= k * APPRAISE_COST;
+  const used = new Set(Object.values(st.sock).flat().filter(Boolean)), free = st.gems.filter(g => !used.has(g.u)).sort((a, b) => a.r - b.r || a.s.localeCompare(b.s));
+  mergeSel = mergeSel.filter(u => free.some(g => g.u === u));
+  show('<div class="shd"><h2>宝石鑑定士</h2><p class="sub">「未鑑定の宝石を見せてごらん。何が出るかはお楽しみ」</p><button class="btn sub2" data-act="close">閉じる</button></div>' +
+    '<div class="gemcols"><div><div class="gemhero"><div class="gemicon raw"></div><div><b>未鑑定の宝石 ×' + n + '</b><br><small>1個 ' + APPRAISE_COST + ' G で鑑定 / 所持金 ' + st.zenny + ' G</small></div></div>' +
+    '<div class="row"><button class="btn" data-act="appraise" data-n="1"' + (can(1) ? '' : ' disabled') + '>1回鑑定</button><button class="btn" data-act="appraise" data-n="10"' + (can(10) ? '' : ' disabled') + '>10回鑑定</button></div>' +
+    '<h3>出る確率</h3><ul class="chips">' + RARITY.map(r => '<li style="border-color:' + r.color + ';color:' + r.color + '">' + r.name + '(' + r.gem + ') ' + Math.round(r.p * 100) + '%</li>').join('') + '</ul>' +
+    '<p class="note">未鑑定の宝石は【上級】のクエストで必ず、通常のクエストでもたまに手に入ります</p></div>' +
+    '<div><h3>合成(いらない宝石 ' + MERGE_N + '個 → 未鑑定の宝石 1個)</h3><p class="note">はめていない宝石から ' + MERGE_N + '個えらんでください(' + mergeSel.length + ' / ' + MERGE_N + ')</p>' +
+    '<div class="row"><button class="btn" data-act="merge"' + (mergeSel.length === MERGE_N ? '' : ' disabled') + '>合成する</button>' + (mergeSel.length ? '<button class="btn sub2" data-act="mergeclr">えらび直す</button>' : '') + '</div>' +
+    rTabs(free, 'gs') + gemGrid(free, g => gemBtn(g, mergeSel.includes(g.u) ? 'on' : '', 'data-msel="' + g.u + '"', !mergeSel.includes(g.u) && mergeSel.length >= MERGE_N)) + '</div></div>');
+}
+async function doMerge() {
+  if (mergeSel.length !== MERGE_N) return; const del = new Set(mergeSel);
+  await S.update(d => { const used = new Set(Object.values(d.stats.sock).flat().filter(Boolean)); if ([...del].some(u => used.has(u) || !d.stats.gems.some(g => g.u === u))) return false;
+    d.stats.gems = d.stats.gems.filter(g => !del.has(g.u)); d.items[UNKNOWN] = (d.items[UNKNOWN] || 0) + 1; });
+  mergeSel = []; sfx('craft'); say('未鑑定の宝石が1個できた!'); gemShop();
 }
 async function doAppraise(n) {
   const st = data().stats; n = Math.min(n, have(UNKNOWN), Math.floor(st.zenny / APPRAISE_COST)); if (n < 1) return;
   const got = Array.from({ length: n }, appraise);
   await S.update(d => { d.items[UNKNOWN] -= n; if (d.items[UNKNOWN] <= 0) delete d.items[UNKNOWN]; d.stats.zenny -= n * APPRAISE_COST; d.stats.gems.push(...got); });
-  const top = Math.max(...got.map(g => g.r));
-  show('<div class="gacha r' + top + '"><div class="gemicon spin" style="--c:' + RARITY[top - 1].color + '"></div><p class="sub">鑑定中…</p></div>');
+  const top = Math.max(...got.map(g => g.r)), topT = top >= 5 ? 4 : top >= 3 ? 3 : top; // 演出の段階(.gacha.r1〜r4 の見た目)
+  show('<div class="gacha r' + topT + '"><div class="gemicon spin" style="--c:' + RARITY[top - 1].color + '"></div><p class="sub">鑑定中…</p></div>');
   sfx('charge', 1); setTimeout(() => sfx('charge', 2), 400); setTimeout(() => sfx('charge', 3), 800);
   setTimeout(() => {
     sfx(top >= 3 ? 'rare' : 'gem');
-    show('<h2>' + (top >= 4 ? 'レジェンド!!' : top >= 3 ? 'エピック!' : '鑑定結果') + '</h2><div class="gres">' + got.map((g, i) => { const k = skill(g.s), r = RARITY[g.r - 1];
-      return '<div class="gcard r' + g.r + '" style="--c:' + r.color + ';animation-delay:' + i * .08 + 's"><div class="gemicon" style="--c:' + k.color + '"></div><b>' + esc(k.name) + '珠</b><span class="stars">' + '★'.repeat(g.r) + '</span><small>' + esc(k.desc) + '(Lv' + gemLv(g) + ')</small></div>'; }).join('') +
+    show('<h2>' + (top >= 6 ? 'インフィニティ!!!' : top >= 5 ? 'レジェンド!!' : top >= 4 ? 'ユニーク!!' : top >= 3 ? 'エピック!' : '鑑定結果') + '</h2><div class="gres">' + got.map((g, i) => { const k = skill(g.s), r = RARITY[g.r - 1];
+      return '<div class="gcard r' + g.r + '" style="--c:' + r.color + ';animation-delay:' + i * .08 + 's"><div class="gemicon" style="--c:' + r.color + '"></div><b>' + esc(r.gem) + '</b><span class="stars" style="color:' + r.color + '">' + r.name + '</span><b class="gsk">【' + esc(k.name) + '】</b><small>' + esc(k.desc) + '(Lv' + gemLv(g) + ')</small></div>'; }).join('') +
       '</div><div class="row"><button class="btn" data-act="gemshop">もどる</button><button class="btn sub2" data-act="jewels">宝石をはめる</button></div>');
   }, 1300);
 }
@@ -824,6 +851,10 @@ async function onButton(e) {
   }
   else if (b.dataset.book) bookDetail(b.dataset.book);
   else if (a === 'appraise') doAppraise(+b.dataset.n || 1);
+  else if (a === 'merge') doMerge();
+  else if (a === 'mergeclr') { mergeSel = []; gemShop(); }
+  else if (b.dataset.msel) { const u = b.dataset.msel, i = mergeSel.indexOf(u); if (i >= 0) mergeSel.splice(i, 1); else if (mergeSel.length < MERGE_N) mergeSel.push(u); gemShop(); }
+  else if (b.dataset.grt) { gemRTab = +b.dataset.grt; ({ gs: gemShop, eq: equipPanel, pk: () => (b.dataset.pf === 'sm' ? smithPanel : equipPanel)() })[b.dataset.for](); }
   else if (a === 'gemshop') gemShop();
   else if (a === 'jewels') { eqTab = 'gem'; gemPick = null; equipPanel(); }
   else if (b.dataset.gpick) { gemPick = gemPick === b.dataset.gpick ? null : b.dataset.gpick; b.dataset.from === 'sm' ? smithPanel() : equipPanel(); }

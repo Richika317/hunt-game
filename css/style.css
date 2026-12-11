@@ -659,3 +659,21 @@ img{-webkit-user-drag:none;user-drag:none}
 .skbox .shd h3{margin:0}
 .skbox,.skbox *{text-align:left}
 .mvlist li{justify-items:start}
+@media (max-width:700px){.card .smwrap>.pvcol.split{grid-template-rows:240px auto;height:auto}}
+/* 説明の吹き出し */
+#tip{position:fixed;display:none;z-index:9999;pointer-events:none;background:rgba(20,12,6,.95);color:#f3e6c8;border:1px solid #c9a050;border-radius:8px;padding:6px 10px;font-size:13px;white-space:pre-line;max-width:260px;line-height:1.45;box-shadow:0 4px 14px #0008}
+/* 宝石: レア度のタブと3列の一覧 */
+.rtabs .tab{border-bottom:3px solid var(--rc)}
+.rtabs .tab small{opacity:.7}
+.glist.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.glist.g3 .gpick{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-width:0;border-left:4px solid var(--c)}
+.glist.g3 .gpick .rr{font-size:10px;color:var(--c);font-weight:700}
+.glist.g3 .gpick b{color:var(--c)}
+.glist.g3 .gpick small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.glist.g3 .gpick.on{outline:2px solid #fff27a}
+.glist.g3 .gpick.mini{padding:3px 6px}
+.glist.g3 .gpick.mini b{font-size:12px}
+.gemcols{display:grid;grid-template-columns:minmax(260px,380px) minmax(0,1fr);gap:18px;text-align:left}
+@media (max-width:700px){.gemcols{grid-template-columns:1fr}}
+.gcard.r5,.gcard.r6{box-shadow:0 0 18px var(--c),inset 0 0 12px var(--c)}
+.gcard .gsk{font-size:12px}
