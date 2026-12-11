@@ -261,10 +261,11 @@ function chestPanel() {
         chestSel.w === 'chest' ? '<div class="row"><button class="sbtn" data-mv="in" data-n="1"' + (inC && room && !full ? '' : ' disabled') + '>手持ちへ1個</button><button class="sbtn" data-mv="in" data-n="99"' + (inC && room && !full ? '' : ' disabled') + '>上限まで</button></div>'
           : '<div class="row"><button class="sbtn" data-mv="out" data-n="1">チェストへ1個</button><button class="sbtn" data-mv="out" data-n="99">全部チェストへ</button></div>');
   }
-  show(hubHead('アイテム', 'chest') + '<h3>手持ち(' + pk.length + '/' + POUCH_SLOTS + 'マス)</h3><div class="grid">' + pouch + '</div>' +
+  // 上の段: 左に手持ち(5マス×2段)、右の空いた所に持ち物のプリセット
+  show(hubHead('アイテム', 'chest') + '<div class="ptop"><div class="pleft"><h3 class="lh">手持ち ' + pk.length + '/' + POUCH_SLOTS + '</h3><div class="grid g5">' + pouch + '</div></div><div class="pright">' + itemPresetHTML(st) + '</div></div>' +
     '<h3>チェスト</h3><div class="tabs sub">' + [['use', '消耗品'], ['mat', '素材'], ['farm', '農場'], ['gem', '宝石']].map(([k, n]) => '<button class="tab' + (chestTab === k ? ' on' : '') + '" data-ctab="' + k + '">' + n + '</button>').join('') + '</div>' +
     '<div class="grid">' + (ck.length ? ck.map(n => cell(n, items[n], 'chest')).join('') : '<p class="note">空っぽです</p>') + '</div>' +
-    '<div class="iinfo">' + info + '</div>' + itemPresetHTML(st));
+    '<div class="iinfo">' + info + '</div>');
 }
 // 持ち物のプリセット(10件): 今の手持ちを保存 / 呼び出すと手持ちを全部チェストに戻してから、そろえ直す
 function itemPresetHTML(st) {

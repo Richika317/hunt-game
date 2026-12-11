@@ -702,3 +702,18 @@ img{-webkit-user-drag:none;user-drag:none}
 .socks.big .sock.glow{box-shadow:0 0 6px #ffd94a;color:#fff27a!important}
 .ghead .gimg{align-items:flex-start!important}
 .ghead .free{align-self:flex-start}
+/* チェストのアイテム: 手持ちは左に5マス×2段、右にプリセット */
+.ptop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start;text-align:left}
+.ptop .lh{text-align:left;margin:4px 0 6px}
+.grid.g5{grid-template-columns:repeat(5,52px)!important;justify-content:start}
+.ptop .pright h3{margin:4px 0 6px;text-align:left}
+.ptop .pright .ipre{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:170px;overflow:auto}
+.ptop .pright .ipslot{padding:4px 6px}
+.ptop .pright .ipslot .sbtn{padding:2px 8px;font-size:11px}
+@media (max-width:700px){.ptop{grid-template-columns:1fr}}
+.ptop .pright .ipre{grid-template-columns:repeat(5,minmax(0,1fr))!important;max-height:none!important}
+.ptop .pright .ipslot{display:flex;flex-direction:column;gap:2px;min-height:0}
+.ptop .pright .ipslot .row{margin:0;justify-content:flex-start;gap:3px;flex-wrap:wrap}
+.ptop .pright .ipslot small{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ptop .pright .cin input{padding:4px 10px;font-size:13px}
+.grid>.note{grid-column:1/-1;text-align:left}
