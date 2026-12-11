@@ -904,12 +904,32 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 setScene('title'); renderTitle(); S.init();
+// 画像と音をしまう入れ物(sw.js)。手元の試験(localhost)でも動く。使えないブラウザではふつうに読む
+async function assetBox() {
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    await navigator.serviceWorker.register('sw.js');
+    if (navigator.serviceWorker.controller) return;
+    await Promise.race([new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true })), new Promise(r => setTimeout(r, 1500))]);
+  } catch (e) { /* 使えなくても遊べる */ }
+}
+// 前回から中身が変わった物・なくなった物を入れ物から消す(消した物だけ読み直しになる)
+async function dropChanged(mf) {
+  if (!mf.h || !('caches' in window)) return;
+  let old = {}; try { old = JSON.parse(localStorage.getItem('hta-asset-h') || '{}'); } catch { /* 無視 */ }
+  try { const box = await caches.open('hta-assets-v1'), base = new URL('./', location.href).href;
+    await Promise.all(Object.keys(old).filter(p => old[p] !== mf.h[p]).map(p => box.delete(base + p)));
+  } catch { /* 無視 */ }
+  try { localStorage.setItem('hta-asset-h', JSON.stringify(mf.h)); } catch { /* 無視 */ }
+}
 // 画像と音を全部読み込んでから「タップしてはじめる」を出す(途中で読むと絵がちらつくため)
 (async () => {
   const fill = $('lfill'), num = $('lnum'); let a = 0, b = 0, ta = 1, tb = 1;
   const show = () => { const p = Math.round((a + b) / Math.max(1, ta + tb) * 100); fill.style.width = p + '%'; num.textContent = p + '%'; };
   try {
-    const mf = await fetch('assets/manifest.json').then(r => r.json()); ta = mf.img.length; tb = mf.audio.length;
+    await assetBox(); // 端末にしまった画像と音を使う(2回目からは増えた物・変わった物だけ読む)
+    const mf = await fetch('assets/manifest.json', { cache: 'no-store' }).then(r => r.json()); ta = mf.img.length; tb = mf.audio.length;
+    await dropChanged(mf);
     await Promise.all([preloadImages(mf.img, n => { a = n; show(); }), preloadAudio(mf.audio, n => { b = n; show(); })]);
   } catch (e) { /* 一覧が読めなくても遊べるように */ }
   $('loading').hidden = true; $('press').hidden = false;

@@ -109,6 +109,7 @@
 
 ## 画像と音の読み込み
 - ゲームは最初に assets/manifest.json の画像と音を全部読み込んでから始まる(読み込み画面)。画像はすべて core.js の cachedImg を通す(自分で new Image しない)。
+- 一度読み込んだ画像と音は端末にしまっておき、2回目からは増えた物・中身が変わった物だけ読み込む(sw.js がしまう係。manifest.json の h にファイルごとの目印、main.js の dropChanged が前回の目印 localStorage hta-asset-h と比べて変わった物を消す)。
 - **画像や音を足したら必ず `python3 tools/manifest.py` を実行してから push する**(一覧に無い物は後から読まれて、ちらつく)。
 
 ## 確認の道具(tools/)
