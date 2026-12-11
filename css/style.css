@@ -521,3 +521,9 @@ img{-webkit-user-drag:none;user-drag:none}
 .list.ctrl .cmv{display:flex;gap:12px;align-items:center;width:100%;min-height:44px;padding:6px 12px;background:none;border:0;color:#f3ead6;text-align:left;font:14px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
 .list.ctrl .cmv b{flex:0 0 11em;color:#ffcf7a}
 .list.ctrl li.sel{box-shadow:0 0 0 2px #ffb347 inset;background:#3a2a14}
+/* マルチ: ほかの人の装備 */
+.insp { display: flex; gap: 16px; align-items: flex-start; }
+.insp canvas { width: 300px; height: 340px; flex: none; background: rgba(0,0,0,.25); border-radius: 10px; }
+.insp .list { flex: 1; }
+.insp .gear { display: flex; align-items: center; gap: 10px; }
+.insp .ilab { width: 3em; color: #e8c06a; font-weight: bold; flex: none; }

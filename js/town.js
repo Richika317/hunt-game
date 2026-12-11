@@ -233,6 +233,8 @@ export function stepTown(dt) {
   follow(T.x, T.y, map.W, map.H);
 }
 export const nearSpot = () => near;
+// その位置にいるほかのプレイヤー(右クリック・長押しで装備を見る)
+export function remoteAt(wx, wy) { let best = null, bd = 1e9; for (const r of remotes.values()) { const dx = Math.abs(wx - r.x), dy = r.y - wy; if (dx < 38 && dy > -20 && dy < 170) { const d = dx + Math.abs(dy - 70) * .3; if (d < bd) { bd = d; best = r; } } } return best && { name: best.name, look: best.look }; }
 
 // ---------- 描画 ----------
 function drawBuilding(b) {
@@ -386,3 +388,4 @@ export function drawTown() {
 export function setTownLook(av, gear, name) { if (T) { T.look = lookOf(av, gear); T.name = name; } }
 export const townDebug = () => T && { x: Math.round(T.x), y: Math.round(T.y), goto: T.goto && { x: T.goto.x, y: T.goto.y, s: T.goto.spot && T.goto.spot.id }, near: near && near.id };
 export const debugPos = (x, y) => { if (T) { T.x = x; T.y = y; T.goto = null; } }; // 試験用
+export const debugRemote = r => remotes.set(r.id, r); // 試験用

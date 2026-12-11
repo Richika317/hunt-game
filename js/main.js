@@ -3,7 +3,7 @@ import * as S from './save.js';
 import { preloadImages } from './core.js';
 import { preloadAudio } from './audio.js';
 import { setEdge, EDGE_COLORS } from './core.js';
-import { $, stage, cv, useCtx, gfx, resize, input, keys, vdown, vup, joy, say, tickLog, clearLog, esc, fmt } from './core.js';
+import { $, stage, cv, useCtx, gfx, resize, input, keys, vdown, vup, joy, say, tickLog, clearLog, esc, fmt, V, cam, YS } from './core.js';
 import { VERSION } from './version.js';
 import { drawHunter, drawGolem, drawDragon, drawOrc, drawWolf, drawKnight } from './sprites.js';
 import { MONSTERS, ELEMS, STATUS, DMG, elemStars } from './monsters.js';
@@ -13,8 +13,8 @@ import { TYPES, typeOf, ACTS } from './weapons.js';
 import { UNKNOWN, APPRAISE_COST, SKILLS, RARITY, appraise, gemName, gemLv, skill, slotsOf, skillsOf } from './gems.js';
 import { ACTIONS, settings, saveSettings, resetBinds, actionsOf, codeName, waitInput, isWaiting, mouse, mouseWorld, pollPad, pad, DEF_PHRASES } from './controls.js';
 import { sfx, playBgm, applyVolume } from './audio.js';
-import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease, huntButton, resetButtons, pouchNow, huntRebind, huntChat, huntReload, inCamp } from './hunt.js';
-import { enterTown, leaveTown, stepTown, drawTown, townPress, townClick, spotAt, town, nearSpot, sendChat, setTownLook, showBubble } from './town.js';
+import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease, huntButton, resetButtons, pouchNow, huntRebind, huntChat, huntReload, inCamp, remoteAt as huntRemoteAt } from './hunt.js';
+import { enterTown, leaveTown, stepTown, drawTown, townPress, townClick, spotAt, town, nearSpot, sendChat, setTownLook, showBubble, remoteAt as townRemoteAt } from './town.js';
 import { Net, MAX_PLAYERS } from './net.js';
 import { CROPS, RECIPES, PLOTS, ITEMS, itemInfo, POUCH_SLOTS, SEXES, HAIRS, HAIR_COLORS, WEAPONS, ARMORS, SLOTS, SHOP, QUESTS, URGENT_NEED, RANK_BOSS, MAX_LV, quest, gear, upgradeCost, atkOf, defOf, totalDef, gearOf, lookOf } from './data.js';
 
@@ -251,6 +251,25 @@ function homePanel() {
   drawPreview();
 }
 // 自宅のプレビュー(本物と同じ描き方で、少し大きく)
+// マルチ: ほかのプレイヤーの装備を見る(右クリック・スマホは長押し)
+function inspectAt(wx, wy) {
+  const r = scene === 'hunt' ? huntRemoteAt(wx, wy) : isTown() ? townRemoteAt(wx, wy) : null;
+  if (!r) return false;
+  const lk = r.look, w = gear(lk.w), row = (lab, it, ex) => '<li class="gear"><span class="ilab">' + lab + '</span>' + (it ? gearIcon(it) + '<b>' + esc(it.name) + (ex || '') + '</b>' : '<b>なし</b>') + '</li>';
+  show('<div class="shd"><h2>' + esc(r.name) + ' の装備</h2><button class="btn sub2" data-act="close">閉じる</button></div><div class="smwrap insp"><canvas id="ipv" width="300" height="340"></canvas><ul class="list">'
+    + row('武器', w, w ? ' <small>' + esc((TYPES.find(t => t.id === typeOf(w.id)) || {}).name || '') + (lk.wl ? ' +' + lk.wl : '') + '</small>' : '')
+    + SLOTS.map(sl => row(sl.name, gear(lk[sl.k]))).join('') + '</ul></div>');
+  const c = $('ipv');
+  if (c) { const g = c.getContext('2d'), back = useCtx(g); try { setEdge(settings.edge.ally); g.translate(c.width / 2 + 25, c.height - 20); g.scale(2.4, 2.4); drawHunter(0, 0, { face: -1, act: null, moving: false, walk: 0 }, lk); } catch (e) {} finally { back(); } }
+  return true;
+}
+// スマホ: 画面の人を長押し
+{ let lp = null;
+  cv.addEventListener('touchstart', e => { const t = e.touches[0]; if (e.touches.length !== 1 || !t) { lp = null; return; } const rc = cv.getBoundingClientRect(), sx = (t.clientX - rc.left) * V.w / rc.width, sy = (t.clientY - rc.top) * V.h / rc.height;
+    lp = { x: t.clientX, y: t.clientY, id: setTimeout(() => { if (!lp || !ov.hidden) return; const m = { x: cam.x + sx / V.zoom, y: (cam.y + sy / V.zoom) / YS }; if (inspectAt(m.x, m.y)) sfx('tick'); lp = null; }, 550) }; }, { passive: true });
+  const cancel = e => { if (!lp) return; const t = e.touches && e.touches[0]; if (e.type === 'touchmove' && t && Math.hypot(t.clientX - lp.x, t.clientY - lp.y) < 14) return; clearTimeout(lp.id); lp = null; };
+  cv.addEventListener('touchmove', cancel, { passive: true }); cv.addEventListener('touchend', cancel); cv.addEventListener('touchcancel', cancel);
+}
 function drawPreview(trial) { setEdge(settings.edge.me);
   const c = $('pv'); if (!c) return;
   const g = c.getContext('2d'), st = data().stats, back = useCtx(g);
@@ -804,6 +823,7 @@ input.onDown = c => {
   if (scene === 'hunt') {
     if (acts.includes('menu')) { togglePause(); return; }
     if (paused || !ov.hidden) return;
+    if (c === 'Mouse2' && net && inCamp()) { const m = mouseWorld(); if (inspectAt(m.x, m.y)) return; }
     for (const a of acts) {
       if (a === 'attack') huntButton('L', true); else if (a === 'sub') huntButton('R', true); else if (a === 'interact') huntPress('interact');
       else { const m = { roll: 'roll', potion: 'drink', hipotion: 'drinkG', item: 'item', itemNext: 'itemNext', itemPrev: 'itemPrev' }[a]; if (m) huntPress(m); }
@@ -811,6 +831,7 @@ input.onDown = c => {
   } else if (isTown()) {
     if (!ov.hidden) { if (acts.includes('menu')) hide(); return; }
     if (c === 'Mouse0') { const m = mouseWorld(); townClick(m.x, m.y); return; }
+    if (c === 'Mouse2') { const m = mouseWorld(); if (inspectAt(m.x, m.y)) return; }
     if (acts.includes('menu')) { if (scene !== 'hall') menuPanel(); else show('<h2>メニュー</h2><button class="btn" data-act="close">もどる</button><div class="row" style="margin-top:12px"><button class="btn sub2" data-act="book">モンスター図鑑</button><button class="btn sub2" data-act="settings">設定</button></div>'); return; }
     if (acts.includes('interact') || c === 'T:attack') townPress('act');
   } else if (scene === 'title' && ov.hidden && !$('press').hidden && S.state().ready && (acts.length || c === 'Space' || c.startsWith('Pad'))) openMenu();

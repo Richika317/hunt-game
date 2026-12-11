@@ -1558,6 +1558,8 @@ export function huntReload(s) {
   P.hp = Math.min(P.hp, P.maxHp); G.lookV = (G.lookV || 0) + 1;
 }
 export const inCamp = () => !!P && P.zone === 'camp';
+// その位置にいる(同じ場所の)ほかのプレイヤー
+export function remoteAt(wx, wy) { if (!P) return null; const z = P.zone === 'camp' ? 1 : 0; let best = null, bd = 1e9; for (const r of remotes.values()) { if ((r.zn || 0) !== z) continue; const dx = Math.abs(wx - r.x), dy = r.y - wy; if (dx < 38 && dy > -20 && dy < 170) { const d = dx + Math.abs(dy - 70) * .3; if (d < bd) { bd = d; best = r; } } } return best && { name: best.name, look: best.look }; }
 
 // ---------- 描画 ----------
 function rockPath(o, cx, cy, s) { ctx.beginPath(); o.v.forEach((m, i) => { const a = i / o.v.length * TAU, x = cx + Math.cos(a) * o.r * m * s, y = cy + Math.sin(a) * o.r * m * s * .8; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); }
