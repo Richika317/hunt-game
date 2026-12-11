@@ -6,7 +6,7 @@ async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(); pg=await b.new_page(viewport={'width':1280,'height':720})
     errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
-    await pg.goto('http://localhost:8765/?local');await pg.wait_for_timeout(1500)
+    await pg.goto('http://localhost:8765/?local'); await pg.wait_for_selector('#press:not([hidden])', timeout=90000)
     for i in range(10):
       await pg.mouse.click(640,400);await pg.wait_for_timeout(300)
       if await pg.evaluate("!document.getElementById('tmenu').hidden"): break

@@ -9,13 +9,13 @@ SEQ={
  'mg':[('tapL',.5),('tapL',.5),('tapL',.6),('tapR',.5),('holdL',1.0),('holdR',1.4),('holdR',1.4)],
  'bw':[('tapL',.3),('tapL',.3),('tapL',.5),('tapR',.6),('holdL',1.5),('tapL',.4),('holdR',2.0)],
  'rp':[('tapL',.3),('tapR',.5),('holdR',.8),('holdL',2.0)],
- 'sp':[('tapL',.4),('tapR',1.5),('holdL',1.0),('holdR',1.6),('tapL',.5)],
+ 'sp':[('tapL',.4),('tapR',1.5),('holdL',1.0),('holdR',1.6),('tapL',.5),('spX',1.0)],
 }
 async def run(w):
   async with async_playwright() as p:
     b=await p.chromium.launch(); pg=await b.new_page(viewport={'width':1280,'height':720})
     errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
-    await pg.goto('http://localhost:8765/?local');await pg.wait_for_timeout(1200)
+    await pg.goto('http://localhost:8765/?local'); await pg.wait_for_selector('#press:not([hidden])', timeout=90000)
     for i in range(10):
       await pg.mouse.click(640,400);await pg.wait_for_timeout(300)
       if await pg.evaluate("!document.getElementById('tmenu').hidden"): break
@@ -34,6 +34,7 @@ async def run(w):
       if op=='downL': await B('L',1); await asyncio.sleep(.05); await B('L',0)
       if op=='holdL': await B('L',1); await asyncio.sleep(wait); await B('L',0)
       if op=='holdR': await B('R',1); await asyncio.sleep(wait); await B('R',0)
+      if op=='spX': await B('R',1); await asyncio.sleep(1.7); await B('L',1); await asyncio.sleep(.05); await B('L',0); await asyncio.sleep(.1); await B('R',0) # 槍: 投げの溜め最大+左で相殺3連突き
       s1=await pg.evaluate("import('/js/hunt.js').then(h=>h.debugMe())")
       if not op.startswith('hold'): await asyncio.sleep(wait*.5)
       s2=await pg.evaluate("import('/js/hunt.js').then(h=>h.debugMe())")
