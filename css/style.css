@@ -611,3 +611,7 @@ img{-webkit-user-drag:none;user-drag:none}
 .ibar .ib b{color:#1a1208;text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff,0 -1px 0 #fff,0 1px 0 #fff,-1px 0 0 #fff,1px 0 0 #fff} /* アイテムの個数は黒い字に白いふち */
 .touch #stamps button{min-height:26px;padding:0 8px;font-size:11px}
 .touch.ston #party{max-height:calc(100% - var(--hpn,2) * 24px - 130px - 150px)} /* スマホ: 定型文を出している間は仲間の一覧を短くして重ならないように */
+/* スマホ: 狩りの記録は右上の時間の下に3行まで(左の仲間の一覧と重ならないように) */
+.touch #hlog{position:absolute;right:12px;top:calc(var(--hpn,2) * 24px + 52px);align-items:flex-end;zoom:var(--ui);margin:0;color:#f3ead6;text-shadow:0 1px 2px #000;z-index:2}
+.touch #hlog div:nth-last-child(n+4){display:none}
+.stage:not([data-scene~=hunt]) #hlog{display:none}
