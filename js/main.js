@@ -72,7 +72,7 @@ function costHTML(it) {
 }
 const canPay = c => Object.entries(c.cost).every(([k, n]) => have(k) >= n) && data().stats.zenny >= c.z;
 const canMake = canPay;
-const refreshLook = () => { setTownLook(data().stats.ap, gearOf(data().stats), hname()); if (net) net.setLook({ name: hname(), ap: data().stats.ap, gear: gearOf(data().stats) }); };
+const refreshLook = () => { setTownLook(data().stats.ap, gearOf(data().stats), hname()); if (net) net.setLook({ name: hname(), ap: data().stats.ap, gear: gearOf(data().stats), hr: data().stats.hr }); };
 const isW = it => WEAPONS.includes(it);
 // 鍛冶屋: 左に自分(選んだ装備を試しに着せる)と選んだ装備のくわしい情報、右に装備の一覧(絵つき)
 let smithSel = null;
@@ -105,7 +105,7 @@ function smithPanel() {
     '<div class="smwrap"><div class="pvcol"><canvas id="pv" class="pv big" width="320" height="360" aria-label="試しに着た見た目"></canvas>' +
     (it.id !== cur.id ? '<p class="trial">試しに着ています</p>' : '') + info + '</div>' +
     '<div class="smlist"><div class="tabs">' + tabs.map(t => '<button class="tab' + (t.k === smithTab ? ' on' : '') + '" data-tab="' + t.k + '">' + t.name + '</button>').join('') + '</div>' +
-    (smithTab === 'w' ? '<div class="tabs sub wt">' + TYPES.map(t => '<button class="tab' + (t.id === smithType ? ' on' : '') + '" data-wtype="' + t.id + '">' + t.name + '</button>').join('') + '</div>' : '') +
+    (smithTab === 'w' ? '<div class="tabs sub wt">' + TYPES.map(t => '<button class="tab' + (t.id === smithType ? ' on' : '') + '" data-wtype="' + t.id + '">' + wti(t.id) + t.name + '</button>').join('') + '</div>' : '') +
     '<p class="note">押すと左のハンターに試しに着せられます</p><ul class="sgrid">' + list.map(card).join('') + '</ul></div></div>');
   const g = gearOf(st); g[slotK(it)] = it.id; if (isW(it)) g.wl = lv;
   drawPreview(g);
@@ -150,7 +150,8 @@ const hubTabs = cur => '<div class="tabs hub">' + [['chest', 'アイテム'], ['
 // 宝石: 右の一覧で宝石を選ぶと、はめられる空きスロットが光る。光ったスロットを押すとはまる。はまっている宝石を押すと外れる
 let eqTab = 'w', gemPick = null, eqWType = null;
 // 装備のアイコン(武器は武器の絵、防具は部位の絵)
-const gearIcon = it => { const src = isW(it) ? 'assets/gear/' + it.id + '.png' : 'assets/armor/' + it.id + '/' + ({ g: 'fore', b: 'torso', k: 'waist', f: 'shin' }[it.slot]) + '.png'; return '<span class="gico' + (isW(it) ? ' w' : '') + '"><img src="' + src + '" alt="" onerror="this.remove()"></span>'; };
+const gearIcon = it => { const src = isW(it) ? 'assets/gear/' + it.id + '.png' : 'assets/armor/' + it.id + '/' + ({ g: 'fore', b: 'torso', k: 'waist', f: 'shin' }[it.slot]) + '.png'; return '<span class="gico' + (isW(it) ? ' w' : '') + '"><img src="' + src + '" alt="" onerror="this.remove()">' + (isW(it) ? '<img class="wbadge" src="assets/ui/wi_' + typeOf(it.id) + '.png" alt="">' : '') + '</span>'; };
+const wti = id => '<img class="wti" src="assets/ui/wi_' + id + '.png" alt="">'; // 武器の種類のアイコン
 // 装備の宝石スロット(◇空き / ◆はまっている)と、はめられる宝石の一覧。鍛冶屋(from='sm')と装備(from='eq')で同じ物を使う
 function socksHTML(st, id, from) { const n = slotsOf(id), arr = st.sock[id] || []; return n ? Array.from({ length: n }, (_, i) => { const g = st.gems.find(x => x.u === arr[i]);
   return '<button class="sock' + (g ? ' full' : '') + (gemPick && !g ? ' glow' : '') + '" data-sock="' + id + '" data-i="' + i + '" data-from="' + from + '" title="' + (g ? esc(gemName(g)) + '(押すと外す)' : '空きスロット') + '"' + (g ? ' style="--c:' + RARITY[g.r - 1].color + '"' : '') + '>' + (g ? '◆' : '◇') + '</button>'; }).join('') : '<small class="nos">スロットなし</small>'; }
@@ -190,7 +191,7 @@ function equipPanel() {
     it = eqSel ? gear(eqSel) : null;
     const card = x => { const lv = st.lv[x.id] || 0, eq = st.equip[eqTab] === x.id;
       return '<li><button class="scard ' + (eq ? 'eq' : 'own') + (x.id === eqSel ? ' sel' : '') + '" data-eqtry="' + x.id + '">' + gearIcon(x) + '<span class="eqtx"><b>' + esc(x.name) + (lv ? ' <span class="lv">+' + lv + '</span>' : '') + '</b><small>' + (isW(x) ? '攻撃 ×' + atkOf(x, lv).toFixed(2) : '防御 +' + (defOf(x, lv) * 100).toFixed(1) + '%') + ' ' + (slotsOf(x.id) ? '◇'.repeat(slotsOf(x.id)) : '') + '</small><span class="st">' + (eq ? '装備中' : '持っている') + '</span></span></button></li>'; };
-    right = (eqTab === 'w' ? '<div class="tabs sub wt">' + TYPES.map(t => '<button class="tab' + (t.id === wt ? ' on' : '') + '" data-ewt="' + t.id + '">' + t.name + '</button>').join('') + '</div>' : '') +
+    right = (eqTab === 'w' ? '<div class="tabs sub wt">' + TYPES.map(t => '<button class="tab' + (t.id === wt ? ' on' : '') + '" data-ewt="' + t.id + '">' + wti(t.id) + t.name + '</button>').join('') + '</div>' : '') +
       '<p class="note">押すと左のハンターに試しに着せられます。持っていない装備は鍛冶屋で作れます</p>' + (list.length ? '<ul class="sgrid">' + list.map(card).join('') + '</ul>' : '<p class="note">この種類の装備を持っていません</p>');
   }
   // 左: 選んだ装備のくわしい情報(今の装備とくらべた差・宝石スロット・装備する)。宝石とプリセットのときは今の合計
@@ -319,7 +320,7 @@ let ctrlType = 'gs', ctrlSel = 0, ctrlRAF = 0;
 function ctrlPanel() {
   const ty = TYPES.find(t => t.id === ctrlType), list = CTRL[ctrlType], cur = list[ctrlSel] || list[0];
   const bk = (id) => { const b = settings.bind[id]; return b ? [b.key, b.alt].filter(Boolean).map(codeName).join(' / ') : ''; };
-  show('<div class="shd"><h2>操作方法</h2><div class="tabs hub">' + TYPES.map(t => '<button class="tab' + (t.id === ctrlType ? ' on' : '') + '" data-ctype="' + t.id + '">' + t.name + '</button>').join('') + '</div><button class="btn sub2" data-act="close">閉じる</button></div>' +
+  show('<div class="shd"><h2>操作方法</h2><div class="tabs hub">' + TYPES.map(t => '<button class="tab' + (t.id === ctrlType ? ' on' : '') + '" data-ctype="' + t.id + '">' + wti(t.id) + t.name + '</button>').join('') + '</div><button class="btn sub2" data-act="close">閉じる</button></div>' +
     '<div class="smwrap"><div class="pvcol"><canvas id="cpv" class="pv big" width="320" height="360" aria-label="技の動き"></canvas><p class="trial">' + esc(cur[0]) + ' : ' + esc(cur[1]) + '</p><p class="note">' + esc(ty.tip) + '</p></div>' +
     '<div class="smlist"><p class="note">技を押すと、左でその動きをくり返し見られます</p><ul class="list ctrl">' + list.map(([k, n], i) => '<li class="gear' + (i === ctrlSel ? ' sel' : '') + '"><button class="cmv" data-cmove="' + i + '"><b>' + esc(k) + '</b><span>' + esc(n) + '</span></button></li>').join('') +
     '</ul><h3>どの武器でも</h3><ul class="list ctrl"><li class="gear"><div class="cmv"><b>' + esc(bk('roll') || 'スペース') + '</b><span>回避(出始めは無敵。合わせるとジャスト回避)</span></div></li><li class="gear"><div class="cmv"><b>左右を同時に長押し</b><span>奥義(技ゲージが満タンのとき)</span></div></li></ul></div></div>');
@@ -385,14 +386,14 @@ function setupNet(n) {
 function rememberRoom(code, host) { S.update(d => { d.stats.rooms = [{ code, at: Date.now(), host: host ? 'self' : '' }, ...d.stats.rooms.filter(r => r.code !== code)].slice(0, 8); }); }
 async function hostRoom(want) {
   show('<h2>部屋を作成中…</h2><p class="note">通信サーバーに接続しています</p>');
-  try { setupNet(await Net.host({ name: hname(), ap: data().stats.ap, gear: gearOf(data().stats) }, want)); rememberRoom(net.code, true); if (want && net.code !== want) say('部屋 ' + want + ' は使われていたので、別の番号で作りました'); enterHall(); }
+  try { setupNet(await Net.host({ name: hname(), ap: data().stats.ap, gear: gearOf(data().stats), hr: data().stats.hr }, want)); rememberRoom(net.code, true); if (want && net.code !== want) say('部屋 ' + want + ' は使われていたので、別の番号で作りました'); enterHall(); }
   catch (e) { console.error(e); show('<h2>部屋を作れませんでした</h2><p class="sub">' + esc(e.message || '通信エラー') + '</p><button class="btn" data-act="hallmenu">もどる</button>'); }
 }
 async function joinRoom(code) {
   code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (code.length !== 4) { say('部屋番号は4文字です'); return; }
   show('<h2>部屋に参加中…</h2><p class="note">部屋番号 ' + esc(code) + '</p>');
-  try { setupNet(await Net.join(code, { name: hname(), ap: data().stats.ap, gear: gearOf(data().stats) })); rememberRoom(code, false); enterHall(); say('部屋 ' + code + ' に参加しました'); }
+  try { setupNet(await Net.join(code, { name: hname(), ap: data().stats.ap, gear: gearOf(data().stats), hr: data().stats.hr })); rememberRoom(code, false); enterHall(); say('部屋 ' + code + ' に参加しました'); }
   catch (e) { console.error(e); show('<h2>参加できませんでした</h2><p class="sub">' + esc(e.message || '通信エラー') + '</p>' + (/見つかり/.test(e.message || '') ? '<p class="note">部屋がもう無いときは、同じ番号で部屋を作り直せます</p><div class="row"><button class="btn" data-act="hostsame" data-code="' + esc(code) + '">' + esc(code) + ' で部屋を作る</button></div>' : '') + '<button class="btn sub2" data-act="hallmenu">もどる</button>'); }
 }
 // 部屋主が抜けたら、残った人が同じ番号で部屋主を引き継ぐ。
@@ -405,7 +406,7 @@ async function migrate() {
   const old = net, code = old.code, me = old.myId, order = [...old.players.keys()].filter(id => id !== old.hostId), idx = Math.max(0, order.indexOf(me));
   net = null; old.closed = true; try { old.peer.destroy(); } catch { /* 無視 */ }
   say('部屋主が抜けました。部屋 ' + code + ' を引き継いでいます…');
-  const info = { name: hname(), ap: data().stats.ap, gear: gearOf(data().stats) }, start = Date.now();
+  const info = { name: hname(), ap: data().stats.ap, gear: gearOf(data().stats), hr: data().stats.hr }, start = Date.now();
   let n = null;
   while (!n && Date.now() - start < 30000) {
     const myTurn = Date.now() - start >= idx * 6000; // 自分の順番が来たら部屋主になってみる
@@ -456,7 +457,7 @@ function showResult(r) {
   if (scene !== 'hunt') return;
   result = r;
   let rkMsg = ''; { const st = data().stats, q = curQuest; // ハンターランク: 今のランクのクエストを数え、緊急クエストを倒したら1つ上げる
-    if (r.clear && q && q.rank === st.hr) { if (q.urgent) { st.hr = Math.min(10, st.hr + 1); st.hn = 0; rkMsg = 'ハンターランクが ' + st.hr + ' に上がった! 新しいクエストを受けられます'; }
+    if (r.clear && q && q.rank === st.hr) { if (q.urgent) { st.hr = Math.min(10, st.hr + 1); st.hn = 0; setTimeout(refreshLook, 0); rkMsg = 'ハンターランクが ' + st.hr + ' に上がった! 新しいクエストを受けられます'; }
       else if (st.hn < URGENT_NEED) { st.hn++; if (st.hn >= URGENT_NEED && QUESTS.some(x => x.urgent && x.rank === st.hr)) rkMsg = '緊急クエストが出ました!(' + (RANK_BOSS[st.hr] || '') + ')'; else rkMsg = 'HR' + st.hr + 'のクエスト ' + st.hn + ' / ' + URGENT_NEED; } } }
   const stats = '<dl><dt>経過時間</dt><dd>' + fmt(r.time) + '</dd>' + Object.entries((MONSTERS[r.mon] || MONSTERS.golem).parts).filter(([, pt]) => pt.brk).map(([k, pt]) => '<dt>' + esc(pt.name) + '破壊</dt><dd>' + ((r.broken || {})[k] ? '成功' : '—') + '</dd>').join('') + '<dt>倒れた回数</dt><dd>' + r.carts + ' / 3</dd><dt>回避成功</dt><dd>' + r.dodge + '回</dd></dl>';
   const back = '<button class="btn" data-act="back">' + (net ? 'ギルド酒場へ戻る' : '村へ戻る') + '</button>';
@@ -777,7 +778,7 @@ $('press').addEventListener('click', openMenu);
 $('titlebox').addEventListener('click', e => { if (!e.target.closest('button') && !$('press').hidden && S.state().ready) openMenu(); }); // 画面のどこを押してもはじまる
 ov.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'code') { e.preventDefault(); joinRoom(e.target.value); } });
 $('mapbtn').addEventListener('click', () => { if (scene === 'hall') leaveRoom(); else menuPanel(); });
-town.farm = () => data().stats.farm;
+town.farm = () => data().stats.farm; town.hr = () => data().stats.hr || 1;
 $('pzb').addEventListener('click', togglePause);
 // フルスクリーン(枠ごと画面いっぱいにして、16:9のまま中央に置く)
 function toggleFull() {

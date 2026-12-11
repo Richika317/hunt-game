@@ -74,7 +74,7 @@ export class Net {
       try {
         n.peer = await openPeer(Peer, PREFIX + code);
         n.code = code; n.isHost = true; n.myId = n.peer.id; n.hostId = n.myId;
-        n.players.set(n.myId, { name: clean(me.name, 12), ap: cleanAp(me.ap), gear: cleanGear(me.gear) });
+        n.players.set(n.myId, { name: clean(me.name, 12), ap: cleanAp(me.ap), gear: cleanGear(me.gear), hr: Math.max(1, Math.min(99, (+me.hr | 0) || 1)) });
         n.peer.on('connection', c => n.accept(c));
         n.peer.on('disconnected', () => { try { n.peer.reconnect(); } catch { /* 無視 */ } });
         return n;
@@ -89,14 +89,14 @@ export class Net {
       if (d.t === 'hello') {
         if (this.players.size >= MAX) { c.send({ t: 'full' }); setTimeout(() => c.close(), 300); return; }
         this.conns.set(c.peer, c);
-        this.players.set(c.peer, { name: clean(d.name, 12) || 'ハンター', ap: cleanAp(d.ap), gear: cleanGear(d.gear) });
+        this.players.set(c.peer, { name: clean(d.name, 12) || 'ハンター', ap: cleanAp(d.ap), gear: cleanGear(d.gear), hr: Math.max(1, Math.min(99, (+d.hr | 0) || 1)) });
         c.send({ t: 'welcome', you: c.peer });
         this.roster();
         this.emit('joined', { id: c.peer }, c.peer);
         return;
       }
       if (!this.conns.has(c.peer)) return;
-      if (d.t === 'look') { const p = this.players.get(c.peer); if (p) { p.name = clean(d.name, 12) || p.name; p.ap = cleanAp(d.ap); p.gear = cleanGear(d.gear); this.roster(); } return; }
+      if (d.t === 'look') { const p = this.players.get(c.peer); if (p) { p.name = clean(d.name, 12) || p.name; p.ap = cleanAp(d.ap); p.gear = cleanGear(d.gear); p.hr = Math.max(1, Math.min(99, (+d.hr | 0) || 1)); this.roster(); } return; }
       this.emit(d.t, d, c.peer);
     });
     const gone = () => {
@@ -116,13 +116,13 @@ export class Net {
       const c = n.peer.connect(PREFIX + code, { reliable: true });
       const to = setTimeout(() => rej(new Error('部屋が見つかりませんでした')), 12000);
       n.peer.on('error', e => { clearTimeout(to); rej(new Error(e.type === 'peer-unavailable' ? '部屋が見つかりませんでした' : '接続できませんでした')); });
-      c.on('open', () => c.send({ t: 'hello', name: me.name, ap: me.ap, gear: me.gear }));
+      c.on('open', () => c.send({ t: 'hello', name: me.name, ap: me.ap, gear: me.gear, hr: me.hr }));
       c.on('data', d => {
         if (!d || typeof d.t !== 'string') return;
         if (d.t === 'welcome') { clearTimeout(to); n.hostConn = c; n.hostId = c.peer; res(); return; }
         if (d.t === 'full') { clearTimeout(to); rej(new Error('部屋が満員です(最大8人)')); return; }
         if (d.t === 'closed') { n.closed = true; n.emit('hostlost', null); return; }
-        if (d.t === 'roster') { n.players = new Map(d.players.map(p => [p.id, { name: clean(p.name, 12), ap: cleanAp(p.ap), gear: cleanGear(p.gear) }])); n.emit('roster', null); return; }
+        if (d.t === 'roster') { n.players = new Map(d.players.map(p => [p.id, { name: clean(p.name, 12), ap: cleanAp(p.ap), gear: cleanGear(p.gear), hr: Math.max(1, Math.min(99, (+p.hr | 0) || 1)) }])); n.emit('roster', null); return; }
         n.emit(d.t, d, c.peer);
       });
       c.on('close', () => { if (!n.closed) n.emit('hostlost', null); });
@@ -135,8 +135,8 @@ export class Net {
   // 見た目(装備・髪・名前)が変わったことを部屋の全員に知らせる
   setLook(me) {
     if (this.closed) return;
-    if (this.isHost) { const p = this.players.get(this.myId); if (p) { p.name = clean(me.name, 12) || p.name; p.ap = cleanAp(me.ap); p.gear = cleanGear(me.gear); this.roster(); } }
-    else if (this.hostConn) this.hostConn.send({ t: 'look', name: me.name, ap: me.ap, gear: me.gear });
+    if (this.isHost) { const p = this.players.get(this.myId); if (p) { p.name = clean(me.name, 12) || p.name; p.ap = cleanAp(me.ap); p.gear = cleanGear(me.gear); p.hr = Math.max(1, Math.min(99, (+me.hr | 0) || 1)); this.roster(); } }
+    else if (this.hostConn) this.hostConn.send({ t: 'look', name: me.name, ap: me.ap, gear: me.gear, hr: me.hr });
   }
   leave() {
     this.closed = true;

@@ -87,6 +87,8 @@
   防具の胴は torso_back(襟の奥)→頭→torso_front(胸と襟の手前)の順に描いて首を襟に入れる。
 - js/town.js: 村とギルド酒場。js/data.js: 装備・アイテム・クエストのデータ。js/save.js: セーブ(端末+Firebase)。norm() で読み込みを整える(新しい項目はここにも足す)。
 - マルチでほかの人を右クリック(村・酒場・キャンプ。狩り場の右は攻撃なので出さない)、スマホは長押し(どこでも)で、その人の装備を見る(main.js の inspectAt、town.js / hunt.js の remoteAt)。
+- マルチの名札: 村・酒場では頭の上に「HR・武器の種類のアイコン・名前」(core.js の rankTag。HR は net の players の hr)、狩り(キャンプ・狩り場)では名前だけ。狩りの左下に仲間の一覧(最大7人、名前▶武器アイコン、下にHP。hunt.js huntHud の #party、高さは画面の半分まで)。
+- 武器の種類のアイコン assets/ui/wi_<種類>.png(持ち主の絵から tmp の cut_wi で切った)。鍛冶屋・チェスト・操作方法の武器タブ(main.js wti)と武器カードの右下(gearIcon の wbadge)に使う。部位(手・体・腰・足・宝石)のアイコンは発注リスト 14章 icon_slots で発注中。
 - js/net.js: マルチ(PeerJS)。部屋主がモンスターを計算する。部屋主が抜けても同じ部屋コードで引き継ぐ。
 - js/update.js: ゲームが更新されたら左下に「ゲームが更新されました [更新する]」を出す。GitHub の main の最新コミットを3分おき(と画面に戻ったとき)に見て、開いたときと変わっていたら出す。押すとファイルを取り直して開き直す(狩りの途中は確認を出す)。手元(localhost)では出ない。見た目の確認は ?updtest。
 - js/audio.js: assets/audio の se_*.mp3 / bgm_*.mp3 を使い、無い音は合成する。

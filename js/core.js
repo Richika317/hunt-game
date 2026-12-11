@@ -253,6 +253,17 @@ export function nameTag(x, y, text, color) {
   if (im) ctx.drawImage(im, x - w / 2, y - 19, w, 24); else { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.roundRect(x - w / 2 + 11, y - 15, w - 22, 18, 9); ctx.fill(); }
   ctx.fillStyle = color || '#fff'; ctx.fillText(text, x, y - 3);
 }
+// マルチの名札: ランク・武器の種類のアイコン・名前
+export function rankTag(x, y, text, hr, wt, color) {
+  ctx.font = '700 12px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center';
+  const rk = 'HR' + (hr || 1), rw = ctx.measureText(rk).width, nw = ctx.measureText(text).width, ic = cachedImg('assets/ui/wi_' + (wt || 'gs') + '.png'), iw = 18;
+  const inner = rw + 5 + iw + 4 + nw, w = inner + 34, im = uiI('nametag');
+  if (im) ctx.drawImage(im, x - w / 2, y - 19, w, 24); else { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.roundRect(x - w / 2 + 11, y - 15, w - 22, 18, 9); ctx.fill(); }
+  let cx = x - inner / 2; ctx.textAlign = 'left';
+  ctx.fillStyle = '#ffcf5a'; ctx.fillText(rk, cx, y - 3); cx += rw + 5;
+  if (ic && ic.width) { const h = iw, ww = ic.width / ic.height * h; ctx.drawImage(ic, cx + (iw - ww) / 2, y - 16, ww, h); } cx += iw + 4;
+  ctx.fillStyle = color || '#fff'; ctx.fillText(text, cx, y - 3); ctx.textAlign = 'center';
+}
 export function bubble(x, y, text) {
   ctx.font = '700 13px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center';
   const w = Math.min(240, ctx.measureText(text).width + 40), im = uiI('bubble');

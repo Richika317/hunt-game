@@ -95,10 +95,19 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Goth
 .cin input{flex:1;min-height:44px;border-radius:10px;border:1px solid #6b5533;background:#1a1610;color:#f3ead6;font:16px "Zen Kaku Gothic New",sans-serif;padding:0 12px}
 .cin button{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:#e0892a;color:#1a1209;font-weight:700;cursor:pointer}
 .touch #chatbar{bottom:auto;top:110px;left:auto;right:10px;transform:none;width:min(300px,60%)}
-#party{margin-top:8px;display:grid;gap:3px}
-#party div{display:grid;grid-template-columns:5.5em 1fr;align-items:center;gap:6px;font-size:12px}
-#party span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#party i{display:block;height:6px;background:#7ee06a;border-radius:3px;justify-self:start}
+/* マルチの仲間(左下): 名前▶武器アイコン、下にHP */
+#party{position:absolute;left:12px;bottom:110px;width:190px;max-height:48%;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;pointer-events:none;color:#f3ead6;text-shadow:0 1px 2px #000;zoom:var(--ui);z-index:1}
+#party:empty{display:none}
+#party .pm{background:rgba(20,12,6,.55);border:1px solid rgba(232,192,106,.35);border-radius:8px;padding:3px 7px 5px;flex:none}
+#party .pn{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;height:20px}
+#party .pn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:120px}
+#party .pn em{font-style:normal;color:#e8c06a;font-size:10px}
+#party .pn img{height:18px;width:auto;filter:drop-shadow(0 1px 1px #000)}
+#party i{display:block;height:6px;background:#2a1a10;border-radius:3px;overflow:hidden;margin-top:2px}
+#party i b{display:block;height:100%;background:linear-gradient(#9cf07e,#5cbf48);border-radius:3px}
+#party .down{opacity:.5}
+#party .down i b{background:#a33}
+.touch #party{bottom:auto;top:calc(var(--hpn,2) * 24px + 130px);max-height:42%}
 /* メニューの中身 */
 .card .list{display:grid;gap:8px;text-align:left;margin:0 0 12px}
 .card .list li.gear{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#2a2318;border:1px solid #5a4630;border-radius:10px;padding:10px 12px;font-size:15px}
@@ -527,3 +536,11 @@ img{-webkit-user-drag:none;user-drag:none}
 .insp .list { flex: 1; }
 .insp .gear { display: flex; align-items: center; gap: 10px; }
 .insp .ilab { width: 3em; color: #e8c06a; font-weight: bold; flex: none; }
+[data-scene~=hunt] #party.hunt-only{display:flex!important}
+[data-scene~=hunt] #party.hunt-only:empty{display:none!important}
+/* 武器の種類のアイコン(タブとカード) */
+.wti{height:1.35em;width:auto;vertical-align:-.35em;margin-right:4px;filter:drop-shadow(0 1px 1px #0008)}
+.gico{position:relative}
+.gico.w img.wbadge{position:absolute;right:1px;bottom:1px;width:auto;height:17px;max-width:none;transform:none;filter:drop-shadow(0 1px 1px #000)}
+.shead .gico.w img.wbadge{height:22px;width:auto}
+.insp .ilab+.gico{margin-left:0}
