@@ -6,39 +6,28 @@
 import { ctx, TAU, ell, cl, spr, cachedImg } from './core.js';
 import { poseKF, shake } from './mpose.js';
 
-function im(n) { return cachedImg('assets/dragon2/' + n + '.png'); } // 細かく分けた部品(関節の球なし)
+function im(n) { return cachedImg('assets/dragon/' + n + '.png'); }
 const DARK = {}; // 奥の部品用に、一度だけ暗くした絵を作っておく
 function dark(n) { if (DARK[n]) return DARK[n]; const i = im(n); if (!i) return null; const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.filter = 'brightness(.72)'; g.drawImage(i, 0, 0); return DARK[n] = c; }
+for (const n of ['body', 'neck', 'neck_b', 'wingN', 'wingN_b', 'wingF', 'wingF_b', 'tail', 'tail_b', 'flN', 'flF', 'hlN', 'hlF']) im(n);
 
-const E = {"flN_u": [[43, 13], [57, 272]], "flN_m": [[65, 13], [38, 274]], "flN_f": [[193, 8], [8, 114]], "hlN_u": [[98, 14], [163, 292]], "hlN_m": [[83, 29], [93, 297]], "hlN_f": [[230, 10], [10, 166]]}; // 脚の部品の付け根と先(手前の脚の絵で測った。奥の脚も同じ形)
-const K = .62; // 胴の絵 1px あたりの大きさ
-let BY = -150; // 胴の付け根(pv)の地面からの高さ。ふだんの構えで足先が地面につくよう、最初に1回計算する
-const bx = px => (px - 140) * K * 1.35;
-export const DS = .56; // 狩り場での全体の大きさ(ハンターとのつり合い)
-// 部品の鎖(assets/dragon2)。pv: その部品の付け根(絵の px)、tip: 次の部品がつく所、k: 大きさ(胴に対して)、
-// par: 親、at: 親の絵のどこにつくか('tip' なら親の先)、base: ふだんの角度のずれ。関節の球はなく、付け根は親の下に重ねて隠す
-const RIG = {
-  body: { pv: [140, 100], k: 1.35 },
-  neck1: { par: 'body', at: [52, 30], base: -.15, pv: [74, 247], tip: [113, 11], k: .8, ov: .6 },
-  neck2: { par: 'neck1', at: 'tip', base: .15, pv: [31, 247], tip: [110, 14], k: .68, ov: .64 },
-  neck3: { par: 'neck2', at: 'tip', base: .2, pv: [20, 216], tip: [73, 11], k: .6, ov: .7 },
-  head: { par: 'neck3', at: 'tip', pv: [228, 128], tip: [10, 126], k: .7, base: .1 },
-  jaw: { par: 'head', at: [168, 124], pv: [151, 9], tip: [6, 79], k: .7, base: .3 },
-  tail1: { par: 'body', at: [250, 112], base: .2, pv: [14, 65], tip: [303, 64], k: .72, ov: .8 },
-  tail2: { par: 'tail1', at: 'tip', base: .25, pv: [13, 42], tip: [286, 38], k: .62, ov: .82 },
-  tail3: { par: 'tail2', at: 'tip', base: .1, pv: [12, 113], tip: [242, 23], k: .56, ov: .82 },
-  tail4: { par: 'tail3', at: 'tip', pv: [141, 26], tip: [11, 152], k: .54, ov: .82 },
-  wingN_i: { par: 'body', at: [112, 60], base: .25, pv: [21, 328], tip: [302, 9], k: .72 },
-  wingN_o: { par: 'wingN_i', at: 'tip', pv: [19, 136], tip: [348, 129], k: .72 },
-  wingF_i: { par: 'body', at: [136, 52], base: .15, pv: [21, 328], tip: [302, 9], k: .68 },
-  wingF_o: { par: 'wingF_i', at: 'tip', pv: [19, 136], tip: [348, 129], k: .68 },
+const K = .62;
+export const DS = .74; // 狩り場での全体の大きさ(ハンターとのつり合い) // 胴の絵 1px あたりのゲームの大きさ
+// 部品: 絵の中の関節の球の位置 [x, y]、大きさ(胴に対して)、胴のどこにつくか [x, y](胴の絵の px)
+const PART = {
+  body: { j: [0, 0], s: 1, at: [0, 0] },
+  neck: { j: [150, 290], s: .82, at: [38, 12] },
+  wingN: { j: [17, 250], s: 1.12, at: [112, 50] },
+  wingF: { j: [15, 248], s: 1.0, at: [140, 40] },
+  tail: { j: [17, 35], s: .82, at: [214, 128] },
+  flN: { j: [35, 26], s: .58, at: [75, 170] },
+  flF: { j: [35, 25], s: .56, at: [72, 115] },
+  hlN: { j: [30, 25], s: .57, at: [203, 163] },
+  hlF: { j: [30, 25], s: .55, at: [200, 115] },
 };
-for (const [s, at] of [['flN', [66, 112]], ['flF', [84, 100]], ['hlN', [214, 100]], ['hlF', [196, 92]]]) { // 4本の脚: 上・下・足先
-  const L = s[0] === 'f' ? 'fl' : 'hl', kk = (s[0] === 'f' ? .5 : .54) * (s.endsWith('F') ? .94 : 1);
-  RIG[s + '_u'] = { par: 'body', at, pv: E[L + 'N_u'][0], tip: E[L + 'N_u'][1], k: kk, ov: .62, img: s + '_u' };
-  RIG[s + '_m'] = { par: s + '_u', at: 'tip', pv: E[L + 'N_m'][0], tip: E[L + 'N_m'][1], k: kk, ov: .72, img: s + '_m' };
-  RIG[s + '_f'] = { par: s + '_m', at: 'tip', pv: E[L + 'N_f'][0], tip: E[L + 'N_f'][1], k: kk, img: s + '_f' };
-}
+const BODY_C = [140, 120], BY = -124; // 胴の中心(絵の px)と、その地面からの高さ
+const bx = px => (px - BODY_C[0]) * K, by = py => (py - BODY_C[1]) * K + BY;
+
 // ふだんの構え: 首を少し下げて前を見据え、翼を半分広げ、しっぽを上げる
 const STANCE = { dx: 0, dy: 0, torso: .05, neck: .12, wingN: .1, wingF: .05, tail: .1, flN: .08, flF: -.12, hlN: .05, hlF: -.15, rear: 0 };
 const KEYS = Object.keys(STANCE);
@@ -111,53 +100,19 @@ export function dragonPose(m, now) {
   return p;
 }
 
-// ---- 組み立て: 2次元の変換(行列)で、親から順に部品の位置と向きを決める ----
-const mul = (A, B) => [A[0] * B[0] + A[2] * B[1], A[1] * B[0] + A[3] * B[1], A[0] * B[2] + A[2] * B[3], A[1] * B[2] + A[3] * B[3], A[0] * B[4] + A[2] * B[5] + A[4], A[1] * B[4] + A[3] * B[5] + A[5]];
-const Tr = (x, y) => [1, 0, 0, 1, x, y], Ro = a => [Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0], Sc = s => [s, 0, 0, s, 0, 0];
-const app = (M, p) => [M[0] * p[0] + M[2] * p[1] + M[4], M[1] * p[0] + M[3] * p[1] + M[5]];
-// 姿(p)から各部品の角度を決める。+ の向きは dragonPose の説明と同じ
-function angles(p) {
-  const A = {}, nv = p.neck, tl = -p.tail;
-  const n = nv > 0 ? -nv : -nv * .55; // 首を後ろへ引くのは控えめに(ひっくり返らない)
-  const dn = Math.max(0, nv); // 前・下へ振るときは先の節ほど大きく曲げて頭を下げる
-  A.neck1 = n * .3; A.neck2 = n * .35 - dn * .15; A.neck3 = n * .35 - dn * .35; A.head = n * .1 - dn * .25 + (p.headR || 0); A.jaw = p.jaw || 0;
-  A.tail1 = tl * .3; A.tail2 = tl * .3 + (p.tailC || 0) * .3; A.tail3 = tl * .25 + (p.tailC || 0) * .5; A.tail4 = tl * .2 + (p.tailC || 0) * .6;
-  const wg = v => v > 0 ? -v * .62 : -v * .8; // 翼を上げすぎると頭の前に回るので控えめに
-  A.wingN_i = wg(p.wingN); A.wingN_o = wg(p.wingN) * .5 - Math.min(0, p.wingN) * .9; A.wingF_i = wg(p.wingF); A.wingF_o = wg(p.wingF) * .5 - Math.min(0, p.wingF) * .9;
-  // 体が下がった分(dy)は、ひざを曲げて吸収する(足先が地面にめりこまない)
-  const cr = Math.acos(cl(1 - Math.max(0, p.dy) / 95, -1, 1));
-  for (const [s, v, r] of [['flN', p.flN, -p.rear * .2], ['flF', p.flF, p.rear * .3], ['hlN', p.hlN, -p.rear * .8], ['hlF', p.hlF, -p.rear * .8]]) {
-    const u = v + r + cr * .9, front = s[0] === 'f'; A[s + '_u'] = u;
-    A[s + '_m'] = (front ? -Math.max(0, v + r) * .7 : Math.max(0, v + r) * .9 - Math.min(0, v + r) * .4) - cr * 1.8; // ひじ・ひざが曲がる
-    A[s + '_f'] = -(A[s + '_u'] + A[s + '_m']) * .9; // 足先は地面と平らに近く
-  }
-  return A;
+// 部品を1つ、つく場所 at(胴の絵の px)に関節を合わせて、角度 a で描く
+let DIM = false; // true のあいだ part は暗い絵を使う
+function part(n, a, b) {
+  const P = PART[n.replace('_b', '')], i = DIM ? dark(n) : im(n); if (!i) return;
+  const s = K * P.s;
+  ctx.save(); ctx.translate(bx(P.at[0]), by(P.at[1])); if (a) ctx.rotate(a);
+  ctx.drawImage(i, -P.j[0] * s, -P.j[1] * s, i.width * s, i.height * s); ctx.restore();
 }
-// 部品ごとの変換(足元が原点、左向き)
-function solve(p) {
-  const A = angles(p), M = {};
-  const root = mul(mul(Tr(bx(203), 0), Ro(p.rear)), Tr(-bx(203), 0)); // 後脚を軸に立ち上がる
-  M.body = mul(mul(mul(mul(root, Tr(p.dx, p.dy + BY)), Ro(-p.torso)), Sc(K * RIG.body.k)), Tr(-RIG.body.pv[0], -RIG.body.pv[1]));
-  const done = new Set(['body']);
-  const go = n => { if (done.has(n)) return; const r = RIG[n]; go(r.par); const P = RIG[r.par], ov = P.ov || .9, at = r.at === 'tip' ? [P.pv[0] + (P.tip[0] - P.pv[0]) * ov, P.pv[1] + (P.tip[1] - P.pv[1]) * ov] : r.at;
-    M[n] = mul(mul(mul(mul(M[r.par], Tr(at[0], at[1])), Sc(r.k / (P.k || 1))), Ro((A[n] || 0) + (r.base || 0))), Tr(-r.pv[0], -r.pv[1])); done.add(n); };
-  for (const n in RIG) go(n);
-  return M;
-}
-// 口の位置(炎を吐く所)。左向きの絵での位置(足元が原点)
-let grounded = false;
-function ground() { // ふだんの構えで、いちばん低い足先が y=0 になるよう BY を合わせる
-  if (grounded) return; grounded = true; BY = 0; const M = solve({ ...STANCE, flipX: 1 });
-  let lo = -1e9; for (const s of ['flN', 'hlN']) { const q = app(M[s + '_f'], [RIG[s + '_f'].pv[0] * .5, im(s + '_f') ? im(s + '_f').height - 6 : 140]); lo = Math.max(lo, q[1]); }
-  BY = -lo;
-}
+// 口の位置(炎を吐く場所)。首の絵の中の口 (70, 115)
 export function dragonMouth(m, now) {
-  ground(); const p = dragonPose(m, now), M = solve(p), q = app(M.head, RIG.head.tip);
-  return { x: q[0] * DS, y: q[1] * DS };
-}
-function drawPart(M, n, img, dim) {
-  const i = dim ? dark(img) : im(img); if (!i) return;
-  ctx.save(); ctx.transform(M[n][0], M[n][1], M[n][2], M[n][3], M[n][4], M[n][5]); ctx.drawImage(i, 0, 0); ctx.restore();
+  const p = dragonPose(m, now), P = PART.neck, s = K * P.s, a = p.neck, jx = 70 - P.j[0], jy = 115 - P.j[1];
+  const a2 = -a * .9; let x = bx(P.at[0]) + (jx * Math.cos(a2) - jy * Math.sin(a2)) * s, y = by(P.at[1]) + (jx * Math.sin(a2) + jy * Math.cos(a2)) * s;
+  return { x: (x - p.dx) * DS, y: (y + p.dy) * DS }; // 左向きの絵での位置(足元が原点)
 }
 
 export function drawDragon(x, y, m, now) {
@@ -166,20 +121,19 @@ export function drawDragon(x, y, m, now) {
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ell(x, y, 150 * DS, 34 * DS);
   if (enr && !dead) { ctx.fillStyle = 'rgba(255,60,20,' + (.14 + .06 * Math.sin(now / 100)) + ')'; ell(x, y, 190 * DS, 44 * DS); }
-  ctx.translate(x, y); ctx.scale((m.face > 0 ? -1 : 1) * p.flipX * DS, DS);
+  ctx.translate(x, y); ctx.scale((m.face > 0 ? -1 : 1) * p.flipX * DS, DS); ctx.translate(p.dx, p.dy);
   if (p.rot) ctx.rotate(p.rot);
   if (dead) ctx.globalAlpha = Math.max(0, 1 - Math.max(0, (m.deadT || 0) - 1.6) * .8);
   if (m.hitT > 0) ctx.translate((Math.random() - .5) * 4, 0);
-  ground(); const M = solve(p), W = n => n + (B.wing ? '_b' : '');
-  // 奥から順に。付け根は親の下に重なって隠れる
-  drawPart(M, 'wingF_o', W('wingF_o'), 1); drawPart(M, 'wingF_i', W('wingF_i'), 1);
-  for (const s of ['hlF', 'flF']) for (const j of ['_f', '_m', '_u']) drawPart(M, s + j, (s[0] === 'f' ? 'flF' : 'hlF') + j);
-  for (const n of ['tail4', 'tail3', 'tail2', 'tail1']) drawPart(M, n, n);
-  for (const s of ['hlN', 'flN']) for (const j of ['_f', '_m', '_u']) drawPart(M, s + j, s + j);
-  drawPart(M, 'wingN_o', W('wingN_o')); drawPart(M, 'wingN_i', W('wingN_i'));
-  for (const n of ['neck3', 'neck2', 'neck1']) drawPart(M, n, n);
-  drawPart(M, 'body', 'body');
-  drawPart(M, 'jaw', 'jaw'); drawPart(M, 'head', B.head ? 'head_b' : 'head');
+  // 後脚を軸に前を持ち上げる(立ち上がり)
+  const hip = [bx(203), 0]; ctx.translate(hip[0], hip[1]); ctx.rotate(p.rear); ctx.translate(-hip[0], -hip[1]);
+  const lean = fn => { const c = [bx(BODY_C[0]), by(BODY_C[1])]; ctx.save(); ctx.translate(c[0], c[1]); ctx.rotate(-p.torso); ctx.translate(-c[0], -c[1]); fn(); ctx.restore(); };
+  const dim = fn => { DIM = true; fn(); DIM = false; }; // 奥の部品は暗く(前もって暗くした絵)
+  // 奥から: 奥の翼・奥の脚 → 手前の翼・しっぽ(付け根の球は胴に隠れる)→ 胴 → 首 → 手前の脚
+  lean(() => dim(() => part(B.wing ? 'wingF_b' : 'wingF', -p.wingF)));
+  dim(() => { part('hlF', p.hlF - p.rear); part('flF', p.flF + p.rear * .3); });
+  lean(() => { part(B.wing ? 'wingN_b' : 'wingN', -p.wingN); part(B.tail ? 'tail_b' : 'tail', -p.tail); part('body', 0); part(B.head ? 'neck_b' : 'neck', -p.neck * .9); }); // 首の球は胴の筒の口にはめる
+  part('hlN', p.hlN - p.rear); part('flN', p.flN - p.rear * .2); // 立ち上がっても後脚は地面に
   ctx.restore();
   // 状態異常の印
   const top = y - 300 * DS;
