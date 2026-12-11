@@ -8,8 +8,10 @@ for (const n of ['smith', 'shop', 'tavern', 'home', 'board', 'gem_tent', 'alchem
   'hall_wall', 'hall_door', 'hall_floor', 'carpet', 'counter', 'table_set', 'long_table', 'barrel_rack', 'hall_board', 'chandelier', 'fireplace', 'plant']) tImg('town/' + n);
 // 地面の模様(草地・石畳・床・道)。絵を敷き詰める。sc = 絵の大きさの倍率
 const PAT = {};
+const DIMG = { grass: 'brightness(.74) saturate(.78)', stone: 'brightness(.86) saturate(.9)', road: 'brightness(.84) saturate(.85)', hall_floor: 'brightness(.9)' }; // 地面は明るすぎないように前もって暗くしておく
 function pat(n, sc, dy = 0) {
-  const k = n + sc + ',' + dy; if (PAT[k]) return PAT[k]; const im = tImg('town/' + n); if (!im) return null;
+  const k = n + sc + ',' + dy; if (PAT[k]) return PAT[k]; let im = tImg('town/' + n); if (!im) return null;
+  if (DIMG[n]) { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.filter = DIMG[n]; g.drawImage(im, 0, 0); im = c; }
   const p = ctx.createPattern(im, n === 'road' ? 'repeat-x' : 'repeat'); p.setTransform(new DOMMatrix().translate(0, dy).scale(sc)); return PAT[k] = p;
 }
 // 道: (x0,y0) から (x1,y1) へ、幅 w の帯に道の絵を並べる
@@ -77,12 +79,15 @@ const HALL = {
   ],
   props: [],
 };
-// 小物と木を並べる
-for (let i = 0; i < 60; i++) {
-  const x = rnd() * 1600, y = rnd() * 1100;
-  const edge = x < 120 || x > 1480 || y < 120 || y > 980;
-  if (edge) VILLAGE.props.push({ k: 'tree', x, y, r: 40 + rnd() * 20, solid: 30 });
+// 木は村の外側をぐるりと囲む森にする(中には生やさない)。gaps: 出入り口の [辺, 位置] には生やさない
+function forest(M, gaps) {
+  const add = (x, y) => M.props.push({ k: 'tree', x: x + (rnd() - .5) * 40, y: y + (rnd() - .5) * 24, r: 44 + rnd() * 16 });
+  const gap = (side, v) => gaps.some(([s, g]) => s === side && Math.abs(v - g) < 130);
+  for (let x = -120; x <= M.W + 120; x += 95) { if (!gap('top', x)) { add(x, -30); add(x + 45, -140); } add(x, M.H + 115); add(x + 45, M.H + 225); }
+  for (let y = 40; y <= M.H; y += 90) { if (!gap('left', y)) { add(-50, y); add(-160, y + 45); } if (!gap('right', y)) { add(M.W + 50, y); add(M.W + 160, y + 45); } }
 }
+forest(VILLAGE, [['right', 640]]);
+forest(FARM, [['left', 560], ['top', 9999]]);
 for (const [x, y] of [[560, 440], [600, 450], [1060, 430], [1340, 440], [520, 900], [1080, 880]]) VILLAGE.props.push({ k: 'barrel', x, y, solid: 14 });
 for (const [x, y] of [[660, 560], [940, 560], [660, 840], [940, 840]]) VILLAGE.props.push({ k: 'lamp', x, y, solid: 8 });
 VILLAGE.props.push({ k: 'well', x: 800, y: 700 - 90, solid: 34 });
@@ -317,7 +322,8 @@ export function drawTown() {
   beginWorld(map.indoor ? '#2a1c10' : '#2a3a1e');
   const vw = view();
   ctx.save(); ctx.scale(1, YS);
-  ctx.fillStyle = (map.indoor ? pat('hall_floor', .5) : pat('grass', .55)) || map.ground; ctx.fillRect(0, 0, map.W, map.H);
+  ctx.fillStyle = (map.indoor ? pat('hall_floor', .5) : pat('grass', .55)) || map.ground;
+  if (map.indoor) ctx.fillRect(0, 0, map.W, map.H); else ctx.fillRect(-1200, -1200, map.W + 2400, map.H + 2400); // 外の地面も草地(余白を出さない)
   if (map === FARM) { if (!road(0, 560, 1200, 560, 84)) { ctx.fillStyle = '#9a8060'; ctx.fillRect(0, 520, 1200, 80); } }
   if (map === VILLAGE) {
     const RD = [[400, 440], [1200, 440], [380, 900], [1200, 900], [843, 290], [1600, 640]];
