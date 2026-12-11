@@ -691,3 +691,14 @@ img{-webkit-user-drag:none;user-drag:none}
 /* タイトルの右上: アプリ化ボタン(アプリで開いているときは出さない) */
 .appbtn{position:absolute;top:14px;right:14px;z-index:5;padding:8px 14px;border-radius:10px;border:1px solid #c9a050;background:rgba(30,18,8,.8);color:#ffe3a6;font:700 14px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
 .appbtn:hover{background:rgba(60,36,14,.9)}
+/* 装備カード: 属性・スキル名・右下のスロット数 */
+.scard{position:relative}
+.scard .cel{color:#ffb070;margin-left:4px}
+.scard .csk{color:var(--c);margin-left:4px;font-weight:700}
+.scard .cslot{position:absolute;right:8px;bottom:5px;font-size:12px;color:#e8d8b0;letter-spacing:-1px}
+/* 宝石スロット(鍛冶屋・装備の頭): 前と同じ黒い四角、左に寄せる */
+.socks.big{justify-content:flex-start!important;gap:2px!important;width:auto!important;margin-top:4px}
+.socks.big .sock{width:15px!important;height:17px!important;border-radius:4px!important;border:1px solid #fff4!important;background:#0006!important;color:var(--c,#aaa)!important;font-size:11px!important;line-height:15px!important;padding:0!important}
+.socks.big .sock.glow{box-shadow:0 0 6px #ffd94a;color:#fff27a!important}
+.ghead .gimg{align-items:flex-start!important}
+.ghead .free{align-self:flex-start}

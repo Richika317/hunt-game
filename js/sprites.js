@@ -1,6 +1,7 @@
 // キャラと敵の描画。
 // プレイヤー: ポーズ画像(assets/hunters/<見た目ID>/<ポーズ>.png)があればそれを使い、無ければ仮の絵で描く。
 // 敵: パーツごとに関節で動かす。部位破壊したパーツは壊れた絵に差し替える。
+import { GRIP, FIT } from './fit.js';
 import { ctx, TAU, ell, cl, gfx, spr, cachedImg, outlined } from './core.js';
 
 // ---------- プレイヤー: パーツ組み立て式 ----------
@@ -298,10 +299,15 @@ function hunterPose(h, look) {
   return p;
 }
 
+// 防具の部品の位置合わせ(tools/fit_calc.py が作る js/fit.js)。基準の点が段階0の絵と同じ所に来るよう、動かして大きさをそろえる
+// H は描く高さ、y0 は絵の上の端の位置。点は「高さ=1、横の中心=0」の割合
+function fitT(key, H, y0) { const f = FIT[key]; if (!f) return null; const [ax, ay, rx, ry, sc] = f;
+  ctx.translate(rx * H, y0 + ry * H); ctx.scale(sc, sc); ctx.translate(-ax * H, -(y0 + ay * H)); return f; }
+const fitPt = (key, H, y0, x, y) => { const f = FIT[key]; if (!f) return [x, y]; const [ax, ay, rx, ry, sc] = f; return [rx * H + (x - ax * H) * sc, y0 + ry * H + (y - (y0 + ay * H)) * sc]; };
 // ---- 仮の絵の各パーツ(関節の位置が原点、下向きに伸びる) ----
 function segPart(part, aid, len, wid, col) {
   const im = img('assets/armor/' + aid + '/' + part + '.png');
-  if (im) { const up = part === 'upper', H = len * (up ? 1.45 : 1.3), W = im.width * H / im.height; ctx.drawImage(im, -W / 2, -len * (up ? .3 : .12), W, H); return true; } // 上腕は肩の付け根を覆うよう少し上から
+  if (im) { const up = part === 'upper', H = len * (up ? 1.45 : 1.3), W = im.width * H / im.height, y0 = -len * (up ? .3 : .12); ctx.save(); fitT(aid + '/' + part, H, y0); ctx.drawImage(im, -W / 2, y0, W, H); ctx.restore(); return true; } // 上腕は肩の付け根を覆うよう少し上から
   ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(-wid / 2, -2, wid, len + 4, wid / 2); ctx.fill(); ctx.stroke();
   return false;
 }
@@ -331,7 +337,7 @@ function drawLimb(near, upper, fore, a, isArm, look, aid) {
 function shoulderOf(aid) {
   const im = img('assets/armor/' + aid + '/torso.png');
   if (!im) return { nx: -2, ny: SHOULDER + 2, fx: 4, fy: SHOULDER + 2 };
-  const W = im.width * 34 / im.height, x = -W / 2 + W * .74, y = SHOULDER - 4 + 34 * .27;
+  const W = im.width * 34 / im.height, [x, y] = fitPt(aid + '/torso', 34, SHOULDER - 4, -W / 2 + W * .74, SHOULDER - 4 + 34 * .27);
   return { nx: x, ny: y, fx: x + 2.5, fy: y - 1 };
 }
 // 胴は「後ろ側(背中と襟の奥)」と「前側(胸と襟の手前)」の2枚があれば、首をはさんで描く(首が襟の中に入る)
@@ -339,7 +345,7 @@ function drawTorsoPart(aid, part) { const im = img('assets/armor/' + aid + '/' +
 const hasSplit = aid => !!img('assets/armor/' + aid + '/torso_back.png') && !!img('assets/armor/' + aid + '/torso_front.png');
 function drawTorso(look, aid) {
   const im = img('assets/armor/' + aid + '/torso.png');
-  if (im) { const H = 34, W = im.width * H / im.height; ctx.drawImage(im, -W / 2, SHOULDER - 4, W, H); return; }
+  if (im) { const H = 34, W = im.width * H / im.height; ctx.save(); fitT(aid + '/torso', H, SHOULDER - 4); ctx.drawImage(im, -W / 2, SHOULDER - 4, W, H); ctx.restore(); return; }
   ctx.fillStyle = look.main; ctx.beginPath(); ctx.roundRect(-10, SHOULDER - 2, 20, HIP - SHOULDER + 2, 7); ctx.fill(); ctx.stroke();
   if (look.style === 'stone') { ctx.fillStyle = '#a09888'; ctx.beginPath(); ctx.moveTo(-7, -54); ctx.lineTo(4, -55); ctx.lineTo(6, -45); ctx.lineTo(-6, -43); ctx.closePath(); ctx.fill(); ctx.strokeStyle = look.trim; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-8, -40); ctx.lineTo(0, -37); ctx.lineTo(8, -41); ctx.stroke(); ctx.strokeStyle = '#2a1c10'; ctx.lineWidth = 2; }
   if (look.style === 'heavy') { ctx.fillStyle = look.sub; ell(2, SHOULDER + 2, 10, 7); ctx.stroke(); ctx.fillStyle = look.trim; ctx.fillRect(-3, -48, 6, 3); }
@@ -347,16 +353,17 @@ function drawTorso(look, aid) {
 }
 function drawWaist(look, aid) {
   const im = img('assets/armor/' + aid + '/waist.png');
-  if (im) { const H = 16, W = im.width * H / im.height; ctx.drawImage(im, -W / 2, HIP - 6, W, H); return; }
+  if (im) { const H = 16, W = im.width * H / im.height; ctx.save(); fitT(aid + '/waist', H, HIP - 6); ctx.drawImage(im, -W / 2, HIP - 6, W, H); ctx.restore(); return; }
   ctx.fillStyle = look.trim; ctx.fillRect(-10.5, HIP - 6, 21, 4.5); ctx.strokeRect(-10.5, HIP - 6, 21, 4.5);
   ctx.fillStyle = look.main;
   if (look.style === 'leather') { ctx.beginPath(); ctx.moveTo(-10, HIP - 2); ctx.lineTo(10, HIP - 2); ctx.lineTo(8, HIP + 7); ctx.lineTo(-9, HIP + 7); ctx.closePath(); ctx.fill(); ctx.stroke(); }
   else { for (const x of [-9, -1, 7]) { ctx.beginPath(); ctx.roundRect(x - 1, HIP - 2, 8, look.style === 'heavy' ? 12 : 10, 2); ctx.fill(); ctx.stroke(); } }
   if (look.style === 'ornate') { ctx.fillStyle = '#5aff8a'; ell(0, HIP - 4, 2.2, 2.2); }
 }
-function drawCape(look, aid, sway, run) {
-  const im = img('assets/armor/' + aid + '/cape.png');
-  if (im) { const H = 34, W = im.width * H / im.height; if (run) { ctx.save(); ctx.translate(1, SHOULDER + 1); ctx.rotate(-.55 - .06 * Math.sin(performance.now() / 70)); ctx.scale(1.08, .92); ctx.drawImage(im, -1, -1, W, H); ctx.restore(); return; } ctx.drawImage(im, 0, SHOULDER, W, H); return; }
+function drawCape(look, aid, sway, run, im0) {
+  const im = im0 || img('assets/armor/' + aid + '/cape.png');
+  if (im) { const H = 34, W = im.width * H / im.height, tf = FIT[aid + '/torso']; if (tf) { ctx.save(); ctx.translate(0, SHOULDER); ctx.scale(tf[4], tf[4]); ctx.translate(0, -SHOULDER); const r = drawCape(look, '_' + aid, sway, run, im); ctx.restore(); return r; } // 胴を小さくした防具はマントも同じだけ小さく
+    if (run) { ctx.save(); ctx.translate(1, SHOULDER + 1); ctx.rotate(-.55 - .06 * Math.sin(performance.now() / 70)); ctx.scale(1.08, .92); ctx.drawImage(im, -1, -1, W, H); ctx.restore(); return; } ctx.drawImage(im, 0, SHOULDER, W, H); return; }
   ctx.fillStyle = look.cape; ctx.beginPath(); ctx.moveTo(3, SHOULDER + 1); ctx.quadraticCurveTo(20 + sway, -40, 15 + sway, HIP + 8); ctx.lineTo(4, HIP + 6); ctx.closePath(); ctx.fill();
 }
 // 頭まわりの画像(顔・髪・後ろ髪)はどれも同じ大きさのキャンバス(560px角を半分に縮小)で、位置がそろえてある。
@@ -432,7 +439,8 @@ export function drawWeapon(wid, lv, scale = 1, onBack = false) {
   ctx.strokeStyle = L.edge; ctx.lineWidth = 1.5;
   if (im) {
     const Wd = (t === 'bw' ? 92 : t === 'gs' ? (LEN + 26) * 1.3 : LEN + 26), H = im.height * Wd / im.width * ({ kt: .68, sp: .8, rp: .8, bw: .78 }[t] || 1); // 大剣は大きく、槍とレイピアは細め、弓は縦長 // 刀は細身に
-    if (t === 'bw') { ctx.rotate(-Math.PI / 2); ctx.drawImage(im, -Wd / 2, -H * .7, Wd, H); } else { if (t === 'kt' && !onBack) ctx.scale(1, -1); /* 手に持った刀は刃(反りの外側)を前に */ ctx.drawImage(im, -Wd * .14, -H / 2, Wd, H); }
+    const gp = GRIP[wid] || (t === 'bw' ? [.5, .7] : [.14, .5]); // 持ち手の位置(画像から計算: js/fit.js)。武器ごとに絵の余白がちがっても手の位置がそろう
+    if (t === 'bw') { ctx.rotate(-Math.PI / 2); ctx.drawImage(im, -Wd * gp[0], -H * gp[1], Wd, H); } else { if (t === 'kt' && !onBack) ctx.scale(1, -1); /* 手に持った刀は刃(反りの外側)を前に */ ctx.drawImage(im, -Wd * gp[0], -H * gp[1], Wd, H); }
   } else if (t === 'bw') { // 弓: 握りの上下に弓幹、後ろに弦
     ctx.strokeStyle = L.blade; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-6, -32); ctx.quadraticCurveTo(14, 0, -6, 32); ctx.stroke();
     ctx.strokeStyle = L.edge; ctx.lineWidth = 1.5; ctx.stroke();

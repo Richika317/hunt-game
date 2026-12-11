@@ -54,6 +54,7 @@ export function slotsOf(id) {
 // 今の装備にはまっている宝石から、スキルの合計レベルを出す(各スキル最大 SKILL_MAX)
 export function skillsOf(st) {
   const out = {};
+  for (const k of ['g', 'b', 'k', 'f']) { const a = ARMORS.find(x => x.id === st.equip[k]); if (a && a.skill) out[a.skill] = Math.min(SKILL_MAX, (out[a.skill] || 0) + 1); } // 防具のスキル(各Lv1)
   for (const id of Object.values(st.equip)) for (const u of (st.sock[id] || [])) {
     const g = st.gems.find(x => x.u === u); if (!g) continue;
     out[g.s] = Math.min(SKILL_MAX, (out[g.s] || 0) + gemLv(g));

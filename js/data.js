@@ -92,6 +92,17 @@ const SERIES = [
 ];
 const PIECE = { g: ['アーム', '籠手'], b: ['メイル', '鎧'], k: ['フォールド', '腰当て'], f: ['グリーヴ', '具足'] };
 export const ARMORS = [];
+// 防具には必ずスキルが1つ(Lv1)。シリーズごとにテーマに合わせて決める(持ち主の希望)
+export const ARMOR_SKILL = [
+  { g: 'heal', b: 'hp', k: 'stam', f: 'evade' },     // ハンター
+  { g: 'atk', b: 'def', k: 'hp', f: 'stam' },        // 岩殻
+  { g: 'break', b: 'def', k: 'hp', f: 'stam' },      // ゴーレム
+  { g: 'gauge', b: 'hp', k: 'elem', f: 'evade' },    // 地脈
+  { g: 'elem', b: 'atk', k: 'def', f: 'evade' },     // 紅蓮
+  { g: 'break', b: 'hp', k: 'atk', f: 'stam' },      // 豪牙
+  { g: 'weak', b: 'evade', k: 'just', f: 'stam' },   // 影牙
+  { g: 'atk', b: 'def', k: 'gauge', f: 'just' },     // 黒騎
+];
 SERIES.forEach((s, i) => SLOTS.forEach(sl => {
   const cost = { ...s.cost };
   if (i === 3 && sl.k === 'b') cost[MAT.gem] = 1; // 地脈の鎧(体)だけ宝玉が必要
@@ -103,7 +114,7 @@ SERIES.forEach((s, i) => SLOTS.forEach(sl => {
   if (i === 6 && sl.k === 'k') cost[MAT.wTail] = 1;
   if (i === 7 && sl.k === 'b') cost[MAT.kSoul] = 1; // 黒騎の鎧(体)は紋章、腰は黒鉄の塊
   if (i === 7 && sl.k === 'k') cost[MAT.kCloth] = 1;
-  ARMORS.push({ id: sl.k + i, slot: sl.k, series: i, name: s.n + (i ? 'の' + PIECE[sl.k][1] : PIECE[sl.k][0]), def: s.def / 4, cost, z: s.z, look: s.look });
+  ARMORS.push({ id: sl.k + i, slot: sl.k, series: i, name: s.n + (i ? 'の' + PIECE[sl.k][1] : PIECE[sl.k][0]), def: s.def / 4, cost, z: s.z, look: s.look, skill: ARMOR_SKILL[i][sl.k] });
 }));
 export const armorsOf = slot => ARMORS.filter(a => a.slot === slot);
 // 強化(+1〜+5)。武器は攻撃 +4%/段、防具は防御 +2%/段
