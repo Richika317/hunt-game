@@ -74,9 +74,9 @@ export function clearLog() { logs.length = 0; renderLog(); }
 
 // ---- エフェクトの画像(assets/fx/<名前>.png。持ち主が描いた絵) ----
 const FXIMG = {};
-export function fxImg(n) { if (!(n in FXIMG)) { FXIMG[n] = null; const im = new Image(); im.onload = () => { FXIMG[n] = im; }; im.src = 'assets/fx/' + n + '.png'; } return FXIMG[n]; }
+export function fxImg(n) { if (!(n in FXIMG)) { FXIMG[n] = null; const im = new Image(); im.onload = () => { FXIMG[n] = im; }; im.src = n.startsWith('r:') ? 'assets/rocks/' + n.slice(2) + '.png' : 'assets/fx/' + n + '.png'; } return FXIMG[n]; } // 'r:名前' は岩の絵
 for (const n of ['slash_w', 'slash_g', 'slash_r', 'thrust', 'hit', 'clang', 'star', 'crack', 'dust1', 'dust2', 'debris', 'ring', 'circle_p', 'circle_y', 'circle_b', 'circle_g', 'fireball', 'ice', 'frost', 'beam', 'bolt', 'heal', 'explode', 'orb_p',
-  'arrow', 'arrow_c', 'issen', 'arrow_rain', 'pillar', 'flash', 'aura_y', 'aura_b', 'aura_r', 'charge', 'slash_line', 'pierce', 'st_stun', 'st_sleep', 'st_poison', 'st_para', 'st_tired', 'st_dodge', 'st_atk', 'st_def', 'st_stam', 'stock_ev', 'stock_ct', 'stock_empty']) fxImg(n);
+  'arrow', 'arrow_c', 'issen', 'arrow_rain', 'pillar', 'flash', 'aura_y', 'aura_b', 'aura_r', 'charge', 'slash_line', 'pierce', 'st_stun', 'st_sleep', 'st_poison', 'st_para', 'st_tired', 'st_dodge', 'st_atk', 'st_def', 'st_stam', 'stock_ev', 'stock_ct', 'stock_empty', 'rage']) fxImg(n);
 // 画像を1枚描く。x,y が中心。w は横幅(高さは絵の比率)。o: rot 回転, a 透明度, add 光らせる(加算), sy 縦のつぶし, h 高さを指定, ax/ay 中心の位置(0〜1)
 export function spr(n, x, y, w, o = {}) {
   const im = fxImg(n); if (!im || w <= 0) return false;
@@ -112,7 +112,8 @@ export function stepFX(dt) {
   for (const r of FX.rings) r.t += dt; FX.rings = FX.rings.filter(r => r.t < (r.l || .9));
   for (const l of FX.lines) l.t += dt; FX.lines = FX.lines.filter(l => l.t < l.l);
   for (const n of FX.nums) n.t += dt; FX.nums = FX.nums.filter(n => n.t < (n.big ? 1.6 : .9));
-  for (const s of FX.spr) s.t += dt; FX.spr = FX.spr.filter(s => s.t < s.l);
+  for (const s of FX.spr) { s.t += dt; if (s.vx) s.x += s.vx * dt; if (s.vy) s.y += s.vy * dt; if (s.vz) s.z = Math.max(0, (s.z || 0) + s.vz * dt); } FX.spr = FX.spr.filter(s => s.t < s.l); // vx/vy/vz で動く
+  for (const s of FX.spr) if (s.vz) s.vz -= 600 * dt; // 落ちてくる
   FX.shake = Math.max(0, FX.shake - 40 * dt); FX.flash = Math.max(0, FX.flash - dt);
 }
 // 地面に貼り付くエフェクト(衝撃波の輪・地割れ・砂ぼこりなど)

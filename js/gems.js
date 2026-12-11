@@ -40,9 +40,9 @@ export const gemName = g => skill(g.s).name + '珠 ' + '★'.repeat(g.r);
 // スロットの数(武器は段階、防具はシリーズと部位で違う)
 export function slotsOf(id) {
   const w = WEAPONS.find(x => x.id === id);
-  if (w) return [1, 1, 2, 3][w.tier];
+  if (w) return [1, 1, 2, 3, 3][w.tier] ?? 1;
   const a = ARMORS.find(x => x.id === id);
-  if (a) return [0, 1, 1, 2][a.series] + (a.slot === 'b' && a.series >= 2 ? 1 : 0) + (a.slot === 'g' && a.series === 1 ? 1 : 0);
+  if (a) return ([0, 1, 1, 2, 2][a.series] ?? 1) + (a.slot === 'b' && a.series >= 2 ? 1 : 0) + (a.slot === 'g' && a.series === 1 ? 1 : 0);
   return 0;
 }
 // 今の装備にはまっている宝石から、スキルの合計レベルを出す(各スキル最大5)

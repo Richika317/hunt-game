@@ -40,7 +40,7 @@ function norm(d) {
   // 装備(古いセーブの防具一式 a0〜a3 は、4部位それぞれに置き換える)
   // 古い大剣 w0〜w3 は gs0〜gs3 に
   const conv = id => /^a[0-3]$/.test(id) ? ['g', 'b', 'k', 'f'].map(k => k + id[1]) : /^w[0-3]$/.test(id) ? ['gs' + id[1]] : [id];
-  if (Array.isArray(s.owned)) b.stats.owned = [...new Set([...BASE, ...s.owned.filter(x => typeof x === 'string' && x.length < 8).flatMap(conv)])].slice(0, 60);
+  if (Array.isArray(s.owned)) b.stats.owned = [...new Set([...BASE, ...s.owned.filter(x => typeof x === 'string' && x.length < 8).flatMap(conv)])].slice(0, 300);
   const e = s.equip || {}, eq = b.stats.equip, own = id => b.stats.owned.includes(id);
   const ew = /^w[0-3]$/.test(e.w || '') ? 'gs' + e.w[1] : e.w;
   if (own(ew)) eq.w = ew;

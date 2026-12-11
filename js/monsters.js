@@ -46,6 +46,27 @@ export const MONSTERS = {
     attacks: ['殴りつけ', 'ぶん回し', '体当たり', '岩投げ', '咆哮'],
     tips: '頭は斬・突がよく通り、背中の魔晶石は弓が効く。水属性が弱点。突進を岩に誘導すると激突して大きな隙ができる。',
   },
+  dragon: {
+    id: 'dragon', name: '紅蓮竜', kind: '飛竜型', size: '大型', habitat: '火山のふもと',
+    desc: '赤い鱗におおわれた大きな竜。口から炎を吐き、空から火の雨を降らせる。翼で飛び上がって急降下してくることもある。怒ると全身が赤く燃え上がる。',
+    hp: 3600,
+    parts: {
+      head: { name: '頭', hz: { cut: 70, pierce: 65, shot: 55, magic: 55 }, el: { fire: 0, water: 25, thunder: 10, ice: 22, dragon: 15 }, brk: 380,
+        reward: [{ item: MAT.dHorn, p: 100 }], breakFx: '角が根元から折れる' },
+      wing: { name: '翼', hz: { cut: 50, pierce: 55, shot: 65, magic: 50 }, el: { fire: 0, water: 18, thunder: 15, ice: 18, dragon: 10 }, brk: 340,
+        reward: [{ item: MAT.dWing, p: 100 }], breakFx: '翼の膜が破れて穴が開く' },
+      tail: { name: 'しっぽ', hz: { cut: 55, pierce: 45, shot: 45, magic: 45 }, el: { fire: 0, water: 15, thunder: 10, ice: 15, dragon: 10 }, brk: 320,
+        reward: [{ item: MAT.dTail, p: 100 }], breakFx: 'しっぽの先が傷つき、しっぽ回しの範囲が狭くなる' },
+      body: { name: '胴体', hz: { cut: 40, pierce: 40, shot: 35, magic: 40 }, el: { fire: 0, water: 15, thunder: 8, ice: 12, dragon: 8 } },
+    },
+    status: { poison: 2, para: 2, sleep: 1, stun: 2 },
+    rewards: [
+      { item: MAT.dScale, n: [2, 4], p: 100 }, { item: MAT.dShell, n: [1, 2], p: 80 }, { item: MAT.dFlame, n: [1, 1], p: 45 },
+      { item: MAT.dHorn, n: [1, 1], p: 10 }, { item: MAT.dOrb, n: [1, 1], p: 5 },
+    ],
+    attacks: ['噛みつき', '踏みつけ', 'しっぽ回し', '突進', '火球', '炎のブレス', '咆哮'],
+    tips: '頭は斬撃が、翼は弓がよく通る。水と氷の属性が弱点。炎のブレスは正面にしか届かないので、横か後ろへ回り込もう。',
+  },
 };
 export const monster = id => MONSTERS[id];
 

@@ -19,6 +19,8 @@ function img(path) {
   return imgs[path];
 }
 export function loadFrames() { /* 互換のため残す(画像は必要になったときに読む) */ }
+// 防具と武器の絵は最初に全部読んでおく(装備画面の見本が仮の絵にならないように)
+setTimeout(() => { for (const a of ARMORS) for (const p of ['torso', 'torso_back', 'torso_front', 'cape', 'waist', 'upper', 'fore', 'thigh', 'shin']) if (p === 'torso' || p === 'torso_back' || p === 'torso_front' || p === 'cape' ? a.slot === 'b' : p === 'waist' ? a.slot === 'k' : p === 'upper' || p === 'fore' ? a.slot === 'g' : a.slot === 'f') img('assets/armor/' + a.id + '/' + p + '.png'); for (const w of WEAPONS) img('assets/gear/' + w.id + '.png'); }, 0);
 const LEN = { thigh: 17, shin: 17, upper: 13, fore: 13 };
 const HIP = -34, SHOULDER = -58;
 const lookW = id => (WEAPONS.find(w => w.id === id) || WEAPONS[0]);
@@ -744,6 +746,7 @@ function heldRock(p) {
   x += ex * Math.cos(a) - ey * Math.sin(a); y += ex * Math.sin(a) + ey * Math.cos(a);
   const c = a + b, hx = -5 * GK, hy = 150 * GK; x += hx * Math.cos(c) - hy * Math.sin(c); y += hx * Math.sin(c) + hy * Math.cos(c);
   const r = 34 * Math.min(1, p.rock * 1.5);
+  const hi = img('assets/rocks/hold1.png'); if (hi) { const w = r * 2.6; ctx.save(); ctx.translate(x, y); ctx.rotate(c); ctx.drawImage(hi, -w / 2, -w * .55, w, w * hi.height / hi.width); ctx.restore(); return; } // 持ち主の岩の絵
   ctx.save(); ctx.translate(x, y); ctx.rotate(c);
   ctx.beginPath(); [1, .85, 1.05, .9, 1, .8, .95, 1.1].forEach((k, i) => { const t = i / 8 * TAU; ctx[i ? 'lineTo' : 'moveTo'](Math.cos(t) * r * k, Math.sin(t) * r * k * .85); }); ctx.closePath();
   ctx.fillStyle = '#6f655a'; ctx.fill(); ctx.strokeStyle = '#2a231c'; ctx.lineWidth = 2.5; ctx.stroke();
@@ -792,6 +795,14 @@ const RUBBLE = (() => { let s = 7; const r = () => (s = (s * 16807) % 2147483647
   return Array.from({ length: 26 }, (_, i) => ({ x: (r() - .5) * 170 * (1 - i / 40), y: (r() - .5) * 40, h: 30 + r() * 200, s: 10 + r() * 20 * (1 - i / 50), d: r() * .35, v: Array.from({ length: 7 }, () => .7 + r() * .45), rot: r() * 6, c: r() < .2 ? 1 : r() < .35 ? 2 : 0 })).sort((a, b) => a.y - b.y); })();
 function drawRubble(x, y, t) {
   const g = Math.min(1, Math.max(0, (t - .35) / .8));
+  const pile = img('assets/rocks/rubble.png'), PCS = ['small', 'fall1', 'fall2', 'frag1', 'frag2'].map(n => img('assets/rocks/' + n + '.png'));
+  if (pile && PCS.every(Boolean)) { // 持ち主の絵: 岩が体の高さから落ちてきて、最後に岩の山が残る
+    ctx.save(); ctx.translate(x, y);
+    const pa = Math.min(1, Math.max(0, (t - .9) / .6)); if (pa > 0) { ctx.globalAlpha = pa; const w = 260, h = w * pile.height / pile.width; ctx.drawImage(pile, -w / 2, 10 - h, w, h); ctx.globalAlpha = 1; }
+    for (const k of RUBBLE) { const tt = t - .35 - k.d; if (tt < 0 || tt > 1.6) continue; const u = Math.min(1, tt / .35), z = k.h * (1 - u * u), im = PCS[(k.c + Math.round(k.s)) % PCS.length], w = k.s * 3.2;
+      ctx.save(); ctx.globalAlpha = tt > 1 ? 1 - (tt - 1) / .6 : 1; ctx.translate(k.x, k.y - z - 8); ctx.rotate(k.rot + (1 - u) * 2); ctx.drawImage(im, -w / 2, -w / 2, w, w * im.height / im.width); ctx.restore(); }
+    ctx.restore(); return;
+  }
   ctx.save(); ctx.translate(x, y); ctx.fillStyle = 'rgba(60,48,36,' + (.5 * g) + ')'; ell(0, 2, 100 * g, 22 * g);
   for (const k of RUBBLE) {
     const tt = t - .35 - k.d; if (tt < 0) continue;
@@ -818,3 +829,6 @@ export function golemHitParts(m) {
   const c = Math.cos(m.a), s = Math.sin(m.a), pt = (f, side, r, k) => ({ x: m.x + c * f - s * side, y: m.y + s * f + c * side, r, k });
   return [pt(0, 0, 56, 'body'), pt(46, 0, 30, 'head'), pt(8, 52, 26, 'arm'), pt(8, -52, 26, 'arm'), pt(-48, 0, 28, 'crystal')];
 }
+
+// ほかのモンスター
+export { drawDragon, dragonHitParts, DRAGON_PARTS, dragonMouth } from './dragon.js';

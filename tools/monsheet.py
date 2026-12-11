@@ -15,16 +15,22 @@ MONS = {
     ['ぶん回し', 'atk', 'tail', 0, 1.55], ['体当たり', 'atk', 'rush', 0, 2.35], ['岩投げ', 'atk', 'stone', 0, 1.3],
     ['岩石大噴火', 'atk', 'meteor', 0, 5.6], ['地脈崩壊', 'atk', 'cata', 0, 3.4],
   ] + COMMON_TAIL],
+  'dragon': ['drawDragon', [
+    ['待機', 'idle', None, 0, 2.6], ['歩き', 'walk', None, 0, 12.5],
+    ['咆哮', 'atk', 'roar', 0, 1.7], ['噛みつき', 'atk', 'bite', 0, 1.15], ['素早い噛みつき', 'atk', 'jab', 0, .7],
+    ['踏みつけ', 'atk', 'claw', 0, 1.55], ['しっぽ回し', 'atk', 'tail', 0, 1.55], ['突進', 'atk', 'rush', 0, 2.35],
+    ['火球', 'atk', 'stone', 0, 1.4], ['炎のブレス', 'atk', 'breath', 0, 2.6], ['紅蓮流星', 'atk', 'meteor', 0, 5.6], ['紅蓮爆炎', 'atk', 'cata', 0, 3.4],
+  ] + COMMON_TAIL],
 }
 DRAW, ROWS = MONS[MID]
-CW, CH, LW, PER = 150, 205, 120, 5
+CW, CH, LW, PER = (150, 205, 120, 5) if MID == 'golem' else (230, 230, 120, 5)
 JS = """(a)=>{const c=document.getElementById('c'),g=c.getContext('2d');
  g.setTransform(1,0,0,1,0,0); g.fillStyle='#4a6a3a'; g.fillRect(0,0,c.width,c.height);
  const items=[];
  a.rows.forEach((r,ri)=>{ for(let i=0;i<a.n;i++){ const t=r[3]+(r[4]-r[3])*i/(a.n-1);
    const m={mode:r[1]==='walk'?'move':r[1],atk:r[2]?{k:r[2],t}:null,moving:r[1]==='walk',legT:r[1]==='walk'?t:0,deadT:r[1]==='dead'?t:0};
    const now=r[1]==='atk'||r[1]==='walk'?0:t*1000;
-   items.push({x:a.lw+i*a.cw+a.cw/2,y:ri*a.ch+a.ch-14,s:.55,mon:a.draw,m,now});
+   items.push({x:a.lw+i*a.cw+a.cw/2,y:ri*a.ch+a.ch-14,s:a.draw==='drawGolem'?.55:.6,mon:a.draw,m,now});
  }});
  window.draw({items});
  g.setTransform(1,0,0,1,0,0); g.textBaseline='top';

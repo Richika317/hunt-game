@@ -26,9 +26,11 @@ export const MAT = {
   arm: '岩巨人の剛腕',
   crystal: '背中の魔晶石',
   gem: '地脈の宝玉',
+  // 紅蓮竜
+  dScale: '紅蓮竜の鱗', dShell: '紅蓮竜の甲殻', dFlame: '竜の炎袋', dHorn: '紅蓮竜の角', dWing: '紅蓮竜の翼膜', dTail: '紅蓮竜の尾', dOrb: '紅蓮の竜玉',
 };
 
-// 武器: 8種類 × 4段階(鉄・岩砕き・ゴーレム・地脈)。atk は攻撃力の倍率。
+// 武器: 8種類 × 5段階(鉄・岩砕き・ゴーレム・地脈・紅蓮竜)。atk は攻撃力の倍率。モンスターを足したら段階(系統)を足す
 // look は仮の絵の色(形は種類ごと)。画像 assets/gear/<武器ID>.png があればそちらを使う
 import { TYPES } from './weapons.js';
 const TIER = [
@@ -36,22 +38,23 @@ const TIER = [
   { atk: 1.15, cost: { [MAT.shard]: 4, [MAT.shell]: 2 }, z: 300, look: { blade: '#9a9284', edge: '#4a4438', guard: '#6a6254', grip: '#4a3420', shape: 'rock', glow: '#ffd9a0' } },
   { atk: 1.3, cost: { [MAT.shell]: 4, [MAT.core]: 2, [MAT.head]: 1 }, z: 800, look: { blade: '#4a443c', edge: '#ff8a2a', guard: '#2e2a24', grip: '#3a2a1a', shape: 'magma', glow: '#ff8a2a' } },
   { atk: 1.5, cost: { [MAT.core]: 3, [MAT.crystal]: 2, [MAT.gem]: 1 }, z: 2000, look: { blade: '#b8b0a0', edge: '#e0c060', guard: '#e0c060', grip: '#5a3a1e', shape: 'gold', glow: '#7aff9a', gem: '#5aff8a' } },
+  { atk: 1.62, cost: { [MAT.dScale]: 4, [MAT.dShell]: 2, [MAT.dFlame]: 1, [MAT.dHorn]: 1 }, z: 2600, look: { blade: '#b8302a', edge: '#ffb040', guard: '#e0c060', grip: '#5a1a14', shape: 'magma', glow: '#ff7a2a', gem: '#ff5a2a' } }, // 紅蓮竜
 ];
 const WNAMES = {
-  gs: ['鉄の大剣', '岩砕きの大剣', 'ゴーレムブレイカー', '地脈大剣グランガイア'],
-  db: ['鉄の短剣', '岩刃の短剣', 'ゴーレムファング', '地脈刃ガイアエッジ'],
-  kt: ['鉄の刀', '岩斬りの刀', '岩巨人斬・灼', '地脈刀・天昇'],
-  ax: ['鉄の斧', '岩砕きの斧', 'ゴーレムクラッシャー', '地脈大斧ガイアロード'],
-  mg: ['見習いの杖', '魔晶の杖', 'ゴーレムロッド', '地脈杖ガイアノヴァ'],
-  bw: ['狩人の弓', '岩殻の弓', 'ゴーレムボウ', '地脈弓アセンドアロー'],
-  rp: ['鉄のレイピア', '岩針のレイピア', 'ゴーレムスティング', '地脈細剣グランフェイト'],
-  sp: ['鉄の槍', '岩穿ちの槍', 'ゴーレムランス', '地脈槍ガイアスパイア'],
+  gs: ['鉄の大剣', '岩砕きの大剣', 'ゴーレムブレイカー', '地脈大剣グランガイア', '紅蓮大剣ドラグフレア'],
+  db: ['鉄の短剣', '岩刃の短剣', 'ゴーレムファング', '地脈刃ガイアエッジ', '紅蓮牙ヒートファング'],
+  kt: ['鉄の刀', '岩斬りの刀', '岩巨人斬・灼', '地脈刀・天昇', '紅蓮刀・焔鱗'],
+  ax: ['鉄の斧', '岩砕きの斧', 'ゴーレムクラッシャー', '地脈大斧ガイアロード', '紅蓮斧ドラゴンヘッド'],
+  mg: ['見習いの杖', '魔晶の杖', 'ゴーレムロッド', '地脈杖ガイアノヴァ', '紅蓮杖ドラグコア'],
+  bw: ['狩人の弓', '岩殻の弓', 'ゴーレムボウ', '地脈弓アセンドアロー', '紅蓮弓ウィングフレア'],
+  rp: ['鉄のレイピア', '岩針のレイピア', 'ゴーレムスティング', '地脈細剣グランフェイト', '紅蓮細剣スカーレット'],
+  sp: ['鉄の槍', '岩穿ちの槍', 'ゴーレムランス', '地脈槍ガイアスパイア', '紅蓮槍ドラグスパイク'],
 };
 export const WEAPONS = [];
 // 属性と状態異常: 2段階目は状態異常、3段階目(マグマ)は火、4段階目(地脈)は雷
 const ST1 = { gs: null, db: ['poison', 14], kt: ['poison', 10], ax: null, mg: ['sleep', 14], bw: ['sleep', 12], rp: ['para', 12], sp: ['para', 12] };
 for (const t of TYPES) TIER.forEach((tr, i) => WEAPONS.push({ id: t.id + i, type: t.id, tier: i, name: WNAMES[t.id][i], atk: tr.atk, cost: tr.cost, z: tr.z, look: { ...tr.look, type: t.id },
-  elem: i === 2 ? ['fire', 16] : i === 3 ? ['thunder', 18] : null, stat: i === 1 ? ST1[t.id] : null }));
+  elem: i === 2 ? ['fire', 16] : i === 3 ? ['thunder', 18] : i === 4 ? ['fire', 24] : null, stat: i === 1 ? ST1[t.id] : null }));
 export const weaponsOf = type => WEAPONS.filter(w => w.type === type);
 
 // 防具は「手・体・腰・足」の4部位。シリーズ(見た目と素材)ごとに4部位そろっている。
@@ -69,21 +72,26 @@ const SERIES = [
     look: { main: '#6a6254', sub: '#8d8473', boot: '#2e2a24', trim: '#ff7a2a', cape: '#2e2a24', style: 'heavy' } },
   { n: '地脈', def: .35, cost: { [MAT.crystal]: 1, [MAT.core]: 1, [MAT.shell]: 1 }, z: 600,
     look: { main: '#c8c0b0', sub: '#a09886', boot: '#5a4a30', trim: '#e0c060', cape: '#2a6a4a', style: 'ornate' } },
+  { n: '紅蓮', def: .42, cost: { [MAT.dScale]: 3, [MAT.dShell]: 1, [MAT.dWing]: 1 }, z: 900, // 紅蓮竜
+    look: { main: '#8a2a22', sub: '#5a1a16', boot: '#3a1a12', trim: '#e0b050', cape: '#8a1a1a', style: 'ornate' } },
 ];
 const PIECE = { g: ['アーム', '籠手'], b: ['メイル', '鎧'], k: ['フォールド', '腰当て'], f: ['グリーヴ', '具足'] };
 export const ARMORS = [];
 SERIES.forEach((s, i) => SLOTS.forEach(sl => {
   const cost = { ...s.cost };
   if (i === 3 && sl.k === 'b') cost[MAT.gem] = 1; // 地脈の鎧(体)だけ宝玉が必要
+  if (i === 4 && sl.k === 'b') cost[MAT.dOrb] = 1; // 紅蓮の鎧(体)は竜玉が必要
+  if (i === 4 && sl.k === 'k') cost[MAT.dTail] = 1;
   ARMORS.push({ id: sl.k + i, slot: sl.k, series: i, name: s.n + (i ? 'の' + PIECE[sl.k][1] : PIECE[sl.k][0]), def: s.def / 4, cost, z: s.z, look: s.look });
 }));
 export const armorsOf = slot => ARMORS.filter(a => a.slot === slot);
 // 強化(+1〜+5)。武器は攻撃 +4%/段、防具は防御 +2%/段
 export const MAX_LV = 5;
-export function upgradeCost(it, lv) { // lv: 今の段階(0〜4)
-  const c = { [MAT.shard]: 2 + lv };
-  if (lv >= 2) c[MAT.shell] = lv - 1;
-  if (lv >= 4) c[MAT.core] = 1;
+export function upgradeCost(it, lv) { // lv: 今の段階(0〜4)。紅蓮竜の装備は紅蓮竜の素材で鍛える
+  const dr = (it.tier ?? it.series) === 4, A = dr ? MAT.dScale : MAT.shard, B = dr ? MAT.dShell : MAT.shell, C = dr ? MAT.dFlame : MAT.core;
+  const c = { [A]: 2 + lv };
+  if (lv >= 2) c[B] = lv - 1;
+  if (lv >= 4) c[C] = 1;
   return { cost: c, z: 150 * (lv + 1) };
 }
 export const atkOf = (w, lv) => w.atk * (1 + .04 * (lv || 0));
@@ -104,6 +112,13 @@ export const ITEMS = {
   [MAT.arm]: { key: 'arm', cat: 'mat', desc: '剛腕を破壊すると手に入る巨大な拳', icon: ['rock', '#6e665a'] },
   [MAT.crystal]: { key: 'crystal', cat: 'mat', desc: '背中の魔晶石を破壊すると手に入る結晶', icon: ['gem', '#b98cff'] },
   [MAT.gem]: { key: 'gem_earth', cat: 'mat', desc: 'まれに手に入る宝玉。中で炎が揺らめく', icon: ['orb', '#e03a2a', '#ffcf4a'] },
+  [MAT.dScale]: { key: 'd_scale', cat: 'mat', desc: '紅蓮竜の赤い鱗。熱に強い武具の基本素材', icon: ['rock', '#c83a2a'] },
+  [MAT.dShell]: { key: 'd_shell', cat: 'mat', desc: '黒く硬い竜の甲殻', icon: ['plate', '#3a2a2a'] },
+  [MAT.dFlame]: { key: 'd_flame', cat: 'mat', desc: '中で炎がゆらめく袋。火の力をもつ', icon: ['orb', '#ff7a2a'] },
+  [MAT.dHorn]: { key: 'd_horn', cat: 'mat', desc: '頭を破壊すると手に入る、根元から折れた角', icon: ['rock', '#e0c890'] },
+  [MAT.dWing]: { key: 'd_wing', cat: 'mat', desc: '翼を破壊すると手に入る、破れた翼膜', icon: ['plate', '#8a2a22'] },
+  [MAT.dTail]: { key: 'd_tail', cat: 'mat', desc: 'しっぽを破壊すると手に入る、尾の先', icon: ['rock', '#a8302a'] },
+  [MAT.dOrb]: { key: 'd_orb', cat: 'mat', desc: 'まれに手に入る深紅の宝玉。中で炎が渦巻く', icon: ['orb', '#e02a1a', '#ffb040'] },
   '未鑑定の宝石': { key: 'gem_raw', cat: 'gem', desc: '宝石鑑定士に見せるとスキル付きの宝石になる', icon: ['rock', '#8a7a6a', '#d8c8a8'] },
   // 錬金で作る、狩りで使う物(アイテム選択で使う)
   'エクスポーション': { key: 'elixir', cat: 'use', max: 2, heal: 999, desc: '体力を全回復する', icon: ['bottle', '#e04a8a', '#ffd98a'] },
@@ -136,6 +151,7 @@ export const RECIPES = [
   { out: 'スタミナポーション', n: 1, in: { '魔力草': 1, 'ハチミツ': 1 } },
   { out: 'アタックポーション', n: 1, in: { '魔力草': 1, [MAT.shard]: 2 } },
   { out: 'ディフェンスポーション', n: 1, in: { '魔力草': 1, [MAT.shell]: 1 } },
+  { out: 'アタックポーション', n: 2, in: { '魔力草': 1, [MAT.dFlame]: 1 } }, // 竜の炎袋で2つ作れる
 ];
 export const itemInfo = n => ITEMS[n] || { key: '', cat: 'mat', desc: '', icon: ['rock', '#8a8070'] };
 export const POUCH_SLOTS = 24; // 手持ちのマス数
@@ -154,7 +170,8 @@ export const SHOP = [
 export const QUESTS = [
   { id: 'q_golem', name: '岩巨人ゴーレム討伐', stars: 3, monster: 'golem', limit: 900, reward: 800, desc: '岩場に現れた岩巨人を討伐せよ', gems: [0, 1], gemP: .25 },
   { id: 'q_golem_hr', name: '【上級】岩巨人ゴーレム討伐', stars: 6, monster: 'golem', limit: 900, reward: 2000, hpMul: 2.2, dmgMul: 1.4, desc: '強くなった岩巨人。未鑑定の宝石が必ず手に入る', gems: [1, 2], gemP: 1 },
-  { id: 'q_dragon', name: '紅蓮竜討伐', stars: 5, monster: null, desc: '画像の準備中' },
+  { id: 'q_dragon', name: '紅蓮竜討伐', stars: 5, monster: 'dragon', limit: 900, reward: 1500, desc: '火山のふもとに降り立った紅蓮竜を討伐せよ', gems: [0, 1], gemP: .3 },
+  { id: 'q_dragon_hr', name: '【上級】紅蓮竜討伐', stars: 8, monster: 'dragon', limit: 900, reward: 3200, hpMul: 2.2, dmgMul: 1.4, desc: '怒りに燃える紅蓮竜。未鑑定の宝石が必ず手に入る', gems: [1, 2], gemP: 1 },
   { id: 'q_orc', name: 'オーク族長討伐', stars: 4, monster: null, desc: '画像の準備中' },
   { id: 'q_wolf', name: '影狼討伐', stars: 4, monster: null, desc: '画像の準備中' },
   { id: 'q_knight', name: '堕ちた騎士討伐', stars: 6, monster: null, desc: '画像の準備中' },
