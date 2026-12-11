@@ -10,7 +10,7 @@
 #                      "broken": true(壊れた姿の絵からも同じ形で切る), "grp": "head"(部位破壊の部位。壊れたらこの部位の部品が壊れた絵になる) } , … },
 #   "copies": [ { "from": ["flN_u", …], "to": ["flF_u", …], "shift": [dx, dy], "scale": .92 } ](奥の脚・奥の翼は手前の部品を少し小さく暗くして使う),
 #   "order": [描く順(奥から手前)], "scale": .5(部品を縮めて保存。座標は元絵の px のまま書く)
-#   部品に "dark": true で、前もって少し暗くした絵で描く(奥の脚など)
+#   部品に "dark": true で、前もって少し暗くした絵で描く(奥の脚など)。copies に "dark": 0 で写しを暗くしない(持ち替えた盾など)
 # }
 # 部品はすべて元絵の座標のまま使うので、角度を全部 0 にすると元絵とぴったり同じになる(check.png で確かめる)。
 import json, os, sys
@@ -88,7 +88,7 @@ def cut(spec_path):
     for fr, to in zip(C['from'], C['to']):
       F = rig['parts'][fr]; par = F['parent']
       par = C['to'][C['from'].index(par)] if par in C['from'] else S.get('copy_parent', {}).get(to, par)
-      e = {'img': F['img'], 'x': F['x'], 'y': F['y'], 'w': F['w'], 'h': F['h'], 'pivot': T(F['pivot']), 'parent': par, 'grp': F.get('grp'), 'dark': 1,
+      e = {'img': F['img'], 'x': F['x'], 'y': F['y'], 'w': F['w'], 'h': F['h'], 'pivot': T(F['pivot']), 'parent': par, 'grp': F.get('grp'), 'dark': C.get('dark', 1),
            'copy': {'s': s, 'from': F['pivot'], 'to': T(F['pivot'])}}
       if 'b' in F: e['b'] = F['b']
       rig['parts'][to] = e

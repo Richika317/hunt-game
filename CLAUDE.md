@@ -71,7 +71,7 @@
   技は hunt.js の wolfStep/chooseWolf: 噛みつき突進 wbite・爪の二連撃 wclaw・尾払い wtail・跳びかかり wpounce・影走り wdash(3回駆け抜ける: wolfRun)・影の牙 wfang(足元から3回)・遠吠え、必殺は影月連牙 wmoon(5回駆け抜ける)・黒月墜とし weclipse(真上から3回落ちる)。鳴き声は se_howl。
   素材 MAT.w*(黒毛皮・牙・鉤爪・影のたてがみ・尾・紫眼・影月の宝玉)、武器は段階6「影狼」(麻痺)、防具シリーズ6「影牙」、部位破壊は頭・影のたてがみ・尾。
   狩り場 STAGES.wolf は月夜の森(持ち主の stage_wolf: 地面 floor_wolf、月明かりの所 floor_wolf2、まわりの木 drawWolfTree、ほこら wf_shrine、散らす物は deco.js の wolfwood と wolf)。木はモンスターの攻撃で倒れる。
-- js/knight.js: 堕ちた騎士の描画と動き(knightPose)。元絵 tools/cuts/knight_A.png(壊れた姿 knight_B.png: 兜・マント・盾が壊れる)を tools/cuts/knight.json で16部品(胴・兜・マント2節・剣の腕(上・下・剣)・盾の腕(上・下・盾)・脚は各3つ)に切った assets/knight。
+- js/knight.js: 堕ちた騎士の描画と動き(knightPose)。元絵 tools/cuts/knight_A.png(壊れた姿 knight_B.png: 兜・マント・盾が壊れる)を tools/cuts/knight.json で16部品(胴・兜・マント2節・剣の腕(上・下・剣)・盾の腕(上・下・盾)・脚は各3つ)に切った assets/knight。盾は持ち主の希望で手から切り離して前腕に付けた(shieldP を copies で前腕の上へ写して shield に。拳は sH)。
   ポーズ: torso・head・aArm/aElb/sword(刃の向き = aArm + aElb + sword − .55。0.82 で水平に前、大きいほど上・後ろ)・sArm/sElb/shield(盾の腕は絵では後ろへ下げている)・fLeg/bLeg・cape・glow(剣にたまる黒い力)。大きさ SC .27。
   技は hunt.js の knightStep/chooseKnight: 横斬り kslash・突き kthrust・盾打ち kbash・三連斬り kcombo・跳び斬り kleap・盾構え kguard(構えている間は攻撃が1/4しか通らず、最後に斬り返す)・鬨の声、必殺は堕剣・黒月 kdark(前へ3回、だんだん遠くまで)・堕天墜撃 kfall(跳んで落ち、周りに黒い柱6本)。
   素材 MAT.k*(黒鉄の鎧片・血染めの布・刃のかけら・兜飾り・盾片・マント・魂)、武器は段階7「黒騎」(龍)、防具シリーズ7「黒騎」、部位破壊は兜・盾・マント。
