@@ -3,10 +3,11 @@
 // 自分のハンターの当たり判定は各自のブラウザで行う。
 import { $, ctx, TAU, YS, V, cl, ad, ell, fmt, seeded, inp, running, K, say, clearLog, FX, resetFX, burst, num, stepFX,
   drawFXGround, drawFXAir, drawFXLines, follow, beginWorld, view, nameTag, bubble, gfx, spr, fxs, cachedImg } from './core.js';
-import { drawHunter, drawGolem, golemHitParts, GOLEM_PARTS, drawWeapon, drawDragon, dragonHitParts, DRAGON_PARTS, dragonMouth } from './sprites.js';
+import { drawHunter, drawGolem, golemHitParts, GOLEM_PARTS, drawWeapon, drawDragon, dragonHitParts, DRAGON_PARTS, dragonMouth, drawOrc, orcHitParts, ORC_PARTS } from './sprites.js';
 // モンスターごとの描き方・当たり判定・部位・呼び名(体の型の仕組み)。新しいモンスターはここに足す
 const MDEF = {
   golem: { draw: drawGolem, hit: golemHitParts, parts: GOLEM_PARTS, name: 'ゴーレム', r: 52, tailR: [175, 140], ult: { meteor: '必殺 岩石大噴火', cata: '必殺 地脈崩壊' } },
+  orc: { draw: drawOrc, hit: orcHitParts, parts: ORC_PARTS, name: 'オーク族長', r: 50, tailR: [190, 160], ult: { ospin: '必殺 大旋風', oquake: '必殺 大地砕き' } },
   dragon: { draw: drawDragon, hit: dragonHitParts, parts: DRAGON_PARTS, name: '紅蓮竜', r: 72, tailR: [210, 160], fire: 1, ult: { meteor: '必殺 紅蓮流星', cata: '必殺 紅蓮爆炎' } },
 };
 const MD = () => MDEF[MON.id] || MDEF.golem;
@@ -26,6 +27,7 @@ const CW = 1200, CH = 760, CAMP_SPAWN = { x: 600, y: 470 }, CAMP_CHEST = { x: 52
 // 狩り場はモンスターごと(地面・置物・まわり)。golem: 岩場の草原 / dragon: 火山
 const STAGES = {
   golem: { k: 'field', deco: ['meadow'], base: '#6c8a3c', tile: 'floor_field', tsc: .45, rocks: 1, tufts: 1, border: 'tree', map: '#55722f' },
+  orc: { k: 'forest', deco: ['meadow', 'orc'], base: '#4e6a2e', tile: 'floor_field', tsc: .45, rocks: 0, border: 'tree', map: '#3e5a28' }, // 森のとりで(仮: stage_orc が届いたら入れ替え)
   dragon: { k: 'volcano', deco: ['volcano'], tile: 'floor_volcano', tsc: .5, base: '#2c201c', rocks: 0, lava: 1, border: 'crag', map: '#3a2a24' },
 };
 let STG = STAGES.golem, lavas = [], campTrees = [], campDeco = [], fieldDeco = [], campSolids = [];
@@ -691,7 +693,7 @@ function applyHit(k, d, lv, sk, from, pd, sv) {
 }
 function stagger(t) { if (M.mode === 'dead') return; M.mode = 'flinch'; M.t = t; M.atk = null; sfx('flinch'); }
 function matk(k) { M.mode = 'atk'; M.atk = { k, t: 0, done: 0 }; M.atkId++; monSound(k); }
-const ULT_NAME = { meteor: 1, cata: 1, dsky: 1, dnova: 1 }; // 必殺技(名前はモンスターごと: MD().ult)
+const ULT_NAME = { meteor: 1, cata: 1, dsky: 1, dnova: 1, ospin: 1, oquake: 1 }; // 必殺技(名前はモンスターごと: MD().ult)
 // 攻撃の始まりの声(ホストもほかの人も鳴らす)
 // 必殺技は名前を出さず、声と赤い範囲で知らせる
 function monSound(k) { if (ULT_NAME[k]) { sfx('enrage'); return; } if (k === 'roar') { if (M.enr > 27) sfx('enrage'); } else if (k !== 'jab') sfx('grunt'); }
@@ -961,6 +963,7 @@ function pushOut(e, m) {
 function endA() { M.mode = 'idle'; M.atk = null; M.t = (M.enr > 0 ? .35 : .8) + Math.random() * .7; }
 function choose(d, toP) {
   if (MON.id === 'dragon') return chooseDragon(d, toP);
+  if (MON.id === 'orc') return chooseOrc(d, toP);
   const r = Math.random(), fac = Math.abs(ad(toP, M.a)) < .7;
   // 必殺技: 怒っていて体力が減ってきたら(45秒に1回まで。体力半分を切った最初は必ず)
   if (M.enr > 0 && M.hp < M.max * .7 && G.time - (M.ultT ?? -99) > 45 && (M.hp < M.max * .5 && !M.ultDone || Math.random() < .25)) {
@@ -970,6 +973,70 @@ function choose(d, toP) {
   if (d > 420) { if (r < .45) matk('rush'); else if (r < .75) matk('stone'); else { M.mode = 'move'; M.t = 1.8; } }
   else if (d < 170) { if (!fac && r < .6 || r < .3) matk('tail'); else if (r < .75) matk('bite'); else matk(r < .88 ? 'stone' : 'rush'); }
   else { if (r < .4) { M.mode = 'move'; M.t = 1.1; } else if (r < .65) matk('rush'); else if (r < .85) matk('stone'); else matk('bite'); }
+}
+// オーク族長の攻撃の選び方: 近くは振り下ろし・なぎ払い・三連打ち、中くらいは肩当て突進と跳躍叩きつけ、遠くは跳躍で一気に迫る。後ろは向き直る
+function chooseOrc(d, toP) {
+  const r = Math.random(), back = Math.abs(ad(toP, M.a)) > 1.9;
+  if (M.enr > 0 && M.hp < M.max * .7 && G.time - (M.ultT ?? -99) > 45 && (M.hp < M.max * .5 && !M.ultDone || Math.random() < .25)) { M.ultT = G.time; M.ultDone = 1; matk(Math.random() < .5 ? 'ospin' : 'oquake'); return; }
+  if (back && d < 260) { M.mode = 'move'; M.t = .5; return; }
+  if (d < 230) { if (r < .35) matk('oslam'); else if (r < .65) matk('osweep'); else if (r < .87) matk('ocombo'); else matk('otackle'); }
+  else if (d < 520) { if (r < .35) matk('otackle'); else if (r < .6) matk('oleap'); else if (r < .75) matk('ocombo'); else { M.mode = 'move'; M.t = 1; } }
+  else { if (r < .5) matk('oleap'); else if (r < .8) matk('otackle'); else { M.mode = 'move'; M.t = 1.6; } }
+}
+// オーク族長だけの技の進み方(ホストが計算)。扱った技なら true
+function orcStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
+  const k = A.k, t = A.t, front = r => ({ x: M.x + Math.cos(M.a) * r, y: M.y + Math.sin(M.a) * r });
+  if (k === 'oslam') { // 振り下ろし: 前の地面を叩き割る
+    const T = 1.15 * w;
+    if (t < T) turn(toP, 2.6 * f);
+    else { if (t < T + .1) fwd(260); if (!A.done) { A.done = 1; const p = front(140); strike('claw', p.x, p.y, 110 * AR); impact(p.x, p.y, 1.8); FX.shake = 16; sfx('heavy'); sfx('crash'); } if (t > T + 1.1) endA(); }
+    return true;
+  }
+  if (k === 'osweep') { // なぎ払い: 前を横一文字に払う
+    const T = 1.0 * w;
+    if (t < T) turn(toP, 3 * f);
+    else { if (!A.done) { A.done = 1; strike('tailsw', M.x, M.y, 200 * AR, M.a); FX.shake = 8; sfx('bigswing'); for (let j = 0; j < 3; j++) fxs(j % 2 ? 'dust1' : 'dust2', M.x + Math.cos(M.a + (j - 1) * .7) * 160, M.y + Math.sin(M.a + (j - 1) * .7) * 160, 20, 160, .6, { add: 0, grow: .5, hold: .2, alpha: .7 }); } if (t > T + 1.0) endA(); }
+    return true;
+  }
+  if (k === 'ocombo') { // 三連打ち: 踏み込みながら3回叩きつける
+    const T = .6 * w;
+    if (t < T) turn(toP, 3 * f);
+    else { const i = Math.floor((t - T) / .5), u = (t - T) % .5; A.n = A.n || 0;
+      if (i < 3) { if (u < .1) { fwd(230); turn(toP, 1.5); } if (A.n <= i && u >= .08) { A.n = i + 1; const p = front(130); strike('claw', p.x, p.y, (i === 2 ? 105 : 85) * AR); impact(p.x, p.y, i === 2 ? 1.4 : .9); FX.shake = i === 2 ? 12 : 7; sfx('heavy'); } }
+      else if (t > T + 1.8) endA(); }
+    return true;
+  }
+  if (k === 'otackle') { // 肩当て突進: まっすぐ突っ込む(当たると吹き飛ぶ)
+    const T = 1.0 * w;
+    if (t < T) { turn(toP, 3.2 * f); A.dir = M.a; }
+    else if (t < T + .9) { M.a = A.dir; fwd(600); A.ct = (A.ct || 0) - dt; if (A.ct <= 0) { A.ct = .15; const p = front(50); strike('claw', p.x, p.y, 80 * AR); } if (Math.random() < .5) burst(M.x, M.y, 10, 3, '#a8977c', 140); }
+    else if (t > T + 1.4) endA();
+    return true;
+  }
+  if (k === 'oleap') { // 跳躍叩きつけ: ハンターのいた所へ跳び、落ちながら叩きつけて衝撃波
+    const T = .85 * w, J = .7;
+    if (t < T) { turn(toP, 3 * f); A.lx = cl(tx, 120, W - 120); A.ly = cl(ty, 120, H - 120); A.sx = M.x; A.sy = M.y; }
+    else if (t < T + J) { const u = (t - T) / J; M.x = A.sx + (A.lx - A.sx) * u; M.y = A.sy + (A.ly - A.sy) * u; M.jz = Math.sin(u * Math.PI) * 180; }
+    else { M.jz = 0; if (!A.done) { A.done = 1; strike('slam', A.lx, A.ly, 150 * AR); impact(A.lx, A.ly, 2); FX.rings.push({ x: A.lx, y: A.ly, t: 0 }); FX.shake = 20; sfx('crash'); } if (t > T + J + .8) endA(); }
+    return true;
+  }
+  if (k === 'ospin') { // 必殺 大旋風: 棍棒を構えて回り続け、ハンターへ迫る(.4秒ごとに周りを打つ)
+    const T = 1.3;
+    if (t < T) turn(toP, 2.5);
+    else if (t < T + 2.2) { turn(toP, 1.6); fwd(170); A.bt = (A.bt ?? 0) - dt; if (A.bt <= 0) { A.bt = .4; strike('tail', M.x, M.y, 190 * AR); sfx('bigswing'); FX.shake = 6; burst(M.x, M.y, 20, 10, '#a8977c', 220); } }
+    else if (t > T + 2.9) endA();
+    return true;
+  }
+  if (k === 'oquake') { // 必殺 大地砕き: 叩きつけて、衝撃波が2回外へ広がる
+    const T = 2.0;
+    if (t < T) turn(toP, 2);
+    else { const p = front(80);
+      if (!A.done) { A.done = 1; strike('slam', p.x, p.y, 200 * AR); impact(p.x, p.y, 3); FX.shake = 22; FX.flash = .3; fxs('explode', p.x, p.y, 40, 380, .7, { pop: 1, add: 0, hold: .45 }); }
+      A.n = A.n || 0; for (const [i, at, r] of [[1, .45, 360], [2, .9, 540]]) if (A.n < i && t >= T + at) { A.n = i; strike('ring', M.x, M.y, r * AR * .6); FX.rings.push({ x: M.x, y: M.y, t: 0, R: r * AR * .6, l: .5, c: '#c8a070', w: 18 }); FX.shake = 12; sfx('crash'); }
+      if (t > T + 1.6) endA(); }
+    return true;
+  }
+  return false;
 }
 // 紅蓮竜の攻撃の選び方: 近くは噛みつき三連・踏みつけ・しっぽなぎ払い(後ろ)、中くらいはブレスと突風、遠くは火球と飛びかかり
 function chooseDragon(d, toP) {
@@ -1078,6 +1145,7 @@ function upM(dt) {
     const A = M.atk; A.t += dt;
     if (A.k === 'roar') { if (A.t > .8 && !A.done) { A.done = 1; FX.rings.push({ x: M.x, y: M.y, t: 0 }); FX.shake = 8; strike('roar', M.x, M.y, 0); } if (A.t > 2.1) endA(); }
     else if (MON.id === 'dragon' && dragonStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 竜だけの技 */ }
+    else if (MON.id === 'orc' && orcStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* オーク族長だけの技 */ }
     else if (A.k === 'bite') {
       const t0 = .6 * w;
       if (A.t < t0) turn(toP, 3 * f);
@@ -1350,6 +1418,15 @@ function drawTelegraph(now) {
   else if (A.k === 'claw' && t < .8 * w) tele(ovl(M.x + c * 160, M.y + s * 160, 130 * AR), t / (.8 * w));
   else if (A.k === 'breath' && t < .9 * w + 1.4) { rot(A.a0 ?? M.a); tele(sect(30, 470 * 1.5, -1.35, 1.35), t / (.9 * w)); }
   else if (A.k === 'cata' && t < 2.6) tele(ovl(M.x, M.y, 420 * AR), t / 2.6, .3);
+  // オーク族長
+  else if (A.k === 'oslam' && t < 1.15 * w) tele(ovl(M.x + c * 140, M.y + s * 140, 110 * AR), t / (1.15 * w));
+  else if (A.k === 'osweep' && t < 1.0 * w) { rot(M.a); tele(sect(0, 200 * AR, -1.35, 1.35), t / (1.0 * w)); }
+  else if (A.k === 'ocombo' && t < .6 * w + 1.1) { rot(M.a); tele(k => ctx.rect(40, -70, 400 * k, 140), t < .6 * w + .08 ? t / (.6 * w + .08) : ((t - .6 * w - .08) % .5) / .5); }
+  else if (A.k === 'otackle' && t < 1.0 * w) { rot(M.a); tele(k => ctx.rect(30, -80, 560 * k, 160), t / (1.0 * w)); }
+  else if (A.k === 'oleap' && A.lx != null && t < .85 * w + .7) tele(ovl(A.lx, A.ly, 150 * AR), t / (.85 * w + .7));
+  else if (A.k === 'ospin' && t < 3.5) tele(ovl(M.x, M.y, 190 * AR), t < 1.3 ? t / 1.3 : ((t - 1.3) % .4) / .4, .25);
+  else if (A.k === 'oquake' && t < 2.9) { if (t < 2.0) tele(ovl(M.x + c * 80, M.y + s * 80, 200 * AR), t / 2.0, .3);
+    for (const [at, r] of [[2.45, 360], [2.9, 540]]) { if (t > at) continue; const R2 = r * AR * .6; tele(k => { ctx.ellipse(M.x, M.y * YS, (R2 + 70) * k, (R2 + 70) * k * YS, 0, 0, TAU); if (k === 1) ctx.ellipse(M.x, M.y * YS, Math.max(1, R2 - 70), Math.max(1, R2 - 70) * YS, 0, 0, TAU, true); }, t / at, .25); } }
   ctx.restore();
   // 「!」マーク(予備動作が始まったとき)
   if (A.k !== 'jab' && A.k !== 'roar' && A.t < .5) { const y = M.y * YS - 230 - (M.air ? 999 : 0); ctx.font = '400 34px "Dela Gothic One",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = '#5a0a04'; ctx.fillStyle = ULT_NAME[A.k] ? '#ffd35a' : '#ff4a2a'; ctx.strokeText('!', M.x, y); ctx.fillText('!', M.x, y); }

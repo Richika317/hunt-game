@@ -391,7 +391,7 @@ function departFromBoard(qid) {
 function showResult(r) {
   if (scene !== 'hunt') return;
   result = r;
-  const stats = '<dl><dt>経過時間</dt><dd>' + fmt(r.time) + '</dd><dt>頭部破壊</dt><dd>' + (r.broken.head ? '成功' : '—') + '</dd><dt>剛腕破壊</dt><dd>' + (r.broken.arm ? '成功' : '—') + '</dd><dt>魔晶石破壊</dt><dd>' + (r.broken.crystal ? '成功' : '—') + '</dd><dt>倒れた回数</dt><dd>' + r.carts + ' / 3</dd><dt>回避成功</dt><dd>' + r.dodge + '回</dd></dl>';
+  const stats = '<dl><dt>経過時間</dt><dd>' + fmt(r.time) + '</dd>' + Object.entries((MONSTERS[r.mon] || MONSTERS.golem).parts).filter(([, pt]) => pt.brk).map(([k, pt]) => '<dt>' + esc(pt.name) + '破壊</dt><dd>' + ((r.broken || {})[k] ? '成功' : '—') + '</dd>').join('') + '<dt>倒れた回数</dt><dd>' + r.carts + ' / 3</dd><dt>回避成功</dt><dd>' + r.dodge + '回</dd></dl>';
   const back = '<button class="btn" data-act="back">' + (net ? 'ギルド酒場へ戻る' : '村へ戻る') + '</button>';
   if (r.clear) show('<h2>クエストクリア!</h2><p class="sub">討伐タイム ' + fmt(r.time) + ' / 報酬 ' + r.zenny + ' G</p>' + stats + '<ul class="chips">' + r.items.map(([k, n]) => '<li' + (k === '地脈の宝玉' ? ' class="rare"' : '') + '>' + esc(k) + ' ×' + n + '</li>').join('') + '</ul><p class="sv" id="sv">セーブ中…</p>' + back);
   else { show('<div class="qfail"><p class="qft">QUEST FAILED</p><p class="qfs">' + esc(r.why) + '</p>' + back + '<p class="sv" id="sv">セーブ中…</p></div>'); ov.classList.add('fail'); } // 失敗: 後ろが見えるくらいの暗転にカタカナの大きな文字。戻るボタンはそれぞれが押す

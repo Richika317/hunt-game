@@ -46,6 +46,27 @@ export const MONSTERS = {
     attacks: ['殴りつけ', 'ぶん回し', '体当たり', '岩投げ', '咆哮'],
     tips: '頭は斬・突がよく通り、背中の魔晶石は弓が効く。水属性が弱点。突進を岩に誘導すると激突して大きな隙ができる。',
   },
+  orc: {
+    id: 'orc', name: 'オーク族長', kind: '獣人型', size: '大型', habitat: '森のとりで',
+    desc: 'オークの群れを束ねる大柄な族長。獣の毛皮と骨の飾りをまとい、牙を打ち込んだ巨大な棍棒を振り回す。動きは大ぶりだが、一撃は地面を割るほど重い。戦化粧で怒ると手がつけられない。',
+    hp: 3300,
+    parts: {
+      head: { name: '頭', hz: { cut: 70, pierce: 72, shot: 60, magic: 58 }, el: { fire: 22, water: 8, thunder: 15, ice: 10, dragon: 10 }, brk: 340,
+        reward: [{ item: MAT.oFang, p: 100 }], breakFx: '牙が折れる' },
+      club: { name: '棍棒', hz: { cut: 35, pierce: 30, shot: 40, magic: 45 }, el: { fire: 25, water: 5, thunder: 10, ice: 5, dragon: 5 }, brk: 320,
+        reward: [{ item: MAT.oClub, p: 100 }], breakFx: '棍棒にひびが入る' },
+      arm: { name: '肩の骨飾り', hz: { cut: 50, pierce: 48, shot: 55, magic: 50 }, el: { fire: 18, water: 8, thunder: 12, ice: 8, dragon: 8 }, brk: 300,
+        reward: [{ item: MAT.oCape, p: 100 }], breakFx: '肩の骨の飾りが割れる' },
+      body: { name: '胴体', hz: { cut: 45, pierce: 45, shot: 40, magic: 42 }, el: { fire: 15, water: 5, thunder: 10, ice: 8, dragon: 8 } },
+    },
+    status: { poison: 2, para: 2, sleep: 3, stun: 2 },
+    rewards: [
+      { item: MAT.oHide, n: [2, 4], p: 100 }, { item: MAT.oFang, n: [1, 2], p: 75 }, { item: MAT.oNeck, n: [1, 1], p: 50 }, { item: MAT.oPaint, n: [1, 1], p: 35 },
+      { item: MAT.oMedal, n: [1, 1], p: 6 },
+    ],
+    attacks: ['振り下ろし', 'なぎ払い', '三連打ち', '肩当て突進', '跳躍叩きつけ', '雄叫び', '大旋風', '大地砕き'],
+    tips: '頭は斬・突がよく通る。火の属性が弱点で、眠りがよく効く。攻撃は大ぶりなので、振りかぶりを見てから横へ回り込もう。棍棒は硬いが壊せる。',
+  },
   dragon: {
     id: 'dragon', name: '紅蓮竜', kind: '飛竜型', size: '大型', habitat: '火山のふもと',
     desc: '赤い鱗におおわれた大きな竜。口から炎を吐き、空から火の雨を降らせる。翼で飛び上がって急降下してくることもある。怒ると全身が赤く燃え上がる。',

@@ -13,7 +13,7 @@ const SC = .46; // 部品の絵 1px あたりのゲームの大きさ(族長は�
 export const OS = 1;
 
 // ふだんの構え: 少し腰を落とし、棍棒を前に構え、手前の拳を握って前に出す
-const STANCE = { dx: 0, dy: 6, torso: .1, head: .05, nArm: .25, nElb: .35, cArm: .45, cElb: .25, club: .2, fLeg: .18, bLeg: -.12, cape: 0 };
+const STANCE = { dx: 0, dy: 6, torso: .1, head: .05, nArm: .2, nElb: .3, cArm: .12, cElb: .15, club: -.05, fLeg: .18, bLeg: -.12, cape: 0 };
 const KEYS = Object.keys(STANCE);
 const kf = (p, t, keys) => poseKF(p, t, keys, KEYS);
 
@@ -22,7 +22,7 @@ export function orcPose(m, now) {
   p.dy += br * 2; p.torso += br * .015; p.cape += Math.sin(now / 900) * .04; p.club += br * .04;
   if (m.moving) { // 大股で歩く: 脚を交互に出し、棍棒の腕を振る
     const s = Math.sin(m.legT * .55), c = Math.cos(m.legT * .55);
-    p.fLeg = .1 + s * .45; p.bLeg = -.05 - s * .45; p.dy = 4 - Math.abs(c) * 6; p.nArm = .2 - s * .35; p.cArm = .45 + s * .2; p.cape = .1 + Math.abs(s) * .08; p.torso = .14;
+    p.fLeg = .1 + s * .45; p.bLeg = -.05 - s * .45; p.dy = 4 - Math.abs(c) * 6; p.nArm = .2 - s * .35; p.cArm = .12 + s * .2; p.cape = .1 + Math.abs(s) * .08; p.torso = .14;
   }
   if (m.mode === 'flinch') Object.assign(p, { torso: -.3, head: -.4, nArm: -.4, cArm: 1.1, club: .6, dx: 18, fLeg: -.1, bLeg: .2, cape: .3 });
   if (m.mode === 'stun') { p.head = .45 + Math.sin(now / 150) * .25; p.torso = .25; p.cArm = .05; p.club = -.2; p.nArm = .05; p.dy = 14; }
@@ -31,43 +31,47 @@ export function orcPose(m, now) {
   if (m.mode === 'dead') { Object.assign(p, { head: .5, nArm: -.2, cArm: -.1, club: -.6 }); p.rot = cl(m.deadT / 1.1, 0, 1) * 1.45; }
   if (A) {
     const t = A.t, k = A.k;
-    if (k === 'oslam') { // 振り下ろし: 棍棒を頭の上まで振りかぶり、体ごと前へ叩きつける
-      const T = .8 * w;
-      kf(p, t, [[T * .75, { cArm: 2.7, cElb: .6, club: .5, torso: -.18, head: -.25, nArm: -.2, fLeg: .3, dx: 12, cape: .2 }], [T, { cArm: 2.85 }, 'i'],
-        [T + .1, { cArm: -.25, cElb: .05, club: .35, torso: .5, head: .2, nArm: .5, dy: 18, dx: -24, fLeg: .45, cape: -.15 }, 'o'], [T + .5, { dy: 16 }], [T + .9, 'base']]);
-    } else if (k === 'osweep') { // なぎ払い: 棍棒を後ろへ大きく引き、前を横一文字に払う
-      const T = .7 * w;
-      kf(p, t, [[T * .8, { cArm: -1.0, cElb: .5, club: -.4, torso: -.15, head: -.1, dx: 14, bLeg: -.3, cape: .25 }], [T, { cArm: -1.15 }, 'i'],
-        [T + .12, { cArm: 1.9, cElb: .1, club: .6, torso: .3, dx: -18, fLeg: .4, nArm: -.3, cape: -.2 }, 'o'], [T + .45, { cArm: 2.0 }], [T + .8, 'base']]);
-    } else if (k === 'ocombo') { // 怒涛の三連打ち: 前へ踏み込みながら3回叩きつける(3回目がいちばん大きい)
-      const T = .45 * w;
-      if (t < T) kf(p, t, [[T, { cArm: 2.3, cElb: .5, club: .4, torso: -.1, dx: 10 }]]);
-      else { const i = Math.min(2, Math.floor((t - T) / .4)), u = (t - T) - i * .4, big = i === 2 ? 1.25 : 1, q = u < .1 ? u / .1 : u < .25 ? 1 : 1 - (u - .25) / .15;
-        Object.assign(p, { cArm: 2.4 * big - (2.6 * big) * q, cElb: .5 - .4 * q, club: .4, torso: -.1 + .55 * q, head: .2 * q, dy: 6 + 12 * q, dx: 10 - 30 * q, fLeg: .2 + .3 * q, nArm: .4 * q });
-        if (t > T + 1.2) kf(p, t - T - 1.2, [[.2, 'base']]); }
-    } else if (k === 'otackle') { // 肩当て突進: 身を低くして肩の骨の飾りを前に出し、まっすぐ突っ込む
-      const T = .8 * w;
-      if (t < T) kf(p, t, [[T, { torso: .55, head: .3, nArm: -.35, nElb: .9, cArm: .1, club: -.4, dy: 16, dx: 8, fLeg: .4, bLeg: -.4 }, 'i']]);
-      else if (t < T + .9) { const s = Math.sin((t - T) * 22); Object.assign(p, { torso: .55, head: .3, nArm: -.35, nElb: .9, cArm: .1, club: -.4, dy: 12 - Math.abs(s) * 6, fLeg: .2 + s * .5, bLeg: -.1 - s * .5, cape: .45 }); }
-      else kf(p, t - T - .9, [[0, { torso: .55, dy: 12 }], [.4, 'base']]);
-    } else if (k === 'oleap') { // 跳躍叩きつけ: 深くしゃがんで跳び上がり、落ちながら棍棒を叩きつける
-      const T = .6 * w, J = .6;
-      kf(p, t, [[T, { dy: 30, torso: .35, cArm: 2.5, cElb: .4, club: .3, nArm: -.3, fLeg: .4, bLeg: -.3 }, 'i'],
-        [T + .15, { dy: -6, torso: -.15, cArm: 2.9, fLeg: .5, bLeg: .3, cape: .4 }, 'o'], [T + J - .08, { cArm: 2.6, torso: -.05 }],
-        [T + J, { cArm: -.3, club: .4, torso: .5, head: .2, dy: 26, dx: -16, cape: -.2 }, 'o'], [T + J + .35, {}], [T + J + .7, 'base']]);
-    } else if (k === 'roar') { // 戦の雄叫び: 身を縮めてから胸を張り、棍棒を突き上げて吠える
+    // どの技も「んーーーぶんっ」: わざとらしいほど大きく振りかぶって止まり(震える)、一気に振り抜いて、余韻でしばらく止まる
+    if (k === 'oslam') { // 振り下ろし: 棍棒を頭の上の後ろまで振りかぶって止まり、体ごと前へ叩きつける
+      const T = 1.15 * w;
+      kf(p, t, [[T * .5, { cArm: 2.45, cElb: .8, club: .7, torso: -.22, head: -.35, nArm: -.5, nElb: .6, fLeg: .4, bLeg: -.25, dx: 16, dy: 2, cape: .3 }], [T, { cArm: 2.6, torso: -.26 }, 'i'],
+        [T + .09, { cArm: -.45, cElb: 0, club: .5, torso: .7, head: .3, nArm: .9, nElb: .2, dy: 28, dx: -34, fLeg: .55, bLeg: -.35, cape: -.25 }, 'o'], [T + .7, { dy: 26 }], [T + 1.1, 'base']]);
+      if (t > T * .5 && t < T) p.dx += shake(5);
+    } else if (k === 'osweep') { // なぎ払い: 棍棒を後ろへ思いきり引いて止まり、前を横一文字に払って振り抜く
+      const T = 1.0 * w;
+      kf(p, t, [[T * .55, { cArm: -1.5, cElb: .6, club: -.6, torso: -.25, head: -.15, dx: 22, bLeg: -.45, fLeg: .3, cape: .35 }], [T, { cArm: -1.65 }, 'i'],
+        [T + .12, { cArm: 2.3, cElb: 0, club: .8, torso: .4, dx: -26, fLeg: .55, nArm: -.5, cape: -.3 }, 'o'], [T + .6, { cArm: 2.4 }], [T + 1.0, 'base']]);
+      if (t > T * .55 && t < T) p.dx += shake(4);
+    } else if (k === 'ocombo') { // 三連打ち: 1発ごとに大きく振りかぶって踏み込み、3発目はいちばん大きく
+      const T = .6 * w;
+      if (t < T) kf(p, t, [[T, { cArm: 2.35, cElb: .6, club: .5, torso: -.18, dx: 14 }]]);
+      else { const i = Math.min(2, Math.floor((t - T) / .5)), u = (t - T) - i * .5, big = i === 2 ? 1.2 : 1, q = cl(u < .08 ? u / .08 : u < .3 ? 1 : 1 - (u - .3) / .2, 0, 1);
+        Object.assign(p, { cArm: 2.35 * big - (2.85 * big) * q, cElb: .6 - .55 * q, club: .5, torso: -.18 + .75 * q, head: .3 * q, dy: 6 + 18 * q, dx: 14 - 40 * q, fLeg: .2 + .4 * q, nArm: .7 * q });
+        if (t > T + 1.5) kf(p, t - T - 1.5, [[.3, 'base']]); }
+    } else if (k === 'otackle') { // 肩当て突進: 足を踏み鳴らして身を低くし、肩の骨の飾りを突き出して突っ込む
+      const T = 1.0 * w;
+      if (t < T) { kf(p, t, [[T * .4, { torso: .3, fLeg: .6, dy: 4 }], [T * .55, { fLeg: .05, dy: 14 }, 'o'], [T, { torso: .7, head: .4, nArm: -.5, nElb: 1.1, cArm: .1, club: -.5, dy: 20, dx: 12, fLeg: .5, bLeg: -.5 }, 'i']]); if (t > T * .55) p.dx += shake(3); }
+      else if (t < T + .9) { const s = Math.sin((t - T) * 22); Object.assign(p, { torso: .7, head: .4, nArm: -.5, nElb: 1.1, cArm: .1, club: -.5, dy: 14 - Math.abs(s) * 8, fLeg: .2 + s * .6, bLeg: -.1 - s * .6, cape: .55 }); }
+      else kf(p, t - T - .9, [[0, { torso: .7, dy: 16 }], [.5, 'base']]);
+    } else if (k === 'oleap') { // 跳躍叩きつけ: 深く深くしゃがんでためて跳び上がり、落ちながら叩きつける
+      const T = .85 * w, J = .7;
+      kf(p, t, [[T * .8, { dy: 42, torso: .45, cArm: 2.4, cElb: .5, club: .5, nArm: -.5, fLeg: .5, bLeg: -.35 }], [T, { dy: 46 }, 'i'],
+        [T + .15, { dy: -10, torso: -.2, cArm: 2.65, fLeg: .6, bLeg: .35, cape: .5 }, 'o'], [T + J - .08, { cArm: 2.55, torso: -.1 }],
+        [T + J, { cArm: -.45, club: .5, torso: .65, head: .3, dy: 32, dx: -22, cape: -.25 }, 'o'], [T + J + .45, {}], [T + J + .8, 'base']]);
+      if (t > T * .8 && t < T) p.dx += shake(5);
+        } else if (k === 'roar') { // 戦の雄叫び: 身を縮めてから胸を張り、棍棒を突き上げて吠える
       kf(p, t, [[.7, { torso: .35, head: .4, cArm: .2, nArm: .1, dy: 16 }],
-        [.84, { torso: -.3, head: -.55, cArm: 2.9, cElb: .2, club: .1, nArm: 1.4, nElb: .6, dy: 2, cape: .3 }, 'o'], [1.8, { head: -.5 }], [2.1, 'base']]);
+        [.84, { torso: -.15, head: -.55, cArm: 2.55, cElb: .2, club: .1, nArm: 1.4, nElb: .6, dy: 2, cape: .3 }, 'o'], [1.8, { head: -.5 }], [2.1, 'base']]);
       if (t > .84 && t < 1.8) p.dx += shake(6);
     } else if (k === 'ospin') { // 必殺 大旋風: 棍棒を横に構えて体ごと回り続け、ハンターへ迫る
-      const T = 1.0;
+      const T = 1.3;
       if (t < T) kf(p, t, [[T, { cArm: -1.1, cElb: .4, club: -.3, torso: -.1, dx: 14, cape: .3 }, 'i']]);
-      else if (t < T + 2.0) { const s = Math.sin((t - T) * 9.5); p.flip = s >= 0 ? 1 : -1; Object.assign(p, { cArm: 1.6, cElb: .1, club: .9, torso: .1, nArm: -.6, nElb: .3, dy: 8, cape: .5, fLeg: .3 * s, bLeg: -.3 * s }); }
-      else kf(p, t - T - 2.0, [[0, { cArm: 1.6, torso: .25, head: .3, dy: 14 }], [.6, 'base']]);
+      else if (t < T + 2.2) { const s = Math.sin((t - T) * 9.5); p.flip = s >= 0 ? 1 : -1; Object.assign(p, { cArm: 1.6, cElb: .1, club: .9, torso: .1, nArm: -.6, nElb: .3, dy: 8, cape: .5, fLeg: .3 * s, bLeg: -.3 * s }); }
+      else kf(p, t - T - 2.2, [[0, { cArm: 1.6, torso: .35, head: .4, dy: 18 }], [.7, 'base']]); if (t < T) p.dx += shake(4 * t / T);
     } else if (k === 'oquake') { // 必殺 大地砕き: 棍棒を両手で天に掲げて力をため、地面を砕いて衝撃波を3回広げる
-      const T = 1.6;
-      kf(p, t, [[1.2, { cArm: 3.0, cElb: .15, club: .2, nArm: 2.6, nElb: .3, torso: -.3, head: -.4, dy: -4, cape: .35 }], [T, { cArm: 3.1, nArm: 2.7 }, 'i'],
-        [T + .1, { cArm: -.3, club: .4, nArm: .3, torso: .6, head: .3, dy: 30, dx: -20 }, 'o'], [T + 1.0, { dy: 26 }], [T + 1.4, 'base']]);
+      const T = 2.0;
+      kf(p, t, [[1.4, { cArm: 2.55, cElb: .15, club: .2, nArm: 2.6, nElb: .3, torso: -.12, head: -.4, dy: -4, cape: .35 }], [T, { cArm: 2.65, nArm: 2.7 }, 'i'],
+        [T + .1, { cArm: -.45, club: .5, nArm: .3, torso: .75, head: .35, dy: 36, dx: -26 }, 'o'], [T + 1.1, { dy: 30 }], [T + 1.6, 'base']]);
       if (t < T) p.dx += shake(7 * cl(t / T, 0, 1));
     }
   }
@@ -79,7 +83,7 @@ function angles(p) {
   const c = cl(p.dy / 40, 0, 1) * .9;
   const leg = a => { const u = a + c * .9, s = -2 * c * .9 - Math.max(0, a) * .25; return [u, s, -(u + s)]; };
   const [fT, fS, fF] = leg(p.fLeg + p.torso), [bT, bS, bF] = leg(p.bLeg + p.torso);
-  return { body: -p.torso, head: p.head * .8, cape: p.cape * .6 - p.torso * .5, nU: p.nArm, nF: p.nElb, nH: 0, aU: p.cArm, aF: p.cElb, aH: 0, club: p.club,
+  return { body: -p.torso, head: p.head * .8, cape: p.cape * .5, nU: p.nArm, nF: p.nElb, nH: 0, aU: p.cArm, aF: p.cElb, aH: 0, club: p.club,
     fT, fS, fF, bT, bS, bF };
 }
 // 棍棒の先(当たる所)の位置。左向きの絵での位置(足元が原点)

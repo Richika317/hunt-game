@@ -56,6 +56,10 @@
   assets/dragon(前の部品)と assets/dragon2(別々に描いた部品)は使っていないが、持ち主の絵なので消さずに残し、manifest.py の SKIP で読み込まないようにしてある。奥の部品は前もって暗くした絵(dark)を使う(毎フレーム filter や shadowBlur を使うと重くなる)。
   紅蓮竜の技は hunt.js の dragonStep(ゴーレムとは別): 噛みつき三連 dbite3・踏みつけ claw・しっぽなぎ払い dsweep(後ろ)・翼の突風 dwing・首を振るブレス breath・火球三連 dfball・飛びかかり dpounce・咆哮、必殺は紅蓮流星 dsky(空から火の列)と紅蓮爆炎 dnova(炎の柱の輪が3重に広がる)。
   モンスターごとに技と動きは別々に作る(ほかのモンスターの使い回しにしない)。
+- js/orc.js: オーク族長の描画と動き(orcPose)。元絵 tools/cuts/orc_A.png(壊れた姿 orc_B.png を orc_B_al.png に位置合わせ)を tools/cuts/orc.json で16部品(胴・マント・頭・手前の腕3つ・棍棒の腕3つ・棍棒・脚は各3つ)に切った assets/orc。
+  ポーズ: torso(前かがみ)・head・nArm/nElb(手前の腕)・cArm/cElb(棍棒の腕。2.5くらいで頭の上。3を超えると棍棒が背中側に回るので使わない)・club・fLeg/bLeg・cape。
+  技は hunt.js の orcStep/chooseOrc: 振り下ろし oslam・なぎ払い osweep・三連打ち ocombo・肩当て突進 otackle・跳躍叩きつけ oleap・雄叫び、必殺は大旋風 ospin・大地砕き oquake(衝撃波2回)。どれも持ち主の希望で「わざとらしいほど大振り」(振りかぶって震えながら止まる→一気に振る→余韻)。
+  素材 MAT.o*(厚皮・大牙・首飾り・棍棒のかけら・毛皮・戦化粧の壺・金勲章)、武器は段階5「豪牙」(毒)、防具シリーズ5「豪牙」、部位破壊は頭(牙)・棍棒・肩の骨飾り(毛皮)。狩り場 STAGES.orc は仮(草原の絵。stage_orc が届いたら森のとりでに)。
 - js/rig.js: 全身1枚から切り分けたモンスターの部品(tools/cut_monster.py が作る rig.js)を関節の角度で描く。切り分けは docs/monster_cut.md の「道具」。
 - js/hunt.js の MDEF: モンスターごとの描き方・当たり判定・部位・呼び名・必殺技の名前。新しいモンスターはここに足し、choose と upM に攻撃を足す。
 - js/sprites.js: キャラとゴーレムの描画。キャラは部品(顔・髪4枚・防具・武器)を関節の角度で動かす。
@@ -83,7 +87,8 @@
 
 ## 残っている作業
 - 紅蓮竜は完成(クエスト・素材7種・武器8種(段階4)・防具(シリーズ4)・図鑑。絵は元絵1枚から切り分けて組み直し済み)。
-- ほかのモンスター(オーク族長・影狼・堕ちた騎士)。1体ごとに docs/new_monster_checklist.md の全部(素材・武器・防具も)。画像は発注リストに入れてある。
+- オーク族長は完成(クエスト通常/上級・素材7種・武器8種(段階5)・防具(シリーズ5)・図鑑)。狩り場の絵(stage_orc)と飾り(deco_orc)は待ち。
+- ほかのモンスター(影狼・堕ちた騎士)。1体ごとに docs/new_monster_checklist.md の全部(素材・武器・防具も)。画像は発注リストに入れてある。
 - 届いた画像は入れ替え済み: エフェクト(assets/fx、core.js の spr/fxs で描く)、画面の部品(assets/ui)、村の建物と人(assets/town, assets/npc)。
   岩(assets/rocks): 岩場・投げる岩・持ち上げる岩・倒した後の岩の山。ゴーレムが突進でぶつかった岩場は砕けて消える(breakRock、マルチは rockbreak で同期)。
   村の地面・道・小物(sheet_town2)とギルド酒場の中(sheet_hall)も入れ替え済み: 草地・石畳・床は pat() で敷き詰め(明るすぎるので DIMG で前もって暗くする。外の地面も草地にして余白を出さない)、道は road() で帯に並べる。木は forest() で村・農場の外側を囲む(中には生やさない)。宝箱は近づくと開く。依頼係は掲示板の右横のカウンターの奥。掲示板は通り抜けない(town.js solids)。

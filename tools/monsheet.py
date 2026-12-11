@@ -21,6 +21,12 @@ MONS = {
     ['しっぽなぎ払い', 'atk', 'dsweep', 0, 1.25], ['翼の突風', 'atk', 'dwing', 0, 1.8], ['炎のブレス', 'atk', 'breath', 0, 2.7],
     ['火球三連', 'atk', 'dfball', 0, 1.9], ['飛びかかり', 'atk', 'dpounce', 0, 1.9], ['紅蓮流星', 'atk', 'dsky', 0, 5.6], ['紅蓮爆炎', 'atk', 'dnova', 0, 3.4],
   ] + COMMON_TAIL],
+  'orc': ['drawOrc', [
+    ['待機', 'idle', None, 0, 2.6], ['歩き', 'walk', None, 0, 12.5],
+    ['雄叫び', 'atk', 'roar', 0, 2.1], ['振り下ろし', 'atk', 'oslam', 0, 2.25], ['なぎ払い', 'atk', 'osweep', 0, 2.0],
+    ['三連打ち', 'atk', 'ocombo', 0, 2.4], ['肩当て突進', 'atk', 'otackle', 0, 2.4], ['跳躍叩きつけ', 'atk', 'oleap', 0, 2.35],
+    ['大旋風', 'atk', 'ospin', 0, 4.2], ['大地砕き', 'atk', 'oquake', 0, 3.6],
+  ] + COMMON_TAIL],
 }
 DRAW, ROWS = MONS[MID]
 CW, CH, LW, PER = (150, 205, 120, 5) if MID == 'golem' else (230, 230, 120, 5)
