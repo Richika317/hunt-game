@@ -81,7 +81,7 @@ export const ACTS = {
   sp3: { dur: .5, hit: .2, dmg: 25, rng: 132, arc: .9, lg: 44, anim: 'spThrust' },
   spR: { dur: 99, anim: 'rapid', hold: 1, every: .1, dmg: 7, rng: 120, arc: .8, stam: 22 },
   spC: { dur: 99, anim: 'throwC', hold: 1, stam: 9 },
-  spX: { dur: .95, hits: [.22, .44, .66], dmg: 110, rng: 140, arc: .8, lg: 26, anim: 'rapid', parry: [0, .4] }, // 溜め最大+左: 出始めは相殺(受けても弾く)、そのまま3連突き
+  spX: { dur: .95, hits: [.22, .44, .66], dmg: 88, rng: 140, arc: .8, lg: 26, anim: 'rapid', parry: [0, .4] }, // 溜め最大+左: 出始めは相殺(受けても弾く)、そのまま3連突き
   spT: { dur: .42, hit: .16, anim: 'throw' },
   spW: { dur: .3, anim: 'cut' }, // 投げた槍のもとへ飛ぶ
   // 奥義(左右同時長押し。技ゲージを全部使う)
