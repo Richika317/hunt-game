@@ -27,7 +27,7 @@ const L = (set, list) => list.map(([n, w, wt]) => ({ n: set + '_' + n, w, wt }))
 export const DECO_SETS = {
   meadow: DECO, // 村・草原
   farm: L('farm', [['hay', 70, 2], ['scarecrow', 70, 1], ['basket', 46, 2], ['pumpkin', 44, 3], ['sunflower', 40, 3], ['barrow', 76, 1], ['tools', 50, 1], ['sack', 44, 2], ['can', 34, 2], ['bucket', 34, 2], ['pampas', 70, 2], ['post', 30, 2]]),
-  camp: L('camp', [['firewood', 66, 2], ['bedroll', 70, 1], ['pot', 50, 1], ['torch', 30, 2], ['rack', 70, 1], ['desk', 76, 1], ['seat', 60, 2], ['lantern', 30, 2], ['sack', 44, 2], ['rope', 36, 2], ['flag', 40, 1], ['box', 46, 2]]),
+  camp: L('camp', [['straw', 66, 2], ['bedroll', 70, 1], ['pot', 50, 1], ['torch', 26, 2], ['rack', 70, 1], ['desk', 76, 1], ['seat', 44, 2], ['lantern', 24, 2], ['sack', 44, 2], ['rope', 36, 2], ['flag', 40, 1], ['box', 46, 2]]),
   volcano: [ // 火山の狩り場の絵(stage_volcano)+ deco_volcano(届いたら)
     { n: 'vv', img: 'town/v_vent', w: 96, wt: 2, solid: 26 }, { n: 'vc', img: 'town/v_crystal', w: 62, wt: 3, solid: 20 }, { n: 'vt', img: 'town/v_tree', w: 130, wt: 2, solid: 24 }, { n: 'vp', img: 'town/v_pebbles', w: 90, wt: 4, flat: 1 },
     ...L('volcano', [['ash', 56, 4], ['crack', 70, 3], ['obsidian', 40, 3], ['sulfur', 38, 2], ['bones', 60, 1], ['charlog', 86, 1], ['stump', 50, 1], ['steam', 56, 2], ['glowrock', 42, 2], ['pebbles', 40, 4], ['fire', 34, 2], ['weed', 40, 3]])],
