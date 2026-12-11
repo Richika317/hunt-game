@@ -441,7 +441,7 @@ function ctrlAnim(seq) {
   step();
 }
 function menuPanel() {
-  show('<h2>メニュー</h2><button class="btn" data-act="close">村にもどる</button><div class="row" style="margin-top:12px"><button class="btn sub2" data-act="book">モンスター図鑑</button><button class="btn sub2" data-act="ctrl">操作方法</button><button class="btn sub2" data-act="settings">設定</button><button class="btn sub2" data-act="title">タイトルへ</button></div>');
+  show('<h2>メニュー</h2><div class="mbig"><button class="btn" data-act="close">村にもどる</button><button class="btn sub2" data-act="book">モンスター図鑑</button><button class="btn sub2" data-act="ctrl">操作方法</button><button class="btn sub2" data-act="settings">設定</button><button class="btn sub2" data-act="title">タイトルへ</button></div>');
 }
 
 // 狩りのベースキャンプのチェスト: 今の手持ちをセーブに入れてからチェストを開く。閉じたら装備と手持ちを狩りに反映する
@@ -569,7 +569,7 @@ function backFromHunt() {
 }
 function togglePause() {
   if (net) { say('マルチプレイ中は一時停止できません'); return; }
-  if (!paused) { paused = true; show('<h2>一時停止</h2><button class="btn" data-act="resume">狩りに戻る</button><div class="row" style="margin-top:12px"><button class="btn sub2" data-act="settings">設定</button><button class="btn sub2" data-act="retire">リタイアして村へ</button></div>'); }
+  if (!paused) { paused = true; show('<h2>メニュー</h2><div class="mbig"><button class="btn" data-act="resume">狩りに戻る</button><button class="btn sub2" data-act="settings">設定</button><button class="btn sub2" data-act="ctrl">操作方法</button><button class="btn sub2 warn" data-act="retire">クエストリタイア</button></div>'); }
   else { paused = false; hide(); last = performance.now(); }
 }
 
@@ -733,10 +733,10 @@ function settingsPanel() {
   const tabs = [['snd', '音と画質'], ['key', 'キーボード・マウス'], ['pad', 'コントローラー'], ['phr', '定型文']];
   let body = '';
   if (setTab === 'snd') {
-    body = '<h3>画質</h3><div class="tabs sub">' + [['high', '高画質'], ['std', '標準'], ['low', '軽量']].map(([k, n]) => '<button class="tab' + (settings.quality === k ? ' on' : '') + '" data-act="quality" data-q="' + k + '">' + n + '</button>').join('') + '</div><p class="note">重いときは「軽量」に。画面を大きくしても描く細かさは変わらないので重くなりません</p>' +
-      '<h3>ふちの色</h3>' + [['me', '自分'], ['ally', '味方(マルチ)'], ['foe', '敵']].map(([w, n]) => '<div class="edgerow"><b>' + n + '</b>' + EDGE_COLORS.map(([k, cn, c]) => '<button class="edgec' + (settings.edge[w] === k ? ' on' : '') + '" data-act="edge" data-w="' + w + '" data-c="' + k + '" style="--c:' + c + '" title="' + cn + '">' + cn + '</button>').join('') + '</div>').join('') + '<div class="row" style="margin:6px 0 10px"><button class="sbtn" data-act="fullscreen">フルスクリーン切り替え</button></div><h3>音量</h3>' + '<div class="vol"><label for="vse">効果音(SE)</label><input type="range" id="vse" min="0" max="100" value="' + Math.round(settings.se * 100) + '"><output id="ose">' + Math.round(settings.se * 100) + '</output></div>' +
+    body = '<div class="sndgrid"><div><h3>画質</h3><div class="tabs sub">' + [['high', '高画質'], ['std', '標準'], ['low', '軽量']].map(([k, n]) => '<button class="tab' + (settings.quality === k ? ' on' : '') + '" data-act="quality" data-q="' + k + '">' + n + '</button>').join('') + '</div><p class="note">重いときは「軽量」に。画面を大きくしても描く細かさは変わらないので重くなりません</p>' +
+      '<h3>ふちの色</h3>' + [['me', '自分'], ['ally', '味方(マルチ)'], ['foe', '敵']].map(([w, n]) => '<div class="edgerow"><b>' + n + '</b>' + EDGE_COLORS.map(([k, cn, c]) => '<button class="edgec' + (settings.edge[w] === k ? ' on' : '') + '" data-act="edge" data-w="' + w + '" data-c="' + k + '" style="--c:' + c + '" title="' + cn + '">' + cn + '</button>').join('') + '</div>').join('') + '<div class="row" style="margin:6px 0 4px"><button class="sbtn" data-act="fullscreen">フルスクリーン切り替え</button></div></div><div><h3>音量</h3>' + '<div class="vol"><label for="vse">効果音(SE)</label><input type="range" id="vse" min="0" max="100" value="' + Math.round(settings.se * 100) + '"><output id="ose">' + Math.round(settings.se * 100) + '</output></div>' +
       '<div class="vol"><label for="vbgm">BGM</label><input type="range" id="vbgm" min="0" max="100" value="' + Math.round(settings.bgm * 100) + '"><output id="obgm">' + Math.round(settings.bgm * 100) + '</output></div>' +
-      '<p class="note">音が出ないときは、画面を一度クリック(タップ)してください</p>';
+      '<p class="note">音が出ないときは、画面を一度クリック(タップ)してください</p></div></div>';
   } else if (setTab === 'phr') {
     body = '<p class="note">マルチプレイ中に送れる言葉です。ギルド酒場でも狩りの最中でも、数字キー 1〜8 か画面のボタンで送れます(コントローラーは十字キー ↑↓←→ で1〜4)</p><ul class="list phr">' +
       settings.phrases.map((t, i) => '<li class="gear"><b class="pn">' + (i + 1) + '</b><input data-phr="' + i + '" maxlength="16" value="' + esc(t) + '" aria-label="定型文 ' + (i + 1) + '"></li>').join('') +
@@ -767,7 +767,7 @@ async function onButton(e) {
   const a = b.dataset.act;
   sfx(a === 'close' || a === 'cancel' ? 'cancel' : b.dataset.tab || b.dataset.ctab || b.dataset.cell || b.dataset.wtype || b.dataset.try || b.dataset.eqtry || a === 'stab' ? 'tick' : a === 'host' || a === 'join' || b.dataset.quest || b.dataset.rejoin || a === 'village' ? 'decide' : 'ui');
   if (a === 'village') goVillage();
-  else if (a === 'close') hide();
+  else if (a === 'close') { if (scene === 'hunt' && paused && !ov.classList.contains('fail')) togglePause(); else hide(); } // 狩りの一時停止中は閉じると狩りに戻る
   else if (a === 'login') S.login().catch(err => { console.error(err); say('ログインに失敗しました'); });
   else if (a === 'logout') S.logout();
   else if (a === 'title') { if (net) { net.leave(); net = null; } hide(); setScene('title'); renderTitle(); openMenu(); }
@@ -888,7 +888,10 @@ async function onButton(e) {
   else if (a === 'join') joinRoom($('code').value);
   else if (a === 'hallmenu') hallMenu();
   else if (a === 'resume') togglePause();
-  else if (a === 'retire') { paused = false; S.recordHunt({ clear: false, time: 0, items: [], pouch: pouchNow() }); goVillage(); }
+  else if (a === 'retire') { // クエストリタイア: 失敗と同じ QUEST FAILED を出してから村へ(止めたまま)
+    paused = true; playBgm('gameover', true, true);
+    show('<div class="qfail"><img class="qft qimg" src="assets/ui/quest_failed.png" alt="QUEST FAILED"><p class="qfs">クエストをリタイアしました</p><button class="btn" data-act="back">村へ戻る</button><p class="sv" id="sv">セーブ中…</p></div>'); ov.classList.add('fail');
+    S.recordHunt({ clear: false, time: 0, items: [], pouch: pouchNow() }).then(() => { const e = $('sv'); if (e) e.textContent = S.state().status.text; }); }
   else if (a === 'back') backFromHunt();
   else if (a === 'savename') { const v = $('hn').value.trim().slice(0, 12); await S.update(d => { d.stats.hname = v; }); refreshLook(); homePanel(); }
   else if (b.dataset.sex || b.dataset.hair || b.dataset.hc) {
@@ -994,7 +997,7 @@ input.onDown = c => {
     if (!ov.hidden) { if (acts.includes('menu')) hide(); return; }
     if (c === 'Mouse0') { const m = mouseWorld(), n = nearSpot(), sp = spotAt(m.x, m.y); if (n && (sp === n || !sp && Math.hypot(m.x - n.x, m.y - (n.y + 30)) < 160)) { townPress('act'); return; } townClick(m.x, m.y); return; } // 近くの人・物を左クリックで話す・調べる
     if (c === 'Mouse2') { const m = mouseWorld(); if (inspectAt(m.x, m.y)) return; }
-    if (acts.includes('menu')) { if (scene !== 'hall') menuPanel(); else show('<h2>メニュー</h2><button class="btn" data-act="close">もどる</button><div class="row" style="margin-top:12px"><button class="btn sub2" data-act="book">モンスター図鑑</button><button class="btn sub2" data-act="settings">設定</button></div>'); return; }
+    if (acts.includes('menu')) { if (scene !== 'hall') menuPanel(); else show('<h2>メニュー</h2><div class="mbig"><button class="btn" data-act="close">もどる</button><button class="btn sub2" data-act="book">モンスター図鑑</button><button class="btn sub2" data-act="settings">設定</button></div>'); return; }
     if (acts.includes('interact') || c === 'T:attack') townPress('act');
   } else if (scene === 'title' && ov.hidden && !$('press').hidden && S.state().ready && (acts.length || c === 'Space' || c.startsWith('Pad'))) openMenu();
 };

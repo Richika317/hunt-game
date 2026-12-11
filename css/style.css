@@ -677,3 +677,14 @@ img{-webkit-user-drag:none;user-drag:none}
 @media (max-width:700px){.gemcols{grid-template-columns:1fr}}
 .gcard.r5,.gcard.r6{box-shadow:0 0 18px var(--c),inset 0 0 12px var(--c)}
 .gcard .gsk{font-size:12px}
+/* メニューのボタンは大きく */
+.mbig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px;width:min(680px,90%);max-width:680px;margin:24px auto 0}
+.card .mbig .btn,#ov .mbig .btn{font-size:24px!important;padding:24px 12px!important;min-height:84px!important;width:100%!important;max-width:none!important;margin:0!important}
+.mbig .btn:first-child{grid-column:1/-1}
+.mbig .btn.warn{color:#ffb0a0}
+/* 音と画質: 2列にしてスクロールなし */
+.sndgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;text-align:left}
+.sndgrid h3{margin:6px 0 4px}
+.sndgrid .note{margin:4px 0}
+.sndgrid .edgerow{margin:2px 0}
+@media (max-width:700px){.sndgrid{grid-template-columns:1fr}}

@@ -1805,7 +1805,7 @@ export function drawHunt() {
   if (M.seen || !auth()) { ctx.fillStyle = M.enr > 0 ? '#ff4a2a' : '#ff9a2a'; ctx.beginPath(); ctx.arc(mx + M.x * s, my + M.y * s, 4, 0, TAU); ctx.fill(); }
   ctx.fillStyle = '#9ad0ff'; for (const r of remotes.values()) { ctx.beginPath(); ctx.arc(mx + r.x * s, my + r.y * s, 2.5, 0, TAU); ctx.fill(); }
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(mx + P.x * s, my + P.y * s, 3, 0, TAU); ctx.fill();
-  ctx.strokeStyle = '#2a1c0c'; ctx.lineWidth = 4; ctx.strokeRect(mx - 1, my - 1, mw + 2, mh + 2); ctx.strokeStyle = '#c9a256'; ctx.lineWidth = 1.5; ctx.strokeRect(mx - 1, my - 1, mw + 2, mh + 2); // ミニマップの縁(細い線だけ)
+  ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 2; ctx.strokeRect(mx - 1, my - 1, mw + 2, mh + 2); ctx.strokeStyle = 'rgba(255,240,210,.22)'; ctx.lineWidth = 1; ctx.strokeRect(mx - .5, my - .5, mw + 1, mh + 1); // ミニマップの縁(控えめに。持ち主の希望)
   ctx.restore();
 }
 // ---- 地面(キャンプ / 狩り場はモンスターごと) ----
