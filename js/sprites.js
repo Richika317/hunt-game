@@ -59,8 +59,8 @@ defKF('axCharge', [[0, { w: -.45, nU: .4, nF: 2.2, lean: -.08, chest: .14, hip: 
 defKF('guardGs', [[0, { w: -1.45, nU: .55, nF: .25, brace: 40, lean: .3, chest: -.04, hip: 18, nT: 1.25, nS: -1.55, fT: -.95, fS: -.45, head: -.05 }], [1, {}]]); // 柄を低く持ち、奥の手で刃の上の方を押さえて踏ん張る
 defKF('guardAx', [[0, { w: -1.5, nU: .5, nF: .3, brace: 38, lean: .3, chest: -.04, hip: 18, nT: 1.25, nS: -1.55, fT: -.95, fS: -.45, head: -.05 }], [1, {}]]); // 柄を低く持ち、奥の手で斧の頭の近くを押さえて踏ん張る
 // 相殺: 受けの構えから刃を突き出して弾き、そのまま斬り下ろす
-defKF('parry', [[0, { w: -1.45, nU: .55, nF: .25, lean: .3, hip: 18 }], [.3, { w: -2.25, ao: -.2, lean: .1, wx: 5, hip: 4 }],
-  [.5, { w: -3.8, lean: .45, hip: 7, ...LUNGE, wx: 6 }], [1, { w: -3.5, lean: .22, hip: 4, wx: 2 }]]);
+defKF('parry', [[0, { w: -1.45, nU: .55, nF: .25, lean: .3, hip: 18 }], [.3, { w: -4.35, lean: .38, chest: .1, hip: 16, nT: .9, nS: -1.2, fT: -.8, fS: -.4, head: .05 }], // 刃を下へ落として低く溜める
+  [.5, { w: -2.35, lean: -.05, chest: -.12, hip: 4, ...LUNGE, wx: 6, head: -.1 }], [.72, { w: -1.15, lean: -.15, chest: -.16, hip: 1, wx: 4 }], [1, { w: -1.55, lean: .05, hip: 3, wx: 2 }]]); // 下から上へ一気に薙ぎ払う
 // 斧: 大きく後ろへ振りかぶって反り、全体重で地面に叩きつけ、少し止まる
 defKF('axSlam', [[0, { w: -2.0, lean: .05 }], [.36, { w: 1.0, nU: -2.85, nF: .45, lean: -.26, chest: .22, hip: 1, head: .12, nT: .2, nS: -.15, fT: -.35, fS: -.2 }],
   [.5, { w: -3.45, ao: -.1, lean: .48, chest: -.12, hip: 8, nT: .95, nS: -.75, fT: -.62, fS: 0, head: -.1 }], [.8, { w: -3.5, lean: .46, hip: 8 }], [1, { w: -3.0, ao: 0, lean: .2, hip: 4, nT: .55, nS: -.4, fT: -.45, fS: -.2, head: 0 }]]);
@@ -208,6 +208,14 @@ function ultSeq(p, t, wt) {
     prev = hT;
   }
 }
+// 刃の向きを裏返す技(持ち主の指摘: 刀のカウンターの斬り上げ・三連の斬り上げ・斧の叩きつけは刃が逆だった)
+function bladeFlip(A, k) {
+  if (!A) return false;
+  if (k === 'ktCs') return true;
+  if (k === 'kt3s') return A.t > .15 && A.t < .46;
+  if (k === 'ax1' || k === 'axR') return true;
+  return false;
+}
 // 行動から関節の角度を決める(武器の種類ごとの動きは anim で分ける)
 function hunterPose(h, look) {
   const A = h.act, k = A && A.k, t = performance.now();
@@ -248,6 +256,7 @@ function hunterPose(h, look) {
   }
   if (an === 'gsCharge' || an === 'axCharge') { // 溜め: 担いで力をためる(斧は歩ける)。段階が上がるほど震える
     Object.assign(p, sampleKF(an, 0)); const lv = A.lv || 0, j = lv ? Math.sin(t / 25) * .02 * lv : 0; p.w += j; p.nU += j;
+    if (an === 'gsCharge') { const r0 = Math.min(1, A.t / 1.65), r = r0 * r0 * (3 - 2 * r0), w = -2.75 + 1.5 * r; p.w = w + j; p.nU = p.fU = armTo(w) + j; p.nF = -.35; p.fF = -.2; } // 大剣の溜め: 前に構えた剣をだんだん頭の上へ上げていく
     { // 段階が上がるたびに、後ろへ「ぐっ」と引き込む(少し行きすぎて戻る)。斧は5段階なので1段の量を小さく
       const ax = an === 'axCharge', ts = A.t - lv * (ax ? .5 : .55), e = lv ? Math.min(1, ts / .14) : 0, Lf = Math.max(0, lv - 1) + (lv ? e * e * (3 - 2 * e) + .35 * Math.sin(Math.PI * Math.min(1, ts / .3)) * (ts < .3 ? 1 : 0) : 0);
       const K = ax ? .65 : 1; p.w += .22 * Lf * K; p.nU -= .12 * Lf * K; p.lean -= .07 * Lf * K; p.chest += .05 * Lf * K; p.wx -= 2.2 * Lf * K; p.hip += 1.3 * Lf * K; if (!(ax && A.mv)) { p.nT += .06 * Lf * K; p.fT -= .1 * Lf * K; p.fS -= .08 * Lf * K; } p.head -= .03 * Lf * K;
@@ -267,7 +276,7 @@ function hunterPose(h, look) {
   if (k === 'ult') { ultPose(p, A, (look && look.w || 'gs').slice(0, 2), h); return p; }
   if (an === 'charge') { hold(-1.75); stance(); p.hip = 5; p.nS = -.6; p.fS = -.5; p.lean = -.1; return p; }
   if (an === 'blink') { p.rot = 0; return p; }
-  if (k === 'roll') { const r = A.t / A.dur; p.rot = -r * TAU; p.nT = p.fT = 1.7; p.nS = p.fS = -2.3; p.nU = p.fU = 1.3; p.nF = p.fF = 1.4; p.hip = 10; return p; }
+  if (k === 'roll') { const r = A.t / A.dur; p.rot = (A.back ? 1 : -1) * r * TAU; p.nT = p.fT = 1.7; p.nS = p.fS = -2.3; p.nU = p.fU = 1.3; p.nF = p.fF = 1.4; p.hip = 10; return p; }
   if (k === 'flinch') { // のけぞり: 上体と頭が後ろへ跳ね、腕で顔をかばって一歩下がる
     const e = Math.sin(Math.PI * Math.min(1, A.t / A.dur)), q = Math.min(1, A.t / .08);
     Object.assign(p, { lean: -.35 * e * q, chest: .25 * e, head: .35 * e, hip: 3 * e, nU: 1.9 * e + .1, nF: 1.6 * e, fU: 1.6 * e, fF: 1.5 * e, nT: .35 - .1 * e, nS: -.3, fT: -.55 * e - .2, fS: -.4 * e - .1, wx: -4 * e }); return p;
@@ -538,7 +547,7 @@ function hunterBody(x, y, h, look, A, k, p, ap, wl, G, B, Kw, F, lg, lb, lk, lf,
     // 短剣は逆手持ち: 刃は前腕に対して小指側(直角より少し後ろ)へ出る
     const wa = (look.w || '').startsWith('db') && !p.wFix ? Math.atan2(Math.cos(p.nU + p.nF), -Math.sin(p.nU + p.nF)) + (p.gd ?? -2.0) : p.w
     const wt0 = (look.w || '').slice(0, 2), wfix = wt0 === 'rp' || wt0 === 'sp' || wt0 === 'bw' || wt0 === 'ax' || wt0 === 'mg' && ['breath', 'cast', 'castF'].includes(A && (A.anim || (ACTS[k] && ACTS[k].anim))) ? p.lean - (p.chest || 0) : 0; // 突く武器と弓は上体の傾きを打ち消して、狙った向きのまま(先端が真横)
-    ctx.save(); ctx.translate(hx, hy); ctx.rotate(wa + wfix); if (p.wFlip) ctx.scale(1, -1); drawWeapon(look.w, wl, (look.w || '').startsWith('db') ? .72 : 1); ctx.restore();
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate(wa + wfix); if (p.wFlip || bladeFlip(A, k)) ctx.scale(1, -1); drawWeapon(look.w, wl, (look.w || '').startsWith('db') ? .72 : 1); ctx.restore();
   }
   ctx.save(); ctx.translate(sh.nx, sh.ny); drawLimb(true, p.nU, p.nF, 0, true, lg, G); ctx.restore();
   if (k === 'drink') { const ex = sh.nx - Math.sin(p.nU) * LEN.upper, ey = sh.ny + Math.cos(p.nU) * LEN.upper; ctx.fillStyle = '#6fd36a'; ell(ex - Math.sin(p.nU + p.nF) * 15, ey + Math.cos(p.nU + p.nF) * 15, 3.5, 5); }

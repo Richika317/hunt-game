@@ -358,7 +358,7 @@ function begin(A) {
     const n = P.stock; P.stock = 0; A.n = n; let t = .08, s = -1; push(t, c.x - cx * 120, c.y - cy * 120);
     for (let i = 0; i < 4; i++) { t += .1; s = -s; push(t, c.x + cx * 130 * s + (i % 2 ? 20 : -20) * cy, c.y + cy * 130 * s - (i % 2 ? 20 : -20) * cx); }
     fxs('kt_ran', c.x, c.y, 50, 300, t + .5, { pop: 1, hold: .6 }); // 納刀乱斬: 空間に走る斬線
-    A.pose = t + .05; A.burstT = t + .05 + 1.3; A.cx = c.x; A.cy = c.y; A.dur = A.burstT + n * 5 * .05 + .35; A.end = s; sfx('roll');
+    A.pose = t + .05; A.burstT = t + .05 + 1.3; A.cx = c.x; A.cy = c.y; A.dur = A.burstT + n * 2 * .09 + .35; A.end = s; sfx('roll');
   } else if (k === 'rpU') { // 四方切り抜け: ストック1つにつき1往復、向きを変えながら
     const n = P.stock; P.stock = 0; let t = .06; const D = [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4, Math.PI / 8];
     for (let i = 0; i < n; i++) { const d = ca + D[i], dx = Math.cos(d), dy = Math.sin(d); push(t + .04, c.x - dx * 125, c.y - dy * 125, 0, { jump: i > 0 }); t += .14; push(t, c.x + dx * 125, c.y + dy * 125, 22); t += .12; push(t, c.x - dx * 125, c.y - dy * 125, 22); t += .02; }
@@ -375,7 +375,7 @@ const hitParts = () => M.air ? [] : MD().hit(M); // 跳んでいる間は当た�
 // 武器ごとの技のエフェクトの絵(assets/fx。持ち主の fx_katana・fx_gs・fx_db)。無い技は共通の slash_w/g/r
 const WFX = { kt1: 'kt_men', kt2: 'kt_do', kt3: 'kt_tsuki', ktCs: 'kt_age', kt3s: 'kt_do', gs1: 'gs_down', gs2: 'gs_sweep', gsO: 'gs_parry', mg1: 'mg_hit', mg2: 'mg_hit', mg3: 'mg_hit', ax1: 'ax_down', axO: 'ax_up', db1: 'db_a', db2: 'db_b', db3: 'db_c', db4: 'db_spin' };
 const fxOf = A => A.k === 'axR' ? 'ax_drop' : A.k === 'gsR' ? ['gs_c1', 'gs_c1', 'gs_c2', 'gs_c3', 'gs_crit'][Math.min(4, A.lv || 0)] : WFX[A.k];
-const CUTFX = { kt4: 'kt_nuke', ktD: 'kt_nuke', dbD: 'db_dash', rpD: 'rp_line' }; // 切り抜けの通り道に残る一閃
+const CUTFX = { kt4: 'kt_nuke', ktD: 'kt_nuke', dbD: 'db_dash', rpD: 'rp_line', spX: 'sp_line' }; // 切り抜けの通り道に残る一閃
 const SPARK = { kt: 'kt_spark', db: 'db_spark', gs: 'gs_guard', ax: 'ax_guard', bw: 'bw_hit', rp: 'rp_star', sp: 'sp_star' }; // 当たった所の火花
 const SWING_BIG = { gs1: 1, gs2: 1, gsR: 1, gsO: 1, ax1: 1, axR: 1, axO: 1, db4: 1, ktCs: 1, sp3: 1 };
 const lvv = (v, lv) => Array.isArray(v) ? v[Math.min(lv, v.length - 1)] : v;
@@ -767,7 +767,7 @@ function hurt(d, kb, sx, sy) {
   // ジャスト回避: 回避の出始め(短剣・弓・レイピアは回避ストックが1つたまる)、飛び退き撃ち・戻り突きの出始め
   const justEv = A && !A.spam && (A.k === 'roll' && A.t < .12 && ['db', 'bw', 'rp', 'kt'].includes(P.wt) || A.just && A.t >= A.just[0] && A.t < A.just[1]);
   if (justEv) { if (!A.ev) { A.ev = 1; G.dodge++; justOK('ジャスト回避!'); stockUp(); } return; }
-  if (A && (A.k === 'roll' && A.t < (A.spam ? .08 : .18) + .03 * (P.sk.evade || 0) || A.k === 'ult' || A.iframe && A.t >= A.iframe[0] && A.t < A.iframe[1] || A.k === 'blink' || A.seq || A.k === 'spW')) { if (!A.ev) { A.ev = 1; G.dodge++; } return; }
+  if (A && (A.k === 'roll' && A.t < (A.spam ? .08 : .18) + .03 * (P.sk.evade || 0) || A.k === 'ult' || A.iframe && A.t >= A.iframe[0] && A.t < A.iframe[1] || A.k === 'blink' || A.seq && A.k !== 'ktU' || A.k === 'spW')) { if (!A.ev) { A.ev = 1; G.dodge++; } return; }
   // 相殺(大剣・斧): 振りかぶりの間に受けると、カキンと弾いてノーダメージ。そのまま強い一撃になる
   if (A && !A.spam && A.parry && A.t >= A.parry[0] && A.t < A.parry[1] && front) {
     if (!A.boost) { A.boost = 1.6; clang('相殺!'); }
@@ -783,7 +783,10 @@ function hurt(d, kb, sx, sy) {
     A.brace = .4; A.dur = Math.max(A.dur, A.t + .4);
     P.st -= 20; P.hp -= Math.round(d * .3 * (1 - P.def)); P.inv = .5; sfx('hit'); FX.shake = Math.max(FX.shake, 5); const a = Math.atan2(P.y - sy, P.x - sx); P.x += Math.cos(a) * 40; P.y += Math.sin(a) * 40; return;
   }
-  d = Math.round(d * (M.enr > 0 ? 1.15 : 1) * (G.quest.dmgMul || 1) * (1 - P.def) * (P.buffs.def ? .85 : 1));
+  d = Math.round(d * (M.enr > 0 ? 1.15 : 1) * (G.quest.dmgMul || 1) * (1 - P.def) * (P.buffs.def ? .85 : 1) * (M.atk && ULT_NAME[M.atk.k] ? 1.5 : 1)); // 必殺は1.5倍
+  if (A && A.k === 'ktU') { // スーパーアーマー(納刀乱斬の間): 受けるダメージは1/3、ひるまず、体力は1より下がらない
+    d = Math.max(1, Math.round(d / 3)); P.hp = Math.max(1, P.hp - d); P.inv = .35; sfx('hit'); FX.shake = Math.max(FX.shake, 5); FX.nums.push({ x: P.x, y: P.y, z: 110, v: 'スーパーアーマー', t: 0, w: 1 }); return;
+  }
   P.hp -= d; P.red = Math.min(P.red + d * .5, Math.max(0, P.maxHp - P.hp)); P.inv = .9; sfx('hurt');
   FX.shake = Math.max(FX.shake, 9); FX.flash = .3; P.buf = null;
   const a = Math.atan2(P.y - sy, P.x - sx);
@@ -916,9 +919,9 @@ function stepSeq(A) {
   if (A.k === 'ktU') { // 納刀: 刀を収めてから、まとめて斬撃が入る
     if (A.pose && t >= A.pose && !A.posed) { A.posed = 1; } // 切り抜けた向きのまま止まる(残心)
     if (A.burstT && t >= A.burstT - .02 && !A.flick) { A.flick = 1; sfx('tick'); sfx('clang'); fxs('kt_cross', A.cx, A.cy, 60, 280, .5, { pop: 1, hold: .3 }); } // 鞘に納めた音と十字の閃光
-    if (A.burstT && t >= A.burstT) { A.bn = A.bn || 0; const want = Math.min(A.n * 5, Math.floor((t - A.burstT) / .05) + 1);
-      while (A.bn < want) { A.bn++; const last = A.bn === A.n * 5; FX.lines.push({ x1: A.cx + (Math.random() - .5) * 220, y1: A.cy + (Math.random() - .5) * 140, x2: A.cx + (Math.random() - .5) * 220, y2: A.cy + (Math.random() - .5) * 140, t: 0, l: .18, c: last ? '#ff3a4a' : '#fff', w: last ? 16 : 6, z: 50 });
-        if (!hitAt(A.cx, A.cy, 200, last ? 40 : 14, 'ktU', last ? 3 : 1)) sfx('swing'); if (last) { FX.shake = 16; FX.rings.push({ x: A.cx, y: A.cy, t: 0, R: 180, l: .4, c: '#ff5a5a', w: 8 }); } } }
+    if (A.burstT && t >= A.burstT) { A.bn = A.bn || 0; const want = Math.min(A.n * 2, Math.floor((t - A.burstT) / .09) + 1); // ストック1つで2回
+      while (A.bn < want) { A.bn++; const last = A.bn === A.n * 2; FX.lines.push({ x1: A.cx + (Math.random() - .5) * 220, y1: A.cy + (Math.random() - .5) * 140, x2: A.cx + (Math.random() - .5) * 220, y2: A.cy + (Math.random() - .5) * 140, t: 0, l: .18, c: last ? '#ff3a4a' : '#fff', w: last ? 16 : 6, z: 50 });
+        if (!hitAt(A.cx, A.cy, 200, last ? 52 : 33, 'ktU', last ? 3 : 1)) sfx('swing'); if (last) { FX.shake = 16; FX.rings.push({ x: A.cx, y: A.cy, t: 0, R: 180, l: .4, c: '#ff5a5a', w: 8 }); } } }
   }
 }
 // 氷のブレス: 扇の範囲に何度も当たる
@@ -991,6 +994,7 @@ function upP(dt) {
       else { // 一瞬の閃光と同時に5連続で当たる
         if (!A.n0) { A.n0 = 1; A.n = 0; A.pw = 1 + .35 * P.stock; P.stock = 0; sfx('thunder'); sfx('bigswing'); G.wflash = .14; FX.shake = Math.max(FX.shake, 10); beam(760, 40, 0, 'bwL', '#bff4ff', 0, .16); fxs('bw_flash', P.x - Math.cos(P.a) * 30, P.y - Math.sin(P.a) * 30, 48, 260, .3, { pop: 1, hold: .25, rot: Math.atan2(Math.sin(P.a) * YS, Math.cos(P.a)) }); }
         while (A.n < 5 && A.t >= A.beamAt + A.n * .03) { A.n++; beamHit(760, 40, 30 * A.pw, 'bwL', '#bff4ff'); } } // 1発30(前は15の2倍)×5回
+      if (A.n >= 5 && A.t >= A.beamAt + .2) { const ba = P.a + Math.PI, fa = P.a; P.act = null; act('roll', { dur: .5, a: ba, sx: P.x, sy: P.y, back: 1 }); P.a = fa; P.inv = Math.max(P.inv, .3); sfx('roll'); return; } // 放った反動で後ろへ転がる
     }
     else if (hitsOf(A).length) { // 当たる瞬間がある技(近接・弾・光線)
       const hs = hitsOf(A); A.hi = A.hi || 0;
@@ -1342,7 +1346,7 @@ function dragonStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
   if (k === 'breath') { // 炎のブレス: ためてから、横に首を振りながら炎を吐く(片側から反対側へなぎ払う)
     const T = .9 * w;
     if (t < T) { turn(toP, 2.5 * f); A.a0 = M.a; A.dir = Math.random() < .5 ? 1 : -1; }
-    else if (t < T + 1.4) { M.a = A.a0 + A.dir * (-.8 + 1.6 * (t - T) / 1.4); A.bt = (A.bt || 0) - dt; if (A.bt <= 0) { A.bt = .15; strike('breath', M.x, M.y, 470 * 1.5, M.a); } }
+    else if (t < T + 1.4) { M.a = A.a0; A.bt = (A.bt || 0) - dt; if (A.bt <= 0) { A.bt = .15; strike('breath', M.x, M.y, 470 * 1.5, M.a); } }
     else if (t > T + 1.8) endA();
     return true;
   }
@@ -1442,7 +1446,7 @@ function upM(dt) {
     } else if (A.k === 'breath') { // 炎のブレス(竜): ためてから、前へ炎を吐き続ける(少しずつ向きを変える)
       const t0 = .9 * w;
       if (A.t < t0) turn(toP, 2.5 * f);
-      else if (A.t < t0 + 1.3) { turn(toP, .5); A.bt = (A.bt || 0) - dt; if (A.bt <= 0) { A.bt = .2; strike('breath', M.x, M.y, 470 * 1.5, M.a); } }
+      else if (A.t < t0 + 1.3) { A.bt = (A.bt || 0) - dt; if (A.bt <= 0) { A.bt = .2; strike('breath', M.x, M.y, 470 * 1.5, M.a); } }
       else if (A.t > t0 + 1.7) endA();
     } else if (A.k === 'jab') { // 素早い殴り(予告なし)
       if (A.t < .22) turn(toP, 5); else { if (A.t < .32) fwd(300); if (!A.done) { A.done = 1; strike('bite', M.x + Math.cos(M.a) * 110, M.y + Math.sin(M.a) * 110, 0); } if (A.t > .7) endA(); }
@@ -1601,9 +1605,10 @@ function breakCrystal(i) {
 // 火山の溶岩だまり: 上に立っているあいだ、少しずつダメージ(のけぞらない。跳んでいる間と奥義の間は受けない)
 function lavaStep(dt) {
   if (!lavas.length || P.zone === 'camp' || P.hp <= 0 || G.state !== 'play' || (P.z || 0) > 5 || P.act && (P.act.ult || P.act.k === 'dead')) { P.lavaT = 0; return; }
-  const on = lavas.some(l => ((P.x - l.x) / (l.rx * .9)) ** 2 + ((P.y - l.y) / l.ry) ** 2 < 1); // 溶岩の絵の内側だけ if (!on) { P.lavaT = 0; return; }
+  const on = lavas.some(l => ((P.x - l.x) / (l.rx * .9)) ** 2 + ((P.y - l.y) / l.ry) ** 2 < 1); // 溶岩の絵の内側だけ
+  if (!on || P.inv > 0) { P.lavaT = 0; return; } // 溶岩の外・無敵のあいだはなし
   if (!P.lavaT) say('溶岩の上は熱い! 早く出よう'); P.lavaT = (P.lavaT || 0) + dt;
-  const d = 14 * dt * (1 - P.def * .5); P.hp -= d; P.red = Math.max(0, P.red - d); // 1秒に約14
+  const d = .7 * dt * (1 - P.def * .5); P.hp -= d; P.red = Math.max(0, P.red - d); // 1秒に約0.7(前の1/20。持ち主の希望)
   if (Math.random() < dt * 8) FX.p.push({ x: P.x + (Math.random() - .5) * 20, y: P.y, z: 10, vx: 0, vy: 0, vz: 80 + Math.random() * 60, t: 0, l: .5, c: Math.random() < .5 ? '#ffb040' : '#ff5a1a' });
   if ((P.lavaS = (P.lavaS || 0) - dt) <= 0) { P.lavaS = .6; sfx('fire'); FX.flash = Math.max(FX.flash, .12); }
   if (P.hp <= 0) die();

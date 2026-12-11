@@ -8,7 +8,7 @@ export const TYPES = [
   { id: 'mg', name: '魔法', spec: '左:杖で3連撃(MP回復) / 右:火球 / 左長押し:氷のブレス / 右長押し:雷光 / 右の最大溜め中に左:ヒール(MP満タンのとき)', tip: '殴ってMPを回復しながら魔法を撃つ。回避は瞬間移動' },
   { id: 'bw', name: '弓', spec: '左:射撃(連打で弱・中・強) / 左長押し:チャージ(3段階) / 右:飛び退き撃ち / 右長押し:光の一閃(回避ストックを全部)', tip: 'ジャスト回避で回避ストックがたまる(最大5)' },
   { id: 'rp', name: 'レイピア', spec: '左:突き / 右:突進突き / 右長押し:飛び退いて戻り突き / 左長押し:四方切り抜け(回避ストックの数だけ)', tip: 'ジャスト回避で回避ストックがたまる(最大5)' },
-  { id: 'sp', name: '槍', spec: '左:突き / 右:槍投げ(戻るまで投げられない) / 左長押し:連続突き / 右長押し:溜め投げ(当たると敵のもとへ飛ぶ)', tip: '長い間合い。投げた槍は自動で手元に戻る' },
+  { id: 'sp', name: '槍', spec: '左:突き / 右:槍投げ(戻るまで投げられない) / 左長押し:連続突き / 右長押し:溜め投げ(当たると敵のもとへ飛ぶ) / 右の最大溜め中に左:貫きの高速突進', tip: '長い間合い。投げた槍は自動で手元に戻る' },
 ];
 export const typeOf = wid => (wid || 'gs0').slice(0, 2);
 export const typeName = t => (TYPES.find(x => x.id === t) || TYPES[0]).name;
@@ -30,7 +30,7 @@ export const ACTS = {
   db2: { dur: .2, hit: .07, dmg: 8, rng: 60, arc: 1.9, lg: 26, anim: 'dbB' },
   db3: { dur: .22, hit: .08, dmg: 9, rng: 64, arc: 1.4, lg: 30, anim: 'dbS' },
   db4: { dur: .44, hit: .2, dmg: 15, rng: 70, arc: 6.3, lg: 44, anim: 'dbC' },
-  dbD: { dur: .3, cut: { d: 170, t0: .04, t1: .16 }, dmg: 15, rng: 46, anim: 'dbCut', cost: 14 },
+  dbD: { dur: .3, cut: { d: 170, t0: .04, t1: .16 }, dmg: 15, rng: 46, anim: 'dbCut', cost: 14, just: [0, .14] }, // 出始めに受けるとジャスト回避
   dbR: { dur: 1.5, anim: 'dbCut', seq: 1, cost: 26, stock: 2 },
   dbT: { dur: .55, anim: 'dbCut', seq: 1, cost: 14, stock: 1 },
   // 刀
@@ -81,7 +81,7 @@ export const ACTS = {
   sp3: { dur: .5, hit: .2, dmg: 25, rng: 132, arc: .9, lg: 44, anim: 'spThrust' },
   spR: { dur: 99, anim: 'rapid', hold: 1, every: .1, dmg: 7, rng: 120, arc: .8, stam: 22 },
   spC: { dur: 99, anim: 'throwC', hold: 1, stam: 9 },
-  spX: { dur: .95, hits: [.22, .44, .66], dmg: 88, rng: 140, arc: .8, lg: 26, anim: 'rapid', parry: [0, .4] }, // 溜め最大+左: 出始めは相殺(受けても弾く)、そのまま3連突き
+  spX: { dur: .62, cut: { d: 340, t0: .1, t1: .32 }, dmg: 176, rng: 70, anim: 'spThrust', parry: [0, .12] }, // 溜め最大+左: 出始めは相殺、そのまま相手を貫く高速突進(前の3連突き合計の2/3)
   spT: { dur: .42, hit: .16, anim: 'throw' },
   spW: { dur: .3, anim: 'cut' }, // 投げた槍のもとへ飛ぶ
   // 奥義(左右同時長押し。技ゲージを全部使う)
