@@ -97,7 +97,7 @@ function smithPanel() {
   const it = gear(smithSel), lv = st.lv[it.id] || 0, own = st.owned.includes(it.id), cur = gear(st.equip[slotK(it)]), clv = st.lv[cur.id] || 0;
   const cmp = (a, b, f) => { const d = a - b; return f(a) + (it.id === cur.id ? '' : d > 1e-6 ? ' <span class="upv">▲' + f(d) + '</span>' : d < -1e-6 ? ' <span class="dnv">▼' + f(-d) + '</span>' : ''); };
   const stat = isW(it) ? '<dt>攻撃</dt><dd>×' + cmp(atkOf(it, lv), atkOf(cur, clv), v => v.toFixed(2)) + '</dd>' + (it.elem ? '<dt>属性</dt><dd>' + ELN[it.elem[0]] + ' ' + it.elem[1] + '</dd>' : '') + (it.stat ? '<dt>状態異常</dt><dd>' + ELN[it.stat[0]] + ' ' + it.stat[1] + '</dd>' : '')
-    : '<dt>防御</dt><dd>+' + cmp(defOf(it, lv) * 100, defOf(cur, clv) * 100, v => v.toFixed(1) + '%') + '</dd>' + (it.skill ? '<dt>スキル</dt><dd><span data-tip="' + esc(skill(it.skill).name + ' Lv1\n' + skill(it.skill).desc) + '">' + esc(skill(it.skill).name) + ' Lv1</span></dd>' : '');
+    : '<dt>防御</dt><dd>+' + cmp(defOf(it, lv) * 100, defOf(cur, clv) * 100, v => v.toFixed(1) + '%') + '</dd>' + (it.skill ? '<dt>スキル</dt><dd><span data-tip="' + esc(skill(it.skill).name + ' Lv1\n' + skill(it.skill).desc) + '" class="skv"><b>' + esc(skill(it.skill).name) + '</b><small>Lv1</small></span></dd>' : '');
   const sl = slotsOf(it.id);
   const need = c => '<ul class="need">' + Object.entries(c.cost).map(([k, n]) => '<li class="' + (have(k) >= n ? 'ok' : 'ng') + '">' + iconHTML(k) + '<span>' + esc(k) + '</span><b>' + have(k) + ' / ' + n + '</b></li>').join('') +
     '<li class="' + (st.zenny >= c.z ? 'ok' : 'ng') + '"><span class="gz">G</span><span>お金</span><b>' + c.z + ' G</b></li></ul>';
@@ -232,7 +232,7 @@ function equipPanel() {
     const slot = isW(it) ? 'w' : it.slot, lv = st.lv[it.id] || 0, cur = gear(st.equip[slot]), clv = st.lv[cur.id] || 0, eq = cur.id === it.id;
     const cmp = (a, b, f) => { const d = a - b; return f(a) + (eq ? '' : d > 1e-6 ? ' <span class="upv">▲' + f(d) + '</span>' : d < -1e-6 ? ' <span class="dnv">▼' + f(-d) + '</span>' : ''); };
     const stat = isW(it) ? '<dt>攻撃</dt><dd>×' + cmp(atkOf(it, lv), atkOf(cur, clv), v => v.toFixed(2)) + '</dd>' + (it.elem ? '<dt>属性</dt><dd>' + ELN[it.elem[0]] + ' ' + it.elem[1] + '</dd>' : '') + (it.stat ? '<dt>状態異常</dt><dd>' + ELN[it.stat[0]] + ' ' + it.stat[1] + '</dd>' : '')
-      : '<dt>防御</dt><dd>+' + cmp(defOf(it, lv) * 100, defOf(cur, clv) * 100, v => v.toFixed(1) + '%') + '</dd>' + (it.skill ? '<dt>スキル</dt><dd><span data-tip="' + esc(skill(it.skill).name + ' Lv1\n' + skill(it.skill).desc) + '">' + esc(skill(it.skill).name) + ' Lv1</span></dd>' : '');
+      : '<dt>防御</dt><dd>+' + cmp(defOf(it, lv) * 100, defOf(cur, clv) * 100, v => v.toFixed(1) + '%') + '</dd>' + (it.skill ? '<dt>スキル</dt><dd><span data-tip="' + esc(skill(it.skill).name + ' Lv1\n' + skill(it.skill).desc) + '" class="skv"><b>' + esc(skill(it.skill).name) + '</b><small>Lv1</small></span></dd>' : '');
     info = '<div class="sinfo">' + gearHead(st, it, lv, 'eq', stat, eq ? '<span class="tag">装備中</span>' : '<button class="sbtn key" data-equip="' + it.id + '" data-from="eq">装備</button>') +
       (eq ? '' : '<p class="note">▲▼は今の装備とくらべた差<br>(今: ' + esc(cur.name) + ')</p>') + (slotsOf(it.id) ? gemPickHTML(st, 'eq') : '') + '</div>';
   } else info = '<div class="sinfo"><dl class="sdl"><dt>攻撃</dt><dd>×' + atkOf(gear(st.equip.w), st.lv[st.equip.w]).toFixed(2) + '</dd><dt>防御</dt><dd>' + Math.round(totalDef(st) * 100) + '%</dd></dl>' +

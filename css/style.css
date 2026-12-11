@@ -717,3 +717,7 @@ img{-webkit-user-drag:none;user-drag:none}
 .ptop .pright .ipslot small{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ptop .pright .cin input{padding:4px 10px;font-size:13px}
 .grid>.note{grid-column:1/-1;text-align:left}
+.skv{display:flex;flex-direction:column;align-items:flex-start;line-height:1.25}
+.skv b{white-space:nowrap}
+.skv small{font-size:12px;opacity:.85}
+.socks.big{margin-left:0!important}
