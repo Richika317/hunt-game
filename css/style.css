@@ -96,14 +96,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Goth
 .cin button{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:#e0892a;color:#1a1209;font-weight:700;cursor:pointer}
 .touch #chatbar{bottom:auto;top:110px;left:auto;right:10px;transform:none;width:min(300px,60%)}
 /* マルチの仲間(左下): 名前▶武器アイコン、下にHP */
-#party{position:absolute;left:12px;bottom:110px;width:190px;max-height:48%;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;pointer-events:none;color:#f3ead6;text-shadow:0 1px 2px #000;zoom:var(--ui);z-index:1}
+#party{position:absolute;left:10px;bottom:92px;width:150px;max-height:48%;overflow:hidden;display:flex;flex-direction:column-reverse;justify-content:flex-start;gap:3px;pointer-events:none;color:#f3ead6;text-shadow:0 1px 2px #000;zoom:var(--ui);z-index:1}
 #party:empty{display:none}
-#party .pm{background:rgba(20,12,6,.55);border:1px solid rgba(232,192,106,.35);border-radius:8px;padding:3px 7px 5px;flex:none}
-#party .pn{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;height:20px}
-#party .pn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:120px}
+#party .pm{background:rgba(20,12,6,.5);border:1px solid rgba(232,192,106,.3);border-radius:6px;padding:1px 6px 3px;flex:none}
+#party .pn{display:flex;align-items:center;gap:3px;font-size:11px;font-weight:700;height:16px}
+#party .pn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100px}
 #party .pn em{font-style:normal;color:#e8c06a;font-size:10px}
-#party .pn img{height:18px;width:auto;padding:2px;background:#f6ead0;border:1px solid #e8c06a;border-radius:50%;aspect-ratio:1;object-fit:contain}
-#party i{display:block;height:6px;background:#2a1a10;border-radius:3px;overflow:hidden;margin-top:2px}
+#party .pn img{height:14px;width:auto;padding:1px;background:#f6ead0;border:1px solid #e8c06a;border-radius:50%;aspect-ratio:1;object-fit:contain}
+#party i{display:block;height:4px;background:#2a1a10;border-radius:2px;overflow:hidden;margin-top:1px}
 #party i b{display:block;height:100%;background:linear-gradient(#9cf07e,#5cbf48);border-radius:3px}
 #party .down{opacity:.5}
 #party .down i b{background:#a33}
