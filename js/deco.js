@@ -26,11 +26,14 @@ export const DECO = [
 const L = (set, list) => list.map(([n, w, wt]) => ({ n: set + '_' + n, w, wt }));
 export const DECO_SETS = {
   meadow: DECO, // 村・草原
-  farm: L('farm', [['hay', 70, 2], ['scarecrow', 70, 1], ['basket', 46, 2], ['pumpkin', 44, 3], ['sunflower', 40, 3], ['barrow', 76, 1], ['tools', 50, 1], ['sack', 44, 2], ['can', 34, 2], ['bucket', 34, 2], ['woodpile', 80, 1], ['post', 30, 2]]),
+  farm: L('farm', [['hay', 70, 2], ['scarecrow', 70, 1], ['basket', 46, 2], ['pumpkin', 44, 3], ['sunflower', 40, 3], ['barrow', 76, 1], ['tools', 50, 1], ['sack', 44, 2], ['can', 34, 2], ['bucket', 34, 2], ['pampas', 70, 2], ['post', 30, 2]]),
   camp: L('camp', [['firewood', 66, 2], ['bedroll', 70, 1], ['pot', 50, 1], ['torch', 30, 2], ['rack', 70, 1], ['desk', 76, 1], ['seat', 60, 2], ['lantern', 30, 2], ['sack', 44, 2], ['rope', 36, 2], ['flag', 40, 1], ['box', 46, 2]]),
   volcano: [ // 火山の狩り場の絵(stage_volcano)+ deco_volcano(届いたら)
     { n: 'vv', img: 'town/v_vent', w: 96, wt: 2, solid: 26 }, { n: 'vc', img: 'town/v_crystal', w: 62, wt: 3, solid: 20 }, { n: 'vt', img: 'town/v_tree', w: 130, wt: 2, solid: 24 }, { n: 'vp', img: 'town/v_pebbles', w: 90, wt: 4, flat: 1 },
     ...L('volcano', [['ash', 56, 4], ['crack', 70, 3], ['obsidian', 40, 3], ['sulfur', 38, 2], ['bones', 60, 1], ['charlog', 86, 1], ['stump', 50, 1], ['steam', 56, 2], ['glowrock', 42, 2], ['pebbles', 40, 4], ['fire', 34, 2], ['weed', 40, 3]])],
+  orcfort: [ // オークの狩り場の絵(stage_orc)。木・斧の切り株・たき火・トーテムはぶつかり、モンスターの攻撃で壊れる(hunt.js の BREAKS)
+    { n: 'of_pine1', img: 'town/of_pine1', w: 150, wt: 2.5, solid: 22 }, { n: 'of_pine2', img: 'town/of_pine2', w: 165, wt: 2, solid: 22 }, { n: 'of_stump', img: 'town/of_stump', w: 96, wt: 1.2, solid: 26 },
+    { n: 'of_fire', img: 'town/of_fire', w: 92, wt: 1, solid: 30 }, { n: 'of_totem', img: 'town/of_totem', w: 54, wt: 1.2, solid: 14 }, { n: 'of_bones', img: 'town/of_bones', w: 120, wt: 1.5, flat: 1 }],
   orc: L('orc', [['mushroom', 32, 3], ['fern', 54, 4], ['bones', 56, 2], ['arrows', 40, 2], ['ashes', 60, 1], ['axe', 56, 1], ['skull', 34, 1], ['mossrock', 50, 3], ['logs', 84, 1], ['mud', 70, 2], ['roots', 66, 2], ['totem', 40, 1]]),
   wolf: L('wolf', [['glowshroom', 34, 4], ['flower', 40, 3], ['fern', 54, 4], ['mossrock', 50, 3], ['roots', 66, 2], ['leaves', 54, 3], ['fireflies', 50, 2], ['web', 50, 1], ['bones', 56, 1], ['stump', 50, 2], ['mistpool', 76, 1], ['clawrock', 50, 1]]),
   knight: L('knight', [['bricks', 56, 4], ['tile', 60, 3], ['sword', 34, 2], ['shield', 46, 1], ['helmet', 34, 1], ['weeds', 44, 4], ['ivy', 60, 2], ['candles', 34, 2], ['grave', 44, 1], ['skull', 30, 1], ['armor', 60, 1], ['chains', 50, 1]]),
