@@ -60,6 +60,11 @@
   ポーズ: torso(前かがみ)・head・nArm/nElb(手前の腕)・cArm/cElb(棍棒の腕。2.5くらいで頭の上。3を超えると棍棒が背中側に回るので使わない)・club・fLeg/bLeg・cape。
   技は hunt.js の orcStep/chooseOrc: 振り下ろし oslam・なぎ払い osweep・三連打ち ocombo・肩当て突進 otackle・跳躍叩きつけ oleap・雄叫び、必殺は大旋風 ospin・大地砕き oquake(衝撃波2回)。どれも持ち主の希望で「わざとらしいほど大振り」(振りかぶって震えながら止まる→一気に振る→余韻)。
   素材 MAT.o*(厚皮・大牙・首飾り・棍棒のかけら・毛皮・戦化粧の壺・金勲章)、武器は段階5「豪牙」(毒)、防具シリーズ5「豪牙」、部位破壊は頭(牙)・棍棒・肩の骨飾り(毛皮)。狩り場 STAGES.orc は森のとりで(持ち主の stage_orc: 地面 floor_orc、上は木の柵 of_fence と門 of_gate、まわりは針葉樹 of_pine1/2(drawPine)、端に小屋 of_hut・見張り台 of_tower・骨の山 of_bonepile、散らす物は deco.js の orcfort。木・斧の切り株・たき火・トーテム・見張り台はぶつかり、モンスターの攻撃で壊れる: BREAKS)。白い背景の絵は tools/cut_props.py で白を抜いて切る。
+- js/wolf.js: 影狼の描画と動き(wolfPose)。元絵 tools/cuts/wolf_A.png(壊れた姿 wolf_B.png: たてがみの影が消え、しっぽが短い)を tools/cuts/wolf.json で19部品(胴・首・頭・あご・しっぽ3節・脚は4本×3つ)に切った assets/wolf。
+  ポーズ: pitch(前かがみ、− で後ろ足立ち)・neck・head・jaw(口。開きは控えめ)・tail/tw・fN/fF/bN/bF(脚)・fade(影に溶ける)。大きさ SC .3。
+  技は hunt.js の wolfStep/chooseWolf: 噛みつき突進 wbite・爪の二連撃 wclaw・尾払い wtail・跳びかかり wpounce・影走り wdash(3回駆け抜ける: wolfRun)・影の牙 wfang(足元から3回)・遠吠え、必殺は影月連牙 wmoon(5回駆け抜ける)・黒月墜とし weclipse(真上から3回落ちる)。鳴き声は se_howl。
+  素材 MAT.w*(黒毛皮・牙・鉤爪・影のたてがみ・尾・紫眼・影月の宝玉)、武器は段階6「影狼」(麻痺)、防具シリーズ6「影牙」、部位破壊は頭・影のたてがみ・尾。
+  狩り場 STAGES.wolf は月夜の森(持ち主の stage_wolf: 地面 floor_wolf、月明かりの所 floor_wolf2、まわりの木 drawWolfTree、ほこら wf_shrine、散らす物は deco.js の wolfwood と wolf)。木はモンスターの攻撃で倒れる。
 - js/rig.js: 全身1枚から切り分けたモンスターの部品(tools/cut_monster.py が作る rig.js)を関節の角度で描く。切り分けは docs/monster_cut.md の「道具」。
 - js/hunt.js の MDEF: モンスターごとの描き方・当たり判定・部位・呼び名・必殺技の名前。新しいモンスターはここに足し、choose と upM に攻撃を足す。
 - js/sprites.js: キャラとゴーレムの描画。キャラは部品(顔・髪4枚・防具・武器)を関節の角度で動かす。
@@ -88,12 +93,13 @@
 ## 残っている作業
 - 紅蓮竜は完成(クエスト・素材7種・武器8種(段階4)・防具(シリーズ4)・図鑑。絵は元絵1枚から切り分けて組み直し済み)。
 - オーク族長は完成(クエスト通常/上級・素材7種・武器8種(段階5)・防具(シリーズ5)・図鑑)。
-- ほかのモンスター(影狼・堕ちた騎士)。1体ごとに docs/new_monster_checklist.md の全部(素材・武器・防具も)。画像は発注リストに入れてある。
+- 影狼は完成(クエスト通常/上級・素材7種・武器8種(段階6)・防具(シリーズ6)・図鑑・狩り場)。
+- ほかのモンスター(堕ちた騎士)。1体ごとに docs/new_monster_checklist.md の全部(素材・武器・防具も)。画像は発注リストに入れてある。
 - 届いた画像は入れ替え済み: エフェクト(assets/fx、core.js の spr/fxs で描く)、画面の部品(assets/ui)、村の建物と人(assets/town, assets/npc)。
   岩(assets/rocks): 岩場・投げる岩・持ち上げる岩・倒した後の岩の山。ゴーレムが突進でぶつかった岩場は砕けて消える(breakRock、マルチは rockbreak で同期)。
   村の地面・道・小物(sheet_town2)とギルド酒場の中(sheet_hall)も入れ替え済み: 草地・石畳・床は pat() で敷き詰め(明るすぎるので DIMG で前もって暗くする。外の地面も草地にして余白を出さない)、道は road() で帯に並べる。木は forest() で村・農場の外側を囲む(中には生やさない)。宝箱は近づくと開く。依頼係は掲示板の右横のカウンターの奥。掲示板は通り抜けない(town.js solids)。
   地面のタイル(sheet_floor: floor_wood/grass/stone/field)はつなぎ目なしの絵。村・酒場・キャンプ・ゴーレムの狩り場で使う。古い地面の絵は seamless() で端を混ぜて使う。
-  地面の飾り(js/deco.js): 花・草むら・茂み・キノコ・小石・切り株などを村・農場・キャンプ・草原の狩り場に散らす(建物・道・話しかける所はよける)。絵は assets/town/deco_<名前>.png(発注リストの sheet_deco、名前は deco.js の DECO)。花や草の16個(sheet_deco)は入れ替え済み。土地ごとの飾り(DECO_SETS: farm(届いて入れ済み。woodpile の代わりにススキ pampas)・camp(届いて入れ済み。firewood の代わりに麦わらの束 straw)・volcano(届いて入れ済み)・orc(届いて入れ済み)・wolf・knight、絵は deco_<土地>_<名前>.png、発注リストの 12章)は届いたら切って置くだけで出る。土地を足すたびに DECO_SETS と発注リストに足す。clover・leaves・puddle は平たいので人より下に描く。茂み・切り株・丸太はぶつかる(solid)。
+  地面の飾り(js/deco.js): 花・草むら・茂み・キノコ・小石・切り株などを村・農場・キャンプ・草原の狩り場に散らす(建物・道・話しかける所はよける)。絵は assets/town/deco_<名前>.png(発注リストの sheet_deco、名前は deco.js の DECO)。花や草の16個(sheet_deco)は入れ替え済み。土地ごとの飾り(DECO_SETS: farm(届いて入れ済み。woodpile の代わりにススキ pampas)・camp(届いて入れ済み。firewood の代わりに麦わらの束 straw)・volcano(届いて入れ済み)・orc(届いて入れ済み)・wolf(届いて入れ済み)・knight、絵は deco_<土地>_<名前>.png、発注リストの 12章)は届いたら切って置くだけで出る。土地を足すたびに DECO_SETS と発注リストに足す。clover・leaves・puddle は平たいので人より下に描く。茂み・切り株・丸太はぶつかる(solid)。
   クエスト開始の音は se_queststart(持ち主の電車のクラクションを音の高さ・速さ2倍に)。
   ポーション類を飲む音は se_drink(持ち主の飲む音を2倍速)。飲み終わって回復したら se_heal(ヒール魔法も)。強化系の飲み物(アタック・ディフェンス・スタミナ)は se_buff(ローグアセントの se_bup を2倍速、姉妹作と同じ)。
   溜めの音は se_charge(持ち主の和太鼓を音を低く・3倍速。段階が上がると少し高く)。合成の音はもう使っていない(全部ファイル)。火球は se_cast、投げ槍は se_bigswing。

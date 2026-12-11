@@ -830,3 +830,4 @@ export function golemHitParts(m) {
 // ほかのモンスター
 export { drawDragon, dragonHitParts, DRAGON_PARTS, dragonMouth } from './dragon.js';
 export { drawOrc, orcHitParts, ORC_PARTS, orcClubTip } from './orc.js';
+export { drawWolf, wolfHitParts, WOLF_PARTS, wolfMouth } from './wolf.js';

@@ -27,6 +27,12 @@ MONS = {
     ['三連打ち', 'atk', 'ocombo', 0, 2.4], ['肩当て突進', 'atk', 'otackle', 0, 2.4], ['跳躍叩きつけ', 'atk', 'oleap', 0, 2.35],
     ['大旋風', 'atk', 'ospin', 0, 4.2], ['大地砕き', 'atk', 'oquake', 0, 3.6],
   ] + COMMON_TAIL],
+  'wolf': ['drawWolf', [
+    ['待機', 'idle', None, 0, 2.6], ['走り', 'walk', None, 0, 8.5],
+    ['遠吠え', 'atk', 'roar', 0, 2.1], ['噛みつき突進', 'atk', 'wbite', 0, 1.4], ['爪の二連撃', 'atk', 'wclaw', 0, 1.75],
+    ['尾払い', 'atk', 'wtail', 0, 1.45], ['跳びかかり', 'atk', 'wpounce', 0, 1.8], ['影走り', 'atk', 'wdash', 0, 3.7],
+    ['影の牙', 'atk', 'wfang', 0, 3.0], ['影月連牙', 'atk', 'wmoon', 0, 5.8], ['黒月墜とし', 'atk', 'weclipse', 0, 4.9],
+  ] + COMMON_TAIL],
 }
 DRAW, ROWS = MONS[MID]
 CW, CH, LW, PER = (150, 205, 120, 5) if MID == 'golem' else (230, 230, 120, 5)

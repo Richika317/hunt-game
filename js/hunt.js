@@ -3,11 +3,12 @@
 // 自分のハンターの当たり判定は各自のブラウザで行う。
 import { $, ctx, TAU, YS, V, cl, ad, ell, fmt, seeded, inp, running, K, say, clearLog, FX, resetFX, burst, num, stepFX,
   drawFXGround, drawFXAir, drawFXLines, follow, beginWorld, view, nameTag, bubble, gfx, spr, fxs, cachedImg } from './core.js';
-import { drawHunter, drawGolem, golemHitParts, GOLEM_PARTS, drawWeapon, drawDragon, dragonHitParts, DRAGON_PARTS, dragonMouth, drawOrc, orcHitParts, ORC_PARTS } from './sprites.js';
+import { drawHunter, drawGolem, golemHitParts, GOLEM_PARTS, drawWeapon, drawDragon, dragonHitParts, DRAGON_PARTS, dragonMouth, drawOrc, orcHitParts, ORC_PARTS, drawWolf, wolfHitParts, WOLF_PARTS } from './sprites.js';
 // モンスターごとの描き方・当たり判定・部位・呼び名(体の型の仕組み)。新しいモンスターはここに足す
 const MDEF = {
   golem: { draw: drawGolem, hit: golemHitParts, parts: GOLEM_PARTS, name: 'ゴーレム', r: 52, tailR: [175, 140], ult: { meteor: '必殺 岩石大噴火', cata: '必殺 地脈崩壊' } },
   orc: { draw: drawOrc, hit: orcHitParts, parts: ORC_PARTS, name: 'オーク族長', r: 50, tailR: [190, 160], ult: { ospin: '必殺 大旋風', oquake: '必殺 大地砕き' } },
+  wolf: { draw: drawWolf, hit: wolfHitParts, parts: WOLF_PARTS, name: '影狼', r: 62, tailR: [260, 200], ult: { wmoon: '必殺 影月連牙', weclipse: '必殺 黒月墜とし' } },
   dragon: { draw: drawDragon, hit: dragonHitParts, parts: DRAGON_PARTS, name: '紅蓮竜', r: 72, tailR: [210, 160], fire: 1, ult: { meteor: '必殺 紅蓮流星', cata: '必殺 紅蓮爆炎' } },
 };
 const MD = () => MDEF[MON.id] || MDEF.golem;
@@ -27,6 +28,7 @@ const CW = 1200, CH = 760, CAMP_SPAWN = { x: 600, y: 470 }, CAMP_CHEST = { x: 52
 // 狩り場はモンスターごと(地面・置物・まわり)。golem: 岩場の草原 / dragon: 火山
 const STAGES = {
   golem: { k: 'field', deco: ['meadow'], base: '#6c8a3c', tile: 'floor_field', tsc: .45, rocks: 1, tufts: 1, border: 'tree', map: '#55722f' },
+  wolf: { k: 'wolf', deco: ['wolf', 'wolfwood'], base: '#1e2430', tile: 'floor_wolf', tsc: .5, rocks: 0, border: 'wolfwood', map: '#2a3040' }, // 月夜の森(持ち主の stage_wolf)
   orc: { k: 'orc', deco: ['meadow', 'orc', 'orcfort'], base: '#5a4a2a', tile: 'floor_orc', tsc: .5, rocks: 0, border: 'pine', map: '#4a4a28' }, // 森のとりで(持ち主の stage_orc)
   dragon: { k: 'volcano', deco: ['volcano'], tile: 'floor_volcano', tsc: .5, base: '#2c201c', rocks: 0, lava: 1, border: 'crag', map: '#3a2a24' },
 };
@@ -66,6 +68,7 @@ export function startHunt(o) {
   trees = [];
   for (let x = -20; x <= W + 20; x += 70) trees.push({ x: x + rnd() * 20, y: -20 + rnd() * 30, r: 46 + rnd() * 20 }, { x: x + rnd() * 20, y: H + 20 - rnd() * 30, r: 46 + rnd() * 20 });
   for (let y = 50; y <= H - 50; y += 70) trees.push({ x: -20 + rnd() * 30, y: y + rnd() * 20, r: 46 + rnd() * 20 }); for (let y = 50; y <= H - 50; y += 70) trees.push( { x: W + 20 - rnd() * 30, y: y + rnd() * 20, r: 46 + rnd() * 20 });
+  if (STG.k === 'wolf') { const [x, y] = [W - 320, 230]; fieldDeco = fieldDeco.filter(o => Math.hypot(o.x - x, o.y - y) > 110); fieldDeco.push({ d: { n: 'wf_shrine', img: 'town/wf_shrine', w: 170, solid: 50 }, x, y, s: 1 }); } // 森の奥の古いほこら
   if (STG.k === 'orc') { // オークのとりで: 上は木の柵と門、まわりは針葉樹。小屋・見張り台・骨の山を端に置く
     trees = trees.filter(t => t.y > 60); for (let x = 40, k = 0; x <= W + 60; x += 168, k++) trees.push({ x, y: -6, r: 60, fence: Math.abs(x - W / 2) < 90 ? 'of_gate' : 'of_fence' });
     const big = [['of_hut', 250, 70, 300, 210], ['of_tower', 160, 46, W - 280, 230], ['of_hut', 240, 68, W - 340, H - 170], ['of_bonepile', 140, 40, W / 2 + 260, H - 150], ['of_tower', 150, 44, 420, H - 160]];
@@ -720,10 +723,10 @@ function applyHit(k, d, lv, sk, from, pd, sv) {
 }
 function stagger(t) { if (M.mode === 'dead') return; M.mode = 'flinch'; M.t = t; M.atk = null; sfx('flinch'); }
 function matk(k) { M.mode = 'atk'; M.atk = { k, t: 0, done: 0 }; M.atkId++; monSound(k); }
-const ULT_NAME = { meteor: 1, cata: 1, dsky: 1, dnova: 1, ospin: 1, oquake: 1 }; // 必殺技(名前はモンスターごと: MD().ult)
+const ULT_NAME = { meteor: 1, cata: 1, dsky: 1, dnova: 1, ospin: 1, oquake: 1, wmoon: 1, weclipse: 1 }; // 必殺技(名前はモンスターごと: MD().ult)
 // 攻撃の始まりの声(ホストもほかの人も鳴らす)
 // 必殺技は名前を出さず、声と赤い範囲で知らせる
-function monSound(k) { if (ULT_NAME[k]) { sfx('enrage'); return; } if (k === 'roar') { if (M.enr > 27) sfx('enrage'); } else if (k !== 'jab') sfx('grunt'); }
+function monSound(k) { if (ULT_NAME[k]) { sfx(MON.id === 'wolf' ? 'howl' : 'enrage'); return; } if (k === 'roar' && MON.id === 'wolf') sfx('howl'); else if (k === 'roar') { if (M.enr > 27) sfx('enrage'); } else if (k !== 'jab') sfx('grunt'); }
 
 // 自分のハンターが攻撃を受ける
 function hurt(d, kb, sx, sy) {
@@ -994,6 +997,7 @@ function endA() { M.mode = 'idle'; M.atk = null; M.t = (M.enr > 0 ? .35 : .8) + 
 function choose(d, toP) {
   if (MON.id === 'dragon') return chooseDragon(d, toP);
   if (MON.id === 'orc') return chooseOrc(d, toP);
+  if (MON.id === 'wolf') return chooseWolf(d, toP);
   const r = Math.random(), fac = Math.abs(ad(toP, M.a)) < .7;
   // 必殺技: 怒っていて体力が減ってきたら(45秒に1回まで。体力半分を切った最初は必ず)
   if (M.enr > 0 && M.hp < M.max * .7 && G.time - (M.ultT ?? -99) > 45 && (M.hp < M.max * .5 && !M.ultDone || Math.random() < .25)) {
@@ -1064,6 +1068,92 @@ function orcStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
       if (!A.done) { A.done = 1; strike('slam', p.x, p.y, 200 * AR); impact(p.x, p.y, 3); FX.shake = 22; FX.flash = .3; fxs('explode', p.x, p.y, 40, 380, .7, { pop: 1, add: 0, hold: .45 }); }
       A.n = A.n || 0; for (const [i, at, r] of [[1, .45, 360], [2, .9, 540]]) if (A.n < i && t >= T + at) { A.n = i; strike('ring', M.x, M.y, r * AR * .6); FX.rings.push({ x: M.x, y: M.y, t: 0, R: r * AR * .6, l: .5, c: '#c8a070', w: 18 }); FX.shake = 12; sfx('crash'); }
       if (t > T + 1.6) endA(); }
+    return true;
+  }
+  return false;
+}
+// 影狼の攻撃の選び方: 近くは噛みつき突進・爪の二連撃・尾払い(後ろ)、中くらいは跳びかかりと影の牙、遠くは影走りと跳びかかり
+function chooseWolf(d, toP) {
+  const r = Math.random(), back = Math.abs(ad(toP, M.a)) > 1.9;
+  if (M.enr > 0 && M.hp < M.max * .7 && G.time - (M.ultT ?? -99) > 45 && (M.hp < M.max * .5 && !M.ultDone || Math.random() < .25)) { M.ultT = G.time; M.ultDone = 1; matk(Math.random() < .5 ? 'wmoon' : 'weclipse'); return; }
+  if (back && d < 280) { matk('wtail'); return; }
+  if (d < 240) { if (r < .35) matk('wbite'); else if (r < .7) matk('wclaw'); else if (r < .85) matk('wtail'); else { M.mode = 'move'; M.t = .4; } }
+  else if (d < 560) { if (r < .35) matk('wpounce'); else if (r < .55) matk('wfang'); else if (r < .75) matk('wbite'); else if (r < .9) matk('wdash'); else { M.mode = 'move'; M.t = .8; } }
+  else { if (r < .45) matk('wdash'); else if (r < .75) matk('wpounce'); else if (r < .88) matk('wfang'); else { M.mode = 'move'; M.t = 1.2; } }
+}
+// 影走り・影月連牙の1回分: ねらいを定めて(aim 秒)、まっすぐ駆け抜ける(当たると吹き飛ぶ)。A.dir / A.lx,ly は予告に使う
+function wolfRun(A, t, dt, per, aim, spd, toP, tx, ty, turn) {
+  const i = Math.floor(t / per), u = t - i * per;
+  if (A.ri !== i) { A.ri = i; A.ct = 0; }
+  if (u < aim) { // ねらう: 少し回り込んでから向き直る。2回目からは今いる所からハンターへ
+    turn(toP, 9); A.dir = M.a; const L = Math.max(380, Math.hypot(tx - M.x, ty - M.y) + 220); A.lx = M.x + Math.cos(M.a) * L; A.ly = M.y + Math.sin(M.a) * L; A.len = L;
+  } else { M.a = A.dir; M.x = cl(M.x + Math.cos(M.a) * spd * dt, 80, W - 80); M.y = cl(M.y + Math.sin(M.a) * spd * dt, 80, H - 80); M.legT += dt * spd / 40; M.moving = true;
+    A.ct -= dt; if (A.ct <= 0) { A.ct = .07; strike('claw', M.x + Math.cos(M.a) * 60, M.y + Math.sin(M.a) * 60, 70 * AR); }
+    if (Math.random() < dt * 30) fxs('db_smoke', M.x, M.y, 40, 140, .5, { add: 0, alpha: .6, grow: .4 }); }
+}
+// 影狼だけの技の進み方(ホストが計算)。扱った技なら true
+function wolfStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
+  const k = A.k, t = A.t, front = r => ({ x: M.x + Math.cos(M.a) * r, y: M.y + Math.sin(M.a) * r });
+  if (k === 'wbite') { // 噛みつき突進: 身を引いてから一気に踏み込んで噛む
+    const T = .55 * w;
+    if (t < T) turn(toP, 4 * f);
+    else { if (t < T + .2) fwd(1100); if (!A.done && t >= T + .15) { A.done = 1; const p = front(180); strike('claw', p.x, p.y, 90 * AR); sfx('heavy'); fxs('db_burst', p.x, p.y, 70, 150, .3, { pop: 1, hold: .3 }); } if (t > T + .8) endA(); }
+    return true;
+  }
+  if (k === 'wclaw') { // 爪の二連撃: 立ち上がって前を2回引き裂く
+    const T = .7 * w;
+    if (t < T) turn(toP, 3.5 * f);
+    else { A.n = A.n || 0; for (const [i, at] of [[1, 0], [2, .4]]) if (A.n < i && t >= T + at) { A.n = i; fwd(1600); strike('tailsw', M.x, M.y, 190 * AR, M.a); FX.shake = 8; sfx('bigswing'); const p = front(150); fxs('db_c', p.x, p.y, 70, 220, .3, { pop: 1, hold: .3, rot: Math.atan2(Math.sin(M.a) * YS, Math.cos(M.a)) + (i === 1 ? .6 : -.6) }); }
+      if (t > T + 1.0) endA(); }
+    return true;
+  }
+  if (k === 'wtail') { // 尾払い: 体ごと一回転して周りをなぎ払う
+    const T = .5 * w;
+    if (t < T) turn(toP, 1.5);
+    else { if (!A.done && t >= T + .2) { A.done = 1; strike('tail', M.x, M.y, MD().tailR[M.broken.tail ? 1 : 0] * AR); FX.shake = 7; sfx('bigswing'); for (let j = 0; j < 4; j++) fxs('dust' + (1 + j % 2), M.x + Math.cos(j * 1.57) * 170, M.y + Math.sin(j * 1.57) * 170, 20, 150, .6, { add: 0, grow: .5, hold: .2, alpha: .7 }); }
+      if (t > T + .9) endA(); }
+    return true;
+  }
+  if (k === 'wpounce') { // 跳びかかり: ハンターのいた所へ大きく跳んで落ちかかる
+    const T = .6 * w, J = .55;
+    if (t < T) { turn(toP, 4 * f); A.lx = cl(tx, 120, W - 120); A.ly = cl(ty, 120, H - 120); A.sx = M.x; A.sy = M.y; }
+    else if (t < T + J) { const u = (t - T) / J; M.x = A.sx + (A.lx - A.sx) * u; M.y = A.sy + (A.ly - A.sy) * u; M.jz = Math.sin(u * Math.PI) * 150; }
+    else { M.jz = 0; if (!A.done) { A.done = 1; strike('slam', A.lx, A.ly, 120 * AR); impact(A.lx, A.ly, 1.4); FX.shake = 14; } if (t > T + J + .6) endA(); }
+    return true;
+  }
+  if (k === 'wdash') { // 影走り: 影に沈んで、ハンターを3回駆け抜ける
+    const T = .8 * w;
+    if (t < T) turn(toP, 3);
+    else if (t < T + 2.4) wolfRun(A, t - T, dt, .8, .42, 1150, toP, tx, ty, turn);
+    else if (t > T + 2.9) endA();
+    return true;
+  }
+  if (k === 'wfang') { // 影の牙: 吠えて、ハンターの足元から影の牙を3回突き出す(.6秒の予告のあと)
+    const T = .7 * w;
+    if (t < T) turn(toP, 3);
+    else { A.n = A.n || 0;
+      for (let i = 0; i < 3; i++) { const at = T + .1 + i * .6; if (A.n === i && t >= at) { A.n = i + .5; A.lx = cl(tx, 80, W - 80); A.ly = cl(ty, 80, H - 80); fxs('db_smoke', A.lx, A.ly, 10, 160, .6, { add: 0, alpha: .5, g: 1 }); }
+        if (A.n === i + .5 && t >= at + .6) { A.n = i + 1; strike('claw', A.lx, A.ly, 95 * AR); FX.shake = 9; sfx('pierce'); fxs('db_burst', A.lx, A.ly, 60, 200, .4, { pop: 1, hold: .35 }); fxs('db_shadow', A.lx, A.ly, 70, 170, .5, { pop: 1, hold: .4 }); } }
+      if (t > T + 2.3) endA(); }
+    return true;
+  }
+  if (k === 'wmoon') { // 必殺 影月連牙: 影に溶け、ハンターを5回、四方から駆け抜ける
+    const T = 1.4;
+    if (t < T) { turn(toP, 2); if (t > .9 && !A.done) { A.done = 1; FX.flash = .25; FX.shake = 10; } }
+    else if (t < T + 3.75) wolfRun(A, t - T, dt, .75, .4, 1350, toP, tx, ty, turn);
+    else if (t > T + 4.3) endA();
+    return true;
+  }
+  if (k === 'weclipse') { // 必殺 黒月墜とし: 高く跳んで姿を消し、ハンターの真上から3回落ちてくる(最後は衝撃波)
+    const T = 1.2, per = 1.0;
+    if (t < T) turn(toP, 2);
+    else if (t < T + per * 3) { const i = Math.floor((t - T) / per), u = (t - T) - i * per;
+      if (A.ri !== i) { A.ri = i; A.lx = cl(tx, 120, W - 120); A.ly = cl(ty, 120, H - 120); A.sx = M.x; A.sy = M.y; }
+      if (u < .6) { M.jz = Math.min(600, u / .2 * 600); if (u > .2) { A.lx += (cl(tx, 120, W - 120) - A.lx) * Math.min(1, dt * 2.5); A.ly += (cl(ty, 120, H - 120) - A.ly) * Math.min(1, dt * 2.5); M.x = A.lx; M.y = A.ly; turn(toP, 4); } }
+      else if (u < .75) { M.x = A.lx; M.y = A.ly; M.jz = 600 * (1 - (u - .6) / .15); }
+      else { M.jz = 0; if (A.hi !== i) { A.hi = i; const big = i === 2; strike('slam', A.lx, A.ly, (big ? 170 : 130) * AR); impact(A.lx, A.ly, big ? 2.4 : 1.6); FX.shake = big ? 22 : 14; sfx('crash');
+          if (big) { strike('ring', A.lx, A.ly, 300 * AR * .6); FX.rings.push({ x: A.lx, y: A.ly, t: 0, R: 300 * AR * .6, l: .5, c: '#a060ff', w: 18 }); FX.flash = .3; } } } }
+    else { M.jz = 0; if (t > T + per * 3 + .6) endA(); }
     return true;
   }
   return false;
@@ -1170,12 +1260,13 @@ function upM(dt) {
   else if (M.mode === 'idle') {
     if (!M.seen || !T) { M.t -= dt; if (M.t <= 0) { M.wa = Math.random() * TAU; M.t = 2 + Math.random() * 2; } turn(M.wa, 1); fwd(45); if (!M.seen && T && d < 460) { M.seen = 1; matk('roar'); } }
     else { turn(toP, 2 * f); M.t -= dt; if (M.t <= 0) choose(d, toP); }
-  } else if (M.mode === 'move') { turn(toP, 2.4 * f); fwd(140 * sp); M.t -= dt; if (d < 160 || M.t <= 0) choose(d, toP); }
+  } else if (M.mode === 'move') { turn(toP, 2.4 * f * (MON.id === 'wolf' ? 1.5 : 1)); fwd((MON.id === 'wolf' ? 240 : 140) * sp); M.t -= dt; if (d < 160 || M.t <= 0) choose(d, toP); } // 影狼は速く走る
   else if (M.mode === 'atk') {
     const A = M.atk; A.t += dt;
     if (A.k === 'roar') { if (A.t > .8 && !A.done) { A.done = 1; FX.rings.push({ x: M.x, y: M.y, t: 0 }); FX.shake = 8; strike('roar', M.x, M.y, 0); } if (A.t > 2.1) endA(); }
     else if (MON.id === 'dragon' && dragonStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 竜だけの技 */ }
     else if (MON.id === 'orc' && orcStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* オーク族長だけの技 */ }
+    else if (MON.id === 'wolf' && wolfStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 影狼だけの技 */ }
     else if (A.k === 'bite') {
       const t0 = .6 * w;
       if (A.t < t0) turn(toP, 3 * f);
@@ -1348,7 +1439,7 @@ export function stepHunt(dt) {
   follow(P.x, P.y, P.zone === 'camp' ? CW : W, P.zone === 'camp' ? CH : H);
 }
 // 火山の結晶と枯れ木: ぶつかる。モンスターの攻撃(当たる範囲・落ちてくる岩や火の玉・体当たり)で砕けてなくなる
-const WOODC = ['#4a3220', '#9a6a3a', '#6a4a2a'], BREAKS = { vc: ['#ff5a4a', '#ffb0a0', '#ff6a5a'], vt: ['#3a2a20', '#8a5a3a', '#5a4030'], of_pine1: ['#2e4a22', '#6a4a2a', '#3e5a2a'], of_pine2: ['#2e4a22', '#6a4a2a', '#3e5a2a'], of_stump: WOODC, of_totem: WOODC, of_tower: WOODC, of_fire: ['#ff8a2a', '#ffd060', '#8a8478'], volcano_obsidian: ['#2a2230', '#6a5a7a', '#3a3040'], volcano_sulfur: ['#e8d020', '#fff27a', '#c8b010'], volcano_glowrock: ['#3a2a24', '#ff7a2a', '#5a3a2a'] }; // 鉱石(結晶・黒曜石・硫黄・溶岩石)はぶつからないが、攻撃で壊れる
+const WOODC = ['#4a3220', '#9a6a3a', '#6a4a2a'], BREAKS = { vc: ['#ff5a4a', '#ffb0a0', '#ff6a5a'], vt: ['#3a2a20', '#8a5a3a', '#5a4030'], of_pine1: ['#2e4a22', '#6a4a2a', '#3e5a2a'], of_pine2: ['#2e4a22', '#6a4a2a', '#3e5a2a'], of_stump: WOODC, of_totem: WOODC, of_tower: WOODC, wf_tree1: WOODC, wf_tree2: WOODC, wf_bluetree: ['#3a4a8a', '#6a7ac8', '#4a3a3a'], of_fire: ['#ff8a2a', '#ffd060', '#8a8478'], volcano_obsidian: ['#2a2230', '#6a5a7a', '#3a3040'], volcano_sulfur: ['#e8d020', '#fff27a', '#c8b010'], volcano_glowrock: ['#3a2a24', '#ff7a2a', '#5a3a2a'] }; // 鉱石(結晶・黒曜石・硫黄・溶岩石)はぶつからないが、攻撃で壊れる
 const ORES = { vc: 1, volcano_obsidian: 1, volcano_sulfur: 1, volcano_glowrock: 1 }; // 壊れる飾り: 結晶・枯れ木(かけらの色)
 function crystalHit(r, x, y, a, half) {
   if (!r) return;
@@ -1458,6 +1549,15 @@ function drawTelegraph(now) {
   else if (A.k === 'ospin' && t < 3.5) tele(ovl(M.x, M.y, 190 * AR), t < 1.3 ? t / 1.3 : ((t - 1.3) % .4) / .4, .25);
   else if (A.k === 'oquake' && t < 2.9) { if (t < 2.0) tele(ovl(M.x + c * 80, M.y + s * 80, 200 * AR), t / 2.0, .3);
     for (const [at, r] of [[2.45, 360], [2.9, 540]]) { if (t > at) continue; const R2 = r * AR * .6; tele(k => { ctx.ellipse(M.x, M.y * YS, (R2 + 70) * k, (R2 + 70) * k * YS, 0, 0, TAU); if (k === 1) ctx.ellipse(M.x, M.y * YS, Math.max(1, R2 - 70), Math.max(1, R2 - 70) * YS, 0, 0, TAU, true); }, t / at, .25); } }
+  // 影狼
+  else if (A.k === 'wbite' && t < .55 * w + .15) tele(ovl(M.x + c * (A.t < .55 * w ? 180 + 165 : 180), M.y + s * (A.t < .55 * w ? 180 + 165 : 180), 90 * AR), t / (.55 * w + .15));
+  else if (A.k === 'wclaw' && t < .7 * w + .4) { rot(M.a); tele(sect(0, 190 * AR, -1.35, 1.35), t < .7 * w ? t / (.7 * w) : (t - .7 * w) / .4); }
+  else if (A.k === 'wtail' && t < .5 * w + .2) tele(ovl(M.x, M.y, MD().tailR[M.broken.tail ? 1 : 0] * AR), t / (.5 * w + .2));
+  else if (A.k === 'wpounce' && A.lx != null && t < .6 * w + .55) tele(ovl(A.lx, A.ly, 120 * AR), t / (.6 * w + .55));
+  else if ((A.k === 'wdash' || A.k === 'wmoon') && A.lx != null) { const T = A.k === 'wmoon' ? 1.4 : .8 * w, per = A.k === 'wmoon' ? .75 : .8, n = A.k === 'wmoon' ? 5 : 3, aim = A.k === 'wmoon' ? .4 : .42, u = (t - T) % per;
+    if (t > T && t < T + per * n && u < aim) { const L = Math.hypot(A.lx - M.x, A.ly - M.y), an = Math.atan2(A.ly - M.y, A.lx - M.x); rot(an); tele(k => ctx.rect(0, -70, L * k, 140), u / aim, .3); } }
+  else if (A.k === 'wfang' && A.lx != null && t > .7 * w + .1 && t < .7 * w + 1.9) tele(ovl(A.lx, A.ly, 95 * AR), ((t - .7 * w - .1) % .6) / .6); // 3回とも .6秒の予告
+  else if (A.k === 'weclipse' && A.lx != null && t > 1.2 && t < 4.2) { const i = Math.floor((t - 1.2) / 1), u = (t - 1.2) - i; if (u < .75) tele(ovl(A.lx, A.ly, (i === 2 ? 170 : 130) * AR), u / .75, .3); }
   ctx.restore();
   // 「!」マーク(予備動作が始まったとき)
   if (A.k !== 'jab' && A.k !== 'roar' && A.t < .5) { const y = M.y * YS - 230 - (M.air ? 999 : 0); ctx.font = '400 34px "Dela Gothic One",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = '#5a0a04'; ctx.fillStyle = ULT_NAME[A.k] ? '#ffd35a' : '#ff4a2a'; ctx.strokeText('!', M.x, y); ctx.fillText('!', M.x, y); }
@@ -1486,7 +1586,7 @@ export function drawHunt() {
   else {
   for (const o of fieldDeco) if (!o.gone && o.x > vw.x - 80 && o.x < vw.x + vw.w + 80) list.push({ y: o.d.flat ? -1e5 : o.y - 30, d: () => drawDeco(o) }); // 花や草は足元より奥に描く(人が上に重なる)
   for (const o of rocks) list.push({ y: o.y, d: () => drawRock(o) });
-  for (const t of trees) if (t.x > vw.x - 120 && t.x < vw.x + vw.w + 120) list.push({ y: t.y, d: () => t.fence ? drawFence(t) : STG.border === 'crag' ? drawCrag(t) : STG.border === 'pine' ? drawPine(t) : drawTree(t) }); // 火山は黒い岩山
+  for (const t of trees) if (t.x > vw.x - 120 && t.x < vw.x + vw.w + 120) list.push({ y: t.y, d: () => t.fence ? drawFence(t) : STG.border === 'crag' ? drawCrag(t) : STG.border === 'pine' ? drawPine(t) : STG.border === 'wolfwood' ? drawWolfTree(t) : drawTree(t) }); // 火山は黒い岩山
   for (const d of G.drops) if (!d.got) list.push({ y: d.y, d: () => { const b = Math.sin(now / 250) * 3, y = d.y * YS;
     { const ic = cachedImg('assets/items/' + itemInfo(d.item).key + '.png'); if (ic) { // 壊した部位の素材の絵が光りながら落ちている
       ctx.fillStyle = 'rgba(255,220,90,' + (.25 + .2 * Math.sin(now / 200)) + ')'; ell(d.x, y, 30, 12); const w = 46, hh = w * ic.height / ic.width; ctx.drawImage(ic, d.x - w / 2, y - 14 - hh / 2 + b - 10, w, hh); return; } } ctx.fillStyle = '#8d8473'; ctx.strokeStyle = '#2f2a22'; ctx.lineWidth = 2; ell(d.x, y - 10 + b, 18, 11); ctx.stroke(); ctx.fillStyle = 'rgba(255,220,90,' + (.5 + .5 * Math.sin(now / 160)) + ')'; ell(d.x + 10, y - 24 + b, 3, 3); } });
@@ -1551,7 +1651,8 @@ function drawGround(vw, now, camp) {
     ctx.beginPath(); for (let x = 800; x <= CW + 160; x += 46) { const w = Math.sin(x * .021) * 10; ctx.ellipse(x, CAMP_EXIT.y + w, 64, 58 + Math.sin(x * .05) * 8, 0, 0, TAU); } ctx.fill(); // 狩り場へ続く道: 広場と同じ土で、ゆるく曲がった踏み跡
     ctx.restore(); return;
   }
-  ctx.fillStyle = (STG.tile && tpat(STG.tile, STG.tsc || .3, STG.k === 'volcano' ? 'brightness(.95)' : 'brightness(.82) saturate(.85)')) || STG.base; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = (STG.tile && tpat(STG.tile, STG.tsc || .3, STG.k === 'volcano' || STG.k === 'wolf' ? 'brightness(.95)' : 'brightness(.82) saturate(.85)')) || STG.base; ctx.fillRect(0, 0, W, H);
+  if (STG.k === 'wolf') { const mp = tpat('floor_wolf2', .5); if (mp) { ctx.fillStyle = mp; for (const [x, y, r] of [[W * .32, H * .42, 300], [W * .66, H * .62, 260], [W * .55, H * .22, 200]]) for (let i = 0; i < 4; i++) { ctx.globalAlpha = .28; ctx.beginPath(); ctx.ellipse(x, y, r * (1 - i * .18), r * .75 * (1 - i * .18), 0, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; } } // 月明かりの差す所(ふちをぼかす)
   if (STG.k === 'volcano') {
     if (!STG.tile) { ctx.fillStyle = 'rgba(70,52,44,.5)'; for (const p of patches) ell(p.x, p.y, p.rx, p.ry); } // 灰の積もった所(地面の絵が無いとき)
     ctx.restore();
@@ -1588,6 +1689,7 @@ function roadBand(x0, x1, y, w) {
 }
 // 火山のまわりの黒い岩山(仮の絵。発注リストの stage_volcano が届いたら入れ替える)
 // オークのとりでのまわり: 針葉樹と木の柵・門(持ち主の stage_orc)
+function drawWolfTree(t) { const n = ['wf_tree1', 'wf_bluetree', 'wf_tree2'][Math.floor(Math.abs(t.x * 7 + t.y * 13)) % 3], im = cachedImg('assets/town/' + n + '.png'); if (!im) return drawTree(t); const w = t.r * 3.4, h = w * im.height / im.width; ctx.save(); ctx.translate(t.x, t.y * YS + 8); if ((t.x + t.y) % 2 < 1) ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); } // 月夜の森のまわりの木
 function drawPine(t) { const n = Math.floor(Math.abs(t.x * 7 + t.y * 13)) % 3 ? 'of_pine1' : 'of_pine2', im = cachedImg('assets/town/' + n + '.png'); if (!im) return drawTree(t); const w = t.r * 3, h = w * im.height / im.width; ctx.save(); ctx.translate(t.x, t.y * YS + 8); if ((t.x + t.y) % 2 < 1) ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); }
 function drawFence(t) { const im = cachedImg('assets/town/' + t.fence + '.png'); if (!im) return; const w = t.fence === 'of_gate' ? 190 : 175, h = w * im.height / im.width; ctx.drawImage(im, t.x - w / 2, t.y * YS + 10 - h, w, h); }
 const CRAGS = ['v_crag1', 'v_crag2', 'v_wall'];
@@ -1619,7 +1721,7 @@ function campProps(list, now) {
   list.push({ y: CAMP_EXIT.y - 70, d: () => signTo(CW - 160, CAMP_EXIT.y - 70, '狩り場へ') });
 }
 function uiImg(n) { return cachedImg('assets/' + (n.includes('/') ? n : 'ui/' + n) + '.png'); }
-for (const n of ['floor_orc', 'of_fence', 'of_gate', 'of_hut', 'of_tower', 'of_bonepile', 'of_pine1', 'of_pine2', 'floor_volcano', 'v_lava1', 'v_lava2', 'v_crag1', 'v_crag2', 'v_wall', 'v_haze']) cachedImg('assets/town/' + n + '.png');
+for (const n of ['floor_wolf', 'floor_wolf2', 'wf_tree1', 'wf_tree2', 'wf_bluetree', 'wf_shrine', 'floor_orc', 'of_fence', 'of_gate', 'of_hut', 'of_tower', 'of_bonepile', 'of_pine1', 'of_pine2', 'floor_volcano', 'v_lava1', 'v_lava2', 'v_crag1', 'v_crag2', 'v_wall', 'v_haze']) cachedImg('assets/town/' + n + '.png');
 uiImg('map_frame'); uiImg('town/tree'); uiImg('town/camp'); uiImg('town/signpost'); uiImg('town/chest'); uiImg('town/chest_open'); uiImg('town/crates');
 const treeImg = () => uiImg('town/tree');
 

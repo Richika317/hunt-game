@@ -67,6 +67,27 @@ export const MONSTERS = {
     attacks: ['振り下ろし', 'なぎ払い', '三連打ち', '肩当て突進', '跳躍叩きつけ', '雄叫び', '大旋風', '大地砕き'],
     tips: '頭は斬・突がよく通る。火の属性が弱点で、眠りがよく効く。攻撃は大ぶりなので、振りかぶりを見てから横へ回り込もう。棍棒は硬いが壊せる。',
   },
+  wolf: {
+    id: 'wolf', name: '影狼', kind: '牙獣型', size: '大型', habitat: '月夜の森',
+    desc: '月の出る夜にだけ姿を見せる、巨大な黒い狼。背中から影のたてがみが炎のように立ちのぼり、紫の眼で獲物をとらえる。影にまぎれて消え、思いもよらない所から襲いかかる。',
+    hp: 3200,
+    parts: {
+      head: { name: '頭', hz: { cut: 72, pierce: 70, shot: 62, magic: 55 }, el: { fire: 15, water: 8, thunder: 22, ice: 10, dragon: 12 }, brk: 320,
+        reward: [{ item: MAT.wFang, p: 100 }, { item: MAT.wEye, p: 40 }], breakFx: '牙が欠ける' },
+      mane: { name: '影のたてがみ', hz: { cut: 55, pierce: 50, shot: 65, magic: 70 }, el: { fire: 25, water: 5, thunder: 18, ice: 8, dragon: 10 }, brk: 300,
+        reward: [{ item: MAT.wMane, p: 100 }], breakFx: 'たてがみの影が消える' },
+      tail: { name: '尾', hz: { cut: 60, pierce: 40, shot: 45, magic: 48 }, el: { fire: 18, water: 5, thunder: 15, ice: 8, dragon: 8 }, brk: 280,
+        reward: [{ item: MAT.wTail, p: 100 }], breakFx: 'しっぽが短く切れる' },
+      body: { name: '胴体', hz: { cut: 45, pierce: 45, shot: 42, magic: 45 }, el: { fire: 12, water: 5, thunder: 15, ice: 8, dragon: 8 } },
+    },
+    status: { poison: 3, para: 1, sleep: 2, stun: 2 },
+    rewards: [
+      { item: MAT.wHide, n: [2, 4], p: 100 }, { item: MAT.wFang, n: [1, 2], p: 75 }, { item: MAT.wClaw, n: [1, 2], p: 60 }, { item: MAT.wEye, n: [1, 1], p: 20 },
+      { item: MAT.wOrb, n: [1, 1], p: 6 },
+    ],
+    attacks: ['噛みつき突進', '爪の二連撃', '尾払い', '跳びかかり', '影走り', '影の牙', '遠吠え', '影月連牙', '黒月墜とし'],
+    tips: '雷の属性が弱点で、毒がよく効く。動きが速いので、攻撃のあとの着地や止まった瞬間をねらおう。影走りは赤い線の横へよけるとかわしやすい。',
+  },
   dragon: {
     id: 'dragon', name: '紅蓮竜', kind: '飛竜型', size: '大型', habitat: '火山のふもと',
     desc: '赤い鱗におおわれた大きな竜。口から炎を吐き、空から火の雨を降らせる。翼で飛び上がって急降下してくることもある。怒ると全身が赤く燃え上がる。',
