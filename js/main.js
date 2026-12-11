@@ -3,6 +3,7 @@ import * as S from './save.js';
 import { preloadImages } from './core.js';
 import { preloadAudio } from './audio.js';
 import { setEdge, EDGE_COLORS } from './core.js';
+import { cachedImg, spr } from './core.js';
 import { $, stage, cv, useCtx, gfx, resize, input, keys, vdown, vup, joy, say, tickLog, clearLog, esc, fmt, V, cam, YS } from './core.js';
 import { VERSION } from './version.js';
 import { drawHunter, drawGolem, drawDragon, drawOrc, drawWolf, drawKnight } from './sprites.js';
@@ -321,22 +322,43 @@ function ctrlPanel() {
   const ty = TYPES.find(t => t.id === ctrlType), list = CTRL[ctrlType], cur = list[ctrlSel] || list[0];
   const bk = (id) => { const b = settings.bind[id]; return b ? [b.key, b.alt].filter(Boolean).map(codeName).join(' / ') : ''; };
   show('<div class="shd"><h2>操作方法</h2><div class="tabs hub">' + TYPES.map(t => '<button class="tab' + (t.id === ctrlType ? ' on' : '') + '" data-ctype="' + t.id + '">' + wti(t.id) + t.name + '</button>').join('') + '</div><button class="btn sub2" data-act="close">閉じる</button></div>' +
-    '<div class="smwrap"><div class="pvcol"><canvas id="cpv" class="pv big" width="320" height="360" aria-label="技の動き"></canvas><p class="trial">' + esc(cur[0]) + ' : ' + esc(cur[1]) + '</p><p class="note">' + esc(ty.tip) + '</p></div>' +
+    '<div class="smwrap cwide"><div class="pvcol"><canvas id="cpv" class="pv big" width="600" height="380" aria-label="技の動き"></canvas><p class="trial">' + esc(cur[0]) + ' : ' + esc(cur[1]) + '</p><p class="note">' + esc(ty.tip) + '</p></div>' +
     '<div class="smlist"><p class="note">技を押すと、左でその動きをくり返し見られます</p><ul class="list ctrl">' + list.map(([k, n], i) => '<li class="gear' + (i === ctrlSel ? ' sel' : '') + '"><button class="cmv" data-cmove="' + i + '"><b>' + esc(k) + '</b><span>' + esc(n) + '</span></button></li>').join('') +
     '</ul><h3>どの武器でも</h3><ul class="list ctrl"><li class="gear"><div class="cmv"><b>' + esc(bk('roll') || 'スペース') + '</b><span>回避(出始めは無敵。合わせるとジャスト回避)</span></div></li><li class="gear"><div class="cmv"><b>左右を同時に長押し</b><span>奥義(技ゲージが満タンのとき)</span></div></li></ul></div></div>');
   ctrlAnim(cur[2]);
 }
+// 操作方法の動き: 樽を敵に見立てて、技が当たるところを見せる
+const CTRL_SPARK = { kt: 'kt_spark', db: 'db_spark', gs: 'gs_guard', ax: 'ax_guard', mg: 'mg_hit', bw: 'bw_hit', rp: 'rp_star', sp: 'sp_star' };
 function ctrlAnim(seq) {
   cancelAnimationFrame(ctrlRAF);
   const st = data().stats, own = st.owned.filter(id => id.startsWith(ctrlType) && gear(id)).sort().pop() || (ctrlType + '0');
   const g0 = gearOf(st); g0.w = own; g0.wl = st.lv[own] || 0; const look = lookOf(st.ap, g0);
   const parts = seq.map(([k, d, ex]) => ({ k, ex, d: d || Math.min(ACTS[k] && ACTS[k].dur < 99 ? ACTS[k].dur : 1.2, 2.5) })), total = parts.reduce((a, p) => a + p.d, 0) + .5, t0 = performance.now();
+  // 樽までの距離(近接は届く所、飛び道具は少し遠く)と、当たる時刻・威力
+  let reach = 0; for (const p of parts) { const a = ACTS[p.k] || {}; reach = Math.max(reach, a.proj || a.beam ? 135 : (a.rng || 0) * .75 + (a.lg || 0) * .5); }
+  const dist = Math.max(55, Math.min(135, reach || 80)), hits = [];
+  { let base = 0; for (const p of parts) { const a = ACTS[p.k] || {}, dm = a.dmg || a.proj && a.proj.dmg || a.beam && a.beam.dmg || a.cut && a.cut.dmg || 10, fly = a.proj ? dist / (a.proj.spd || 700) : 0;
+      let ts = a.hits || (a.hit != null ? [a.hit] : a.cut ? [(a.cut.t0 + a.cut.t1) / 2] : []);
+      if (a.every) { ts = []; for (let t = a.hit || 0; t < p.d; t += a.every) ts.push(t); }
+      for (const t of ts) if (t + fly < p.d + .3) hits.push({ t: base + t + fly, dm: Math.round(dm * (a.proj && a.proj.n || 1)) });
+      base += p.d; } }
   const step = () => {
     const c = $('cpv'); if (!c) return; ctrlRAF = requestAnimationFrame(step);
-    let t = ((performance.now() - t0) / 1000) % total, p = null; for (const q of parts) { if (t < q.d) { p = q; break; } t -= q.d; }
+    const T = ((performance.now() - t0) / 1000) % total; let t = T, p = null; for (const q of parts) { if (t < q.d) { p = q; break; } t -= q.d; }
     const gc = c.getContext('2d'), back = useCtx(gc); setEdge(settings.edge.me);
-    try { gc.clearRect(0, 0, c.width, c.height); gc.save(); gc.translate(c.width / 2 + 55, c.height - 24); gc.scale(2.4, 2.4);
-      drawHunter(0, 0, { face: -1, act: p ? { k: p.k, t, dur: p.d, lv: 0, ...(p.ex || {}) } : null, moving: false, walk: 0 }, look); gc.restore();
+    try { gc.clearRect(0, 0, c.width, c.height); gc.save(); const S = 2.2, hx = c.width / 2 + dist * S / 2 + 10; gc.translate(hx, c.height - 75); gc.scale(S, S);
+      // 樽(敵の代わり)
+      const bx = -dist, hit = hits.filter(h => T >= h.t && T - h.t < .5), last = hit.length ? hit[hit.length - 1] : null, ag = last ? T - last.t : 9, shake = ag < .18 ? Math.sin(ag * 90) * 4 * (1 - ag / .18) : 0;
+      gc.fillStyle = 'rgba(0,0,0,.3)'; gc.beginPath(); gc.ellipse(bx, 0, 24, 8, 0, 0, Math.PI * 2); gc.fill();
+      const bi = cachedImg('assets/town/barrel.png'); if (bi && bi.width) { const w = 50, h = w * bi.height / bi.width; gc.drawImage(bi, bx - w / 2 + shake, -h + 2, w, h);
+        if (ag < .12) { gc.save(); gc.globalAlpha = .55 * (1 - ag / .12); gc.globalCompositeOperation = 'lighter'; gc.drawImage(bi, bx - w / 2 + shake, -h + 2, w, h); gc.restore(); } }
+      drawHunter(0, 0, { face: -1, act: p ? { k: p.k, t, dur: p.d, lv: 0, ...(p.ex || {}) } : null, moving: false, walk: 0 }, look);
+      // 当たった火花と数字
+      for (const h of hit) { const u = T - h.t;
+        if (u < .3) spr(CTRL_SPARK[ctrlType] || 'hit', bx, -34, 46 * (1 + u * 1.5), { a: 1 - u / .3 });
+        gc.save(); gc.globalAlpha = Math.max(0, 1 - u / .5); gc.font = '900 15px "Zen Kaku Gothic New",sans-serif'; gc.textAlign = 'center'; gc.lineJoin = 'round';
+        const y = -64 - u * 40; gc.lineWidth = 5; gc.strokeStyle = '#fff'; gc.strokeText(h.dm, bx + 8, y); gc.lineWidth = 3; gc.strokeStyle = '#3a1a08'; gc.strokeText(h.dm, bx + 8, y); gc.fillStyle = '#ffd24a'; gc.fillText(h.dm, bx + 8, y); gc.restore(); }
+      gc.restore();
     } catch (e) { gc.restore?.(); } finally { back(); }
   };
   step();

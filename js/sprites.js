@@ -55,9 +55,11 @@ defKF('gsUp', [[0, { w: -3.8, lean: .3, hip: 5 }], [.3, { w: -5.2, ao: -.4, lean
   [.5, { w: -2.45, ao: .2, lean: -.06, chest: .14, hip: 1, head: .15, nT: .45, nS: -.25, fT: -.55, fS: -.1 }], [.72, { w: -1.75, ao: .1, lean: -.12, hip: 0 }], [1, { w: -2.35, ao: -.2, lean: .06, hip: 3, head: 0 }]]);
 defKF('gsCharge', [[0, { w: -.55, nU: .35, nF: 2.25, lean: -.06, chest: .1, hip: 6, nT: .55, nS: -.75, fT: -.45, fS: -.45, head: .05 }], [1, {}]]);
 defKF('axCharge', [[0, { w: -.45, nU: .4, nF: 2.2, lean: -.08, chest: .14, hip: 3, nT: .3, nS: -.25, fT: -.3, fS: -.15, head: .05 }], [1, {}]]);
-defKF('guard', [[0, { w: -1.62, nU: .9, nF: 1.1, fU: .7, fF: 1.2, lean: -.12, hip: 5, nT: .55, nS: -.55, fT: -.5, fS: -.35 }], [1, {}]]);
+// ガード: 武器を体の前に立てて受ける(大剣は刃先を下に向けて幅広い刃を盾にする、斧は柄を横にして刃を前に)
+defKF('guardGs', [[0, { w: -4.6, nU: .5, nF: 1.6, fU: .35, fF: 1.7, lean: .1, chest: -.05, hip: 8, nT: .6, nS: -.7, fT: -.55, fS: -.35, head: .12 }], [1, {}]]);
+defKF('guardAx', [[0, { w: -1.95, nU: .25, nF: 1.1, fU: .1, fF: 1.25, lean: .08, chest: -.04, hip: 8, nT: .6, nS: -.7, fT: -.55, fS: -.35, head: .14 }], [1, {}]]);
 // 相殺: 受けの構えから刃を突き出して弾き、そのまま斬り下ろす
-defKF('parry', [[0, { w: -1.62, nU: .9, nF: 1.1, fU: .7, fF: 1.2, lean: -.1, hip: 5 }], [.3, { w: -2.25, ao: -.2, lean: .1, wx: 5, hip: 4 }],
+defKF('parry', [[0, { w: -4.6, nU: .5, nF: 1.6, fU: .35, fF: 1.7, lean: .1, hip: 8 }], [.3, { w: -2.25, ao: -.2, lean: .1, wx: 5, hip: 4 }],
   [.5, { w: -3.8, lean: .45, hip: 7, ...LUNGE, wx: 6 }], [1, { w: -3.5, lean: .22, hip: 4, wx: 2 }]]);
 // 斧: 大きく後ろへ振りかぶって反り、全体重で地面に叩きつけ、少し止まる
 defKF('axSlam', [[0, { w: -2.0, lean: .05 }], [.36, { w: 1.0, nU: -2.85, nF: .45, lean: -.26, chest: .22, hip: 1, head: .12, nT: .2, nS: -.15, fT: -.35, fS: -.2 }],
@@ -253,7 +255,7 @@ function hunterPose(h, look) {
     if (an === 'axCharge' && A.mv) { const c = (h.walk || 0) * 8, s = Math.sin(c), co = Math.cos(c); p.nT = .45 * s + .1; p.fT = -.45 * s + .05; p.nS = -.15 - .6 * Math.max(0, co); p.fS = -.15 - .6 * Math.max(0, -co); p.hip = 2 + .8 * Math.abs(s); }
     return p;
   }
-  if (an === 'guard') { Object.assign(p, sampleKF('guard', 0)); if (A.brace > 0) { const b = Math.min(1, A.brace / .25), j = Math.sin(t / 18) * .03 * b; p.hip += 5 * b; p.lean += .18 * b; p.nT += .2 * b; p.nS -= .35 * b; p.fT -= .35 * b; p.fS = p.fS * (1 - b); p.wx -= 3 * b; p.w += j; p.head -= .1 * b; } return p; } // 受け止めたら腰を落として踏ん張る
+  if (an === 'guard') { Object.assign(p, sampleKF((look && look.w || '').startsWith('ax') ? 'guardAx' : 'guardGs', 0)); if (A.brace > 0) { const b = Math.min(1, A.brace / .25), j = Math.sin(t / 18) * .03 * b; p.hip += 5 * b; p.lean += .18 * b; p.nT += .2 * b; p.nS -= .35 * b; p.fT -= .35 * b; p.fS = p.fS * (1 - b); p.wx -= 3 * b; p.w += j; p.head -= .1 * b; } return p; } // 受け止めたら腰を落として踏ん張る
   if (an === 'stance') { Object.assign(p, sampleKF('stance', 0)); p.hip += Math.sin(t / 300) * .4; return p; }
   if (an === 'castUp') { Object.assign(p, sampleKF('castUp', Math.min(1, A.t / .3))); return p; }
   if (an === 'breath') { Object.assign(p, sampleKF('breath', 0)); p.wx = Math.sin(t / 30) * 1.2; return p; }

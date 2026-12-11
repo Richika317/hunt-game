@@ -569,3 +569,6 @@ img{-webkit-user-drag:none;user-drag:none}
 /* ダウン中の仲間: HPバーの上に白いふちの文字 */
 #party .pdown{position:absolute;right:8px;bottom:0;font-size:12px;font-weight:900;color:#e8241a;letter-spacing:.05em;text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff,0 -1px 0 #fff,0 1px 0 #fff,-1px 0 0 #fff,1px 0 0 #fff;animation:pdownB 1s ease-in-out infinite}
 @keyframes pdownB{50%{opacity:.6}}
+.smwrap.cwide{grid-template-columns:minmax(320px,46%) minmax(0,1fr)}
+.smwrap.cwide .pv.big{max-width:none}
+@media (max-width:700px){.smwrap.cwide{grid-template-columns:1fr}}
