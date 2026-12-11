@@ -409,3 +409,49 @@ main{height:100%;display:grid;place-items:center}
 .upd button.x{min-width:36px;padding:0;background:#ffffff1a;color:#f3ead6}
 .upd button:disabled{opacity:.6}
 @keyframes updin{from{opacity:0;transform:translateY(8px)}}
+
+/* 鍛冶屋: 左に自分(試し着)とくわしい情報、右に装備の一覧(絵つきのカード) */
+.smwrap{display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:16px;flex:none;height:calc(100vh / (var(--ui) * .8) - 190px);min-height:0;text-align:left}
+.smwrap>div{min-height:0;overflow:auto}
+.card .smwrap>.pvcol{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px}
+.smwrap .pv.big{width:100%;height:auto;max-height:38vh;object-fit:contain;margin:0}
+.trial{margin:0;text-align:center;font-weight:700;color:#ffe27a;font-size:13px}
+.sinfo{background:#0006;border:1px solid #5a4630;border-radius:12px;padding:10px 12px}
+.shead{display:flex;gap:10px;align-items:center}
+.shead>div{display:flex;flex-direction:column}
+.shead b{font-size:18px}.shead small{color:#cbbd9f;font-size:12px}
+.shead .gico{width:58px;height:58px}.shead .gico.w img{width:70px}
+.sdl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0 4px}
+.sdl dt{color:#cbbd9f}.sdl dd{margin:0;font-weight:700}
+.upv{color:#a8e090}.dnv{color:#ff9a8a}
+.sinfo h4{margin:8px 0 4px;font-size:14px;color:var(--acc)}
+.need{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.need li{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:8px;font-size:13px;padding:2px 6px;border-radius:6px;background:#0004}
+.need li.ok b{color:#a8e090}.need li.ng b{color:#ff9a8a}
+.need .ico{width:26px;height:26px}
+.need .gz{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:linear-gradient(#ffe27a,#c8901a);color:#2a1604;font-weight:700;font-size:12px}
+.sinfo .row{justify-content:flex-start;margin-top:8px;padding-top:0}
+.smlist .tabs{flex-wrap:wrap}
+.sgrid{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.scard{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:10px;align-items:center;width:100%;padding:8px 10px;border-radius:10px;background:#2a2318;border:2px solid #5a4630;color:#f3ead6}
+.scard:hover{border-color:#a8865a}
+.scard:focus-visible{outline:3px solid #ffe066}
+.scard.sel{border-color:#ffe066;background:#3e3016;box-shadow:0 0 10px #ffd23a88}
+.scard .gico{width:56px;height:56px}.scard .gico.w img{width:68px}
+.scard small{color:#cbbd9f;font-size:12px}
+.scard .st{align-self:flex-start;margin-top:3px;font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;background:#0006;color:#cbbd9f}
+.scard.eq .st{background:linear-gradient(#ffe27a,#e0a020);color:#2a1604}
+.scard.own .st{color:#a8e090;border:1px solid #a8e09066}
+.scard.can .st{background:#e0892a;color:#1a1209}
+.scard.ng{opacity:.75}
+@media (max-width:700px){.smwrap{grid-template-columns:1fr;height:auto}}
+.card .sgrid>li{background:none;border:0;padding:0}
+.card .need>li{border:0;background:#0004;padding:2px 6px}
+.smwrap{height:calc(100vh / (var(--ui) * .8) - 215px)}
+.smwrap .pv.big{max-height:30vh}
+.sdl{justify-content:start}
+.card ul.sgrid{display:grid;justify-content:stretch;margin:8px 0 0}
+.card ul.need{display:grid;grid-template-columns:1fr;justify-content:stretch;margin:0}
+.smlist .tabs{justify-content:flex-start}
+.sinfo .row{margin:8px 0 2px}
+.card ul.need{grid-template-columns:repeat(2,minmax(0,1fr))}

@@ -72,30 +72,42 @@ const canPay = c => Object.entries(c.cost).every(([k, n]) => have(k) >= n) && da
 const canMake = canPay;
 const refreshLook = () => { setTownLook(data().stats.ap, gearOf(data().stats), hname()); if (net) net.setLook({ name: hname(), ap: data().stats.ap, gear: gearOf(data().stats) }); };
 const isW = it => WEAPONS.includes(it);
+// 鍛冶屋: 左に自分(選んだ装備を試しに着せる)と選んだ装備のくわしい情報、右に装備の一覧(絵つき)
+let smithSel = null;
+const ELN = { fire: '火', water: '水', thunder: '雷', ice: '氷', dragon: '龍', poison: '毒', para: '麻痺', sleep: '睡眠' };
 function smithPanel() {
   const st = data().stats, tabs = [{ k: 'w', name: '武器' }, ...SLOTS];
   const list = smithTab === 'w' ? WEAPONS.filter(w => w.type === smithType) : ARMORS.filter(a => a.slot === smithTab);
   const ty = TYPES.find(x => x.id === smithType);
-  const row = it => {
-    const own = st.owned.includes(it.id), lv = st.lv[it.id] || 0, eq = Object.values(st.equip).includes(it.id);
-    const ELN = { fire: '火', water: '水', thunder: '雷', ice: '氷', dragon: '龍', poison: '毒', para: '麻痺', sleep: '睡眠' };
-    const stat = isW(it) ? '攻撃 ×' + atkOf(it, lv).toFixed(2) + (it.elem ? ' / ' + ELN[it.elem[0]] + ' ' + it.elem[1] : '') + (it.stat ? ' / ' + ELN[it.stat[0]] + ' ' + it.stat[1] : '') : '防御 +' + (defOf(it, lv) * 100).toFixed(1) + '%';
-    let body = '', btn;
-    if (!own) { body = '<div class="cost">' + costHTML(it) + '</div>'; btn = '<button class="sbtn" data-craft="' + it.id + '"' + (canPay(it) ? '' : ' disabled') + '>作る</button>'; }
-    else {
-      const up = lv < MAX_LV ? upgradeCost(it, lv) : null;
-      body = up ? '<div class="cost"><span>強化 +' + (lv + 1) + ':</span>' + costHTML(up) + '</div>' : '<div class="cost"><span>最大まで強化済み</span></div>';
-      btn = '<div class="bcol">' + (eq ? '<span class="tag">装備中</span>' : '<button class="sbtn" data-equip="' + it.id + '">装備</button>') +
-        (up ? '<button class="sbtn up" data-up="' + it.id + '"' + (canPay(up) ? '' : ' disabled') + '>強化</button>' : '') + '</div>';
-    }
-    const sl = slotsOf(it.id);
-    return '<li class="gear"><div><b>' + esc(it.name) + (lv ? ' <span class="lv">+' + lv + '</span>' : '') + '</b> <small>' + stat + '</small> <small class="slots" title="宝石スロット">' + (sl ? '◇'.repeat(sl) : 'スロットなし') + '</small>' + body + '</div>' + btn + '</li>';
-  };
+  const slotK = it => isW(it) ? 'w' : it.slot;
+  if (!smithSel || !list.some(x => x.id === smithSel)) smithSel = (list.find(x => st.equip[slotK(x)] === x.id) || list[0]).id;
+  const state = it => { const own = st.owned.includes(it.id); return st.equip[slotK(it)] === it.id ? ['eq', '装備中'] : own ? ['own', '持っている'] : canPay(it) ? ['can', '作れる'] : ['ng', '素材が足りない']; };
+  const card = it => { const lv = st.lv[it.id] || 0, [k, t] = state(it);
+    return '<li><button class="scard ' + k + (it.id === smithSel ? ' sel' : '') + '" data-try="' + it.id + '">' + gearIcon(it) + '<span class="eqtx"><b>' + esc(it.name) + (lv ? ' <span class="lv">+' + lv + '</span>' : '') + '</b><small>' + (isW(it) ? '攻撃 ×' + atkOf(it, lv).toFixed(2) : '防御 +' + (defOf(it, lv) * 100).toFixed(1) + '%') + '</small><span class="st">' + t + '</span></span></button></li>'; };
+  // くわしい情報: 今の装備とくらべる
+  const it = gear(smithSel), lv = st.lv[it.id] || 0, own = st.owned.includes(it.id), cur = gear(st.equip[slotK(it)]), clv = st.lv[cur.id] || 0;
+  const cmp = (a, b, f) => { const d = a - b; return f(a) + (it.id === cur.id ? '' : d > 1e-6 ? ' <span class="upv">▲' + f(d) + '</span>' : d < -1e-6 ? ' <span class="dnv">▼' + f(-d) + '</span>' : ''); };
+  const stat = isW(it) ? '<dt>攻撃</dt><dd>×' + cmp(atkOf(it, lv), atkOf(cur, clv), v => v.toFixed(2)) + '</dd>' + (it.elem ? '<dt>属性</dt><dd>' + ELN[it.elem[0]] + ' ' + it.elem[1] + '</dd>' : '') + (it.stat ? '<dt>状態異常</dt><dd>' + ELN[it.stat[0]] + ' ' + it.stat[1] + '</dd>' : '')
+    : '<dt>防御</dt><dd>+' + cmp(defOf(it, lv) * 100, defOf(cur, clv) * 100, v => v.toFixed(1) + '%') + '</dd>';
+  const sl = slotsOf(it.id);
+  const need = c => '<ul class="need">' + Object.entries(c.cost).map(([k, n]) => '<li class="' + (have(k) >= n ? 'ok' : 'ng') + '">' + iconHTML(k) + '<span>' + esc(k) + '</span><b>' + have(k) + ' / ' + n + '</b></li>').join('') +
+    '<li class="' + (st.zenny >= c.z ? 'ok' : 'ng') + '"><span class="gz">G</span><span>お金</span><b>' + c.z + ' G</b></li></ul>';
+  let act;
+  if (!own) act = '<div class="row"><button class="sbtn" data-craft="' + it.id + '"' + (canPay(it) ? '' : ' disabled') + '>作って装備する</button></div><h4>作るのに必要な物</h4>' + need(it);
+  else { const up = lv < MAX_LV ? upgradeCost(it, lv) : null;
+    act = '<div class="row">' + (st.equip[slotK(it)] === it.id ? '<span class="tag">装備中</span>' : '<button class="sbtn" data-equip="' + it.id + '">装備する</button>') + (up ? '<button class="sbtn up" data-up="' + it.id + '"' + (canPay(up) ? '' : ' disabled') + '>強化する</button>' : '') + '</div>' +
+      (up ? '<h4>強化 +' + lv + ' → +' + (lv + 1) + ' に必要な物</h4>' + need(up) : '<p class="note">最大まで強化済み</p>'); }
+  const info = '<div class="sinfo"><div class="shead">' + gearIcon(it) + '<div><b>' + esc(it.name) + (lv ? ' <span class="lv">+' + lv + '</span>' : '') + '</b><small>' + (isW(it) ? ty.name : SLOTS.find(x => x.k === it.slot).name) + ' / 宝石スロット ' + (sl ? '◇'.repeat(sl) : 'なし') + '</small></div></div>' +
+    '<dl class="sdl">' + stat + '</dl>' + (it.id !== cur.id ? '<p class="note">▲▼は今の装備(' + esc(cur.name) + ')とくらべた差</p>' : '') + act + '</div>';
   show('<h2>鍛冶屋</h2><p class="sub">「素材を持ってきな。作るのも鍛えるのも任せとけ」 所持金 ' + st.zenny + ' G</p>' +
-    '<div class="tabs">' + tabs.map(t => '<button class="tab' + (t.k === smithTab ? ' on' : '') + '" data-tab="' + t.k + '">' + t.name + '</button>').join('') + '</div>' +
-    (smithTab === 'w' ? '<div class="tabs sub">' + TYPES.map(t => '<button class="tab' + (t.id === smithType ? ' on' : '') + '" data-wtype="' + t.id + '">' + t.name + '</button>').join('') + '</div><p class="note">' + esc(ty.tip) + ' / 特殊操作: ' + esc(ty.spec) + '</p>' : '') +
-    '<ul class="list">' + list.map(row).join('') + '</ul>' +
-    '<p class="note">攻撃 ×' + atkOf(gear(st.equip.w), st.lv[st.equip.w]).toFixed(2) + ' / 防御 ' + Math.round(totalDef(st) * 100) + '%(4部位の合計)</p><button class="btn sub2" data-act="close">閉じる</button>');
+    '<div class="smwrap"><div class="pvcol"><canvas id="pv" class="pv big" width="320" height="360" aria-label="試しに着た見た目"></canvas>' +
+    (it.id !== cur.id ? '<p class="trial">試しに着ています</p>' : '') + info + '</div>' +
+    '<div class="smlist"><div class="tabs">' + tabs.map(t => '<button class="tab' + (t.k === smithTab ? ' on' : '') + '" data-tab="' + t.k + '">' + t.name + '</button>').join('') + '</div>' +
+    (smithTab === 'w' ? '<div class="tabs sub wt">' + TYPES.map(t => '<button class="tab' + (t.id === smithType ? ' on' : '') + '" data-wtype="' + t.id + '">' + t.name + '</button>').join('') + '</div><p class="note">' + esc(ty.tip) + ' / 特殊操作: ' + esc(ty.spec) + '</p>' : '') +
+    '<p class="note">押すと左のハンターに試しに着せられます</p><ul class="sgrid">' + list.map(card).join('') + '</ul></div></div>' +
+    '<button class="btn sub2" data-act="close">閉じる</button>');
+  const g = gearOf(st); g[slotK(it)] = it.id; if (isW(it)) g.wl = lv;
+  drawPreview(g);
 }
 let shopTab = 'buy';
 // 売値: 店の品は半額、素材は種類ごとの目安
@@ -212,13 +224,13 @@ function homePanel() {
   drawPreview();
 }
 // 自宅のプレビュー(本物と同じ描き方で、少し大きく)
-function drawPreview() {
+function drawPreview(trial) {
   const c = $('pv'); if (!c) return;
   const g = c.getContext('2d'), st = data().stats, back = useCtx(g);
   try {
     g.clearRect(0, 0, c.width, c.height);
     g.save(); const big = c.width > 260; g.translate(c.width / 2, c.height - 20); g.scale(big ? 2.9 : 1.9, big ? 2.9 : 1.9);
-    drawHunter(0, 0, { face: -1, act: null, moving: false, walk: 0 }, lookOf(st.ap, gearOf(st)));
+    drawHunter(0, 0, { face: -1, act: null, moving: false, walk: 0 }, lookOf(st.ap, trial || gearOf(st)));
     g.restore();
   } finally { back(); }
 }
@@ -249,7 +261,7 @@ function menuPanel() {
 // 施設に話しかけた
 town.onInteract = id => {
   if (!/^(tofarm|tovillage|exit)$/.test(id)) sfx('open');
-  if (id === 'smith') { smithType = typeOf(data().stats.equip.w); smithPanel(); }
+  if (id === 'smith') { smithTab = 'w'; smithSel = null; smithType = typeOf(data().stats.equip.w); smithPanel(); }
   else if (id === 'shop') shopPanel();
   else if (id === 'home') homePanel();
   else if (id === 'gem') gemShop();
@@ -520,7 +532,7 @@ function pay(d, c) { for (const [k, n] of Object.entries(c.cost)) { d.items[k] -
 async function onButton(e) {
   const b = e.target.closest('button'); if (!b) return;
   const a = b.dataset.act;
-  sfx(a === 'close' || a === 'cancel' ? 'cancel' : b.dataset.tab || b.dataset.ctab || b.dataset.cell || b.dataset.wtype || a === 'stab' ? 'tick' : a === 'host' || a === 'join' || b.dataset.quest || b.dataset.rejoin || a === 'village' ? 'decide' : 'ui');
+  sfx(a === 'close' || a === 'cancel' ? 'cancel' : b.dataset.tab || b.dataset.ctab || b.dataset.cell || b.dataset.wtype || b.dataset.try || a === 'stab' ? 'tick' : a === 'host' || a === 'join' || b.dataset.quest || b.dataset.rejoin || a === 'village' ? 'decide' : 'ui');
   if (a === 'village') goVillage();
   else if (a === 'close') hide();
   else if (a === 'login') S.login().catch(err => { console.error(err); say('ログインに失敗しました'); });
@@ -635,6 +647,7 @@ async function onButton(e) {
   }
   else if (b.dataset.tab) { smithTab = b.dataset.tab; if (smithTab === 'w') smithType = typeOf(data().stats.equip.w); smithPanel(); }
   else if (b.dataset.wtype) { smithType = b.dataset.wtype; smithPanel(); }
+  else if (b.dataset.try) { smithSel = b.dataset.try; smithPanel(); }
   else if (b.dataset.craft) {
     const it = gear(b.dataset.craft); if (!it || !canPay(it)) return;
     await S.update(d => { pay(d, it); d.stats.owned.push(it.id); d.stats.equip[isW(it) ? 'w' : it.slot] = it.id; });
