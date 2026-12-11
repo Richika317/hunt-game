@@ -40,6 +40,7 @@ for (const n of ['npc_smith', 'npc_guild', 'npc_shop', 'npc_gem', 'npc_farm']) t
 // 絵を足元(下の真ん中)を基準に描く。w は横幅
 function foot(p, x, y, w, flip) { const im = tImg(p); if (!im) return false; const h = w * im.height / im.width; ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); return true; }
 import { lookOf, CROPS, PLOTS } from './data.js';
+import { scatterDeco, drawDeco } from './deco.js';
 
 let map = null, T = null, net = null, remotes = new Map(), bubbles = new Map(), sendT = 0, near = null;
 export const town = { onInteract: () => {}, farm: () => [] }; // farm: 畑の状態(main.js が入れる)
@@ -122,9 +123,12 @@ VILLAGE.props.push({ k: 'img', p: 'crates', x: 1380, y: 450, w: 70, dy: 6, solid
 for (const [x, y] of [[560, 640], [800, 880]]) VILLAGE.props.push({ k: 'img', p: 'flowerbed', x, y, w: 96, dy: 8, solid: 34 });
 VILLAGE.props.push({ k: 'img', p: 'table_round', x: 1330, y: 880, w: 76, dy: 6, solid: 28 });
 { const segs = [[400, 440], [1200, 440], [380, 900], [1200, 900], [843, 290], [1600, 640]], dseg = (x, y, bx, by) => { const ax = 800, ay = 640, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2))); return Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)); };
-  for (let i = 0; i < 40 && VILLAGE.props.filter(p => p.p === 'tuft').length < 16; i++) { const x = 150 + rnd() * 1300, y = 150 + rnd() * 800;
-    if (Math.hypot((x - 800) / 300, (y - 640) / 260) < 1 || segs.some(([bx, by]) => dseg(x, y, bx, by) < 70)) continue;
-    VILLAGE.props.push({ k: 'img', p: 'tuft', x, y, w: 46, dy: 6 }); } }
+  // 地面の花・草むら・茂みなど(建物・道・広場・話しかける所にはかけない)
+  const free = (M, x, y) => !M.buildings.some(b => x > b.x - b.w / 2 - 40 && x < b.x + b.w / 2 + 40 && y > b.y - b.d - 60 && y < b.y + 50) && !M.spots.some(sp => Math.hypot(sp.x - x, sp.y - y) < 80) && !M.props.some(q => q.solid && Math.hypot(q.x - x, q.y - y) < q.solid + 30);
+  for (const o of scatterDeco(rnd, 70, 120, 140, 1480, 960, (x, y) => free(VILLAGE, x, y) && Math.hypot((x - 800) / 300, (y - 640) / 260) >= 1 && !segs.some(([bx, by]) => dseg(x, y, bx, by) < 70))) VILLAGE.props.push({ k: 'deco', ...o }); }
+{ // 農場: 畑と道(y=560)・建物にはかけない
+  const free = (x, y) => !FARM.buildings.some(b => x > b.x - b.w / 2 - 40 && x < b.x + b.w / 2 + 40 && y > b.y - b.d - 60 && y < b.y + 50) && !FARM.spots.some(sp => Math.hypot(sp.x - x, sp.y - y) < (sp.id && sp.id.startsWith('plot') ? 100 : 80)) && Math.abs(y - 560) > 70 && !FARM.props.some(q => q.solid && Math.hypot(q.x - x, q.y - y) < q.solid + 30);
+  for (const o of scatterDeco(rnd, 50, 80, 160, FARM.W ? FARM.W - 60 : 1140, FARM.H ? FARM.H - 40 : 780, free)) FARM.props.push({ k: 'deco', ...o }); }
 
 // ---------- 入る ----------
 export function enterTown(which, o) {
@@ -262,6 +266,7 @@ function drawBuilding(b) {
 function drawProp(p) {
   const y = p.y * YS, t = performance.now();
   if (p.k === 'pic') { if (p.w) foot('town/' + p.p, p.x, y + 6, p.w); return; }
+  if (p.k === 'deco') { drawDeco(p, y); return; } // 地面の花・草など
   if (p.k === 'tree' && foot('town/tree', p.x, y + 8, p.r * 2.6)) return;
   if (p.k === 'well' && foot('town/well', p.x, y + 8, 85)) return;
   if (p.k === 'tree') {

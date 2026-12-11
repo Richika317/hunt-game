@@ -16,6 +16,7 @@ import { gear, MAT, atkOf, totalDef, lookOf, gearOf, itemInfo } from './data.js'
 import { ACTS, MOVES, isHold, typeOf } from './weapons.js';
 import { skillsOf, UNKNOWN } from './gems.js';
 import { MONSTERS, DMG_OF, STATUS_THR, rollRewards, rollOne } from './monsters.js';
+import { scatterDeco, drawDeco } from './deco.js';
 // 属性と状態異常の、1回あたりの効き方(手数の多い武器は1回が小さい)
 const EMOT = { gs: 1.6, ax: 1.4, kt: 1, sp: 1, rp: .8, db: .55, bw: .8, mg: 1.2 };
 
@@ -27,7 +28,7 @@ const STAGES = {
   golem: { k: 'field', base: '#6c8a3c', tile: 'floor_field', tsc: .45, rocks: 1, tufts: 1, border: 'tree', map: '#55722f' },
   dragon: { k: 'volcano', base: '#2c201c', rocks: 0, lava: 1, border: 'crag', map: '#3a2a24' },
 };
-let STG = STAGES.golem, lavas = [], campTrees = [];
+let STG = STAGES.golem, lavas = [], campTrees = [], campDeco = [], fieldDeco = [];
 const inField = h => h.hp > 0 && (h === P ? P.zone !== 'camp' : !h.zn); // 狩り場にいる、生きているハンター
 const ATK = k => !!(ACTS[k] && (ACTS[k].hit != null || ACTS[k].hits)); // 当たる瞬間がある技
 
@@ -52,6 +53,9 @@ export function startHunt(o) {
     if (Math.hypot(l.x - 1400, l.y - 850) < 300 || Math.hypot(l.x - FIELD_IN.x, l.y - FIELD_IN.y) < 300 || lavas.some(q => Math.hypot(q.x - l.x, q.y - l.y) < 300)) continue; lavas.push(l); } } // 溶岩だまり(今は飾り)
   campTrees = []; for (let x = -20; x <= CW + 20; x += 80) campTrees.push({ x: x + rnd() * 20, y: -10 + rnd() * 20, r: 48 + rnd() * 16 }, ...(x < CW - 200 ? [{ x: x + rnd() * 20, y: CH + 50 - rnd() * 20, r: 48 + rnd() * 16 }] : []));
   for (let y = 60; y <= CH - 40; y += 80) campTrees.push({ x: -10 + rnd() * 20, y: y + rnd() * 20, r: 48 + rnd() * 16 }); for (const y of [80, 160, 640, 720]) campTrees.push({ x: CW + 10 - rnd() * 20, y, r: 48 + rnd() * 16 });
+  // 地面の花・草むらなど(殺風景にしない)。キャンプはテント・チェスト・道をよける。狩り場は草原だけ(火山は stage_volcano の絵が届いたら)
+  campDeco = scatterDeco(rnd, 40, 60, 140, CW - 40, CH - 30, (x, y) => Math.hypot(x - 300, y - 230) > 170 && Math.hypot(x - CAMP_CHEST.x, y - CAMP_CHEST.y) > 80 && Math.hypot(x - 150, y - 300) > 70 && !(x > 740 && Math.abs(y - CAMP_EXIT.y) < 70) && Math.hypot((x - 560) / 300, (y - 430) / 190) > 1);
+  fieldDeco = STG.k === 'field' ? scatterDeco(rnd, 170, 80, 120, W - 80, H - 80, (x, y) => !rocks.some(o => Math.hypot(o.x - x, o.y - y) < o.r + 40) && !(x < 300 && Math.abs(y - FIELD_IN.y) < 70)) : [];
   tufts = Array.from({ length: 800 }, () => ({ x: rnd() * W, y: rnd() * H, s: 4 + rnd() * 6 }));
   patches = Array.from({ length: 12 }, () => ({ x: rnd() * W, y: rnd() * H, rx: 90 + rnd() * 200, ry: 60 + rnd() * 120 }));
   trees = [];
@@ -1338,8 +1342,9 @@ export function drawHunt() {
   }
   // 奥から手前へ並べて描く
   const list = [];
-  if (camp) campProps(list, now);
+  if (camp) { campProps(list, now); for (const o of campDeco) list.push({ y: o.y - 30, d: () => drawDeco(o) }); }
   else {
+  for (const o of fieldDeco) if (o.x > vw.x - 80 && o.x < vw.x + vw.w + 80) list.push({ y: o.y - 30, d: () => drawDeco(o) }); // 花や草は足元より奥に描く(人が上に重なる)
   for (const o of rocks) list.push({ y: o.y, d: () => drawRock(o) });
   for (const t of trees) if (t.x > vw.x - 120 && t.x < vw.x + vw.w + 120) list.push({ y: t.y, d: () => STG.border === 'crag' ? drawCrag(t) : drawTree(t) });
   for (const d of G.drops) if (!d.got) list.push({ y: d.y, d: () => { const b = Math.sin(now / 250) * 3, y = d.y * YS;
