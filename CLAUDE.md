@@ -54,6 +54,7 @@
   防具の胴は torso_back(襟の奥)→頭→torso_front(胸と襟の手前)の順に描いて首を襟に入れる。
 - js/town.js: 村とギルド酒場。js/data.js: 装備・アイテム・クエストのデータ。js/save.js: セーブ(端末+Firebase)。norm() で読み込みを整える(新しい項目はここにも足す)。
 - js/net.js: マルチ(PeerJS)。部屋主がモンスターを計算する。部屋主が抜けても同じ部屋コードで引き継ぐ。
+- js/update.js: ゲームが更新されたら左下に「ゲームが更新されました [更新する]」を出す。GitHub の main の最新コミットを3分おき(と画面に戻ったとき)に見て、開いたときと変わっていたら出す。押すとファイルを取り直して開き直す(狩りの途中は確認を出す)。手元(localhost)では出ない。見た目の確認は ?updtest。
 - js/audio.js: assets/audio の se_*.mp3 / bgm_*.mp3 を使い、無い音は合成する。
 - assets/: armor(防具の部品)、gear(武器)、head・hair(顔と髪)、golem(ゴーレムの部品)、items、ui(体力バー・枠・ボタン)、fx(エフェクトと状態アイコン)、town(村の建物・木・地面・小物・酒場の中)、npc(村の人)、audio。
 

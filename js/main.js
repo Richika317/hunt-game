@@ -6,6 +6,7 @@ import { $, stage, cv, useCtx, gfx, resize, input, keys, vdown, vup, joy, say, t
 import { drawHunter, drawGolem, drawDragon } from './sprites.js';
 import { MONSTERS, ELEMS, STATUS, DMG, elemStars } from './monsters.js';
 import { drawTitle } from './title.js';
+import { startUpdateCheck } from './update.js';
 import { TYPES, typeOf } from './weapons.js';
 import { UNKNOWN, APPRAISE_COST, SKILLS, RARITY, appraise, gemName, gemLv, skill, slotsOf, skillsOf } from './gems.js';
 import { ACTIONS, settings, saveSettings, resetBinds, actionsOf, codeName, waitInput, isWaiting, mouse, mouseWorld, pollPad, pad, DEF_PHRASES } from './controls.js';
@@ -772,6 +773,7 @@ setScene('title'); renderTitle(); S.init();
   } catch (e) { /* 一覧が読めなくても遊べるように */ }
   $('loading').hidden = true; $('press').hidden = false;
 })();
+startUpdateCheck(); // ゲームが更新されたら左下に知らせる
 // ロゴとUIの画像があれば使う
 { const lg = new Image(); lg.onload = () => { $('logoimg').src = lg.src; $('logoimg').hidden = false; document.querySelector('.logo').classList.add('has-img'); }; lg.src = 'assets/ui/logo.png'; }
 { const g = new Image(); g.onload = () => document.documentElement.classList.add('ui-gems'); g.src = 'assets/ui/gem.png'; }

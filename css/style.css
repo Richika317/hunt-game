@@ -402,3 +402,10 @@ main{height:100%;display:grid;place-items:center}
 .loading .lbar{width:min(60vw,420px);height:12px;border-radius:99px;background:#1a0e06;border:2px solid #c9a256;overflow:hidden;box-shadow:0 2px 8px #000a}
 .loading .lbar i{display:block;height:100%;width:0;background:linear-gradient(#ffe7a0,#e0a020);transition:width .15s}
 .loading small{font-size:13px;color:#e6d3a8}
+
+/* ゲームが更新されたときのお知らせ(左下。セーブの表示より少し上) */
+.upd{position:absolute;left:12px;bottom:52px;z-index:40;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:12px;background:linear-gradient(#2a1c10f0,#140c06f0);border:1px solid #ffcf7a;color:#fff4d8;font:700 14px "Zen Kaku Gothic New",sans-serif;box-shadow:0 4px 14px #000a;zoom:var(--ui);animation:updin .35s ease-out}
+.upd button{min-height:36px;padding:0 14px;border-radius:9px;border:0;background:linear-gradient(#f0a040,#c8661a);color:#1a0c04;font:700 14px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.upd button.x{min-width:36px;padding:0;background:#ffffff1a;color:#f3ead6}
+.upd button:disabled{opacity:.6}
+@keyframes updin{from{opacity:0;transform:translateY(8px)}}
