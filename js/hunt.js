@@ -144,6 +144,8 @@ function bindNet() {
     net.on('drop', m => { if (!net.isHost) G.drops.push(m); });
     net.on('faint', (m, from) => { if (net.isHost) net.broadcast({ t: 'faint', id: from }, from); const r = remotes.get(net.isHost ? from : m.id); if (r) hlog(r.name + ' がダウンした! 近くで左クリック(調べる)で起こせる'); });
     net.on('revive', (m, from) => { if (net.isHost) net.broadcast(m, from); if (m.id === net.myId) revived(); });
+    net.on('ultuse', (m, from) => { if (net.isHost) net.broadcast(m, from); if (SL('motiv')) { P.mot = 30; say('仲間の奥義でやる気が出た!(30秒 攻撃・防御アップ)'); } });
+    net.on('wheal', (m, from) => { if (net.isHost) net.broadcast(m, from); if (P.hp > 0 && Math.hypot(m.x - P.x, m.y - P.y) < 1000) { const h = P.maxHp * m.p; P.hp = Math.min(P.maxHp, P.hp + h); P.red = Math.max(0, P.red - h); burst(P.x, P.y, 40, 12, '#8affb0', 120); } });
     net.on('heal', (m, from) => { if (net.isHost) net.broadcast(m, from); if (Math.hypot(m.x - P.x, m.y - P.y) < 1000) healMe(m.hl); healFxAllies(m.x, m.y); tagFX('ally'); });
     net.on('end', m => { if (!net.isHost) finish(m); });
     net.on('peerleft', id => { remotes.delete(id); });
@@ -195,7 +197,7 @@ function startMove(k, o) {
   if (d.mp && P.mp < d.mp) { say('MPが足りない'); return false; }
   if (d.cost && P.st < d.cost * .5) { say('スタミナが足りない'); return false; }
   if (d.stock && P.stock < d.stock) { say(MOVES[P.wt].stock + 'ストックが足りない(' + P.stock + '/' + d.stock + ')'); return false; }
-  if (d.mp) P.mp -= d.mp; if (d.cost && !P.buffs.stam) P.st = Math.max(0, P.st - d.cost);
+  if (d.mp) P.mp -= d.mp; if (d.cost && !P.buffs.stam) P.st = Math.max(0, P.st - stFix(d.cost));
   autoFace(k, d);
   begin(act(k, o)); return true;
 }
@@ -320,7 +322,7 @@ export function huntPress(k) {
     else if (A && A.k === 'tele') { P.act = null; say('テレポートをやめた'); }
     else if (A && !free(A)) { if (ATK(A.k) || A.cut) P.buf = 'roll'; return; }
     if (A && A.ult) return;
-    const cost = mv.rollCost || 20; if (P.st < cost * .75) return; if (!P.buffs.stam) P.st -= cost;
+    const cost = mv.rollCost || 20; if (P.st < cost * .75) return; if (!P.buffs.stam) P.st -= stFix(cost);
     const a = v.l > .2 ? Math.atan2(v.y, v.x) : P.a; P.a = a; P.buf = null; sfx('roll');
     if (mv.blink && P.blinkCD > 0) return; // 瞬間移動は続けて使えない
     if (mv.blink) { // 魔法: 瞬間移動
@@ -338,14 +340,14 @@ export function huntPress(k) {
   }
   if (k === 'itemNext' || k === 'itemPrev') { const L = itemList(), i = L.indexOf(P.sel); P.sel = L[((i < 0 ? 0 : i) + (k === 'itemNext' ? 1 : -1) + L.length) % L.length]; G.ibT = performance.now(); sfx('tick'); return; } // アイテムの切り替え(いつでも)
   if (A) return;
-  if (k === 'drink') { if (P.pot <= 0) { say('ポーションがない!'); return; } P.pot--; act('drink', { dur: 1.1, heal: 40 }); sfx('drink'); }
-  else if (k === 'drinkG') { if (P.potG <= 0) { say('ハイポーションがない!'); return; } P.potG--; act('drink', { dur: 1.1, heal: 75 }); sfx('drink'); }
+  if (k === 'drink') { if (P.pot <= 0) { say('ポーションがない!'); return; } P.pot--; act('drink', { dur: 1.1, heal: 40, ic: 'potion' }); sfx('drink'); }
+  else if (k === 'drinkG') { if (P.potG <= 0) { say('ハイポーションがない!'); return; } P.potG--; act('drink', { dur: 1.1, heal: 75, ic: 'hipotion' }); sfx('drink'); }
   else if (k === 'item') { // 右下のアイテム欄で選んでいる物を使う
     const L = itemList(); if (!L.includes(P.sel)) P.sel = L[0]; const n = P.sel;
     if (n === 'ポーション') huntPress('drink'); else if (n === 'ハイポーション') huntPress('drinkG');
     else if (!(P.pouch[n] > 0)) say(n + 'がない!');
     else if (itemInfo(n).tele) { if (P.zone === 'camp') { say('キャンプでは使えない'); return; } if (A && !free(A)) return; P.act = { k: 'tele', t: 0, dur: 999, need: itemInfo(n).tele, item: n }; P.buf = null; sfx('cast'); say('テレポートの詠唱…(回避でやめる)'); }
-    else { act('drink', { dur: 1.1, item: n }); P.pouch[n]--; sfx('drink'); }
+    else { act('drink', { dur: 1.1, item: n, ic: itemInfo(n).key }); P.pouch[n]--; sfx('drink'); }
   }
 }
 // 技の名前を画面に大きく出す
@@ -451,7 +453,9 @@ function hitPart(best, dmg, lv, k, weak, melee) {
   const sm = melee ? 1.1 : 1; // 近接はいつでも全力(鋭さの仕組みはなし)
   const part = MON.parts[best.k];
   let mul = part.hz[DMG_OF[P.wt]] / 50 * (M.mode === 'stun' || M.mode === 'para' ? 1.15 : 1); // 通りやすさ(50が基準)
-  if (P.jbuf > 0) mul *= 1 + .05 * (P.sk.just || 0); // ジャスト強化: 成功から15秒 攻撃+5%/Lv
+  if (P.jbuf > 0) mul *= 1 + .05 * (P.sk.just || 0);
+  if (M.enr > 0) mul *= 1 + .03 * SL('rage'); // 激昂: 相手が怒っている間 攻撃+3%/Lv
+  if (P.mot > 0) mul *= 1 + .01 * SL('motiv'); // モチベーション: 仲間の奥義から30秒 攻撃+1%/Lv // ジャスト強化: 成功から15秒 攻撃+5%/Lv
   if (best.k === 'head') mul += weak + .05 * (P.sk.weak || 0);
   if (!melee) mul *= 1 + .02 * (P.sk.range || 0);
   if (P.buffs.atk) mul *= 1.1; // アタックポーション
@@ -530,6 +534,7 @@ export function spJump(t) { const S = [.55, 1.25, 1.95];
     if (u < .18) return { i, ph: 'rise', z: H * Math.pow(u / .18, .7) }; if (u < .38) return { i, ph: 'hold', z: H }; if (u < .5) return { i, ph: 'fall', z: H * (1 - Math.pow((u - .38) / .12, 2)) }; return { i, ph: 'land', z: 0 }; }
   return { i: -1, ph: 'pre', z: 0 }; }
 function ultStart() {
+  if (net) { const m = { t: 'ultuse' }; if (net.isHost) net.broadcast(m); else net.send(m); } // 仲間に奥義を知らせる(モチベーション)
   const ranged = MOVES[P.wt].ranged, near = M.mode !== 'dead' && !M.air && (P.wt === 'sp' || Math.hypot(M.x - P.x, M.y - P.y) < (ranged ? 800 : 480)); // 槍はどこからでも跳んでいく
   const p = near ? { x: M.x, y: M.y } : aimPoint(ranged ? 700 : 240);
   P.a = Math.atan2(p.y - P.y, p.x - P.x); P.face = Math.cos(P.a) >= 0 ? 1 : -1;
@@ -614,7 +619,7 @@ function ultHit(final) {
     sfx('explode'); sfx('crash'); if (w === 'mg' || w === 'sp' || w === 'kt') sfx('thunder'); // モンスターを止めないので、スローはなし
   }
   const best = M.mode !== 'dead' && (U.near && !M.air ? bestIn(M.x, M.y, final ? 260 : 190) : bestIn(x, y, final ? 260 : 190)); // モンスターは止まらないので、狙った相手には動いていても当たる
-  if (best) { P.gaugeLock = 1; const per = 150 / (U.plan.length - 1); hitPart(best, final ? 130 + (U.plan.length === 1 ? 150 : 0) : per, 3, final ? 'ultF' : 'ult', 0, false); P.gaugeLock = 0; }
+  if (best) { P.gaugeLock = 1; const per = 150 / (U.plan.length - 1); hitPart(best, (final ? 130 + (U.plan.length === 1 ? 150 : 0) : per) * (1 + .03 * SL('ultdmg')), 3, final ? 'ultF' : 'ult', 0, false); P.gaugeLock = 0; }
 }
 // 描画(layer: 'ground' 地面に貼るもの / 'air' 上に重ねるもの)
 // 色から絵の色を選ぶ(赤・金・青・緑・紫)
@@ -821,7 +826,7 @@ function hurt(d, kb, sx, sy, tick) { // tick: 続けて当たるブレス(よろ
   const A = P.act;
   if (P.inv > 0 || P.hp <= 0 || G.state !== 'play' || M.mode === 'dead' || P.zone === 'camp') return; // キャンプでは攻撃を受けない
   const front = Math.abs(ad(Math.atan2(sy - P.y, sx - P.x), P.a)) < 1.2;
-  const stockUp = () => { if (MOVES[P.wt].stock === '回避') { P.stock = Math.min(STOCK_MAX, P.stock + (A && A.k === 'rpE' ? 2 : 1)); FX.nums.push({ x: P.x, y: P.y, z: 110, v: '回避ストック ' + P.stock, t: 0, w: 1 }); } }; // レイピアの右長押し(戻り突き)・弓の右(飛び退き撃ち)でのジャスト回避は2個
+  const stockUp = () => { if (MOVES[P.wt].stock === '回避') { P.stock = Math.min(STOCK_MAX, P.stock + (A && A.k === 'rpE' ? 2 : 1) + stB()); FX.nums.push({ x: P.x, y: P.y, z: 110, v: '回避ストック ' + P.stock, t: 0, w: 1 }); } }; // レイピアの右長押し(戻り突き)・弓の右(飛び退き撃ち)でのジャスト回避は2個
   // ジャスト回避: 回避の出始め(短剣・弓・レイピアは回避ストックが1つたまる)、飛び退き撃ち・戻り突きの出始め
   const justEv = A && !A.spam && (A.k === 'roll' && A.t < .12 && ['db', 'bw', 'rp', 'kt'].includes(P.wt) || A.just && A.t >= A.just[0] && A.t < A.just[1]);
   if (justEv) { if (!A.ev) { A.ev = 1; G.dodge++; justOK('ジャスト回避!'); stockUp(); } return; }
@@ -833,20 +838,21 @@ function hurt(d, kb, sx, sy, tick) { // tick: 続けて当たるブレス(よろ
   }
   // 受け流し(刀): 構えから右を合わせると、弾いてカウンター。カウンターストックが1つたまる
   if (A && !A.spam && A.counter && A.t >= A.counter[0] && A.t < A.counter[1]) {
-    P.stock = Math.min(STOCK_MAX, P.stock + 1); clang('カウンター! (ストック ' + P.stock + ')'); P.inv = Math.max(P.inv, JUST_INV); justBuf(); startMove('ktCs'); P.defT = G.time; return;
+    P.stock = Math.min(STOCK_MAX, P.stock + 1 + stB()); clang('カウンター! (ストック ' + P.stock + ')'); P.inv = Math.max(P.inv, JUST_INV); justBuf(); startMove('ktCs'); P.defT = G.time; return;
   }
-  if (tick && A && A.k === 'jg' && front) { P.st -= 2; return; } // ブレスをガード: スタミナが少し減るだけ
+  if (tick && A && A.k === 'jg' && front) { P.st -= stFix(2); return; } // ブレスをガード: スタミナが少し減るだけ
   // ガード(大剣・斧): 押した直後に受けるとジャストガード(ノーダメージで強化)
   if (A && A.k === 'jg' && front) {
     if (A.t < .2 && !A.spam) { justOK('ジャストガード!'); clang(); A.t = .26; A.brace = .5; A.dur = Math.max(A.dur, A.t + .5); P.inv = Math.max(P.inv, JUST_INV); const a = Math.atan2(P.y - sy, P.x - sx); P.x += Math.cos(a) * 16; P.y += Math.sin(a) * 16; return; } // モンスターはのけぞらせない(止めない) // 踏ん張って受け止めた姿のまま
     A.brace = .4; A.dur = Math.max(A.dur, A.t + .4);
-    P.st -= 20; P.hp -= Math.round(d * .3 * (1 - P.def)); P.inv = .5; sfx('hit'); FX.shake = Math.max(FX.shake, 5); const a = Math.atan2(P.y - sy, P.x - sx); P.x += Math.cos(a) * 40; P.y += Math.sin(a) * 40; return;
+    P.st -= stFix(20); P.hp -= Math.round(d * .3 * (1 - P.def) * (1 - .05 * SL('guard'))); /* 鉄壁 */ P.inv = .5; sfx('hit'); FX.shake = Math.max(FX.shake, 5); const a = Math.atan2(P.y - sy, P.x - sx); P.x += Math.cos(a) * 40; P.y += Math.sin(a) * 40; return;
   }
-  d = Math.round(d * (M.enr > 0 ? 1.15 : 1) * (G.quest.dmgMul || 1) * (1 - P.def) * (P.buffs.def ? .85 : 1) * (M.atk && ULT_NAME[M.atk.k] ? 1.5 : 1)); // 必殺は1.5倍
+  d = Math.round(d * (M.enr > 0 ? 1.15 : 1) * (G.quest.dmgMul || 1) * (1 - P.def) * (P.buffs.def ? .85 : 1) * (M.atk && ULT_NAME[M.atk.k] ? 1.5 : 1) * (P.mot > 0 ? 1 - .01 * SL('motiv') : 1) * (A && A.k === 'revive' ? 1 - .05 * SL('revarmor') : 1)); // 必殺は1.5倍。モチベーション・蘇生硬化で減る
   if (tick) { // 続けて当たるブレス: よろけ・吹き飛びなし、無敵時間もなし(浴びている間ずっと少しずつ減る)
     P.hp -= d; P.red = Math.min(P.red + d * .5, Math.max(0, P.maxHp - P.hp)); FX.flash = Math.max(FX.flash, .12); if (Math.random() < .35) sfx('hit');
     if (P.hp <= 0) die(); return;
   }
+  if (A && A.k === 'revive' && SL('revarmor')) { P.hp -= d; P.inv = .5; sfx('hit'); FX.shake = Math.max(FX.shake, 5); if (P.hp <= 0) die(); return; } // 蘇生硬化: 起こしている間は吹き飛ばず、やめない
   if (superArmor(A)) { // スーパーアーマー(納刀乱斬・十連乱舞・斧の最大溜めの叩きつけ): 受けるダメージは1/3、ひるまず、体力は1より下がらない
     d = Math.max(1, Math.round(d / 3)); P.hp = Math.max(1, P.hp - d); P.inv = .35; sfx('hit'); FX.shake = Math.max(FX.shake, 5); FX.nums.push({ x: P.x, y: P.y, z: 110, v: 'スーパーアーマー', t: 0, w: 1 }); return;
   }
@@ -865,8 +871,13 @@ function hurt(d, kb, sx, sy, tick) { // tick: 続けて当たるブレス(よろ
 }
 // ジャスト成功の演出と強化(6秒間、攻撃 +25%)
 const JUST_INV = 1;
+const SL = id => P && P.sk && P.sk[id] || 0; // スキルのレベル
+const stB = () => Math.floor(SL('stockup') / 5); // ストック増加: Lv5で+1・Lv10で+2
+const stFix = c => c * (1 - .05 * SL('stamfix')); // スタミナ固定維持
+const stCont = c => c * (1 - .05 * SL('stamcont')); // スタミナ維持
 // ジャスト強化のスキル: ジャストガード・ジャスト回避・カウンターが決まると15秒 攻撃力 +5%/Lv
-function justBuf() { const lv = P.sk && P.sk.just || 0; if (!lv) return; P.jbuf = 15; const e = $('jbuf'); if (e) e.textContent = 'ジャスト強化中 攻撃+' + 5 * lv + '%'; }
+function justBuf() { const jh = SL('justheal'); if (jh && P.hp > 0) { const h = P.maxHp * .005 * jh; P.hp = Math.min(P.maxHp, P.hp + h); P.red = Math.max(0, P.red - h); } /* ジャスト回復 */
+  const lv = P.sk && P.sk.just || 0; if (!lv) return; P.jbuf = 15; const e = $('jbuf'); if (e) e.textContent = 'ジャスト強化中 攻撃+' + 5 * lv + '%'; }
 function justOK(msg) { P.inv = Math.max(P.inv, JUST_INV); justBuf(); // ジャストガード・ジャスト回避・カウンターが決まったら1秒無敵
   (G.jlog = G.jlog || []).push(msg);
   say(msg); sfx('clear'); // 攻撃力アップはなし(あとで宝石のスキルにする)
@@ -931,7 +942,9 @@ function teleMark() { const A = P.act; if (!A || A.k !== 'tele') return; const u
 const reviveTime = dn => 5 + 2 * Math.max(0, (dn || 1) - 1);
 // 近くでダウンしている仲間(同じ狩り場)
 function downedNear() { if (!net || P.hp <= 0) return null; let best = null, bd = 80; for (const r of remotes.values()) { if (r.hp > 0 || (r.zn || 0) !== (P.zone === 'camp' ? 1 : 0)) continue; const d = Math.hypot(r.x - P.x, r.y - P.y); if (d < bd) { bd = d; best = r; } } return best; }
-function startRevive(r) { P.act = { k: 'revive', t: 0, dur: 999, id: r.id, need: reviveTime(r.dn) }; P.buf = null; P.a = Math.atan2(r.y - P.y, r.x - P.x); P.face = r.x < P.x ? -1 : 1; say(r.name + ' を起こしている…(回避でやめる)'); }
+function startRevive(r) { P.act = { k: 'revive', t: 0, dur: 999, id: r.id, need: reviveTime(r.dn) / (1 + .05 * SL('revive')) }; P.buf = null; P.a = Math.atan2(r.y - P.y, r.x - P.x); P.face = r.x < P.x ? -1 : 1; say(r.name + ' を起こしている…(回避でやめる)'); }
+// 広域: 回復を使ったら、画面内の仲間も最大体力の 5%/Lv 回復
+function wideHeal() { const w = SL('wide'); if (!w || !net) return; const m = { t: 'wheal', x: Math.round(P.x), y: Math.round(P.y), p: .05 * w }; if (net.isHost) net.broadcast(m); else net.send(m); healFxAllies(P.x, P.y); }
 function revived() { if (P.hp > 0) return; Object.assign(P, { hp: 1, red: 0, st: 100, inv: 2, act: null, buf: null }); fxs('mg_heal', P.x, P.y, 50, 150, 1.1, { fadeIn: 1, hold: .5 }); sfx('heal'); announce('仲間に起こしてもらった!'); }
 
 // ホストから届いた攻撃(自分に当たるか確かめる)
@@ -966,7 +979,7 @@ function checkStrike(m) {
       // 咆哮もジャストできる: 波紋が縁に届く瞬間に回避・ガード・カウンター
       if (pa && !pa.spam && (pa.k === 'roll' && pa.t < .2 && ['db', 'bw', 'rp', 'kt'].includes(P.wt) || pa.k === 'jg' && pa.t < .2 || pa.just && pa.t >= pa.just[0] && pa.t < pa.just[1] || pa.counter && pa.t >= pa.counter[0] && pa.t < pa.counter[1] || pa.parry && pa.t >= pa.parry[0] && pa.t < pa.parry[1])) {
         G.dodge++; justOK(pa.k === 'jg' ? 'ジャストガード!' : pa.counter ? 'カウンター!' : pa.parry ? '相殺!' : 'ジャスト回避!'); P.inv = Math.max(P.inv, JUST_INV); // ジャスト回避はジャスト回避を持つ武器(短剣・弓・レイピア・刀)だけ
-        if (!pa.k.startsWith('jg') && !pa.counter && !pa.parry && MOVES[P.wt].stock === '回避') P.stock = Math.min(STOCK_MAX, P.stock + (pa.k === 'rpE' ? 2 : 1));
+        if (!pa.k.startsWith('jg') && !pa.counter && !pa.parry && MOVES[P.wt].stock === '回避') P.stock = Math.min(STOCK_MAX, P.stock + (pa.k === 'rpE' ? 2 : 1) + stB());
       } else if (!(pa && (pa.k === 'roll' || pa.k === 'down' || pa.k === 'dead' || pa.seq || pa.ult || pa.k === 'ult' || superArmor(pa)))) { P.act = { k: 'ears', t: 0, dur: 1.3 }; P.buf = null; } } } // 技の途中(スーパーアーマー・乱舞・奥義)は咆哮で止まらない
 }
 function strike(kind, x, y, r, a, ex) {
@@ -1021,6 +1034,7 @@ function upP(dt) {
   if (P.spOut) { P.spT += dt; if (P.spT > 3) { P.spOut = 0; G.proj = G.proj.filter(p => p.k !== 'spear'); } }
   if (P.inv > 0) P.inv -= dt;
   if (P.jbuf > 0) P.jbuf -= dt;
+  if (P.mot > 0) P.mot -= dt;
   for (const k in P.buffs) { P.buffs[k] -= dt; if (P.buffs[k] <= 0) delete P.buffs[k]; }
   if (P.buffs.stam) P.st = 100; // スタミナポーション
   if (P.pz > 0) { P.pz -= dt; if (P.hp > 1) P.hp = Math.max(1, P.hp - 2.2 * dt); } // 毒: 少しずつ体力が減る(1より下がらない)
@@ -1029,18 +1043,18 @@ function upP(dt) {
   const turnTo = r => { const am = aimFrom(P.x, P.y), ta = am != null ? am : v.l > .2 ? Math.atan2(v.y, v.x) : null; if (ta != null) P.a += cl(ad(ta, P.a), -r * dt, r * dt); };
   P.moving = false;
   if (!A) {
-    const run = running() && v.l > .1 && P.st > 1 && !P.tired, sp = (run ? 265 : 175) * spd; // 少し速く
+    const run = running() && v.l > .1 && P.st > 1 && !P.tired, sp = (run ? 265 * (1 + .02 * SL('sprint')) : 175) * spd; // 少し速く
     P.x += v.x * sp * dt; P.y += v.y * sp * dt;
     P.run = run;
     if (v.l > .1) { const ph = Math.sin(P.walk * 6.3); P.a = Math.atan2(v.y, v.x); P.walk += dt * v.l * (run ? 1.5 : 1); P.moving = true;
       if (run && Math.sign(ph) !== Math.sign(Math.sin(P.walk * 6.3))) FX.p.push(...Array.from({ length: 4 }, () => ({ x: P.x + (Math.random() - .5) * 14, y: P.y + 2, z: 2, vx: -Math.cos(P.a) * (40 + Math.random() * 50) + (Math.random() - .5) * 30, vy: -Math.sin(P.a) * 30, vz: 30 + Math.random() * 40, t: 0, l: .35, c: 'rgba(200,185,150,.7)' }))); } // 走ると着地ごとに砂ぼこり
-    P.st = run ? P.st - 20 * dt : Math.min(100, P.st + 30 * (1 + .1 * (P.sk.stam || 0)) * dt);
+    P.st = run ? P.st - stCont(20) * dt : Math.min(100, P.st + 30 * (1 + .1 * (P.sk.stam || 0)) * dt);
     if (run && P.st <= 1 && !P.buffs.stam) { P.st = 0; P.tired = 1; act('tired', { dur: 99 }); say('息が切れた…'); } // 走り続けてスタミナが切れたら、息を整えるまで止まる
   } else {
     A.t += dt; const k = A.k;
     if (k !== 'roll' && !A.stam && k !== 'jg' && !A.cost) P.st = Math.min(100, P.st + 14 * dt);
-    if (A.stam && !P.buffs.stam) { P.st -= A.stam * dt; if (P.st <= 0) { P.st = 0; P.act = null; say('スタミナ切れ'); return; } } // 押している間スタミナを使う技
-    if (k === 'roll') { const s = 520 * (1 - A.t / A.dur); P.x += Math.cos(A.a) * s * dt; P.y += Math.sin(A.a) * s * dt; }
+    if (A.stam && !P.buffs.stam) { P.st -= stCont(A.stam) * dt; if (P.st <= 0) { P.st = 0; P.act = null; say('スタミナ切れ'); return; } } // 押している間スタミナを使う技
+    if (k === 'roll') { const s = 520 * (1 + .07 * SL('rolldist')) * (1 - A.t / A.dur); P.x += Math.cos(A.a) * s * dt; P.y += Math.sin(A.a) * s * dt; }
     else if (A.seq) stepSeq(A);
     else if (A.cut) { // 切り抜け: 通り道の敵に1回当たる
       const c = A.cut, u = cl((A.t - c.t0) / (c.t1 - c.t0), 0, 1), e = 1 - Math.pow(1 - u, 2), px = P.x, py = P.y;
@@ -1094,19 +1108,19 @@ function upP(dt) {
       if (A.cone) for (let i = 0; i < 1; i++) { const a = P.a + (Math.random() - .5) * A.cone.arc, sp = 300 + Math.random() * 200; FX.p.push({ x: P.x + Math.cos(P.a) * 100, y: P.y + Math.sin(P.a) * 100, z: 52, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 10, t: 0, l: .38, c: Math.random() < .5 ? '#d8f4ff' : '#8ad0ff' }); }
       if (A.nt <= 0) { A.nt = A.every; if (A.cone) cone(A); else swing(A); }
     } else if (k === 'gsC' || k === 'axC' || k === 'bwC' || k === 'spC' || k === 'mgT') { // 溜め
-      const step = { gsC: .55, axC: .5, bwC: .45, spC: .5, mgT: 1.1 }[k], max = { gsC: 3, axC: 5, bwC: 3, spC: 3, mgT: 1 }[k], lv = Math.min(max, Math.floor(A.t / step));
+      const step = { gsC: .55, axC: .5, bwC: .45, spC: .5, mgT: 1.1 }[k] / (1 + .03 * SL('chgspd')), max = { gsC: 3, axC: 5, bwC: 3, spC: 3, mgT: 1 }[k], lv = Math.min(max, Math.floor(A.t / step));
       if (lv > A.lv) { fxs('charge', P.x, P.y, 50, (110 + lv * 15) * .5, .5, { pop: 1, hold: .3, tint: CH_TINT(k, lv) }); A.lv = lv; if (lv === max) A.t3 = A.t; if (k === 'mgT') A.full = 1; burst(P.x, P.y, 50, 8 + lv * 3, CH_TINT(k, lv) ? CH_TINT(k, lv) : k === 'mgT' ? '#fff27a' : k === 'axC' ? '#ffb070' : lv >= max ? '#ffd35a' : '#fff', 130); sfx('charge', Math.min(3, lv)); if (lv === max && k !== 'mgT') FX.rings.push({ x: P.x, y: P.y, t: 0, R: 60, l: .3, c: '#ff3a2a', w: 4 }); }
       turnTo(k === 'gsC' ? 3 : 8);
       const ms = k === 'axC' ? 90 : k === 'gsC' ? 0 : 55; P.x += v.x * ms * dt; P.y += v.y * ms * dt;
       if (k === 'axC' && v.l > .1) { P.walk += dt * .8; A.mv = 1; } else A.mv = 0;
       if (A.t > (k === 'gsC' ? 2.6 : k === 'axC' ? 5 : 6)) { BTN.L.hold = 0; BTN.L.used = 1; wHoldEnd(k === 'mgT' || k === 'spC' ? 'R' : 'L'); }
-    } else if (k === 'jg') { if (A.brace > 0) A.brace -= dt; else turnTo(6); P.st = Math.max(0, P.st - 6 * dt); if (P.st <= 0) P.act = null; }
+    } else if (k === 'jg') { if (A.brace > 0) A.brace -= dt; else turnTo(6); P.st = Math.max(0, P.st - stCont(6) * dt); if (P.st <= 0) P.act = null; }
     else if (k === 'ktK') turnTo(6); // 構え: その場で待つ
     else if (k === 'ult') { /* 奥義の動きは ultStep で */ }
     else if (k === 'drink') {
       P.x += v.x * 55 * dt; P.y += v.y * 55 * dt;
-      if (A.t >= A.dur && A.item) { const it = itemInfo(A.item); if (it.heal) { P.hp = P.maxHp; P.red = 0; } if (it.buff) { P.buffs[it.buff[0]] = it.buff[1]; say(A.item + ' の効果!'); } burst(P.x, P.y, 40, 14, '#ffd98a', 90); sfx(it.heal ? 'heal' : it.buff ? 'buff' : 'potion'); } // 強化系(アタック・ディフェンスなど)は姉妹作の能力アップの音
-      else if (A.t >= A.dur) { P.hp = Math.min(P.maxHp, P.hp + A.heal * (1 + .1 * (P.sk.heal || 0))); P.red = Math.max(0, P.red - A.heal); burst(P.x, P.y, 40, 14, '#7fe07a', 90); sfx('heal'); } // 飲む音(se_drink)のあと、回復の音
+      if (A.t >= A.dur && A.item) { const it = itemInfo(A.item); if (it.heal) { P.hp = P.maxHp; P.red = 0; wideHeal(); } if (it.buff) { P.buffs[it.buff[0]] = it.buff[1]; say(A.item + ' の効果!'); } burst(P.x, P.y, 40, 14, '#ffd98a', 90); sfx(it.heal ? 'heal' : it.buff ? 'buff' : 'potion'); } // 強化系(アタック・ディフェンスなど)は姉妹作の能力アップの音
+      else if (A.t >= A.dur) { wideHeal(); P.hp = Math.min(P.maxHp, P.hp + A.heal * (1 + .1 * (P.sk.heal || 0))); P.red = Math.max(0, P.red - A.heal); burst(P.x, P.y, 40, 14, '#7fe07a', 90); sfx('heal'); } // 飲む音(se_drink)のあと、回復の音
     } else if (k === 'tired') { P.st = Math.min(100, P.st + 34 * dt); if (P.st >= 100) { P.act = null; P.tired = 0; } } // 息切れ: 満タンまで止まる
     else if (k === 'down' || k === 'flinch') { const f = Math.pow(.02, dt); P.x += A.vx * dt; P.y += A.vy * dt; A.vx *= f; A.vy *= f; }
     else if (k === 'tele') { // テレポートクリスタル: 詠唱が終わるとキャンプへ
@@ -2100,6 +2114,7 @@ function finish(m) {
   const rw = [];
   if (m.clear) {
     rw.push(...rollRewards(MON.rewards));
+    for (let i = 0, ex = Math.floor(SL('reward') / 5); i < ex; i++) { const tb = MON.rewards, sum = tb.reduce((a, r) => a + r.p, 0); let x = Math.random() * sum; const r = tb.find(r => (x -= r.p) < 0) || tb[0]; rw.push([r.item, 1]); } // 報酬強化: Lv5で1つ・Lv10で2つ多く
     for (const it of G.carved) rw.push([it, 1]);
     const q = G.quest; if (q.gems && Math.random() < (q.gemP || 0)) rw.push([UNKNOWN, q.gems[0] + Math.floor(Math.random() * (q.gems[1] - q.gems[0] + 1))]);
   }

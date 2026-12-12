@@ -578,7 +578,8 @@ function hunterBody(x, y, h, look, A, k, p, ap, wl, G, B, Kw, F, lg, lb, lk, lf,
     ctx.save(); ctx.translate(hx, hy); ctx.rotate(wa + wfix); if (p.wFlip || bladeFlip(A, k)) ctx.scale(1, -1); drawWeapon(look.w, wl, (look.w || '').startsWith('db') ? .72 : 1); ctx.restore();
   }
   ctx.save(); ctx.translate(sh.nx, sh.ny); drawLimb(true, p.nU, p.nF, 0, true, lg, G); ctx.restore();
-  if (k === 'drink') { const ex = sh.nx - Math.sin(p.nU) * LEN.upper, ey = sh.ny + Math.cos(p.nU) * LEN.upper; ctx.fillStyle = '#6fd36a'; ell(ex - Math.sin(p.nU + p.nF) * 15, ey + Math.cos(p.nU + p.nF) * 15, 3.5, 5); }
+  if (k === 'drink') { const ex = sh.nx - Math.sin(p.nU) * LEN.upper, ey = sh.ny + Math.cos(p.nU) * LEN.upper, hx = ex - Math.sin(p.nU + p.nF) * 15, hy = ey + Math.cos(p.nU + p.nF) * 15, im = cachedImg('assets/items/' + (A.ic || 'potion') + '.png'); // 飲んでいる物のアイコンの絵を手に持つ
+    if (im && im.complete && im.naturalWidth) { const sz = 14, w2 = sz * im.naturalWidth / Math.max(im.naturalWidth, im.naturalHeight), h2 = sz * im.naturalHeight / Math.max(im.naturalWidth, im.naturalHeight); ctx.drawImage(im, hx - w2 / 2, hy - h2 / 2, w2, h2); } else { ctx.fillStyle = '#6fd36a'; ell(hx, hy, 3.5, 5); } }
   ctx.restore();
   if (k === 'barrier') { ctx.strokeStyle = 'rgba(200,160,255,' + (1 - A.t / A.dur) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, -36, 34, 46, 0, 0, TAU); ctx.stroke(); }
   // 溜めの段階の円(初期の仮の表示)は出さない。溜めの光は hunt.js の charge の絵

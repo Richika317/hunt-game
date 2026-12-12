@@ -18,6 +18,21 @@ export const SKILLS = [
   { id: 'break', name: '破壊者', desc: '部位へのダメージ +10%/Lv', color: '#c87a3a' },
   { id: 'range', name: '遠距離強化', desc: '弓矢と魔法の威力 +2%/Lv', color: '#b48cff' },
   { id: 'elem', name: '属性強化', desc: '属性ダメージ +5%/Lv', color: '#ff8a5a' },
+  { id: 'chgspd', name: '溜め高速化', desc: '溜め攻撃の溜めが速くなる +3%/Lv', color: '#ffa04a' },
+  { id: 'stockup', name: 'ストック増加', desc: 'ジャスト回避・カウンターでたまるストックが増える(Lv5で+1・Lv10で+2)', color: '#8ad0ff' },
+  { id: 'rolldist', name: '回避距離増加', desc: '回避の距離 +7%/Lv', color: '#7ac8ff' },
+  { id: 'stamcont', name: 'スタミナ維持', desc: '少しずつ減るスタミナ(走る・溜め・ガードなど)の消費 -5%/Lv', color: '#f0e070' },
+  { id: 'stamfix', name: 'スタミナ固定維持', desc: '一度に減るスタミナ(回避・技など)の消費 -5%/Lv', color: '#e8d060' },
+  { id: 'ultdmg', name: '必殺強化', desc: '奥義のダメージ +3%/Lv', color: '#ff7ad0' },
+  { id: 'justheal', name: 'ジャスト回復', desc: 'ジャスト成功で体力を回復 +0.5%/Lv', color: '#9af0a0' },
+  { id: 'rage', name: '激昂', desc: '相手が激昂している間 攻撃力 +3%/Lv', color: '#ff4a4a' },
+  { id: 'guard', name: '鉄壁', desc: 'ガードしたときに受けるダメージ -5%/Lv', color: '#a0b0c0' },
+  { id: 'reward', name: '報酬強化', desc: 'クリアの報酬が増える(Lv5で1つ・Lv10で2つ)', color: '#ffd84a' },
+  { id: 'wide', name: '広域', desc: '回復を使うと画面内の仲間も回復 +5%/Lv', color: '#7af0c0' },
+  { id: 'sprint', name: '俊足', desc: 'ダッシュの速さ +2%/Lv', color: '#7ae0ff' },
+  { id: 'revive', name: '蘇生術', desc: '仲間を起こす速さ +5%/Lv', color: '#a0ffb0' },
+  { id: 'revarmor', name: '蘇生硬化', desc: '起こしている間に受けるダメージ -5%/Lv、吹き飛ばず起こすのを続ける', color: '#c0e0a0' },
+  { id: 'motiv', name: 'モチベーション', desc: '仲間が奥義を使うと30秒 攻撃と防御 +1%/Lv', color: '#ffb0e0' },
 ];
 export const skill = id => SKILLS.find(s => s.id === id);
 // スキルの合計の上がり方(説明の吹き出し用): 「攻撃力 +5%/Lv」で Lv3 なら「攻撃力 +15%」
