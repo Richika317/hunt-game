@@ -321,6 +321,9 @@ export const QUESTS = [
   { id: 'q_bear', rank: 6, name: '氷の巨大熊討伐', stars: 10, monster: 'bear', limit: 900, reward: 2800, desc: '雪原で暴れる氷の巨大熊を討伐せよ。吹雪のときは熊のそばへ', gems: [0, 1], gemP: .4 },
   { id: 'q_eagle', rank: 6, name: '雷の大鷲討伐', stars: 10, monster: 'eagle', limit: 900, reward: 2900, desc: '雷鳴の断崖に巣くう大鷲を討伐せよ。空からの急降下に注意', gems: [0, 1], gemP: .4 },
   { id: 'q_dknight2', rank: 6, name: '闇の騎士討伐', stars: 10, monster: 'dknight', limit: 900, reward: 2700, desc: '深淵をさまよう紅い大剣の騎士を討伐せよ。闇に消えたら足元に注意', gems: [0, 1], gemP: .4 },
+  { id: 'q_iceq', rank: 6, urgent: 1, name: '【緊急】氷の女王', stars: 11, monster: 'iceq', limit: 900, reward: 3600, desc: '雪原の奥の氷の城から女王が現れた。倒せばハンターランクが上がる', gems: [1, 2], gemP: .5 },
+  { id: 'q_iceq2', rank: 7, name: '氷の女王討伐', stars: 11, monster: 'iceq', limit: 900, reward: 3100, desc: '雪原を凍らせる氷の女王を討伐せよ。絶対零度は雪の結晶の印の上へ', gems: [0, 1], gemP: .45 },
+  { id: 'q_tbeast', rank: 7, urgent: 1, name: '【緊急】雷獣', stars: 12, monster: null, desc: '準備中(HR7の緊急クエスト)' },
 ];
 // HRごとの緊急クエストのボス(姉妹作の10階層ごとのボスと同じ順)。まだ作っていないボスは準備中
 export const RANK_BOSS = ['', 'ゴーレム', 'オーク族長', '紅蓮竜', '骸骨王', '闇の騎士', '氷の女王', '雷獣', '堕天使長', '魔王の影', '迷宮の主'];

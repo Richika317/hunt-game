@@ -45,6 +45,12 @@ MONS = {
     ['蜘蛛の糸', 'atk', 'pweb', 0, 1.8], ['跳びかかり', 'atk', 'pleap', 0, 2.15], ['前脚なぎ', 'atk', 'pslash', 0, 1.6],
     ['腹振り', 'atk', 'pswing', 0, 1.55], ['天井落とし', 'atk', 'pdrop', 0, 3.1], ['毒霧の巣', 'atk', 'pnest', 0, 4.6], ['毒の雨', 'atk', 'prain', 0, 4.0],
   ] + COMMON_TAIL],
+  'iceq': ['drawIceq', [
+    ['待機', 'idle', None, 0, 2.6], ['進む', 'walk', None, 0, 3],
+    ['冷たい声', 'atk', 'roar', 0, 2.1], ['杖打ち', 'atk', 'qstaff', 0, 1.4], ['凍気の舞', 'atk', 'qwhirl', 0, 1.8],
+    ['天氷槍', 'atk', 'qspear', 0, 2.3], ['氷鏡の牢', 'atk', 'qmirror', 0, 2.6], ['凍結の道', 'atk', 'qpath', 0, 1.85],
+    ['雪の舞', 'atk', 'qblink', 0, 1.8], ['氷晶の衛星', 'atk', 'qorbit', 0, 3.4], ['絶対零度', 'atk', 'qzero', 0, 4.6], ['永久氷獄', 'atk', 'qprison', 0, 3.9],
+  ] + COMMON_TAIL],
   'eagle': ['drawEagle', [
     ['待機', 'idle', None, 0, 2.6], ['飛ぶ', 'walk', None, 0, 3],
     ['鳴き声', 'atk', 'roar', 0, 2.1], ['くちばし突き', 'atk', 'epeck', 0, 1.4], ['急降下爪撃', 'atk', 'edive', 0, 2.1],

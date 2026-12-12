@@ -67,6 +67,27 @@ export const MONSTERS = {
     attacks: ['振り下ろし', 'なぎ払い', '三連打ち', '肩当て突進', '跳躍叩きつけ', '雄叫び', '大旋風', '大地砕き'],
     tips: '頭は斬・突がよく通る。火の属性が弱点で、眠りがよく効く。攻撃は大ぶりなので、振りかぶりを見てから横へ回り込もう。棍棒は硬いが壊せる。',
   },
+  iceq: {
+    id: 'iceq', name: '氷の女王', kind: '魔人型', size: '大型', habitat: '雪原',
+    desc: '雪原の奥、氷の城に君臨する女王。いつも宙に浮かび、氷晶の杖ひとつで吹雪も氷の槍も自在にあやつる。怒らせると、あたり一面を一瞬で凍りつかせる。',
+    hp: 4800,
+    parts: {
+      head: { name: 'ティアラ', hz: { cut: 60, pierce: 60, shot: 60, magic: 50 }, el: { fire: 32, water: 5, thunder: 18, ice: 0, dragon: 12 }, brk: 380,
+        reward: [{ item: MAT.qTiara, p: 100 }], breakFx: 'ティアラが欠ける' },
+      staff: { name: '杖', hz: { cut: 30, pierce: 30, shot: 35, magic: 30 }, el: { fire: 25, water: 0, thunder: 10, ice: 0, dragon: 10 }, brk: 420,
+        reward: [{ item: MAT.qStaff, p: 100 }], breakFx: '杖の氷晶が砕ける' },
+      cloth: { name: '衣のすそ', hz: { cut: 60, pierce: 45, shot: 50, magic: 50 }, el: { fire: 30, water: 5, thunder: 15, ice: 0, dragon: 8 }, brk: 300,
+        reward: [{ item: MAT.qCloth, p: 100 }], breakFx: '衣のすそが裂ける' },
+      body: { name: '体', hz: { cut: 45, pierce: 45, shot: 45, magic: 40 }, el: { fire: 30, water: 5, thunder: 15, ice: 0, dragon: 10 } },
+    },
+    status: { poison: 2, para: 2, sleep: 1, stun: 2 },
+    rewards: [
+      { item: MAT.qShard, n: [2, 4], p: 100 }, { item: MAT.qHair, n: [1, 2], p: 65 }, { item: MAT.qIce, n: [1, 2], p: 50 }, { item: MAT.qCloth, n: [1, 1], p: 25 },
+      { item: MAT.qOrb, n: [1, 1], p: 6 },
+    ],
+    attacks: ['杖打ち', '凍気の舞', '天氷槍', '氷鏡の牢', '凍結の道', '雪の舞', '氷晶の衛星', '冷たい声', '絶対零度', '永久氷獄'],
+    tips: '火の属性が弱点。眠りは効きにくい。凍結の道に当たると少し動けなくなる。絶対零度は、地面に出る雪の結晶の印の上に入れば無事。',
+  },
   eagle: {
     id: 'eagle', name: '雷の大鷲', kind: '飛竜型', size: '大型', habitat: '雷鳴の断崖',
     desc: '断崖の上の雷雲にすむ、金色の羽の大鷲。翼を打てば稲妻まじりの突風が起こり、鳴けば空から雷が落ちる。高い空から獲物めがけて一直線に急降下してくる。',

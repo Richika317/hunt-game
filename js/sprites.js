@@ -891,6 +891,7 @@ export const ultHitsOf = wt => (ULT_HITS[wt] || ULT_HITS.gs).map(h => h[0]); // 
 export { drawSkel, skelHitParts, SKEL_PARTS, skelStaffTip } from './skel.js';
 export { drawSpider, spiderHitParts, SPIDER_PARTS, spiderMouth } from './spider.js';
 export { drawWorm, wormHitParts, WORM_PARTS, wormMouth } from './worm.js';
+export { drawIceq, iceqHitParts, ICEQ_PARTS } from './iceq.js';
 export { drawEagle, eagleHitParts, EAGLE_PARTS } from './eagle.js';
 export { drawBear, bearHitParts, BEAR_PARTS } from './bear.js';
 export { drawDknight, dknightHitParts, DKNIGHT_PARTS } from './dknight.js';
