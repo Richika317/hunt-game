@@ -442,7 +442,7 @@ export function drawWeapon(wid, lv, scale = 1, onBack = false) {
     const Wd = (t === 'bw' ? 92 : t === 'gs' ? (LEN + 26) * 1.3 : LEN + 26), H = im.height * Wd / im.width * ({ kt: .68, sp: .8, rp: .8, bw: .78 }[t] || 1); // 大剣は大きく、槍とレイピアは細め、弓は縦長 // 刀は細身に
     const gp = GRIP[wid] || (t === 'bw' ? [.5, .7] : [.14, .5]); // 持ち手の位置(画像から計算: js/fit.js)。武器ごとに絵の余白がちがっても手の位置がそろう
     if (t === 'bw') { ctx.rotate(-Math.PI / 2); ctx.drawImage(im, -Wd * gp[0], -H * gp[1], Wd, H); } else { if (t === 'kt' && !onBack) ctx.scale(1, -1); /* 手に持った刀は刃(反りの外側)を前に */ ctx.drawImage(im, -Wd * gp[0], -H * gp[1], Wd, H); }
-    if (t === 'mg' && !onBack && TIPH) { const q = ctx.getTransform().transformPoint(new DOMPoint(Wd * (1 - gp[0]) - 2, 0)), r = TIPB.inverse().transformPoint(q); TIPH.tip = { dx: r.x, dy: r.y }; } // 杖の先の位置(魔法を杖の先から出す。足元からのずれ)
+    if ((t === 'mg' || t === 'rp' || t === 'sp') && !onBack && TIPH) { const q = ctx.getTransform().transformPoint(new DOMPoint(Wd * (1 - gp[0]) - 2, 0)), r = TIPB.inverse().transformPoint(q); TIPH.tip = { dx: r.x, dy: r.y }; } // 杖の先の位置(魔法を杖の先から出す。足元からのずれ)
   } else if (t === 'bw') { // 弓: 握りの上下に弓幹、後ろに弦
     ctx.strokeStyle = L.blade; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-6, -32); ctx.quadraticCurveTo(14, 0, -6, 32); ctx.stroke();
     ctx.strokeStyle = L.edge; ctx.lineWidth = 1.5; ctx.stroke();
@@ -523,7 +523,7 @@ function hunterBody(x, y, h, look, A, k, p, ap, wl, G, B, Kw, F, lg, lb, lk, lf,
   if (p.w == null && look.w && !h.spOut) { ctx.save(); ctx.translate(0, HIP); ctx.rotate(-p.lean); ctx.translate(0, -HIP); const wt = look.w.slice(0, 2);
     if (wt === 'kt') { ctx.translate(7, SHOULDER + 2); ctx.rotate(1.15); drawWeapon(look.w, wl, .9, true); } // 刀は肩口から背中に沿って斜め下へ
     else if (wt === 'db') { ctx.translate(6, HIP - 3); ctx.rotate(2.0); drawWeapon(look.w, wl, .9, true); } // 短剣は腰の後ろに差す
-    else if (wt === 'bw') { ctx.translate(9, SHOULDER + 12); ctx.rotate(.32); drawWeapon(look.w, wl, .8, true); } // 弓は背中に縦に斜め掛け
+    else if (wt === 'bw') { ctx.translate(-8, SHOULDER + 14); ctx.rotate(.32); ctx.scale(-1, 1); drawWeapon(look.w, wl, .8, true); } // 弓は背中に縦に斜め掛け(弦は背中側、ふくらみは外側へ。前後逆だったので裏返す)
     else { ctx.translate(3, SHOULDER - 9); ctx.rotate(1.22); drawWeapon(look.w, wl, .85, true); } ctx.restore(); }
   // 奥の脚
   ctx.save(); ctx.translate(3, HIP); drawLimb(false, p.fT, p.fS, 0, false, lf, F); ctx.restore();

@@ -144,9 +144,10 @@ function shopPanel() {
 const tipEl = document.createElement('div'); tipEl.id = 'tip'; document.body.appendChild(tipEl);
 let tipT = 0, tipLong = 0;
 const tipHide = () => { tipEl.style.display = 'none'; };
-const tipShow = (el, x, y) => { tipEl.textContent = el.dataset.tip; tipEl.style.display = 'block'; const r = tipEl.getBoundingClientRect(); tipEl.style.left = Math.max(6, Math.min(innerWidth - r.width - 6, x + 14)) + 'px'; tipEl.style.top = (y - r.height - 12 < 6 ? y + 18 : y - r.height - 12) + 'px'; };
+const tipShow = (el, x, y, touch) => { tipEl.textContent = el.dataset.tip; tipEl.style.display = 'block'; const r = tipEl.getBoundingClientRect(), up = touch ? 70 : 12; // スマホは指で隠れないよう、指の上に大きく離して出す
+  tipEl.style.left = Math.max(6, Math.min(innerWidth - r.width - 6, x - (touch ? r.width / 2 : -14))) + 'px'; tipEl.style.top = (y - r.height - up < 6 ? Math.min(innerHeight - r.height - 6, y + (touch ? 60 : 18)) : y - r.height - up) + 'px'; };
 document.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const el = e.target.closest && e.target.closest('[data-tip]'); if (el) tipShow(el, e.clientX, e.clientY); else tipHide(); });
-document.addEventListener('pointerdown', e => { tipHide(); clearTimeout(tipT); tipLong = 0; if (e.pointerType !== 'touch') return; const el = e.target.closest && e.target.closest('[data-tip]'); if (el) tipT = setTimeout(() => { tipLong = 1; tipShow(el, e.clientX, e.clientY); }, 450); });
+document.addEventListener('pointerdown', e => { tipHide(); clearTimeout(tipT); tipLong = 0; if (e.pointerType !== 'touch') return; const el = e.target.closest && e.target.closest('[data-tip]'); if (el) tipT = setTimeout(() => { tipLong = 1; tipShow(el, e.clientX, e.clientY, 1); }, 450); });
 for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => clearTimeout(tipT));
 document.addEventListener('click', e => { if (tipLong) { tipLong = 0; e.stopPropagation(); e.preventDefault(); setTimeout(tipHide, 1500); } }, true);
 const iconOK = {}; // 画像があるアイコン
@@ -206,7 +207,7 @@ function equipPanel() {
   const socksOf = id => socksHTML(st, id, 'eq');
   const slotRow = k => { const id = st.equip[k], it = gear(id), lv = st.lv[id] || 0;
     return '<div class="eqslot"><div class="eqhead"><span class="lab">' + NAMES[k] + gearIcon(it) + '</span><b>' + esc(it.name) + (lv ? ' <span class="lv">+' + lv + '</span>' : '') + '</b><small>' + statOf(it, lv) + '</small></div><div class="socks">' + socksOf(id) + '</div></div>'; };
-  const skills = Object.entries(sk).map(([id, lv]) => '<li style="border-color:' + skill(id).color + '">' + esc(skill(id).name) + ' Lv' + lv + '</li>').join('');
+  const skills = Object.entries(sk).map(([id, lv]) => '<li style="border-color:' + skill(id).color + '" data-tip="' + esc(skill(id).name + ' Lv' + lv + '\n' + skill(id).desc) + '">' + esc(skill(id).name) + ' Lv' + lv + '</li>').join(''); // マウスを乗せる(スマホは長押し)と説明
   const tabs = [['w', '武器'], ['g', '手'], ['b', '体'], ['k', '腰'], ['f', '足'], ['gem', '宝石'], ['preset', 'プリセット']];
   const isGear = !['gem', 'preset'].includes(eqTab);
   let right, it = null;
@@ -268,16 +269,21 @@ function chestPanel() {
           : '<div class="row"><button class="sbtn" data-mv="out" data-n="1">チェストへ1個</button><button class="sbtn" data-mv="out" data-n="99">全部チェストへ</button></div>');
   }
   // 上の段: 左に手持ち(5マス×2段)、右の空いた所に持ち物のプリセット
-  show(hubHead('アイテム', 'chest') + '<div class="ptop"><div class="pleft"><h3 class="lh">手持ち ' + pk.length + '/' + POUCH_SLOTS + '</h3><div class="grid g5">' + pouch + '</div></div><div class="pright">' + itemPresetHTML(st) + '</div></div>' +
-    '<h3>チェスト</h3><div class="tabs sub">' + [['use', '消耗品'], ['mat', '素材'], ['farm', '農場'], ['gem', '宝石']].map(([k, n]) => '<button class="tab' + (chestTab === k ? ' on' : '') + '" data-ctab="' + k + '">' + n + '</button>').join('') + '</div>' +
-    chestGrid(ck, n => cell(n, items[n], 'chest')) +
-    '<div class="iinfo">' + info + '</div>');
+  // 画面の中にぴったり収める(スクロールしない): 上=手持ちとプリセット、真ん中=チェスト(入るだけのマス数で1ページ)、下=説明
+  show(hubHead('アイテム', 'chest') + '<div class="chestp"><div class="ptop"><div class="pleft"><h3 class="lh">手持ち ' + pk.length + '/' + POUCH_SLOTS + '</h3><div class="grid g5">' + pouch + '</div></div><div class="pright">' + itemPresetHTML(st) + '</div></div>' +
+    '<div class="chd"><h3>チェスト</h3><div class="tabs sub">' + [['use', '消耗品'], ['mat', '素材'], ['farm', '農場'], ['gem', '宝石']].map(([k, n]) => '<button class="tab' + (chestTab === k ? ' on' : '') + '" data-ctab="' + k + '">' + n + '</button>').join('') + '</div></div>' +
+    '<div class="cwrap">' + chestGrid(ck, n => cell(n, items[n], 'chest')) + '</div>' +
+    '<div class="iinfo">' + info + '</div></div>');
+  // 真ん中の欄に入るマス数を測って、違っていたら描き直す
+  const w = document.querySelector('.cwrap'), c0 = document.querySelector('.cgrid .cell');
+  if (w && !chestPanel.fit) { const r = w.getBoundingClientRect(), z = r.width / (w.clientWidth || 1) || 1, cs = (c0 ? c0.getBoundingClientRect().width : 52 * z) + 6 * z; // 画面の拡大率(zoom)もそろえて測る
+    const cols = Math.max(4, Math.floor((r.width - 80 * z) / cs)), rows = Math.max(1, Math.floor((r.height + 6 * z) / cs)), per = cols * rows;
+    if (per !== CHEST_PER || cols !== chestCols) { CHEST_PER = per; chestCols = cols; chestPanel.fit = 1; try { chestPanel(); } finally { chestPanel.fit = 0; } } }
 }
 // チェストの中身は1ページ 12×3 マスで固定(スクロールしない)。多いときは ◀ ▶ でページを変える
-let chestPage = 0;
-const CHEST_PER = 36;
+let chestPage = 0, CHEST_PER = 36, chestCols = 12; // 1ページのマス数は画面に合わせて決める(chestPanel)
 function chestGrid(ck, cellFn) { const pages = Math.max(1, Math.ceil(ck.length / CHEST_PER)); chestPage = Math.min(chestPage, pages - 1);
-  return '<div class="cgrid"><div class="grid g12">' + (ck.length ? ck.slice(chestPage * CHEST_PER, (chestPage + 1) * CHEST_PER).map(cellFn).join('') : '<p class="note">空っぽです</p>') + '</div>' +
+  return '<div class="cgrid"><div class="grid g12" style="grid-template-columns:repeat(' + chestCols + ',var(--cs))">' + (ck.length ? ck.slice(chestPage * CHEST_PER, (chestPage + 1) * CHEST_PER).map(cellFn).join('') : '<p class="note">空っぽです</p>') + '</div>' +
     (pages > 1 ? '<div class="cpage"><button class="sbtn" data-cpage="-1"' + (chestPage ? '' : ' disabled') + '>◀</button><span>' + (chestPage + 1) + ' / ' + pages + '</span><button class="sbtn" data-cpage="1"' + (chestPage < pages - 1 ? '' : ' disabled') + '>▶</button></div>' : '') + '</div>'; }
 // 持ち物のプリセット(10件): 今の手持ちを保存 / 呼び出すと手持ちを全部チェストに戻してから、そろえ直す
 function itemPresetHTML(st) {
@@ -839,9 +845,10 @@ async function onButton(e) {
   else if (b.dataset.gpick) { gemPick = gemPick === b.dataset.gpick ? null : b.dataset.gpick; b.dataset.from === 'sm' ? smithPanel() : equipPanel(); }
   else if (b.dataset.sock && (b.dataset.from === 'eq' || b.dataset.from === 'sm')) { // 装備画面・鍛冶屋のスロット: 選んだ宝石をはめる / はまっている宝石を外す
     const id = b.dataset.sock, i = +b.dataset.i, cur = (data().stats.sock[id] || [])[i], again = b.dataset.from === 'sm' ? smithPanel : equipPanel;
-    if (!gemPick && !cur) { say('下の宝石を選んでから、スロットを押してください'); return; }
-    const u = cur ? null : gemPick;
-    await S.update(d => { const n = slotsOf(id); const arr = (d.stats.sock[id] || []).slice(0, n); while (arr.length < n) arr.push(null); arr[i] = u; d.stats.sock[id] = arr; });
+    if (!gemPick && !cur) { say('つけたい宝石を選んでから、スロットを押してください'); return; }
+    const u = gemPick || null; // 宝石を選んでいれば、はまっていても入れ替える。選んでいなければ外す
+    await S.update(d => { for (const k of Object.keys(d.stats.sock)) d.stats.sock[k] = d.stats.sock[k].map(x => x === u && u ? null : x); // ほかのスロットにあれば外してから
+      const n = slotsOf(id); const arr = (d.stats.sock[id] || []).slice(0, n); while (arr.length < n) arr.push(null); arr[i] = u; d.stats.sock[id] = arr; });
     sfx(u ? 'craft' : 'cancel'); gemPick = null; again();
   }
   else if (b.dataset.sock) { jewelPick = { id: b.dataset.sock, i: +b.dataset.i }; jewelPanel(); }

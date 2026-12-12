@@ -113,7 +113,7 @@ function bindNet() {
     net.on('drop', m => { if (!net.isHost) G.drops.push(m); });
     net.on('faint', (m, from) => { if (net.isHost) net.broadcast({ t: 'faint', id: from }, from); const r = remotes.get(net.isHost ? from : m.id); if (r) hlog(r.name + ' がダウンした! 近くで左クリック(調べる)で起こせる'); });
     net.on('revive', (m, from) => { if (net.isHost) net.broadcast(m, from); if (m.id === net.myId) revived(); });
-    net.on('heal', (m, from) => { if (net.isHost) net.broadcast(m, from); if (Math.hypot(m.x - P.x, m.y - P.y) < 1000) healMe(); });
+    net.on('heal', (m, from) => { if (net.isHost) net.broadcast(m, from); if (Math.hypot(m.x - P.x, m.y - P.y) < 1000) healMe(); healFxAllies(m.x, m.y); });
     net.on('end', m => { if (!net.isHost) finish(m); });
     net.on('peerleft', id => { remotes.delete(id); });
     net.on('chat', (m, from) => { // 定型文: 部屋主が全員に配る
@@ -387,7 +387,7 @@ function swing(A) {
   const lv = A.lv || 0, dmg = lvv(A.dmg, lv) * (A.boost || 1), rng = lvv(A.rng, lv), arc = lvv(A.arc, lv);
   const wf = fxOf(A);
   const RPF = { rp1: 'rp_thrust', rp2: 'rp_thrust', rp3: 'rp_big', rpE: 'rp_thrust2', sp1: 'sp_thrust', sp2: 'sp_thrust', sp3: 'sp_big', spR: 'sp_line', spX: 'sp_twist' }[A.k]; // 槍も同じく // レイピアの突きは持ち主の光の筋(弧は出さない)
-  if (RPF) { const an = Math.atan2(Math.sin(P.a) * YS, Math.cos(P.a)), L = rng * (A.k === 'rp1' || A.k === 'rp2' || A.k === 'spR' ? 1.3 : 1.7); fxs(RPF, P.x + Math.cos(P.a) * L * .45, P.y + Math.sin(P.a) * L * .45, 50, L, .25, { pop: 1, hold: .35, rot: an, alpha: P.wt === 'sp' ? .75 : 1 }); if (A.k === 'rpE') fxs('rp_burst', P.x + Math.cos(P.a) * rng, P.y + Math.sin(P.a) * rng, 55, 160, .3, { pop: 1, hold: .3, rot: an }); if (A.k === 'spX') fxs('sp_shards', P.x + Math.cos(P.a) * rng, P.y + Math.sin(P.a) * rng, 60, 170, .4, { hold: .3, rot: an }); if (A.k === 'rp3') fxs('rp_petals', P.x + Math.cos(P.a) * rng * .8, P.y + Math.sin(P.a) * rng * .8, 60, 150, .6, { hold: .4, rot: an, vz: 20 }); }
+  if (RPF) { const an = Math.atan2(Math.sin(P.a) * YS, Math.cos(P.a)), L = rng * (A.k === 'rp1' || A.k === 'rp2' || A.k === 'spR' ? 1.3 : 1.7); fxs(RPF, P.x + Math.cos(P.a) * L * .45, P.y + Math.sin(P.a) * L * .45, P.tip && (P.wt === 'rp' || P.wt === 'sp') ? cl(-P.tip.dy, 25, 80) : 50, L, .25, /* 突きの光は剣先の高さに(ずれていた) */ { pop: 1, hold: .35, rot: an, alpha: P.wt === 'sp' ? .75 : 1 }); if (A.k === 'rpE') fxs('rp_burst', P.x + Math.cos(P.a) * rng, P.y + Math.sin(P.a) * rng, 55, 160, .3, { pop: 1, hold: .3, rot: an }); if (A.k === 'spX') fxs('sp_shards', P.x + Math.cos(P.a) * rng, P.y + Math.sin(P.a) * rng, 60, 170, .4, { hold: .3, rot: an }); if (A.k === 'rp3') fxs('rp_petals', P.x + Math.cos(P.a) * rng * .8, P.y + Math.sin(P.a) * rng * .8, 60, 150, .6, { hold: .4, rot: an, vz: 20 }); }
   else if (arc < 6) FX.arcs.push({ x: P.x, y: P.y, a: P.a, arc, r: rng * (A.k === 'gsR' ? 1 + .12 * lv : 1), t: 0, big: !!SWING_BIG[A.k], gold: A.k === 'gsR' && lv >= 3 || A.boost > 1 || A.k === 'ktCs', img: wf });
   else if (wf) fxs(wf, P.x, P.y, 46, rng * 2.3, .32, { pop: 1, hold: .35 }); // 短剣の回転斬り
   else FX.rings.push({ x: P.x, y: P.y, t: 0, R: rng, l: .6, c: lv >= 5 ? '#ffb040' : '#fff0d0', w: lv >= 5 ? 12 : 7, fill: lv >= 5 ? 'rgba(255,150,40,.25)' : null });
@@ -587,7 +587,7 @@ function drawUlt(layer) {
     if (layer === 'ground') {
       if (f.k === 'ring') { const r = f.inward ? f.R * q : f.R * (1 - Math.pow(q, 3)); if (spr('ring', f.x, f.y * YS, Math.max(2, r) * 2.7, { sy: YS, a: q, add: 1 })) continue; ctx.strokeStyle = f.c; ctx.globalAlpha = q; ctx.lineWidth = (f.wd || 10) * q + 2; ctx.beginPath(); ctx.ellipse(f.x, f.y * YS, Math.max(1, r), Math.max(1, r) * YS, 0, 0, TAU); ctx.stroke(); }
       else if (f.k === 'circle') { // 魔法陣
-        if (spr({ g: 'circle_g', y: 'circle_y', b: 'circle_b', w: 'circle_y', r: 'circle_p' }[hueOf(f.c)] || 'circle_p', f.x, f.y * YS, f.R * 2.5, { rot: now / 1400, sy: YS, a: Math.min(1, f.t * 3) * Math.min(1, q * 4), add: 1 })) continue;
+        if (spr({ g: 'circle_g', y: 'circle_y', b: 'circle_b', w: 'circle_y', r: 'circle_p' }[hueOf(f.c)] || 'circle_p', f.x, f.y * YS, f.R * 2.5, { sy: YS, /* 魔法陣は回さない */ a: Math.min(1, f.t * 3) * Math.min(1, q * 4), add: 1 })) continue;
         ctx.save(); ctx.translate(f.x, f.y * YS); ctx.scale(1, YS); ctx.rotate(now / 600); ctx.globalAlpha = Math.min(1, f.t * 3) * Math.min(1, q * 4); ctx.strokeStyle = f.c; ctx.shadowColor = f.c; ctx.shadowBlur = 20; ctx.lineWidth = 4;
         for (const r of [f.R, f.R * .8, f.R * .45]) { ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); }
         ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, b = (i + 2) / 6 * TAU; ctx.moveTo(Math.cos(a) * f.R * .8, Math.sin(a) * f.R * .8); ctx.lineTo(Math.cos(b) * f.R * .8, Math.sin(b) * f.R * .8); } ctx.stroke();
@@ -948,7 +948,10 @@ function cone(A) {
 function healAll() {
   healMe(); FX.rings.push({ x: P.x, y: P.y, t: 0, R: 520, l: .8, c: '#8affb0', w: 8, fill: 'rgba(120,255,160,.12)' }); sfx('heal');
   if (net) { const m = { t: 'heal', x: Math.round(P.x), y: Math.round(P.y) }; if (net.isHost) net.broadcast(m); else net.send(m); }
+  healFxAllies(P.x, P.y);
 }
+// ヒールを受けた仲間にも回復の光を一瞬出す(だれが回復したか見てわかるように: 持ち主の希望)
+function healFxAllies(x, y) { if (!remotes) return; for (const r of remotes.values()) if (!(r.hp <= 0) && Math.hypot(r.x - x, r.y - y) < 1000) { fxs('mg_heal', r.x, r.y, 50, 120, .7, { fadeIn: 1, hold: .3 }); burst(r.x, r.y, 40, 12, '#8affb0', 120); } }
 function healMe() { if (P.hp <= 0) return; fxs('mg_heal', P.x, P.y, 50, 150, 1.1, { fadeIn: 1, hold: .5 }); const h = P.maxHp * .3; P.hp = Math.min(P.maxHp, P.hp + h); P.red = Math.max(0, P.red - h); burst(P.x, P.y, 40, 20, '#8affb0', 140); say('体力が回復した'); }
 
 // ---------- 更新: 自分のハンター ----------
@@ -1003,13 +1006,14 @@ function upP(dt) {
     }
     else if (k === 'bwL') { // その場で溜めて、光の一閃を5回
       turnTo(3);
-      if (!A.orb) { A.orb = 1; fxs('bw_orb', P.x + Math.cos(P.a) * 40, P.y + Math.sin(P.a) * 40, 48, 50, A.beamAt, { grow: 1, fadeIn: 1, hold: .92 }); } // 弓の前に集まる光の渦
+      if (!A.orb && !A.one) { A.orb = 1; fxs('bw_orb', P.x + Math.cos(P.a) * 40, P.y + Math.sin(P.a) * 40, 48, 50, A.beamAt, { grow: 1, fadeIn: 1, hold: .92 }); } // 弓の前に集まる光の渦
       if (A.t < A.beamAt) { if (Math.random() < .5) { const a = Math.random() * TAU; FX.p.push({ x: P.x + Math.cos(a) * 80, y: P.y + Math.sin(a) * 50, z: 50, vx: -Math.cos(a) * 160, vy: -Math.sin(a) * 100, vz: 0, t: 0, l: .45, c: '#bff4ff' }); } }
       else { // 一瞬の閃光と同時に5連続で当たる
-        if (!A.n0) { A.n0 = 1; A.n = 0; A.pw = 1 + .35 * P.stock; P.stock = 0; sfx('thunder'); sfx('bigswing'); G.wflash = .14; FX.shake = Math.max(FX.shake, 10); beam(760, 40, 0, 'bwL', '#bff4ff', 0, .16); fxs('bw_flash', P.x - Math.cos(P.a) * 30, P.y - Math.sin(P.a) * 30, 48, 260, .3, { pop: 1, hold: .25, rot: Math.atan2(Math.sin(P.a) * YS, Math.cos(P.a)) }); }
-        while (A.n < 5 && A.t >= A.beamAt + A.n * .03) { A.n++; beamHit(760, 40, 30 * A.pw, 'bwL', '#bff4ff'); } } // 1発30(前は15の2倍)×5回
-      if (A.n >= 5 && A.t >= A.beamAt + .2) { const ba = P.a + Math.PI, fa = P.a; P.act = null; act('roll', { dur: .5, a: ba, sx: P.x, sy: P.y, back: 1 }); P.a = fa; P.inv = Math.max(P.inv, .3); sfx('roll'); return; } // 放った反動で後ろへ転がる
+        if (!A.n0) { A.n0 = 1; A.n = 0; A.pw = A.one ? 1 : 1 + .35 * P.stock; if (!A.one) P.stock = 0; sfx('thunder'); sfx('bigswing'); G.wflash = .14; FX.shake = Math.max(FX.shake, 10); beam(760, 40, 0, 'bwL', '#bff4ff', 0, .16); fxs('bw_flash', P.x - Math.cos(P.a) * 30, P.y - Math.sin(P.a) * 30, 48, 260, .3, { pop: 1, hold: .25, rot: Math.atan2(Math.sin(P.a) * YS, Math.cos(P.a)) }); }
+        while (A.n < (A.one ? 1 : 5) && A.t >= A.beamAt + A.n * .03) { A.n++; beamHit(760, 40, 30 * A.pw, 'bwL', '#bff4ff'); } } // 1発30×5回(チャージの3連射のあとは1回だけ)
+      if (A.n >= (A.one ? 1 : 5) && A.t >= A.beamAt + .2) { const ba = P.a + Math.PI, fa = P.a; P.act = null; act('roll', { dur: .5, a: ba, sx: P.x, sy: P.y, back: 1 }); P.a = fa; P.inv = Math.max(P.inv, .3); sfx('roll'); return; } // 放った反動で後ろへ転がる
     }
+    else if (k === 'bwV' && A.t >= A.dur - .04 && !A.chain) { A.chain = 1; startMove('bwL', { one: 1, beamAt: .16, dur: .7 }); return; } // チャージの3連射のあと、光の一閃を1回だけ撃って後ろへ転がる(持ち主の希望)
     else if (hitsOf(A).length) { // 当たる瞬間がある技(近接・弾・光線)
       const hs = hitsOf(A); A.hi = A.hi || 0;
       if (k === 'axR') P.z = A.t < A.hit ? (A.lv || 0) * 30 * Math.sin(Math.PI * Math.pow(A.t / A.hit, .7)) : 0; // 溜めた段階ぶん跳び上がって叩きつける

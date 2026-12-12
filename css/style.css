@@ -695,7 +695,8 @@ img{-webkit-user-drag:none;user-drag:none}
 .scard{position:relative}
 .scard .cel{color:#ffb070;margin-left:4px}
 .scard .csk{color:var(--c);margin-left:4px;font-weight:700}
-.scard .cslot{position:absolute;right:8px;bottom:5px;font-size:12px;color:#e8d8b0;letter-spacing:-1px}
+.scard .cslot{position:absolute;left:10px;bottom:3px;width:56px;text-align:center;font-size:10px;line-height:10px;color:#e8d8b0;letter-spacing:-1px} /* スロットの数は装備の絵の下 */
+.scard{padding-bottom:14px!important}
 /* 宝石スロット(鍛冶屋・装備の頭): 前と同じ黒い四角、左に寄せる */
 .socks.big{justify-content:flex-start!important;gap:2px!important;width:auto!important;margin-top:4px}
 .socks.big .sock{width:15px!important;height:17px!important;border-radius:4px!important;border:1px solid #fff4!important;background:#0006!important;color:var(--c,#aaa)!important;font-size:11px!important;line-height:15px!important;padding:0!important}
@@ -746,9 +747,25 @@ img{-webkit-user-drag:none;user-drag:none}
 .ghead .gtx>b,.scard .eqtx>b,.eqhead>b,.eqtx>b{white-space:nowrap;overflow:hidden;display:block;max-width:100%}
 /* チェストの中身: 12×3 マスで固定、ページ切り替え */
 .cgrid{display:flex;align-items:flex-start;gap:10px}
-.grid.g12{grid-template-columns:repeat(12,52px)!important;grid-template-rows:repeat(3,52px);justify-content:start;min-height:168px}
+.grid.g12{grid-template-rows:none;justify-content:start}
 .cpage{display:flex;flex-direction:column;align-items:center;gap:6px}
 .pvcol.split .pvbot{overflow:hidden!important}
 .need{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px}
-@media (max-width:900px){.grid.g12{grid-template-columns:repeat(8,46px)!important;grid-template-rows:none}}
+
 .scard .st:empty{display:none}
+/* チェストのアイテム: 画面の中にぴったり(スクロールなし) */
+.card:has(.chestp){overflow:hidden!important;display:flex;flex-direction:column}
+.chestp{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:6px;--cs:52px}
+.chestp .ptop{flex:none}
+.chestp .chd{display:flex;align-items:center;gap:12px;flex:none}
+.chestp .chd h3{margin:0}
+.chestp .cwrap{flex:1 1 0;min-height:0;overflow:hidden}
+.chestp .grid.g12{grid-template-rows:none!important;min-height:0!important;gap:6px}
+.chestp .grid .cell{width:var(--cs);height:var(--cs)}
+.chestp .iinfo{flex:none;min-height:0;max-height:64px;overflow:hidden;margin:0}
+.chestp .pright .ipslot{padding:3px 6px!important}
+.chestp .pright .ipre{gap:4px!important}
+@media (max-height:500px){.chestp{--cs:40px}.chestp .grid.g5{grid-template-columns:repeat(5,40px)!important}.chestp .grid.g5 .cell{width:40px;height:40px}.chestp .pright .ipslot .sbtn{padding:1px 6px;font-size:10px}.chestp .pright .cin input{padding:2px 8px;font-size:12px}}
+.ov>.card>.chestp{flex:1 1 0;min-height:0}
+.pvcol.split .pvbot .skbtn{position:static!important;display:inline-block;margin:6px 0 4px 8px}
+.pvcol.split .pvbot .skbtn+.sinfo{padding-top:6px!important;min-height:0!important}
