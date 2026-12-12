@@ -566,7 +566,11 @@ function ultHit(final) {
     if (w === 'bw') fxs('bw_rain', x, y, 60, 420, .7, { hold: .5 }); // 降りそそぐ光の矢
     if (w === 'bw') for (let i = 0; i < 40; i++) ufx('arrow', { x: x + R(-260, 260), y: y + R(-170, 170), life: .5, d: R(0, .3), c: i % 3 ? c[1] : '#fff' }); // 矢の雨
     if (w === 'sp') { fxs('sp_ground', x, y, 0, 420, .9, { pop: 1, hold: .5 }); fxs('sp_multi', x, y, 120, 360, .5, { hold: .4, rot: -Math.PI / 2 }); } // 奥義のしめ: 天から突き立つ槍
-    if (w === 'rp') { ufx('star', { x, y, s: 260, life: .6, c: c[0] }); fxs('rp_ring', x, y, 0, 360, .8, { g: 1, pop: 1, grow: .4, hold: .4 }); fxs('rp_land', x, y, 20, 330, .6, { pop: 1, hold: .4 }); } // 奥義のしめ
+    if (w === 'rp') { // 最後は敵を貫いて向こう側まで駆け抜ける(持ち主の希望)
+      const a = Math.atan2(y - P.y, x - P.x), ex = x + Math.cos(a) * 170, ey = y + Math.sin(a) * 170;
+      ufx('ghostline', { x1: P.x, y1: P.y, x2: ex, y2: ey, life: .45, c: c[1] }); fxs('rp_line', (P.x + ex) / 2, (P.y + ey) / 2, 50, Math.hypot(ex - P.x, ey - P.y) * 1.1, .4, { pop: 1, hold: .3, rot: Math.atan2(Math.sin(a) * YS, Math.cos(a)) });
+      ufx('ghost', { x: P.x, y: P.y, life: .3 }); P.x = ex; P.y = ey; P.a = a; P.face = Math.cos(a) >= 0 ? 1 : -1; sfx('swing');
+      ufx('star', { x, y, s: 260, life: .6, c: c[0] }); fxs('rp_ring', x, y, 0, 360, .8, { g: 1, pop: 1, grow: .4, hold: .4 }); fxs('rp_land', x, y, 20, 330, .6, { pop: 1, hold: .4 }); } // 奥義のしめ
     for (let i = 0; i < 4; i++) burst(x + R(-60, 60), y + R(-40, 40), 80, 30, i % 2 ? c[0] : c[1], 620);
     for (let i = 0; i < 24; i++) FX.p.push({ x, y, z: 30, vx: R(-500, 500), vy: R(-300, 300), vz: R(300, 700), t: 0, l: R(.6, 1.1), c: '#8a7d68' }); // 飛び散る岩
     sfx('explode'); sfx('crash'); if (w === 'mg' || w === 'sp' || w === 'kt') sfx('thunder'); // モンスターを止めないので、スローはなし
