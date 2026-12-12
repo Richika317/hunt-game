@@ -155,3 +155,35 @@ function openPeer(Peer, id) {
   });
 }
 export const MAX_PLAYERS = MAX;
+
+// ---- クエスト用の通信(注文した人=リーダーがモンスターを計算する。持ち主の希望) ----
+// 部屋は部屋主を中心につながっているので、リーダーと仲間の間の知らせは部屋主が 'hx' で中継する。
+// 狩りの知らせはクエストに参加した人(mem)にだけ届く。
+export class QuestNet {
+  constructor(get, leader, mem) { this.get = get; this.leader = leader; this.mem = mem; }
+  get base() { return this.get(); }
+  get isHost() { return this.base.myId === this.leader; }
+  get myId() { return this.base.myId; }
+  get players() { return this.base.players; }
+  get code() { return this.base.code; }
+  get hostId() { return this.leader; }
+  get closed() { return this.base.closed; }
+  on(t, f, s) { this.base.on(t, f, s); }
+  clear(s) { this.base.clear(s); }
+  emit(t, m, f) { this.base.emit(t, m, f); }
+  route(to, m) { const b = this.base; if (b.closed) return;
+    if (b.isHost) { const c = b.conns.get(to); if (c) try { c.send({ t: 'hx', f: b.myId, m }); } catch { /* 切断中 */ } }
+    else if (b.hostConn) b.hostConn.send({ t: 'hx', to, m }); }
+  send(m) { if (this.isHost) this.base.emit(m.t, m, this.myId); else this.route(this.leader, m); }
+  broadcast(m, except) { for (const id of this.mem) if (id !== this.myId && id !== except && this.base.players.has(id)) this.route(id, m); }
+  // リーダーがいなくなったら、残っている参加者の先頭が引き継ぐ
+  fixLeader() { if (this.base.players.has(this.leader)) return false; const n = this.mem.find(id => this.base.players.has(id)); if (!n || n === this.leader) return false; this.leader = n; return true; }
+}
+// 部屋主の中継と、届いた中継の受け取り('hx')
+export function bindRelay(n) {
+  n.on('hx', (d, from) => {
+    if (!d || !d.m || typeof d.m.t !== 'string') return;
+    if (n.isHost && d.to && d.to !== n.myId) { const c = n.conns.get(d.to); if (c) try { c.send({ t: 'hx', f: from, m: d.m }); } catch { /* 切断中 */ } return; }
+    n.emit(d.m.t, d.m, n.isHost ? from : (d.f || from));
+  }, 'relay');
+}

@@ -63,7 +63,7 @@
 - 鍛冶屋に出る装備は、作るのに使うボスの素材(data.js MAT)を1つでも持っている物だけ(持っている装備・ボスの素材がいらない物は出る。main.js gearOpen)。
 - マルチのモンスターの体力は人数×0.9倍(2人1.8・3人2.7・4人3.6。hunt.js の M の hp)。
 
-- マルチのクエスト(1.81): 掲示板はだれでも使える(main.js boardPanel)。1人がクエストを「注文」→ ほかの人は掲示板で「参加」(HRが足りないと入れない)。参加した人は右下の大きな「準備完了」(#lobby)、注文した人は右下に「出発」(全員が準備完了になるまで暗くて押せない)。部屋主(★)も参加しないと出発できない(モンスターの計算は部屋主がするため)。出発するのは参加した人だけ('go' の mem、体力の人数も mem)。受け付けは部屋主の lobbyHost、状態は LOBBY を 'lobby' で配る。
+- マルチのクエスト(1.82): 掲示板はだれでも使える(main.js boardPanel)。1人がクエストを「注文」→ ほかの人は掲示板で「参加」(HRが足りないと入れない)。参加した人は右下の大きな「準備完了」(#lobby)、注文した人は右下に「出発」(全員が準備完了になるまで暗くて押せない)。出発するのは参加した人だけで、モンスターは注文した人(リーダー)のパソコンで計算する(net.js QuestNet。hunt.js から見た net.isHost はリーダーかどうか)。部屋は部屋主を中心につながっているので、リーダーと仲間の知らせは部屋主が 'hx' で中継する(bindRelay。部屋主はクエストに行かなくてもよい)。リーダーが抜けたら残った参加者が引き継ぐ(fixLeader → huntRebind)。終わったら各自が酒場(同じ部屋)へ戻る。受け付けは部屋主の lobbyHost、状態は LOBBY を 'lobby' で配る。
 - 村・農場・酒場の人と物の頭の上に役割の札(白いふち、town.js roleTag)。酒場の依頼係は掲示板のすぐ右。農場の管理は看板をやめて、農場の管理人に話しかける(id farmmgr)。錬金台の絵は左右反転。
 - 技ゲージが満タンのときは縁が光って点滅する(css の ugEdge/ugFrame)。
 
@@ -175,7 +175,7 @@
 - オーク族長は完成(クエスト通常/上級・素材7種・武器8種(段階5)・防具(シリーズ5)・図鑑)。
 - 影狼は完成(クエスト通常/上級・素材7種・武器8種(段階6)・防具(シリーズ6)・図鑑・狩り場)。
 - 堕ちた騎士は完成(クエスト通常/上級・素材7種・武器8種(段階7)・防具(シリーズ7)・図鑑・狩り場)。画像発注リストの絵はすべて届いて入れ済み(2026-12-11)。
-- 届いた絵(2026-12-12、tools/cuts と tools/stages に保存。まだゲームには入れていない): 毒の大蜘蛛 spider・砂の大ワーム worm・闇の騎士 dknight・骸骨王 skel(マント skel_cape も)・雷の大鷲 eagle・氷の巨大熊 bear は A/B/C/D すべて、氷の女王 iceq は A/B/C(D 武器はまだ)。狩り場は12か所すべて(stage_<土地>.png と deco_<土地>.png: desert・cave・snow・temple・meadow2・crypt・shore・deepwood・cliff・sky・abyss・maze)。1体ずつ new_monster_checklist の全部をやる。
+- 届いた絵(2026-12-12、tools/cuts と tools/stages に保存。まだゲームには入れていない): 毒の大蜘蛛 spider・砂の大ワーム worm・闇の騎士 dknight・骸骨王 skel(マント skel_cape も)・雷の大鷲 eagle・氷の巨大熊 bear は A/B/C/D すべて、氷の女王 iceq も A/B/C/D(D は 18:01 に届いた)。狩り場は12か所すべて(stage_<土地>.png と deco_<土地>.png: desert・cave・snow・temple・meadow2・crypt・shore・deepwood・cliff・sky・abyss・maze)。1体ずつ new_monster_checklist の全部をやる。
 - 次のモンスター29体(2026-12-11 に発注リストの 13章に追加。1体ごとに *_A 元絵 / *_B 壊れた姿 / *_C 防具と素材 / *_D 武器):
   新しく考えた4体: bear 氷の巨大熊・eagle 雷の大鷲・spider 毒の大蜘蛛・worm 砂の大ワーム。
   姉妹作のボス7体: skel 骸骨王・dknight 闇の騎士・iceq 氷の女王・tbeast 雷獣・fangel 堕天使長・shadowk 魔王の影・mlord 迷宮の主。

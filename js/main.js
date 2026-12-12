@@ -18,7 +18,7 @@ import { ACTIONS, settings, saveSettings, resetBinds, actionsOf, codeName, waitI
 import { sfx, playBgm, applyVolume } from './audio.js';
 import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease, huntButton, resetButtons, pouchNow, huntRebind, huntChat, huntReload, inCamp, remoteAt as huntRemoteAt, huntRollTo } from './hunt.js';
 import { enterTown, leaveTown, stepTown, drawTown, townPress, townClick, spotAt, town, nearSpot, sendChat, setTownLook, showBubble, remoteAt as townRemoteAt } from './town.js';
-import { Net, MAX_PLAYERS } from './net.js';
+import { Net, MAX_PLAYERS, QuestNet, bindRelay } from './net.js';
 import { CROPS, RECIPES, PLOTS, ITEMS, itemInfo, POUCH_SLOTS, SEXES, HAIRS, HAIR_COLORS, WEAPONS, ARMORS, SLOTS, SHOP, QUESTS, URGENT_NEED, RANK_BOSS, MAX_LV, MAT, quest, gear, upgradeCost, atkOf, defOf, totalDef, gearOf, lookOf } from './data.js';
 
 const isTown = () => scene === 'village' || scene === 'hall' || scene === 'farm';
@@ -462,9 +462,10 @@ function setupNet(n) {
   net.on('joined', (m, id) => { const p = net.players.get(id); if (p) say(p.name + ' が入室しました'); }, 'main');
   net.on('peerleft', id => say('ハンターが退出しました'), 'main');
   net.on('hostlost', () => migrate(), 'main');
-  net.on('go', m => { if (!net.isHost && (!m.mem || m.mem.includes(net.myId))) depart(m.q, m.seed, m.slots, m.mem ? m.mem.length : net.players.size); }, 'main'); // 参加した人だけ出発
+  net.on('go', m => { if (!net.isHost && (!m.mem || m.mem.includes(net.myId))) depart(m.q, m.seed, m.slots, m.mem, m.lead); }, 'main'); // 参加した人だけ出発
   // クエストの注文・参加・準備完了(部屋主がまとめて、全員に知らせる)
-  LOBBY = LOBBY0(); renderLobby();
+  LOBBY = LOBBY0(); renderLobby(); bindRelay(net);
+  net.on('peerleft', () => { if (qnet && scene === 'hunt' && qnet.fixLeader()) { huntRebind(qnet); say('クエストの計算を引き継ぎました'); } }, 'qlead');
   net.on('lobby', m => { if (!net.isHost) lobbySet(m.L); }, 'main');
   for (const t of ['lq', 'lj', 'll', 'lr', 'lgo']) net.on(t, (m, from) => { if (net && net.isHost) lobbyHost(t, m, from); }, 'main');
   net.on('roster', () => { if (net && net.isHost) lobbyPrune(); }, 'lobby');
@@ -483,10 +484,10 @@ function lobbyHost(t, m, from) { // 部屋主だけが受け付ける
   else if (t === 'lj') { const q = quest(L.q); if (!q || L.mem[from] != null || hr < q.rank) return; L.mem[from] = 0; } // ランクが足りないと入れない
   else if (t === 'll') { if (from === L.by) LOBBY = LOBBY0(); else delete L.mem[from]; }
   else if (t === 'lr') { if (L.mem[from] == null || from === L.by) return; L.mem[from] = m.r ? 1 : 0; }
-  else if (t === 'lgo') { if (from !== L.by || !lobbyReady()) return; const q = L.q, mem = Object.keys(L.mem); LOBBY = LOBBY0(); lobbyPush(); departFromBoard(q, mem); return; }
+  else if (t === 'lgo') { if (from !== L.by || !lobbyReady()) return; const q = L.q, mem = Object.keys(L.mem), by = L.by; LOBBY = LOBBY0(); lobbyPush(); departFromBoard(q, mem, by); return; }
   lobbyPush();
 }
-const lobbyReady = () => LOBBY.q && LOBBY.mem[net.hostId] != null && Object.values(LOBBY.mem).every(v => v); // 全員が準備完了(部屋主もいっしょに行く)
+const lobbyReady = () => LOBBY.q && Object.values(LOBBY.mem).every(v => v); // 全員が準備完了(モンスターの計算は注文した人がする)
 const pname = id => esc((net.players.get(id) || {}).name || 'ハンター');
 function boardPanel() {
   const st = data().stats, L = LOBBY, me = net.myId;
@@ -499,13 +500,13 @@ function boardPanel() {
   const mem = '<ul class="lmem">' + Object.entries(L.mem).map(([id, r]) => '<li class="' + (r ? 'rd' : '') + '">' + (id === L.by ? '注文 ' : '') + pname(id) + (r ? ' ✓準備完了' : ' …準備中') + '</li>').join('') + '</ul>';
   const btn = L.by === me ? '<button class="sbtn warn" data-lleave="1">注文を取り消す</button>' : inq ? '<button class="sbtn" data-lleave="1">参加をやめる</button>' : low ? '<span class="tag">HR' + q.rank + ' から参加できます</span>' : '<button class="sbtn key" data-ljoin="1">参加する</button>';
   show('<h2 data-board="1">依頼掲示板</h2><p class="sub">' + pname(L.by) + ' さんが注文したクエスト</p><ul class="list"><li class="gear' + (q.urgent ? ' urgent' : '') + '"><div><b>' + (q.urgent ? '<span class="utag">緊急</span>' : '') + esc(q.name) + '</b> <small>HR' + q.rank + ' ' + '★'.repeat(q.stars) + '</small><div class="cost"><span>' + esc(q.desc) + '</span><span>報酬 ' + q.reward + ' G</span></div></div>' + btn + '</li></ul>' +
-    '<h3>参加している人</h3>' + mem + (L.mem[net.hostId] == null ? '<p class="note">部屋主(★)も参加しないと出発できません</p>' : '') + '<p class="note">参加したら、右下の「準備完了」を押してください。全員がそろうと、注文した人が出発できます</p><button class="btn sub2" data-act="close">閉じる</button>');
+    '<h3>参加している人</h3>' + mem + '<p class="note">参加したら、右下の「準備完了」を押してください。全員がそろうと、注文した人が出発できます</p><button class="btn sub2" data-act="close">閉じる</button>');
 }
 function renderLobby() {
   const el = $('lobby'); if (!el) return; const L = LOBBY, me = net && net.myId;
   if (!net || !L.q || L.mem[me] == null) { el.hidden = true; el.innerHTML = ''; return; }
   const q = quest(L.q), ok = lobbyReady(), n = Object.values(L.mem).filter(v => v).length, all = Object.keys(L.mem).length;
-  const box = '<div class="lq"><b>' + esc(q.name) + '</b><br>' + Object.entries(L.mem).map(([id, r]) => '<span class="' + (r ? 'rd' : 'nr') + '">' + pname(id) + (r ? ' ✓' : ' …') + '</span>').join('<br>') + (L.mem[net.hostId] == null ? '<br><span class="nr">部屋主(★)の参加が必要です</span>' : '') + '</div>';
+  const box = '<div class="lq"><b>' + esc(q.name) + '</b><br>' + Object.entries(L.mem).map(([id, r]) => '<span class="' + (r ? 'rd' : 'nr') + '">' + pname(id) + (r ? ' ✓' : ' …') + '</span>').join('<br>') + '</div>';
   el.innerHTML = box + (L.by === me ? '<button class="lbig" data-lgo="1"' + (ok ? '' : ' disabled') + '>出発' + (ok ? '' : ' ' + n + '/' + all) + '</button>' : '<button class="lbig' + (L.mem[me] ? ' on' : '') + '" data-lready="1">' + (L.mem[me] ? '準備完了 ✓' : '準備完了') + '</button>');
   el.hidden = false;
 }
@@ -544,7 +545,7 @@ async function migrate() {
   migrating = false;
   if (!n) { const inHunt = scene === 'hunt'; goVillage('hall'); show('<h2>部屋が閉じられました</h2><p class="sub">部屋を引き継げませんでした' + (inHunt ? '。狩りの報酬は受け取れませんでした' : '') + '</p><button class="btn" data-act="close">OK</button>'); return; }
   setupNet(n); rememberRoom(code, n.isHost);
-  if (scene === 'hunt') huntRebind(n); else if (scene === 'hall') enterHall();
+  if (scene === 'hunt') { if (qnet) { qnet.fixLeader(); huntRebind(qnet); } else huntRebind(n); } else if (scene === 'hall') enterHall();
   say(n.isHost ? 'あなたが部屋主になりました(部屋 ' + code + ')' : '新しい部屋主につながりました(部屋 ' + code + ')');
 }
 function enterHall() {
@@ -565,20 +566,23 @@ function leaveRoom() {
 
 // ---------- 狩り ----------
 let curQuest = null;
-function depart(qid, seed, slots, party) {
+let qnet = null; // クエストの通信(注文した人が計算する)
+function depart(qid, seed, slots, mem, lead) {
   const q = quest(qid); if (!q || !q.monster) return; curQuest = q;
   { const bk = data().stats.book; bk[q.monster] = bk[q.monster] || { seen: 1, hunts: 0, fails: 0, br: {}, best: null }; bk[q.monster].seen = 1; }
   S.save(); // 出発前に自動セーブ
   leaveTown(); if (net) net.clear('hunt');
   setScene('hunt'); hide(); paused = false; resetButtons();
-  startHunt({ quest: q, net, seed, save: data(), name: hname(), slot: slots ? slots[net.myId] || 0 : 0, party: net ? party || net.players.size : 1, onEnd: showResult, onCamp: openCampChest });
+  qnet = net ? new QuestNet(() => net, lead || net.hostId, mem || [...net.players.keys()]) : null;
+  startHunt({ quest: q, net: qnet, seed, save: data(), name: hname(), slot: slots ? slots[net.myId] || 0 : 0, party: net ? (mem ? mem.length : net.players.size) : 1, onEnd: showResult, onCamp: openCampChest });
 }
-function departFromBoard(qid, mem) {
+function departFromBoard(qid, mem, lead) {
   const seed = 1 + Math.floor(Math.random() * 1e6);
   if (net) {
     mem = mem || [...net.players.keys()]; const slots = {}; mem.forEach((id, i) => { slots[id] = i; });
-    net.broadcast({ t: 'go', q: qid, seed, slots, mem });
-    if (mem.includes(net.myId)) depart(qid, seed, slots, mem.length);
+    lead = lead || net.myId;
+    net.broadcast({ t: 'go', q: qid, seed, slots, mem, lead });
+    if (mem.includes(net.myId)) depart(qid, seed, slots, mem, lead);
   } else depart(qid, seed, null);
 }
 function showResult(r) {
@@ -594,7 +598,7 @@ function showResult(r) {
   S.recordHunt({ ...r, broken: r.broken }).then(() => { const e = $('sv'); if (e) e.textContent = S.state().status.text; }); // 帰還後に自動セーブ
 }
 function backFromHunt() {
-  if (net) { net.clear('hunt'); enterHall(); } else goVillage();
+  qnet = null; if (net) { net.clear('hunt'); enterHall(); } else goVillage();
 }
 function togglePause() {
   if (net) { say('マルチプレイ中は一時停止できません'); return; }
