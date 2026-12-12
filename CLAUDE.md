@@ -176,6 +176,7 @@
 - wtest.py 武器…: 操作ごとの技・ストック・ダメージを数値で確認。ui.py / pre.py / fin.py: 画面写真と装備・プリセットの動作確認。
 - cut_monster.py grid/cut: モンスターの元絵1枚を関節ごとに切り分ける(docs/monster_cut.md)。
 - monsheet.py [モンスターID] [コマ数]: モンスターの全モーションのコマ画像(/tmp/sh/<ID>_1〜3.png)。新しいモンスターは中の MONS に足す。
+- sktest.py: スキルが効いているかを1つずつ数値で確かめる(スキルなしと Lv10 を比べる。hunt.js の debugLive を使う)。
 - sprite_view.html: キャラとモンスターだけを描く確認用ページ(上の道具が使う)。`<base href="/">` が無いと画像が読めず仮の絵が写る。
 
 ## 残っている作業

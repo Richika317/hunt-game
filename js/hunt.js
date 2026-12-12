@@ -2617,6 +2617,8 @@ export const debugAtk = k => { M.seen = 1; M.enr = 1; matk(k); };
 // テスト用: モンスターの正面に立たせ、モンスターを少しの間止める
 export const debugStage = (d = 190) => { if (!P || !M) return; P.zone = 'field'; P.x = M.x - d; P.y = M.y; P.a = 0; P.face = 1; P.act = null; M.mode = 'idle'; M.t = 99; M.atk = null; M.seen = 1; };
 export const debugBot = () => P && M && { px: P.x, py: P.y, mx: M.x, my: M.y, atk: M.atk && M.atk.k, at: M.atk && M.atk.t, act: P.act && P.act.k, hp: M.hp, ph: P.hp };
+// 確認用(スキルのテスト): 狩りの中身をそのまま渡す
+export const debugLive = () => ({ P, M, G, act, hurt, hitPart, justOK, finish, startRevive, wideHeal, ultStart, setNet: n => { net = n; } });
 export const debugFill = () => { if (P) { P.mp = 100; P.stock = 5; P.spOut = 0; G.proj = []; P.st = 100; P.hp = P.maxHp || 100; } if (M) { M.hp = M.max; M.enr = 0; } };
 export const debugMe = () => P && { act: P.act && P.act.k, at: P.act && +P.act.t.toFixed(2), stock: P.stock, mp: Math.round(P.mp), st: Math.round(P.st), spOut: P.spOut, x: Math.round(P.x), y: Math.round(P.y), hp: Math.round(P.hp), bwc: P.bwc, mhp: M && Math.round(M.hp) };
 export const debugSet = o => { if (P) Object.assign(P, o); };
