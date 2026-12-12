@@ -45,6 +45,12 @@ MONS = {
     ['蜘蛛の糸', 'atk', 'pweb', 0, 1.8], ['跳びかかり', 'atk', 'pleap', 0, 2.15], ['前脚なぎ', 'atk', 'pslash', 0, 1.6],
     ['腹振り', 'atk', 'pswing', 0, 1.55], ['天井落とし', 'atk', 'pdrop', 0, 3.1], ['毒霧の巣', 'atk', 'pnest', 0, 4.6], ['毒の雨', 'atk', 'prain', 0, 4.0],
   ] + COMMON_TAIL],
+  'dknight': ['drawDknight', [
+    ['待機', 'idle', None, 0, 2.6], ['歩き', 'walk', None, 0, 6.5],
+    ['闇の咆哮', 'atk', 'roar', 0, 2.1], ['紅月斬', 'atk', 'dvslash', 0, 1.75], ['血の連斬', 'atk', 'drend', 0, 2.3],
+    ['紅の剣波', 'atk', 'dwave', 0, 2.0], ['闇渡り', 'atk', 'dblink', 0, 2.3], ['貫き', 'atk', 'dpierce', 0, 1.85],
+    ['踏み鳴らし', 'atk', 'dstomp', 0, 1.5], ['血月落とし', 'atk', 'dmoon', 0, 4.1], ['千刃の嵐', 'atk', 'dslay', 0, 4.9],
+  ] + COMMON_TAIL],
   'worm': ['drawWorm', [
     ['待機', 'idle', None, 0, 2.6], ['進む', 'walk', None, 0, 6.5],
     ['砂の咆哮', 'atk', 'roar', 0, 2.1], ['丸のみ', 'atk', 'mbite', 0, 1.75], ['尾払い', 'atk', 'msweep', 0, 1.55],

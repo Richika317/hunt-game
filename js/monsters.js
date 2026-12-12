@@ -67,6 +67,27 @@ export const MONSTERS = {
     attacks: ['振り下ろし', 'なぎ払い', '三連打ち', '肩当て突進', '跳躍叩きつけ', '雄叫び', '大旋風', '大地砕き'],
     tips: '頭は斬・突がよく通る。火の属性が弱点で、眠りがよく効く。攻撃は大ぶりなので、振りかぶりを見てから横へ回り込もう。棍棒は硬いが壊せる。',
   },
+  dknight: {
+    id: 'dknight', name: '闇の騎士', kind: '騎士型', size: '大型', habitat: '奈落の深淵',
+    desc: '深淵の底をさまよう、紅い大剣の騎士。ぼろぼろのマントをなびかせ、闇に溶けて姿を消しては背後に現れる。剣にためた紅い力を波にして飛ばす。',
+    hp: 4400,
+    parts: {
+      head: { name: '兜', hz: { cut: 60, pierce: 55, shot: 55, magic: 50 }, el: { fire: 15, water: 10, thunder: 20, ice: 10, dragon: 32 }, brk: 380,
+        reward: [{ item: MAT.nHorn, p: 100 }], breakFx: '兜の角が折れる' },
+      sword: { name: '大剣', hz: { cut: 25, pierce: 25, shot: 30, magic: 30 }, el: { fire: 5, water: 5, thunder: 10, ice: 5, dragon: 20 }, brk: 420,
+        reward: [{ item: MAT.nBlade, p: 100 }], breakFx: '剣の刃が欠ける' },
+      cape: { name: 'マント', hz: { cut: 55, pierce: 40, shot: 45, magic: 50 }, el: { fire: 25, water: 5, thunder: 10, ice: 5, dragon: 25 }, brk: 300,
+        reward: [{ item: MAT.nCloth, p: 100 }], breakFx: 'マントが裂ける' },
+      body: { name: '鎧', hz: { cut: 40, pierce: 40, shot: 40, magic: 45 }, el: { fire: 10, water: 8, thunder: 15, ice: 8, dragon: 28 } },
+    },
+    status: { poison: 2, para: 2, sleep: 2, stun: 2 },
+    rewards: [
+      { item: MAT.nPlate, n: [2, 4], p: 100 }, { item: MAT.nTear, n: [1, 2], p: 65 }, { item: MAT.nCrest, n: [1, 1], p: 45 }, { item: MAT.nCloth, n: [1, 1], p: 25 },
+      { item: MAT.nOrb, n: [1, 1], p: 6 },
+    ],
+    attacks: ['紅月斬', '血の連斬', '紅の剣波', '闇渡り', '貫き', '闇の踏み鳴らし', '闇の咆哮', '血月落とし', '千刃の嵐'],
+    tips: '龍の属性が弱点。闇に消えている間は攻撃が当たらない。消えたらハンターの足元に赤い範囲が出るので、すぐに動こう。剣は硬いが壊せる。',
+  },
   worm: {
     id: 'worm', name: '砂の大ワーム', kind: '地中型', size: '大型', habitat: '砂の遺跡',
     desc: '砂漠の遺跡の下を泳ぐように進む、巨大なワーム。歯の並んだ大きな口で何でも丸のみにする。砂に潜って姿を消し、足元から突然突き上げてくる。',

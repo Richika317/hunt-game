@@ -5,12 +5,14 @@ import { $, ctx, TAU, YS, V, cl, ad, ell, fmt, seeded, inp, running, K, say as s
   drawFXGround, drawFXAir, drawFXLines, setEdge, follow, beginWorld, view, nameTag, bubble, gfx, spr, fxs, fxImg, FXA, fxAlpha, tagFX, cachedImg, cam, outlined, warpFx, useCtx } from './core.js';
 import { drawSkel, skelHitParts, SKEL_PARTS, skelStaffTip } from './skel.js';
 import { drawSpider, spiderHitParts, SPIDER_PARTS, spiderMouth } from './spider.js';
+import { drawDknight, dknightHitParts, DKNIGHT_PARTS } from './dknight.js';
 import { drawWorm, wormHitParts, WORM_PARTS, wormMouth } from './worm.js';
 import { drawHunter, drawGolem, golemHitParts, GOLEM_PARTS, drawWeapon, drawDragon, dragonHitParts, DRAGON_PARTS, dragonMouth, drawOrc, orcHitParts, ORC_PARTS, drawWolf, wolfHitParts, WOLF_PARTS, drawKnight, knightHitParts, KNIGHT_PARTS } from './sprites.js';
 // モンスターごとの描き方・当たり判定・部位・呼び名(体の型の仕組み)。新しいモンスターはここに足す
 const MDEF = {
   golem: { draw: drawGolem, hit: golemHitParts, parts: GOLEM_PARTS, name: 'ゴーレム', r: 52, tailR: [175, 140], ult: { meteor: '必殺 岩石大噴火', cata: '必殺 地脈崩壊' } },
   orc: { draw: drawOrc, hit: orcHitParts, parts: ORC_PARTS, name: 'オーク族長', r: 50, tailR: [190, 160], ult: { ospin: '必殺 大旋風', oquake: '必殺 大地砕き' } },
+  dknight: { draw: drawDknight, hit: dknightHitParts, parts: DKNIGHT_PARTS, name: '闇の騎士', r: 54, tailR: [200, 170], ult: { dmoon: '必殺 血月落とし', dslay: '必殺 千刃の嵐' } },
   worm: { draw: drawWorm, hit: wormHitParts, parts: WORM_PARTS, name: '砂の大ワーム', r: 70, tailR: [260, 220], ult: { mquake: '必殺 地中大噴出', mstorm: '必殺 大砂嵐' } },
   spider: { draw: drawSpider, hit: spiderHitParts, parts: SPIDER_PARTS, name: '毒の大蜘蛛', r: 80, tailR: [250, 210], ult: { pnest: '必殺 毒霧の巣', prain: '必殺 毒の雨' } },
   skel: { draw: drawSkel, hit: skelHitParts, parts: SKEL_PARTS, name: '骸骨王', r: 50, tailR: [230, 190], ult: { skdoom: '必殺 死者の王国', skjudge: '必殺 冥王の裁き' } },
@@ -797,7 +799,7 @@ function applyHit(k, d, lv, sk, from, pd, sv) {
 }
 function stagger(t) { if (M.mode === 'dead') return; M.mode = 'flinch'; M.t = t; M.atk = null; M.jz = 0; M.air = 0; sfx('flinch'); }
 function matk(k) { M.mode = 'atk'; M.atk = { k, t: 0, done: 0 }; M.atkId++; monSound(k); }
-const ULT_NAME = { meteor: 1, cata: 1, dsky: 1, dnova: 1, ospin: 1, oquake: 1, wmoon: 1, weclipse: 1, kdark: 1, kfall: 1, skdoom: 1, skjudge: 1, pnest: 1, prain: 1, mquake: 1, mstorm: 1 }; // 必殺技(名前はモンスターごと: MD().ult)
+const ULT_NAME = { meteor: 1, cata: 1, dsky: 1, dnova: 1, ospin: 1, oquake: 1, wmoon: 1, weclipse: 1, kdark: 1, kfall: 1, skdoom: 1, skjudge: 1, pnest: 1, prain: 1, mquake: 1, mstorm: 1, dmoon: 1, dslay: 1 }; // 必殺技(名前はモンスターごと: MD().ult)
 // 攻撃の始まりの声(ホストもほかの人も鳴らす)
 // 必殺技は名前を出さず、声と赤い範囲で知らせる
 function monSound(k) { if (ULT_NAME[k]) { sfx(MON.id === 'wolf' ? 'howl' : 'enrage'); return; } if (k === 'roar' && MON.id === 'wolf') sfx('howl'); else if (k === 'roar') { if (M.enr > 27) sfx('enrage'); } else if (k !== 'jab') sfx('grunt'); }
@@ -1145,6 +1147,7 @@ function choose(d, toP) {
   if (MON.id === 'skel') return chooseSkel(d, toP);
   if (MON.id === 'spider') return chooseSpider(d, toP);
   if (MON.id === 'worm') return chooseWorm(d, toP);
+  if (MON.id === 'dknight') return chooseDknight(d, toP);
   const r = Math.random(), fac = Math.abs(ad(toP, M.a)) < .7;
   // 必殺技: 怒っていて体力が減ってきたら(45秒に1回まで。体力半分を切った最初は必ず)
   if (M.enr > 0 && M.hp < M.max * .7 && G.time - (M.ultT ?? -99) > 45 && (M.hp < M.max * .5 && !M.ultDone || Math.random() < .25)) {
@@ -1411,6 +1414,56 @@ function spiderStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
   }
   return false;
 }
+// 闇の騎士の攻撃の選び方: 近くは血の連斬・紅月斬・踏み鳴らし、中くらいは貫き・紅の剣波・闇渡り、遠くは闇渡りと剣波
+function chooseDknight(d, toP) {
+  const r = Math.random(), back = Math.abs(ad(toP, M.a)) > 1.9;
+  if (M.enr > 0 && M.hp < M.max * .7 && G.time - (M.ultT ?? -99) > 45 && (M.hp < M.max * .5 && !M.ultDone || Math.random() < .25)) { M.ultT = G.time; M.ultDone = 1; matk(Math.random() < .5 ? 'dmoon' : 'dslay'); return; }
+  if (back && d < 260) { matk(r < .6 ? 'dstomp' : 'dblink'); return; }
+  if (d < 250) { if (r < .35) matk('drend'); else if (r < .65) matk('dvslash'); else if (r < .82) matk('dstomp'); else matk('dblink'); }
+  else if (d < 600) { if (r < .3) matk('dpierce'); else if (r < .55) matk('dwave'); else if (r < .8) matk('dblink'); else { M.mode = 'move'; M.t = .7; } }
+  else { if (r < .4) matk('dblink'); else if (r < .7) matk('dwave'); else if (r < .9) matk('dpierce'); else { M.mode = 'move'; M.t = 1.1; } }
+}
+const RED = '#ff2a3a', redCut = (x, y, w, a) => fxs('gs_sweep', x, y, 60, w, .35, { pop: 1, hold: .3, rot: a, tint: RED });
+// 闇の騎士だけの技の進み方(ホストが計算)
+function dknightStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
+  const k = A.k, t = A.t, front = r => ({ x: M.x + Math.cos(M.a) * r, y: M.y + Math.sin(M.a) * r }), ang = a => Math.atan2(Math.sin(a) * YS, Math.cos(a));
+  if (k === 'dvslash') { const T = .85 * w; if (t < T) turn(toP, 2.5 * f); else { if (t < T + .1) fwd(700); if (!A.done && t >= T + .1) { A.done = 1; strike('tailsw', M.x, M.y, 230 * AR, M.a); FX.shake = 12; sfx('bigswing'); const p = front(150); redCut(p.x, p.y, 320, ang(M.a) - .6); fxs('kt_age', p.x, p.y, 90, 220, .4, { pop: 1, hold: .3, tint: RED }); } if (t > T + .9) endA(); } return true; }
+  if (k === 'drend') { const T = .5 * w, g = .32; if (t < T - .1) turn(toP, 3 * f);
+    A.n = A.n || 0; for (let i = 0; i < 4; i++) if (A.n === i && t >= T + i * g) { A.n = i + 1; turn(toP, 99); fwd(0); M.x += Math.cos(M.a) * 40; M.y += Math.sin(M.a) * 40; const big = i === 3, p = front(big ? 180 : 165); strike(big ? 'slam' : 'claw', p.x, p.y, (big ? 130 : 100) * AR); FX.shake = big ? 15 : 7; sfx(big ? 'crash' : 'swing'); redCut(p.x, p.y, big ? 300 : 230, ang(M.a) + (i % 2 ? .7 : -.7)); if (big) impact(p.x, p.y, 1.3); }
+    if (t > T + 3 * g + .85) endA(); return true; }
+  if (k === 'dwave') { // 紅の剣波: 振り下ろした所から紅い剣の波がまっすぐ進む
+    const T = 1.0 * w; if (t < T) { turn(toP, 2.5 * f); A.a0 = M.a; }
+    else { const L = cl((t - T - .1) / .55, 0, 1) * 820; A.q = A.q ?? 140; while (A.q < L) { const x = M.x + Math.cos(A.a0) * A.q, y = M.y + Math.sin(A.a0) * A.q; strike('claw', x, y, 80 * AR); fxs('slash_r', x, y, 60, 190, .35, { pop: 1, hold: .2, rot: ang(A.a0) + Math.PI / 2 }); A.q += 90; }
+      if (!A.done && t >= T + .1) { A.done = 1; FX.shake = 12; sfx('bigswing'); } if (t > T + 1.0) endA(); }
+    return true; }
+  if (k === 'dblink') { // 闇渡り: 消えて、ハンターの向こう側に現れて斬る
+    const T = .6 * w; if (t < T) turn(toP, 2);
+    else { A.fade = t > T + .15 && t < T + .85;
+      if (t < T + .45) { A.px = cl(tx, 80, W - 80); A.py = cl(ty, 80, H - 80); }
+      else if (!A.mv && t >= T + .7) { A.mv = 1; const a = Math.atan2(A.py - M.y, A.px - M.x); M.x = cl(A.px + Math.cos(a) * 170, 80, W - 80); M.y = cl(A.py + Math.sin(a) * 170, 80, H - 80); M.a = a + Math.PI; }
+      if (!A.done && t >= T + .95) { A.done = 1; strike('claw', A.px, A.py, 130 * AR); FX.shake = 10; sfx('bigswing'); redCut(A.px, A.py, 300, ang(M.a)); }
+      if (t > T + 1.7) endA(); }
+    return true; }
+  if (k === 'dpierce') { const T = .8 * w; if (t < T) turn(toP, 2.8 * f); else if (t < T + .6) { fwd(1600); if (t - (A.lh || 0) > .12) { A.lh = t; const p = front(140); strike('claw', p.x, p.y, 90 * AR); fxs('thrust', p.x, p.y, 80, 200, .25, { rot: ang(M.a), tint: RED, hold: .2 }); } } else if (t > T + 1.05) endA(); return true; }
+  if (k === 'dstomp') { const T = .7 * w; if (t < T) turn(toP, 2 * f); else { if (!A.done && t >= T + .08) { A.done = 1; strike('slam', M.x, M.y, 170 * AR); impact(M.x, M.y, 1.4); fxs('crack', M.x, M.y, 0, 330, 1.4, { g: 1, add: 0, hold: .5, tint: RED }); FX.shake = 14; sfx('crash'); } if (t > T + .8) endA(); } return true; }
+  if (k === 'dmoon') { // 必殺 血月落とし: 跳んでハンターの所へ叩き落とし、少しして紅い柱が8本
+    const T = 1.3, J = 1.1; if (t < T) { turn(toP, 2); A.lx = cl(tx, 120, W - 120); A.ly = cl(ty, 120, H - 120); A.sx = M.x; A.sy = M.y; }
+    else if (t < T + J) { const u = (t - T) / J; M.x = A.sx + (A.lx - A.sx) * u; M.y = A.sy + (A.ly - A.sy) * u; M.jz = Math.sin(u * Math.PI) * 420; }
+    else { M.jz = 0; if (!A.done) { A.done = 1; strike('cata', A.lx, A.ly, 200 * AR); impact(A.lx, A.ly, 2.3); fxs('kt_nuke', A.lx, A.ly, 60, 420, .6, { pop: 1, hold: .3, tint: RED }); FX.shake = 22; FX.flash = .25; sfx('explode'); }
+      A.n = A.n || 0; if (A.n === 0 && t >= T + J + .6) { A.n = 1; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, x = A.lx + Math.cos(a) * 330, y = A.ly + Math.sin(a) * 330; strike('claw', x, y, 85 * AR); fxs('pillar', x, y, 120, 150, .8, { pop: 1, hold: .4, tint: RED }); } FX.shake = 12; sfx('crash'); }
+      if (t > T + J + 1.7) endA(); }
+    return true; }
+  if (k === 'dslay') { // 必殺 千刃の嵐: 6回、ハンターのまわりの闇から現れて斬り抜ける
+    const T = 1.2, per = .55, aim = .35; if (t < T) { turn(toP, 1.5); A.fade = t > 1.0; }
+    else if (t < T + 6 * per) { const i = Math.floor((t - T) / per), u = t - T - i * per;
+      if (A.i !== i) { A.i = i; A.lx = cl(tx, 80, W - 80); A.ly = cl(ty, 80, H - 80); const a = i * 2.4 + Math.random() * .4; M.x = cl(A.lx + Math.cos(a) * 320, 80, W - 80); M.y = cl(A.ly + Math.sin(a) * 320, 80, H - 80); M.a = Math.atan2(A.ly - M.y, A.lx - M.x); A.sx = M.x; A.sy = M.y; A.hit = 0; }
+      A.fade = u < .14;
+      if (u >= aim) { const v = cl((u - aim) / .15, 0, 1), L = 640; M.x = cl(A.sx + Math.cos(M.a) * L * v, 60, W - 60); M.y = cl(A.sy + Math.sin(M.a) * L * v, 60, H - 60);
+        if (!A.hit && v > .45) { A.hit = 1; strike('claw', A.lx, A.ly, 110 * AR); redCut(A.lx, A.ly, 280, ang(M.a)); FX.shake = 9; sfx('bigswing'); } } }
+    else { A.fade = 0; if (t > T + 6 * per + .5) endA(); }
+    return true; }
+  return false;
+}
 // 砂の大ワームの攻撃の選び方: 近くは丸のみ・叩きつけ・尾払い(後ろ)、中くらいは砂の弾・砂走り・潜航、遠くは潜航と砂の弾
 function chooseWorm(d, toP) {
   const r = Math.random(), back = Math.abs(ad(toP, M.a)) > 1.9;
@@ -1661,6 +1714,7 @@ function upM(dt) {
     else if (MON.id === 'dragon' && dragonStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 竜だけの技 */ }
     else if (MON.id === 'orc' && orcStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* オーク族長だけの技 */ }
     else if (MON.id === 'knight' && knightStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 堕ちた騎士だけの技 */ }
+    else if (MON.id === 'dknight' && dknightStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 闇の騎士だけの技 */ }
     else if (MON.id === 'worm' && wormStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 砂の大ワームだけの技 */ }
     else if (MON.id === 'spider' && spiderStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 毒の大蜘蛛だけの技 */ }
     else if (MON.id === 'skel' && skelStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 骸骨王だけの技 */ }
@@ -1976,6 +2030,16 @@ function drawTelegraph(now) {
   else if (A.k === 'kguard' && t > .4 && t < 1.3) { rot(M.a); tele(sect(0, 230 * AR, -1.35, 1.35), (t - .4) / .9, .25); }
   else if (A.k === 'kdark' && t < 2.95) { const i = t < 1.9 ? 0 : t < 2.45 ? 1 : 2, at = 1.9 + i * .55; rot(M.a); tele(k => ctx.rect(40, -80, (470 + i * 140) * k, 160), cl(1 - (at - t) / (i ? .55 : 1.9), 0, 1), .3); }
   else if (A.k === 'kfall' && A.lx != null && t < 2.8) { if (t < 2.2) tele(ovl(A.lx, A.ly, 160 * AR), t / 2.2, .3); else for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; tele(ovl(A.lx + Math.cos(a) * 300, A.ly + Math.sin(a) * 300, 75 * AR), (t - 2.2) / .6, .3); } }
+  // 闇の騎士
+  else if (A.k === 'dvslash' && t < .85 * w + .1) { rot(M.a); tele(sect(0, 230 * AR, -1.35, 1.35), t / (.85 * w + .1)); }
+  else if (A.k === 'drend' && t < .5 * w + 1.0) { const i = t < .5 * w ? 0 : Math.min(3, Math.floor((t - .5 * w) / .32) + 1), at = .5 * w + Math.min(i, 3) * .32, st = i ? at - .32 : 0, R2 = (i === 3 ? 130 : 100) * AR, q = (i === 3 ? 180 : 165) + 40 * (i + 1);
+    if (i <= 3) tele(ovl(M.x + c * (i ? 205 : 205), M.y + s * 205, R2), cl((t - st) / (at - st), 0, 1)); }
+  else if (A.k === 'dwave' && t < 1.0 * w + .3) { rot(A.a0 ?? M.a); tele(k => ctx.rect(100, -80, 760 * k, 160), t / (1.0 * w + .3)); }
+  else if (A.k === 'dblink' && A.px != null && t > .6 * w + .3 && t < .6 * w + .95) tele(ovl(A.px, A.py, 130 * AR), (t - .6 * w - .3) / .65);
+  else if (A.k === 'dpierce' && t < .8 * w) { rot(M.a); tele(k => ctx.rect(40, -75, 1000 * k, 150), t / (.8 * w)); }
+  else if (A.k === 'dstomp' && t < .7 * w + .08) tele(ovl(M.x, M.y, 170 * AR), t / (.7 * w + .08));
+  else if (A.k === 'dmoon' && A.lx != null && t < 3.0) { if (t < 2.4) tele(ovl(A.lx, A.ly, 200 * AR), t / 2.4, .3); else for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; tele(ovl(A.lx + Math.cos(a) * 330, A.ly + Math.sin(a) * 330, 85 * AR), (t - 2.4) / .6, .3); } }
+  else if (A.k === 'dslay' && A.lx != null && t > 1.2 && t < 1.2 + 6 * .55) { const u = (t - 1.2) % .55; if (u < .35 + .07) { rot(M.a); tele(k => ctx.rect(0, -60, 640 * k, 120), u / .42, .3); } }
   // 砂の大ワーム
   else if (A.k === 'mbite' && t < .85 * w + .1) tele(ovl(M.x + c * 200, M.y + s * 200, 110 * AR), t / (.85 * w + .1));
   else if (A.k === 'msweep' && t < .7 * w + .1) { rot(M.a + Math.PI); tele(sect(0, 260 * AR, -1.35, 1.35), t / (.7 * w + .1)); }

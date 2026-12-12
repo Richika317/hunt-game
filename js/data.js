@@ -317,7 +317,8 @@ export const QUESTS = [
   { id: 'q_skel2', rank: 5, name: '骸骨王討伐', stars: 9, monster: 'skel', limit: 900, reward: 2400, desc: '地下墓地をさまよう骸骨王を討伐せよ。足元から亡者の手が伸びてくる', gems: [0, 1], gemP: .35 },
   { id: 'q_spider', rank: 5, name: '毒の大蜘蛛討伐', stars: 9, monster: 'spider', limit: 900, reward: 2300, desc: '紫水晶の洞窟に巣を張る大蜘蛛を討伐せよ。毒と糸に気をつけて', gems: [0, 1], gemP: .35 },
   { id: 'q_worm', rank: 5, name: '砂の大ワーム討伐', stars: 9, monster: 'worm', limit: 900, reward: 2400, desc: '砂の遺跡の下を泳ぐ大ワームを討伐せよ。足元からの突き上げに注意', gems: [0, 1], gemP: .35 },
-  { id: 'q_dknight', rank: 5, urgent: 1, name: '【緊急】闇の騎士', stars: 10, monster: null, desc: '準備中(HR5の緊急クエスト)' },
+  { id: 'q_dknight', rank: 5, urgent: 1, name: '【緊急】闇の騎士', stars: 10, monster: 'dknight', limit: 900, reward: 3200, desc: '奈落の深淵から闇の騎士が現れた。倒せばハンターランクが上がる', gems: [1, 2], gemP: .5 },
+  { id: 'q_dknight2', rank: 6, name: '闇の騎士討伐', stars: 10, monster: 'dknight', limit: 900, reward: 2700, desc: '深淵をさまよう紅い大剣の騎士を討伐せよ。闇に消えたら足元に注意', gems: [0, 1], gemP: .4 },
 ];
 // HRごとの緊急クエストのボス(姉妹作の10階層ごとのボスと同じ順)。まだ作っていないボスは準備中
 export const RANK_BOSS = ['', 'ゴーレム', 'オーク族長', '紅蓮竜', '骸骨王', '闇の騎士', '氷の女王', '雷獣', '堕天使長', '魔王の影', '迷宮の主'];
