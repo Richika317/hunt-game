@@ -144,7 +144,7 @@ function bindNet() {
     net.on('drop', m => { if (!net.isHost) G.drops.push(m); });
     net.on('faint', (m, from) => { if (net.isHost) net.broadcast({ t: 'faint', id: from }, from); const r = remotes.get(net.isHost ? from : m.id); if (r) hlog(r.name + ' がダウンした! 近くで左クリック(調べる)で起こせる'); });
     net.on('revive', (m, from) => { if (net.isHost) net.broadcast(m, from); if (m.id === net.myId) revived(); });
-    net.on('heal', (m, from) => { if (net.isHost) net.broadcast(m, from); if (Math.hypot(m.x - P.x, m.y - P.y) < 1000) healMe(); healFxAllies(m.x, m.y); tagFX('ally'); });
+    net.on('heal', (m, from) => { if (net.isHost) net.broadcast(m, from); if (Math.hypot(m.x - P.x, m.y - P.y) < 1000) healMe(m.hl); healFxAllies(m.x, m.y); tagFX('ally'); });
     net.on('end', m => { if (!net.isHost) finish(m); });
     net.on('peerleft', id => { remotes.delete(id); });
     net.on('chat', (m, from) => { // 定型文: 部屋主が全員に配る
@@ -1003,13 +1003,13 @@ function cone(A) {
 }
 // ヒール: 自分と、画面に見えている仲間の体力を30%回復
 function healAll() {
-  healMe(); FX.rings.push({ x: P.x, y: P.y, t: 0, R: 520, l: .8, c: '#8affb0', w: 8, fill: 'rgba(120,255,160,.12)' }); sfx('heal');
-  if (net) { const m = { t: 'heal', x: Math.round(P.x), y: Math.round(P.y) }; if (net.isHost) net.broadcast(m); else net.send(m); }
+  const hl = P.sk && P.sk.heal || 0; healMe(hl); FX.rings.push({ x: P.x, y: P.y, t: 0, R: 520, l: .8, c: '#8affb0', w: 8, fill: 'rgba(120,255,160,.12)' }); sfx('heal');
+  if (net) { const m = { t: 'heal', x: Math.round(P.x), y: Math.round(P.y), hl }; if (net.isHost) net.broadcast(m); else net.send(m); }
   healFxAllies(P.x, P.y);
 }
 // ヒールを受けた仲間にも回復の光を一瞬出す(だれが回復したか見てわかるように: 持ち主の希望)
 function healFxAllies(x, y) { if (!remotes) return; for (const r of remotes.values()) if (!(r.hp <= 0) && Math.hypot(r.x - x, r.y - y) < 1000) { fxs('mg_heal', r.x, r.y, 50, 120, .7, { fadeIn: 1, hold: .3 }); burst(r.x, r.y, 40, 12, '#8affb0', 120); } }
-function healMe() { if (P.hp <= 0) return; fxs('mg_heal', P.x, P.y, 50, 150, 1.1, { fadeIn: 1, hold: .5 }); const h = P.maxHp * .3; P.hp = Math.min(P.maxHp, P.hp + h); P.red = Math.max(0, P.red - h); burst(P.x, P.y, 40, 20, '#8affb0', 140); say('体力が回復した'); }
+function healMe(lv) { if (P.hp <= 0) return; fxs('mg_heal', P.x, P.y, 50, 150, 1.1, { fadeIn: 1, hold: .5 }); const h = P.maxHp * .3 * (1 + .1 * (lv || 0)); /* 回復上手は魔法をかけた人のレベルで増える */ P.hp = Math.min(P.maxHp, P.hp + h); P.red = Math.max(0, P.red - h); burst(P.x, P.y, 40, 20, '#8affb0', 140); say('体力が回復した'); }
 
 // ---------- 更新: 自分のハンター ----------
 function upP(dt) {

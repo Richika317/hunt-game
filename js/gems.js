@@ -13,7 +13,7 @@ export const SKILLS = [
   { id: 'evade', name: '身のこなし', desc: '回避の無敵時間 +0.03秒/Lv', color: '#5ab4ff' },
   { id: 'stam', name: '息切れ知らず', desc: 'スタミナの回復 +10%/Lv', color: '#ffe266' },
   { id: 'gauge', name: '奥義の心得', desc: '技ゲージのたまり +10%/Lv', color: '#ffcf4a' },
-  { id: 'heal', name: '回復上手', desc: 'ポーションの回復 +10%/Lv', color: '#6fd36a' },
+  { id: 'heal', name: '回復上手', desc: 'ポーションとヒール魔法の回復 +10%/Lv', color: '#6fd36a' },
   { id: 'just', name: 'ジャスト強化', desc: 'ジャスト成功から15秒 攻撃力 +5%/Lv', color: '#ffd98a' },
   { id: 'break', name: '破壊者', desc: '部位へのダメージ +10%/Lv', color: '#c87a3a' },
   { id: 'range', name: '遠距離強化', desc: '弓矢と魔法の威力 +2%/Lv', color: '#b48cff' },
