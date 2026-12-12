@@ -4,20 +4,20 @@ import { WEAPONS, ARMORS } from './data.js';
 
 export const UNKNOWN = '未鑑定の宝石';
 export const APPRAISE_COST = 100;
-// スキル。lv はスキルの合計レベル(最大5)。効果は狩りの中で使う
+// スキル。lv はスキルの合計レベル(最大10)。効果は狩りの中で使う
 export const SKILLS = [
-  { id: 'atk', name: '攻撃', desc: '攻撃力 +5%/Lv', color: '#ff6a4a' },
-  { id: 'weak', name: '弱点看破', desc: '頭へのダメージ +10%/Lv', color: '#ffb347' },
+  { id: 'atk', name: '攻撃', desc: '攻撃力 +2%/Lv', color: '#ff6a4a' },
+  { id: 'weak', name: '弱点看破', desc: '頭へのダメージ +5%/Lv', color: '#ffb347' },
   { id: 'hp', name: '体力アップ', desc: '最大体力 +10/Lv', color: '#7ee06a' },
-  { id: 'def', name: '防御', desc: '受けるダメージ -3%/Lv', color: '#9aa6b4' },
+  { id: 'def', name: '防御', desc: '受けるダメージ -1%/Lv', color: '#9aa6b4' },
   { id: 'evade', name: '身のこなし', desc: '回避の無敵時間 +0.03秒/Lv', color: '#5ab4ff' },
-  { id: 'stam', name: '息切れ知らず', desc: 'スタミナの回復 +20%/Lv', color: '#ffe266' },
-  { id: 'gauge', name: '奥義の心得', desc: '技ゲージのたまり +15%/Lv', color: '#ffcf4a' },
-  { id: 'heal', name: '回復上手', desc: 'ポーションの回復 +15%/Lv', color: '#6fd36a' },
-  { id: 'just', name: 'ジャスト強化', desc: 'ジャスト成功後の強化 +2秒/Lv', color: '#ffd98a' },
-  { id: 'break', name: '破壊者', desc: '部位へのダメージ +15%/Lv', color: '#c87a3a' },
-  { id: 'range', name: '遠距離強化', desc: '弓矢と魔法の威力 +8%/Lv', color: '#b48cff' },
-  { id: 'elem', name: '属性強化', desc: '属性ダメージ +12%/Lv', color: '#ff8a5a' },
+  { id: 'stam', name: '息切れ知らず', desc: 'スタミナの回復 +10%/Lv', color: '#ffe266' },
+  { id: 'gauge', name: '奥義の心得', desc: '技ゲージのたまり +10%/Lv', color: '#ffcf4a' },
+  { id: 'heal', name: '回復上手', desc: 'ポーションの回復 +10%/Lv', color: '#6fd36a' },
+  { id: 'just', name: 'ジャスト強化', desc: 'ジャスト成功から15秒 攻撃力 +5%/Lv', color: '#ffd98a' },
+  { id: 'break', name: '破壊者', desc: '部位へのダメージ +10%/Lv', color: '#c87a3a' },
+  { id: 'range', name: '遠距離強化', desc: '弓矢と魔法の威力 +2%/Lv', color: '#b48cff' },
+  { id: 'elem', name: '属性強化', desc: '属性ダメージ +5%/Lv', color: '#ff8a5a' },
 ];
 export const skill = id => SKILLS.find(s => s.id === id);
 // スキルの合計の上がり方(説明の吹き出し用): 「攻撃力 +5%/Lv」で Lv3 なら「攻撃力 +15%」
@@ -29,9 +29,9 @@ export const RARITY = [
   { r: 1, p: .35, lv: 1, color: '#eeeeee', name: 'コモン', ab: '', gem: 'クォーツ' },
   { r: 2, p: .30, lv: 2, color: '#5aa8ff', name: 'レア', ab: 'R', gem: 'アクアマリン' },
   { r: 3, p: .20, lv: 3, color: '#b07cff', name: 'エピック', ab: 'E', gem: 'アメジスト' },
-  { r: 4, p: .10, lv: 4, color: '#ffd84a', name: 'ユニーク', ab: 'U', gem: 'トパーズ' },
-  { r: 5, p: .04, lv: 5, color: '#4ee08a', name: 'レジェンド', ab: 'L', gem: 'エメラルド' },
-  { r: 6, p: .01, lv: 6, color: '#ff4a4a', name: 'インフィニティ', ab: '∞', gem: 'ルビー' },
+  { r: 4, p: .10, lv: 5, color: '#ffd84a', name: 'ユニーク', ab: 'U', gem: 'トパーズ' },
+  { r: 5, p: .04, lv: 7, color: '#4ee08a', name: 'レジェンド', ab: 'L', gem: 'エメラルド' },
+  { r: 6, p: .01, lv: 10, color: '#ff4a4a', name: 'インフィニティ', ab: '∞', gem: 'ルビー' },
 ];
 export const SKILL_MAX = 10; // 1つのスキルの合計レベルの上限
 // 鑑定(ランダム)

@@ -115,7 +115,7 @@ export function startHunt(o) {
   const slot = o.slot || 0;
   P = { zone: 'camp', x: CAMP_SPAWN.x + (slot % 4) * 30, y: CAMP_SPAWN.y + Math.floor(slot / 4) * 30, r: 15, a: 0, face: 1, hp: 100, red: 0, st: 100,
     pot: s.pouch['ポーション'] || 0, potG: s.pouch['ハイポーション'] || 0, pouch: { ...s.pouch }, act: null, inv: 0, buf: null, walk: 0, moving: false,
-    atk: atkOf(wpn, s.lv[wpn.id]) * (1 + .05 * L('atk')), def: Math.min(.75, totalDef(s) + .03 * L('def')), sk, maxHp: 100 + 10 * L('hp'), name: o.name, look: lookOf(s.ap, gearOf(s)),
+    atk: atkOf(wpn, s.lv[wpn.id]) * (1 + .02 * L('atk')), def: Math.min(.75, totalDef(s) + .01 * L('def')), sk, maxHp: 100 + 10 * L('hp'), name: o.name, look: lookOf(s.ap, gearOf(s)),
     wt: typeOf(wpn.id), gauge: 0, skillCD: 0, buffs: {}, sel: s.sel || '', elem: wpn.elem, stat: wpn.stat, mp: 100, stock: 0, bwc: 0, bwcT: 0, comboI: -1, comboT: 0, spOut: 0, spT: 0, jbuf: 0 };
   M = { x: 1400, y: 850, r: (MDEF[MON.id] || MDEF.golem).r, a: Math.PI, face: -1, hp: MON.hp * (o.quest.hpMul || 1) * (net && o.party > 1 ? .9 * o.party : 1) /* マルチは人数×0.9倍(2人1.8・3人2.7・4人3.6。持ち主の希望) */, max: 0, mode: 'idle', t: 1, atk: null, atkId: 0,
     fl: 0, stun: 0, enr: 0, calm: 0, limp: 0, seen: 0, legT: 0, wa: Math.PI, moving: false, hitT: 0, deadT: 0,
@@ -451,13 +451,14 @@ function hitPart(best, dmg, lv, k, weak, melee) {
   const sm = melee ? 1.1 : 1; // 近接はいつでも全力(鋭さの仕組みはなし)
   const part = MON.parts[best.k];
   let mul = part.hz[DMG_OF[P.wt]] / 50 * (M.mode === 'stun' || M.mode === 'para' ? 1.15 : 1); // 通りやすさ(50が基準)
-  if (best.k === 'head') mul += weak + .1 * (P.sk.weak || 0);
-  if (!melee) mul *= 1 + .08 * (P.sk.range || 0);
+  if (P.jbuf > 0) mul *= 1 + .05 * (P.sk.just || 0); // ジャスト強化: 成功から15秒 攻撃+5%/Lv
+  if (best.k === 'head') mul += weak + .05 * (P.sk.weak || 0);
+  if (!melee) mul *= 1 + .02 * (P.sk.range || 0);
   if (P.buffs.atk) mul *= 1.1; // アタックポーション
   if (MON.id === 'knight' && M.atk && M.atk.k === 'kguard' && M.atk.t > .25 && M.atk.t < 1.3) { mul *= .25; fxs('gs_guard', best.x, best.y, 80, 120, .25, { pop: 1, hold: .3 }); sfx('clang'); } // 盾構えの間はほとんど通らない
-  const el = P.elem ? Math.round(P.elem[1] * (1 + .1 * (P.atk - 1) * 2) * (part.el[P.elem[0]] || 0) / 100 * EMOT[P.wt] * 5 * (1 + .12 * (P.sk.elem || 0))) : 0; // 属性ダメージ
+  const el = P.elem ? Math.round(P.elem[1] * (1 + .1 * (P.atk - 1) * 2) * (part.el[P.elem[0]] || 0) / 100 * EMOT[P.wt] * 5 * (1 + .05 * (P.sk.elem || 0))) : 0; // 属性ダメージ
   const d = Math.round(dmg * P.atk * sm * mul * (.92 + Math.random() * .16)) + el;
-  if (!P.gaugeLock) P.gauge = Math.min(100, P.gauge + d / 9 * (1 + .15 * (P.sk.gauge || 0))); // 技ゲージ(奥義に使う)
+  if (!P.gaugeLock) P.gauge = Math.min(100, P.gauge + d / 9 * (1 + .1 * (P.sk.gauge || 0))); // 技ゲージ(奥義に使う)
   num(best.x, best.y, 90, d, best.k === 'head' || el > 6, k === 'ultF');
   FX.hitstop = melee ? .045 + lv * .03 : .02; FX.shake = Math.max(FX.shake, (melee ? 3 : 1) + lv * 3);
   burst(best.x, best.y, 90, 6 + lv * 3, el > 0 ? (P.elem[0] === 'fire' ? '#ff7a3a' : '#ffe04a') : best.k === 'head' ? '#ffb347' : '#f4ead6', 220);
@@ -467,7 +468,7 @@ function hitPart(best, dmg, lv, k, weak, melee) {
   M.hitT = .08; sfx(lv >= 2 || SWING_BIG[k] ? 'heavy' : 'hit');
   if (el > 0 && P.elem[0] === 'thunder' && performance.now() - (G.thT || 0) > 600) { G.thT = performance.now(); sfx('thunder'); }
   const sk = k === 'gsR' || k === 'axR' || k === 'mgB' || k === 'bwL' || k === 'ktU' ? 'chop' : k === 'gs1' || k === 'gs2' || k === 'ax1' || k === 'ktCs' || k === 'gsO' || k === 'axO' ? 's3' : k;
-  const pd = Math.round(d * (1 + .15 * (P.sk.break || 0))); // 部位へのダメージ
+  const pd = Math.round(d * (1 + .1 * (P.sk.break || 0))); // 部位へのダメージ
   const sv = P.stat && Math.random() < .5 ? { [P.stat[0]]: Math.round(P.stat[1] * EMOT[P.wt] * (lv ? 1.5 : 1)) } : null; // 状態異常の蓄積
   if (auth()) applyHit(best.k, d, lv, sk, null, pd, sv);
   else net.send({ t: 'hit', k: best.k, d, lv, sk, pd, sv });
@@ -832,7 +833,7 @@ function hurt(d, kb, sx, sy, tick) { // tick: 続けて当たるブレス(よろ
   }
   // 受け流し(刀): 構えから右を合わせると、弾いてカウンター。カウンターストックが1つたまる
   if (A && !A.spam && A.counter && A.t >= A.counter[0] && A.t < A.counter[1]) {
-    P.stock = Math.min(STOCK_MAX, P.stock + 1); clang('カウンター! (ストック ' + P.stock + ')'); P.inv = Math.max(P.inv, JUST_INV); startMove('ktCs'); P.defT = G.time; return;
+    P.stock = Math.min(STOCK_MAX, P.stock + 1); clang('カウンター! (ストック ' + P.stock + ')'); P.inv = Math.max(P.inv, JUST_INV); justBuf(); startMove('ktCs'); P.defT = G.time; return;
   }
   if (tick && A && A.k === 'jg' && front) { P.st -= 2; return; } // ブレスをガード: スタミナが少し減るだけ
   // ガード(大剣・斧): 押した直後に受けるとジャストガード(ノーダメージで強化)
@@ -864,7 +865,9 @@ function hurt(d, kb, sx, sy, tick) { // tick: 続けて当たるブレス(よろ
 }
 // ジャスト成功の演出と強化(6秒間、攻撃 +25%)
 const JUST_INV = 1;
-function justOK(msg) { P.inv = Math.max(P.inv, JUST_INV); // ジャストガード・ジャスト回避・カウンターが決まったら1秒無敵
+// ジャスト強化のスキル: ジャストガード・ジャスト回避・カウンターが決まると15秒 攻撃力 +5%/Lv
+function justBuf() { const lv = P.sk && P.sk.just || 0; if (!lv) return; P.jbuf = 15; const e = $('jbuf'); if (e) e.textContent = 'ジャスト強化中 攻撃+' + 5 * lv + '%'; }
+function justOK(msg) { P.inv = Math.max(P.inv, JUST_INV); justBuf(); // ジャストガード・ジャスト回避・カウンターが決まったら1秒無敵
   (G.jlog = G.jlog || []).push(msg);
   say(msg); sfx('clear'); // 攻撃力アップはなし(あとで宝石のスキルにする)
   // 派手な演出: 白い閃光・色の衝撃波・放射線・大きな文字・一瞬寄るカメラ
@@ -1031,7 +1034,7 @@ function upP(dt) {
     P.run = run;
     if (v.l > .1) { const ph = Math.sin(P.walk * 6.3); P.a = Math.atan2(v.y, v.x); P.walk += dt * v.l * (run ? 1.5 : 1); P.moving = true;
       if (run && Math.sign(ph) !== Math.sign(Math.sin(P.walk * 6.3))) FX.p.push(...Array.from({ length: 4 }, () => ({ x: P.x + (Math.random() - .5) * 14, y: P.y + 2, z: 2, vx: -Math.cos(P.a) * (40 + Math.random() * 50) + (Math.random() - .5) * 30, vy: -Math.sin(P.a) * 30, vz: 30 + Math.random() * 40, t: 0, l: .35, c: 'rgba(200,185,150,.7)' }))); } // 走ると着地ごとに砂ぼこり
-    P.st = run ? P.st - 20 * dt : Math.min(100, P.st + 30 * (1 + .2 * (P.sk.stam || 0)) * dt);
+    P.st = run ? P.st - 20 * dt : Math.min(100, P.st + 30 * (1 + .1 * (P.sk.stam || 0)) * dt);
     if (run && P.st <= 1 && !P.buffs.stam) { P.st = 0; P.tired = 1; act('tired', { dur: 99 }); say('息が切れた…'); } // 走り続けてスタミナが切れたら、息を整えるまで止まる
   } else {
     A.t += dt; const k = A.k;
@@ -1103,7 +1106,7 @@ function upP(dt) {
     else if (k === 'drink') {
       P.x += v.x * 55 * dt; P.y += v.y * 55 * dt;
       if (A.t >= A.dur && A.item) { const it = itemInfo(A.item); if (it.heal) { P.hp = P.maxHp; P.red = 0; } if (it.buff) { P.buffs[it.buff[0]] = it.buff[1]; say(A.item + ' の効果!'); } burst(P.x, P.y, 40, 14, '#ffd98a', 90); sfx(it.heal ? 'heal' : it.buff ? 'buff' : 'potion'); } // 強化系(アタック・ディフェンスなど)は姉妹作の能力アップの音
-      else if (A.t >= A.dur) { P.hp = Math.min(P.maxHp, P.hp + A.heal * (1 + .15 * (P.sk.heal || 0))); P.red = Math.max(0, P.red - A.heal); burst(P.x, P.y, 40, 14, '#7fe07a', 90); sfx('heal'); } // 飲む音(se_drink)のあと、回復の音
+      else if (A.t >= A.dur) { P.hp = Math.min(P.maxHp, P.hp + A.heal * (1 + .1 * (P.sk.heal || 0))); P.red = Math.max(0, P.red - A.heal); burst(P.x, P.y, 40, 14, '#7fe07a', 90); sfx('heal'); } // 飲む音(se_drink)のあと、回復の音
     } else if (k === 'tired') { P.st = Math.min(100, P.st + 34 * dt); if (P.st >= 100) { P.act = null; P.tired = 0; } } // 息切れ: 満タンまで止まる
     else if (k === 'down' || k === 'flinch') { const f = Math.pow(.02, dt); P.x += A.vx * dt; P.y += A.vy * dt; A.vx *= f; A.vy *= f; }
     else if (k === 'tele') { // テレポートクリスタル: 詠唱が終わるとキャンプへ
@@ -2181,7 +2184,7 @@ const nearChest = () => P && P.zone === 'camp' && Math.hypot(P.x - CAMP_CHEST.x,
 export function huntReload(s) {
   if (!P) return; const wpn = gear(s.equip.w), sk = skillsOf(s), L = id => sk[id] || 0, wt = typeOf(wpn.id);
   if (wt !== P.wt) { P.act = null; P.buf = null; P.stock = 0; P.comboI = -1; P.comboT = 0; P.spOut = 0; G.proj = G.proj.filter(p => p.k !== 'spear'); }
-  Object.assign(P, { atk: atkOf(wpn, s.lv[wpn.id]) * (1 + .05 * L('atk')), def: Math.min(.75, totalDef(s) + .03 * L('def')), sk, maxHp: 100 + 10 * L('hp'), look: lookOf(s.ap, gearOf(s)),
+  Object.assign(P, { atk: atkOf(wpn, s.lv[wpn.id]) * (1 + .02 * L('atk')), def: Math.min(.75, totalDef(s) + .01 * L('def')), sk, maxHp: 100 + 10 * L('hp'), look: lookOf(s.ap, gearOf(s)),
     wt, elem: wpn.elem, stat: wpn.stat, pouch: { ...s.pouch }, pot: s.pouch['ポーション'] || 0, potG: s.pouch['ハイポーション'] || 0 });
   P.hp = Math.min(P.hp, P.maxHp); G.lookV = (G.lookV || 0) + 1;
 }
