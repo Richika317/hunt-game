@@ -12,6 +12,7 @@ import { drawHunter, drawGolem, drawDragon, drawOrc, drawWolf, drawKnight, drawS
 import { MONSTERS, ELEMS, STATUS, DMG, elemStars } from './monsters.js';
 import { drawTitle } from './title.js';
 import { startUpdateCheck } from './update.js';
+import { setupDebug } from './debug.js';
 import { TYPES, typeOf, ACTS } from './weapons.js';
 import { UNKNOWN, APPRAISE_COST, MERGE_N, SKILLS, RARITY, skillTotal, appraise, gemName, gemLv, skill, slotsOf, skillsOf } from './gems.js';
 import { ACTIONS, settings, saveSettings, resetBinds, actionsOf, codeName, waitInput, isWaiting, mouse, mouseWorld, pollPad, pad, DEF_PHRASES } from './controls.js';
@@ -1154,6 +1155,7 @@ if (new URLSearchParams(location.search).has('local')) window.__hg = { hostRoom,
 // ホーム画面に入れて開いている(アプリ化している)ときはボタンを出さない
 {
   const isApp = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches && !document.fullscreenElement || navigator.standalone === true;
+  setupDebug(); // タイトル画面の右下のデバッグボタン
   const btn = $('appbtn'); let ask = null;
   const upd = () => { if (btn) btn.hidden = isApp(); };
   upd();

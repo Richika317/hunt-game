@@ -235,6 +235,9 @@ export async function update(fn) {
   return save();
 }
 
+// デバッグ用: データを初めの状態に戻す(保存回数だけは引き継ぐ。クラウドの古い控えに負けないように)
+export async function resetAll() { const rev = data.stats.rev; data = blank(); data.stats.rev = rev; emit(); return save(); }
+
 // 狩りの結果を記録してセーブする。保存できたら true
 export async function recordHunt({ clear, time, items, zenny, pouch, mon, broken }) {
   if (mon) { const b = data.stats.book[mon] = data.stats.book[mon] || { seen: 1, hunts: 0, fails: 0, br: {}, best: null }; b.seen = 1;
