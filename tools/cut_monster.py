@@ -74,8 +74,24 @@ def cut(spec_path):
   for f in os.listdir(outdir):  # 前に切った部品を消してから書く
     if f.endswith('.png'): os.remove(os.path.join(outdir, f))
   rig = {'scale': k, 'w': w, 'h': h, 'ground': S['ground'], 'center': S['center'], 'parts': {}, 'order': S['order']}
+  # "seg": [[x0,y0],[x1,y1]] を持つ部品(脚がたくさんある物)は、形を描かずに「いちばん近い骨の線」の画素をもらう。
+  #   segw: 線からの最大の距離。形(poly)を持つ部品の中の画素は、線のすぐ近く(core)だけもらう
+  SEG = [(n, P) for n, P in S['parts'].items() if P.get('seg')]
+  if SEG:
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); best = np.full((h, w), 1e9, np.float32); who = np.full((h, w), -1, np.int16)
+    for i, (n, P) in enumerate(SEG):
+      (x0, y0), (x1, y1) = [[q[0] * k, q[1] * k] for q in P['seg']]; dx, dy = x1 - x0, y1 - y0; L2 = dx * dx + dy * dy or 1
+      u = np.clip(((xx - x0) * dx + (yy - y0) * dy) / L2, 0, 1); d = np.hypot(xx - (x0 + u * dx), yy - (y0 + u * dy)) / k
+      m = d < best; best[m] = d[m]; who[m] = i
+    inbody = np.zeros((h, w), bool)
+    for n, P in S['parts'].items():
+      if not P.get('seg'): inbody |= np.array(mask_of(P['poly'], w, h)) > 0
   for n, P in S['parts'].items():
-    m = mask_of(P['poly'], w, h); x, y, pw, ph = crop(src, m, n, outdir)
+    if P.get('seg'):
+      i = [q[0] for q in SEG].index(n); mm = (who == i) & (best < P.get('segw', 90)) & (~inbody | (best < P.get('core', 26)))
+      m = (mm * 255).astype(np.uint8)
+    else: m = mask_of(P['poly'], w, h)
+    x, y, pw, ph = crop(src, m, n, outdir)
     e = {'img': n, 'x': x, 'y': y, 'w': pw, 'h': ph, 'pivot': P['pivot'], 'parent': P.get('parent'), 'grp': P.get('grp')}
     if P.get('dark'): e['dark'] = 1
     if P.get('broken') and brk is not None:

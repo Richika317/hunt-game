@@ -67,6 +67,27 @@ export const MONSTERS = {
     attacks: ['振り下ろし', 'なぎ払い', '三連打ち', '肩当て突進', '跳躍叩きつけ', '雄叫び', '大旋風', '大地砕き'],
     tips: '頭は斬・突がよく通る。火の属性が弱点で、眠りがよく効く。攻撃は大ぶりなので、振りかぶりを見てから横へ回り込もう。棍棒は硬いが壊せる。',
   },
+  spider: {
+    id: 'spider', name: '毒の大蜘蛛', kind: '甲虫型', size: '大型', habitat: '紫水晶の洞窟',
+    desc: '紫水晶の光る洞窟の奥に巣を張る、巨大な蜘蛛。8つの赤い目で獲物を探し、毒の牙と糸で動きを止めてから襲いかかる。天井に張りつき、真上から落ちてくることもある。',
+    hp: 3900,
+    parts: {
+      head: { name: '頭', hz: { cut: 60, pierce: 55, shot: 55, magic: 50 }, el: { fire: 25, water: 8, thunder: 12, ice: 15, dragon: 8 }, brk: 360,
+        reward: [{ item: MAT.pEye, p: 100 }], breakFx: '牙が折れる' },
+      leg: { name: '前脚', hz: { cut: 45, pierce: 35, shot: 40, magic: 40 }, el: { fire: 18, water: 6, thunder: 10, ice: 12, dragon: 6 }, brk: 320,
+        reward: [{ item: MAT.pLeg, p: 100 }], breakFx: '前脚の甲殻が割れる' },
+      abd: { name: '腹', hz: { cut: 55, pierce: 60, shot: 60, magic: 55 }, el: { fire: 28, water: 8, thunder: 14, ice: 15, dragon: 8 }, brk: 400,
+        reward: [{ item: MAT.pSac, p: 100 }], breakFx: '腹が割れて毒がもれる' },
+      body: { name: '胴', hz: { cut: 38, pierce: 35, shot: 40, magic: 45 }, el: { fire: 20, water: 6, thunder: 10, ice: 12, dragon: 6 } },
+    },
+    status: { poison: 0, para: 2, sleep: 3, stun: 2 },
+    rewards: [
+      { item: MAT.pShell, n: [2, 4], p: 100 }, { item: MAT.pFang, n: [1, 2], p: 75 }, { item: MAT.pSilk, n: [1, 2], p: 55 }, { item: MAT.pLeg, n: [1, 1], p: 20 },
+      { item: MAT.pOrb, n: [1, 1], p: 6 },
+    ],
+    attacks: ['毒牙', '毒液弾', '蜘蛛の糸', '跳びかかり', '前脚なぎ', '腹振り', '天井落とし', '威嚇', '毒霧の巣', '毒の雨'],
+    tips: '火の属性が弱点で、眠りがよく効く。毒は効かない。毒を受けると体力が少しずつ減るので、早めに回復しよう。足元に白い印が出たら蜘蛛の糸。当たると少し動けなくなる。姿が消えたら、上から落ちてくる合図。',
+  },
   skel: {
     id: 'skel', name: '骸骨王', kind: '不死型', size: '大型', habitat: '王家の地下墓地',
     desc: '地下墓地の奥で目を覚ました、いにしえの王の骸骨。紫の宝石の杖で亡者を呼び、金の王剣で侵入者を斬り捨てる。王冠とマントは今も王の誇りを示している。',

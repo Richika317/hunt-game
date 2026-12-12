@@ -39,6 +39,12 @@ MONS = {
     ['骨の槍', 'atk', 'skbone', 0, 2.4], ['冥府の紫炎', 'atk', 'skorb', 0, 2.3], ['亡者の手', 'atk', 'skhands', 0, 3.3],
     ['杖突き', 'atk', 'skjab', 0, 1.2], ['王の踏み込み', 'atk', 'skstep', 0, 1.7], ['死者の王国', 'atk', 'skdoom', 0, 4.1], ['冥王の裁き', 'atk', 'skjudge', 0, 4.9],
   ] + COMMON_TAIL],
+  'spider': ['drawSpider', [
+    ['待機', 'idle', None, 0, 2.6], ['歩き', 'walk', None, 0, 6.5],
+    ['威嚇', 'atk', 'roar', 0, 2.1], ['毒牙', 'atk', 'pbite', 0, 1.65], ['毒液弾', 'atk', 'pspit', 0, 2.1],
+    ['蜘蛛の糸', 'atk', 'pweb', 0, 1.8], ['跳びかかり', 'atk', 'pleap', 0, 2.15], ['前脚なぎ', 'atk', 'pslash', 0, 1.6],
+    ['腹振り', 'atk', 'pswing', 0, 1.55], ['天井落とし', 'atk', 'pdrop', 0, 3.1], ['毒霧の巣', 'atk', 'pnest', 0, 4.6], ['毒の雨', 'atk', 'prain', 0, 4.0],
+  ] + COMMON_TAIL],
   'wolf': ['drawWolf', [
     ['待機', 'idle', None, 0, 2.6], ['走り', 'walk', None, 0, 8.5],
     ['遠吠え', 'atk', 'roar', 0, 2.1], ['噛みつき突進', 'atk', 'wbite', 0, 1.4], ['爪の二連撃', 'atk', 'wclaw', 0, 1.75],

@@ -139,7 +139,7 @@ export function preloadImages(list, onp) {
 }
 
 // ---- エフェクトの画像(assets/fx/<名前>.png。持ち主が描いた絵) ----
-export function fxImg(n) { return cachedImg(n.startsWith('r:') ? 'assets/rocks/' + n.slice(2) + '.png' : 'assets/fx/' + n + '.png'); } // 'r:名前' は岩の絵 // 'r:名前' は岩の絵
+export function fxImg(n) { return cachedImg(n.startsWith('r:') ? 'assets/rocks/' + n.slice(2) + '.png' : n.startsWith('t:') ? 'assets/town/' + n.slice(2) + '.png' : 'assets/fx/' + n + '.png'); } // 't:名前' は土地の絵 // 'r:名前' は岩の絵 // 'r:名前' は岩の絵
 for (const n of ['slash_w', 'slash_g', 'slash_r', 'thrust', 'hit', 'clang', 'star', 'crack', 'dust1', 'dust2', 'debris', 'ring', 'circle_p', 'circle_y', 'circle_b', 'circle_g', 'fireball', 'ice', 'frost', 'beam', 'bolt', 'heal', 'explode', 'orb_p',
   'arrow', 'arrow_c', 'issen', 'arrow_rain', 'pillar', 'flash', 'aura_y', 'aura_b', 'aura_r', 'charge', 'slash_line', 'pierce', 'st_stun', 'st_sleep', 'st_poison', 'st_para', 'st_tired', 'st_dodge', 'st_atk', 'st_def', 'st_stam', 'stock_ev', 'stock_ct', 'stock_empty', 'rage']) fxImg(n);
 // 画像を1枚描く。x,y が中心。w は横幅(高さは絵の比率)。o: rot 回転, a 透明度, add 光らせる(加算), sy 縦のつぶし, h 高さを指定, ax/ay 中心の位置(0〜1)
