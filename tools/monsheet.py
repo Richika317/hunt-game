@@ -45,6 +45,12 @@ MONS = {
     ['蜘蛛の糸', 'atk', 'pweb', 0, 1.8], ['跳びかかり', 'atk', 'pleap', 0, 2.15], ['前脚なぎ', 'atk', 'pslash', 0, 1.6],
     ['腹振り', 'atk', 'pswing', 0, 1.55], ['天井落とし', 'atk', 'pdrop', 0, 3.1], ['毒霧の巣', 'atk', 'pnest', 0, 4.6], ['毒の雨', 'atk', 'prain', 0, 4.0],
   ] + COMMON_TAIL],
+  'eagle': ['drawEagle', [
+    ['待機', 'idle', None, 0, 2.6], ['飛ぶ', 'walk', None, 0, 3],
+    ['鳴き声', 'atk', 'roar', 0, 2.1], ['くちばし突き', 'atk', 'epeck', 0, 1.4], ['急降下爪撃', 'atk', 'edive', 0, 2.1],
+    ['雷風', 'atk', 'egust', 0, 1.9], ['雷呼び', 'atk', 'ebolt', 0, 2.7], ['低空かすめ', 'atk', 'erake', 0, 1.75],
+    ['雷球', 'atk', 'eorb', 0, 2.1], ['尾羽ばらい', 'atk', 'etail', 0, 1.35], ['雷霆の嵐', 'atk', 'estorm', 0, 5.1], ['天雷墜とし', 'atk', 'ezenith', 0, 4.1],
+  ] + COMMON_TAIL],
   'bear': ['drawBear', [
     ['待機', 'idle', None, 0, 2.6], ['歩き', 'walk', None, 0, 6.5],
     ['咆哮', 'atk', 'roar', 0, 2.1], ['氷爪なぎ払い', 'atk', 'bswipe', 0, 1.7], ['両腕の叩きつけ', 'atk', 'bslam', 0, 2.35],

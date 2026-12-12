@@ -67,6 +67,27 @@ export const MONSTERS = {
     attacks: ['振り下ろし', 'なぎ払い', '三連打ち', '肩当て突進', '跳躍叩きつけ', '雄叫び', '大旋風', '大地砕き'],
     tips: '頭は斬・突がよく通る。火の属性が弱点で、眠りがよく効く。攻撃は大ぶりなので、振りかぶりを見てから横へ回り込もう。棍棒は硬いが壊せる。',
   },
+  eagle: {
+    id: 'eagle', name: '雷の大鷲', kind: '飛竜型', size: '大型', habitat: '雷鳴の断崖',
+    desc: '断崖の上の雷雲にすむ、金色の羽の大鷲。翼を打てば稲妻まじりの突風が起こり、鳴けば空から雷が落ちる。高い空から獲物めがけて一直線に急降下してくる。',
+    hp: 4500,
+    parts: {
+      head: { name: '頭', hz: { cut: 65, pierce: 60, shot: 60, magic: 55 }, el: { fire: 10, water: 15, thunder: 0, ice: 30, dragon: 12 }, brk: 380,
+        reward: [{ item: MAT.eBeak, p: 100 }], breakFx: 'くちばしが欠ける' },
+      wing: { name: '翼', hz: { cut: 50, pierce: 40, shot: 55, magic: 50 }, el: { fire: 15, water: 10, thunder: 0, ice: 28, dragon: 10 }, brk: 420,
+        reward: [{ item: MAT.eWhite, p: 100 }], breakFx: '翼の羽が抜ける' },
+      tail: { name: '尾羽', hz: { cut: 55, pierce: 40, shot: 50, magic: 45 }, el: { fire: 15, water: 10, thunder: 0, ice: 25, dragon: 8 }, brk: 320,
+        reward: [{ item: MAT.eTail, p: 100 }], breakFx: '尾羽が焦げて切れる' },
+      body: { name: '胴', hz: { cut: 40, pierce: 45, shot: 45, magic: 40 }, el: { fire: 10, water: 10, thunder: 0, ice: 25, dragon: 8 } },
+    },
+    status: { poison: 2, para: 1, sleep: 2, stun: 2 },
+    rewards: [
+      { item: MAT.eFeather, n: [2, 4], p: 100 }, { item: MAT.eTalon, n: [1, 2], p: 70 }, { item: MAT.ePouch, n: [1, 1], p: 45 }, { item: MAT.eWhite, n: [1, 1], p: 25 },
+      { item: MAT.eOrb, n: [1, 1], p: 6 },
+    ],
+    attacks: ['くちばし突き', '急降下爪撃', '雷風', '雷呼び', '低空かすめ', '雷球', '尾羽ばらい', '鳴き声', '雷霆の嵐', '天雷墜とし'],
+    tips: '氷の属性が弱点。麻痺は効きにくい。高く飛んでいる間は攻撃が届かないので、赤い範囲をよけて降りてくるのを待とう。弓や魔法は翼をねらいやすい。',
+  },
   bear: {
     id: 'bear', name: '氷の巨大熊', kind: '獣型', size: '大型', habitat: '雪原',
     desc: '吹雪の雪原にすむ、背中に氷の鎧をまとった巨大な白熊。立ち上がると見上げるほど大きく、その腕の一振りで木もなぎ倒す。吠えると空から氷柱が降り、本気になると辺り一面を吹雪に変える。',
