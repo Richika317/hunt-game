@@ -220,7 +220,7 @@ function equipPanel() {
     const gs = st.gems.slice().sort((a, b) => (used.has(a.u) - used.has(b.u)) || b.r - a.r || a.s.localeCompare(b.s));
     right = '<p class="note">' + (gemPick ? '光っているスロット(◇)を押すと、はめられます' : '下の宝石を選んでから、光ったスロットを押してはめます。はまっている宝石(◆)を押すと外れます') + '</p>' +
       '<div class="eqgems">' + ['w', 'g', 'b', 'k', 'f'].map(slotRow).join('') + '</div>' +
-      (gs.length ? rTabs(gs, 'eq') + gemGrid(gs, g => gemBtn(g, gemPick === g.u ? 'on' : '', 'data-gpick="' + g.u + '"', used.has(g.u), used.has(g.u) ? '(装着中)' : '')) : '<p class="note">宝石を持っていません。宝石鑑定士で鑑定しよう</p>');
+      (gs.length ? rTabs(gs, 'eq') + gemGrid(gs, g => gemBtn(g, (gemPick === g.u ? 'on' : '') + (used.has(g.u) ? ' used' : ''), 'data-gpick="' + g.u + '"', false, used.has(g.u) ? '(装着中)' : '')) : '<p class="note">宝石を持っていません。宝石鑑定士で鑑定しよう</p>');
   } else {
     const wt = eqWType || gear(st.equip.w).type;
     const list = (eqTab === 'w' ? WEAPONS.filter(w => w.type === wt) : ARMORS.filter(a => a.slot === eqTab)).filter(x => st.owned.includes(x.id));

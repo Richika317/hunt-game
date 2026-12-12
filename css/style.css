@@ -769,3 +769,4 @@ img{-webkit-user-drag:none;user-drag:none}
 .ov>.card>.chestp{flex:1 1 0;min-height:0}
 .pvcol.split .pvbot .skbtn{position:static!important;display:inline-block;margin:6px 0 4px 8px}
 .pvcol.split .pvbot .skbtn+.sinfo{padding-top:6px!important;min-height:0!important}
+.glist.g3 .gpick.used{opacity:.75}
