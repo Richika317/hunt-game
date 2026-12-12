@@ -45,6 +45,12 @@ MONS = {
     ['蜘蛛の糸', 'atk', 'pweb', 0, 1.8], ['跳びかかり', 'atk', 'pleap', 0, 2.15], ['前脚なぎ', 'atk', 'pslash', 0, 1.6],
     ['腹振り', 'atk', 'pswing', 0, 1.55], ['天井落とし', 'atk', 'pdrop', 0, 3.1], ['毒霧の巣', 'atk', 'pnest', 0, 4.6], ['毒の雨', 'atk', 'prain', 0, 4.0],
   ] + COMMON_TAIL],
+  'tbeast': ['drawTbeast', [
+    ['待機', 'idle', None, 0, 2.6], ['走り', 'walk', None, 0, 3],
+    ['遠吠え', 'atk', 'roar', 0, 2.1], ['雷牙', 'atk', 'tbite', 0, 1.4], ['雷鳴の体当たり', 'atk', 'tcharge', 0, 1.9],
+    ['放電', 'atk', 'tdischarge', 0, 2.0], ['雷跳び', 'atk', 'tleap', 0, 2.2], ['稲妻回転', 'atk', 'tspin', 0, 1.6],
+    ['雷球', 'atk', 'tball', 0, 1.7], ['雷柱', 'atk', 'tpylon', 0, 2.8], ['万雷', 'atk', 'tthunder', 0, 4.6], ['雷の檻', 'atk', 'tcage', 0, 4.0],
+  ] + COMMON_TAIL],
   'iceq': ['drawIceq', [
     ['待機', 'idle', None, 0, 2.6], ['進む', 'walk', None, 0, 3],
     ['冷たい声', 'atk', 'roar', 0, 2.1], ['杖打ち', 'atk', 'qstaff', 0, 1.4], ['凍気の舞', 'atk', 'qwhirl', 0, 1.8],

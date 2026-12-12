@@ -67,11 +67,11 @@
 - 村・農場・酒場の人と物の頭の上に役割の札(白いふち、town.js roleTag)。酒場の依頼係は掲示板のすぐ右。農場の管理は看板をやめて、農場の管理人に話しかける(id farmmgr)。錬金台の絵は左右反転。
 - 技ゲージが満タンのときは縁が光って点滅する(css の ugEdge/ugFrame)。
 
-## 1.83〜1.89 で入れたモンスターと狩り場
+## 1.83〜1.90 で入れたモンスターと狩り場
 - 狩り場は土地ごとに12か所(hunt.js の STAGES[土地]、border 'gen'。LAND = モンスター→土地: skel crypt・spider cave・worm desert・dknight abyss・bear snow・eagle cliff・iceq snow)。飾りは deco.js の <土地> と <土地>big(B()、ぶつかる・壊れる物は brk の色 → BREAKS に自動で入る)。絵は assets/town の s_<土地>_*・deco_<土地>_*・floor_<土地>/<土地>2。
-- 新しいモンスターの素材・武器・防具の名前や数値は data.js の NEWMON の表にまとめた(MAT・ITEMS・段階 TIER・WNAMES・SERIES・ARMOR_SKILL がここから作られる)。段階: skel 8・spider 9・worm 10・dknight 11・bear 12・eagle 13・iceq 14。
+- 新しいモンスターの素材・武器・防具の名前や数値は data.js の NEWMON の表にまとめた(MAT・ITEMS・段階 TIER・WNAMES・SERIES・ARMOR_SKILL がここから作られる)。段階: skel 8・spider 9・worm 10・dknight 11・bear 12・eagle 13・iceq 14・tbeast 15。
 - 画像の切り方: 防具・素材・武器の一枚絵は tools/cut_blobs.py(つながった絵のまとまりごと。マスでは切らない。持ち主の希望)。モンスターは cut_monster.py に "seg"(骨の線にいちばん近い画素をもらう。脚の多いモンスター用)を足した。
-- 骸骨王 skel.js(HR4緊急・HR5)/ 毒の大蜘蛛 spider.js(HR5)/ 砂の大ワーム worm.js(HR5)/ 闇の騎士 dknight.js(HR5緊急・HR6。紅い大剣、闇に消えて後ろに出る)/ 氷の巨大熊 bear.js(HR6。後ろ足で立ち上がる rise、大吹雪は熊のそばだけ安全)/ 雷の大鷲 eagle.js(HR6。飛ぶ高さは M.jz、高いと攻撃が当たらない)/ 氷の女王 iceq.js(HR6緊急・HR7。いつも浮いている。絶対零度は雪の結晶の印の上だけ安全)。技はそれぞれ hunt.js の choose<名前>/<名前>Step と予告。HR7緊急の雷獣 q_tbeast はまだ準備中(monster: null)。
+- 骸骨王 skel.js(HR4緊急・HR5)/ 毒の大蜘蛛 spider.js(HR5)/ 砂の大ワーム worm.js(HR5)/ 闇の騎士 dknight.js(HR5緊急・HR6。紅い大剣、闇に消えて後ろに出る)/ 氷の巨大熊 bear.js(HR6。後ろ足で立ち上がる rise、大吹雪は熊のそばだけ安全)/ 雷の大鷲 eagle.js(HR6。飛ぶ高さは M.jz、高いと攻撃が当たらない)/ 氷の女王 iceq.js(HR6緊急・HR7。いつも浮いている。絶対零度は雪の結晶の印の上だけ安全)。技はそれぞれ hunt.js の choose<名前>/<名前>Step と予告。雷獣 tbeast.js(1.90、HR7緊急・HR8、狩り場は浮島 sky、段階15。稲妻の速さで駆け、雷柱のあいだを雷が走る、必殺は万雷・雷の檻)。HR8緊急の堕天使長 q_fangel は準備中(monster: null)。線の形の予告は hunt.js の segPath。
 - 新しい当たりの種類(checkStrike): venom(毒 P.pz)・web(糸で止まる)・gas(毒の霧)・cold(範囲の外が吹雪)・freeze(凍って止まる)・zero(印 sp の外すべて)。strike の6番目に追加の値を渡せる。
 
 ## ダウン(倒れたとき)

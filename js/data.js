@@ -88,6 +88,13 @@ export const NEWMON = [
       ['qIce', '永久氷塊', 'q_ice', '決して溶けない氷のかたまり', ['rock', '#c8e8ff']], ['qStaff', '氷杖のかけら', 'q_staff', '杖を壊すと手に入る、氷の宝石のついたかけら', ['gem', '#5aa8ff']],
       ['qOrb', '氷の女王の宝玉', 'q_orb', 'まれに手に入る、銀河のような光が渦巻く宝玉', ['orb', '#c8d8f0', '#ffffff']]],
     wn: { gs: '氷后大剣クイーンズグレイス', db: '氷后短剣スノーティア', kt: '氷后刀・六花', ax: '氷后斧ダイヤモンドダスト', mg: '氷后杖エターナルフロスト', bw: '氷后弓オーロラボウ', rp: '氷后細剣クリスタルロンド', sp: '氷后槍アイシクルクラウン' } },
+  { id: 'tbeast', tier: 15, sn: '雷獣', atk: 2.1, z: 4900, def: .57, az: 1550, elem: ['thunder', 36], skill: { g: 'atk', b: 'evade', k: 'gauge', f: 'evade' },
+    look: { blade: '#f0e8ff', edge: '#ffe45a', guard: '#e0b040', grip: '#6a4a8a', shape: 'gold', glow: '#ffe45a', gem: '#9a4ae0' }, alook: { main: '#f0eaf8', sub: '#9a5ad0', boot: '#6a3a9a', trim: '#e0b040', cape: '#f0eaf8', style: 'ornate' },
+    mats: [['tFur', '雷獣の白毛', 't_fur', 'ふかふかで、さわるとぱちっと静電気が走る白い毛。武具の基本素材', ['plate', '#f0eaf8']], ['tGold', '金の雷飾り', 't_gold', '体に巻きついていた金の飾り。紫の宝石がはまっている', ['gem', '#e0b040', '#9a4ae0']],
+      ['tFang', '雷獣の牙', 't_fang', '頭を壊すと手に入る、雷の模様が走る大きな牙', ['claw', '#f8f4ec']], ['tHorn', '金の雷角', 't_horn', 'たてがみを壊すと手に入る、金色の稲妻のかけら', ['claw', '#e0b040']],
+      ['tTail', '紫電の尾毛', 't_tail', 'しっぽを壊すと手に入る、紫に光る長い毛のたば', ['plate', '#9a5ad0']], ['tGem', '紫雷石', 't_gem', '雷の力がこもった紫の宝石', ['gem', '#9a4ae0']],
+      ['tOrb', '雷光の宝玉', 't_orb', 'まれに手に入る、中で雷がはじけ続ける金色の宝玉', ['orb', '#ffe45a', '#ffffff']]],
+    wn: { gs: '雷獣大剣ライジンフォール', db: '雷獣短剣スパークファング', kt: '雷獣刀・紫電', ax: '雷獣斧サンダーハウル', mg: '雷獣杖ボルテックス', bw: '雷獣弓ライトニングウィスプ', rp: '雷獣細剣プラズマステップ', sp: '雷獣槍ゴロゴロスパイア' } },
 ];
 for (const m of NEWMON) for (const [k, n] of m.mats) MAT[k] = n;
 
@@ -323,7 +330,9 @@ export const QUESTS = [
   { id: 'q_dknight2', rank: 6, name: '闇の騎士討伐', stars: 10, monster: 'dknight', limit: 900, reward: 2700, desc: '深淵をさまよう紅い大剣の騎士を討伐せよ。闇に消えたら足元に注意', gems: [0, 1], gemP: .4 },
   { id: 'q_iceq', rank: 6, urgent: 1, name: '【緊急】氷の女王', stars: 11, monster: 'iceq', limit: 900, reward: 3600, desc: '雪原の奥の氷の城から女王が現れた。倒せばハンターランクが上がる', gems: [1, 2], gemP: .5 },
   { id: 'q_iceq2', rank: 7, name: '氷の女王討伐', stars: 11, monster: 'iceq', limit: 900, reward: 3100, desc: '雪原を凍らせる氷の女王を討伐せよ。絶対零度は雪の結晶の印の上へ', gems: [0, 1], gemP: .45 },
-  { id: 'q_tbeast', rank: 7, urgent: 1, name: '【緊急】雷獣', stars: 12, monster: null, desc: '準備中(HR7の緊急クエスト)' },
+  { id: 'q_tbeast', rank: 7, urgent: 1, name: '【緊急】雷獣', stars: 12, monster: 'tbeast', limit: 900, reward: 4000, desc: '浮島の雷雲から雷獣が降りてきた。倒せばハンターランクが上がる', gems: [1, 2], gemP: .55 },
+  { id: 'q_tbeast2', rank: 8, name: '雷獣討伐', stars: 12, monster: 'tbeast', limit: 900, reward: 3400, desc: '稲妻のように駆ける雷獣を討伐せよ。雷の檻が閉じる前に外へ', gems: [0, 1], gemP: .45 },
+  { id: 'q_fangel', rank: 8, urgent: 1, name: '【緊急】堕天使長', stars: 13, monster: null, desc: '準備中(HR8の緊急クエスト)' },
 ];
 // HRごとの緊急クエストのボス(姉妹作の10階層ごとのボスと同じ順)。まだ作っていないボスは準備中
 export const RANK_BOSS = ['', 'ゴーレム', 'オーク族長', '紅蓮竜', '骸骨王', '闇の騎士', '氷の女王', '雷獣', '堕天使長', '魔王の影', '迷宮の主'];

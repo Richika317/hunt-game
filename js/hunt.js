@@ -9,6 +9,7 @@ import { drawDknight, dknightHitParts, DKNIGHT_PARTS } from './dknight.js';
 import { drawBear, bearHitParts, BEAR_PARTS } from './bear.js';
 import { drawEagle, eagleHitParts, EAGLE_PARTS } from './eagle.js';
 import { drawIceq, iceqHitParts, ICEQ_PARTS } from './iceq.js';
+import { drawTbeast, tbeastHitParts, TBEAST_PARTS } from './tbeast.js';
 import { drawWorm, wormHitParts, WORM_PARTS, wormMouth } from './worm.js';
 import { drawHunter, drawGolem, golemHitParts, GOLEM_PARTS, drawWeapon, drawDragon, dragonHitParts, DRAGON_PARTS, dragonMouth, drawOrc, orcHitParts, ORC_PARTS, drawWolf, wolfHitParts, WOLF_PARTS, drawKnight, knightHitParts, KNIGHT_PARTS } from './sprites.js';
 // モンスターごとの描き方・当たり判定・部位・呼び名(体の型の仕組み)。新しいモンスターはここに足す
@@ -19,6 +20,7 @@ const MDEF = {
   bear: { draw: drawBear, hit: bearHitParts, parts: BEAR_PARTS, name: '氷の巨大熊', r: 85, tailR: [260, 220], ult: { bglacier: '必殺 氷河割り', bblizzard: '必殺 大吹雪' } },
   eagle: { draw: drawEagle, hit: eagleHitParts, parts: EAGLE_PARTS, name: '雷の大鷲', r: 60, tailR: [240, 200], ult: { estorm: '必殺 雷霆の嵐', ezenith: '必殺 天雷墜とし' } },
   iceq: { draw: drawIceq, hit: iceqHitParts, parts: ICEQ_PARTS, name: '氷の女王', r: 46, tailR: [200, 170], ult: { qzero: '必殺 絶対零度', qprison: '必殺 永久氷獄' } },
+  tbeast: { draw: drawTbeast, hit: tbeastHitParts, parts: TBEAST_PARTS, name: '雷獣', r: 66, tailR: [240, 200], ult: { tthunder: '必殺 万雷', tcage: '必殺 雷の檻' } },
   worm: { draw: drawWorm, hit: wormHitParts, parts: WORM_PARTS, name: '砂の大ワーム', r: 70, tailR: [260, 220], ult: { mquake: '必殺 地中大噴出', mstorm: '必殺 大砂嵐' } },
   spider: { draw: drawSpider, hit: spiderHitParts, parts: SPIDER_PARTS, name: '毒の大蜘蛛', r: 80, tailR: [250, 210], ult: { pnest: '必殺 毒霧の巣', prain: '必殺 毒の雨' } },
   skel: { draw: drawSkel, hit: skelHitParts, parts: SKEL_PARTS, name: '骸骨王', r: 50, tailR: [230, 190], ult: { skdoom: '必殺 死者の王国', skjudge: '必殺 冥王の裁き' } },
@@ -65,7 +67,7 @@ const STAGES = {
   dragon: { k: 'volcano', deco: ['volcano'], tile: 'floor_volcano', tsc: .5, base: '#2c201c', rocks: 0, lava: 1, border: 'crag', map: '#3a2a24' },
 };
 const CAMP_BOTTOM = 540; // キャンプの下の端(下の木の列に入りこまない)
-const LAND = { skel: 'crypt', spider: 'cave', worm: 'desert', dknight: 'abyss', bear: 'snow', eagle: 'cliff', iceq: 'snow' }; // モンスターごとの土地(同じ土地は同じ狩り場)
+const LAND = { skel: 'crypt', spider: 'cave', worm: 'desert', dknight: 'abyss', bear: 'snow', eagle: 'cliff', iceq: 'snow', tbeast: 'sky' }; // モンスターごとの土地(同じ土地は同じ狩り場)
 let STG = STAGES.golem, lavas = [], campTrees = [], campDeco = [], fieldDeco = [], campSolids = [];
 const inField = h => h.hp > 0 && (h === P ? P.zone !== 'camp' : !h.zn); // 狩り場にいる、生きているハンター
 const ATK = k => !!(ACTS[k] && (ACTS[k].hit != null || ACTS[k].hits)); // 当たる瞬間がある技
@@ -805,7 +807,7 @@ function applyHit(k, d, lv, sk, from, pd, sv) {
 }
 function stagger(t) { if (M.mode === 'dead') return; M.mode = 'flinch'; M.t = t; M.atk = null; M.jz = 0; M.air = 0; sfx('flinch'); }
 function matk(k) { M.mode = 'atk'; M.atk = { k, t: 0, done: 0 }; M.atkId++; monSound(k); }
-const ULT_NAME = { meteor: 1, cata: 1, dsky: 1, dnova: 1, ospin: 1, oquake: 1, wmoon: 1, weclipse: 1, kdark: 1, kfall: 1, skdoom: 1, skjudge: 1, pnest: 1, prain: 1, mquake: 1, mstorm: 1, dmoon: 1, dslay: 1, bglacier: 1, bblizzard: 1, estorm: 1, ezenith: 1, qzero: 1, qprison: 1 }; // 必殺技(名前はモンスターごと: MD().ult)
+const ULT_NAME = { meteor: 1, cata: 1, dsky: 1, dnova: 1, ospin: 1, oquake: 1, wmoon: 1, weclipse: 1, kdark: 1, kfall: 1, skdoom: 1, skjudge: 1, pnest: 1, prain: 1, mquake: 1, mstorm: 1, dmoon: 1, dslay: 1, bglacier: 1, bblizzard: 1, estorm: 1, ezenith: 1, qzero: 1, qprison: 1, tthunder: 1, tcage: 1 }; // 必殺技(名前はモンスターごと: MD().ult)
 // 攻撃の始まりの声(ホストもほかの人も鳴らす)
 // 必殺技は名前を出さず、声と赤い範囲で知らせる
 function monSound(k) { if (ULT_NAME[k]) { sfx(MON.id === 'wolf' ? 'howl' : 'enrage'); return; } if (k === 'roar' && MON.id === 'wolf') sfx('howl'); else if (k === 'roar') { if (M.enr > 27) sfx('enrage'); } else if (k !== 'jab') sfx('grunt'); }
@@ -1160,6 +1162,7 @@ function choose(d, toP) {
   if (MON.id === 'bear') return chooseBear(d, toP);
   if (MON.id === 'eagle') return chooseEagle(d, toP);
   if (MON.id === 'iceq') return chooseIceq(d, toP);
+  if (MON.id === 'tbeast') return chooseTbeast(d, toP);
   const r = Math.random(), fac = Math.abs(ad(toP, M.a)) < .7;
   // 必殺技: 怒っていて体力が減ってきたら(45秒に1回まで。体力半分を切った最初は必ず)
   if (M.enr > 0 && M.hp < M.max * .7 && G.time - (M.ultT ?? -99) > 45 && (M.hp < M.max * .5 && !M.ultDone || Math.random() < .25)) {
@@ -1633,6 +1636,66 @@ function iceqStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
     return true; }
   return false;
 }
+// 線の形の予告(太さ w、波紋は真ん中の線から外へ)
+const segPath = (x1, y1, x2, y2, w) => q => { const L = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / L * w * q, ny = (x2 - x1) / L * w * q; ctx.moveTo(x1 + nx, (y1 + ny) * YS); ctx.lineTo(x2 + nx, (y2 + ny) * YS); ctx.lineTo(x2 - nx, (y2 - ny) * YS); ctx.lineTo(x1 - nx, (y1 - ny) * YS); ctx.closePath(); };
+// 雷獣の攻撃の選び方: 近くは雷牙・放電・稲妻回転、中くらいは雷鳴の体当たり・雷跳び・雷球、遠くは雷柱と体当たり
+function chooseTbeast(d, toP) {
+  const r = Math.random();
+  if (M.enr > 0 && M.hp < M.max * .7 && G.time - (M.ultT ?? -99) > 45 && (M.hp < M.max * .5 && !M.ultDone || Math.random() < .25)) { M.ultT = G.time; M.ultDone = 1; matk(Math.random() < .5 ? 'tthunder' : 'tcage'); return; }
+  if (d < 250) { if (r < .35) matk('tbite'); else if (r < .6) matk('tspin'); else if (r < .85) matk('tdischarge'); else matk('tleap'); }
+  else if (d < 650) { if (r < .3) matk('tcharge'); else if (r < .55) matk('tleap'); else if (r < .8) matk('tball'); else matk('tpylon'); }
+  else { if (r < .4) matk('tcharge'); else if (r < .75) matk('tpylon'); else matk('tball'); }
+}
+const tZap = (x, y, R, big) => { strike(big ? 'cata' : 'slam', x, y, R * AR); fxs('mg_bolt', x, y, 200, big ? 260 : 170, .45, { pop: 1, hold: .3, tint: Math.random() < .5 ? '#ffe45a' : '#d8a0ff' }); fxs('bw_spark', x, y, 20, R * 1.5, .4, { pop: 1, hold: .3, tint: '#ffe45a' }); FX.shake = big ? 16 : 8; sfx('thunder'); };
+// 線にそって当たりを並べる(雷柱のあいだを走る雷)
+const lineStrike = (x1, y1, x2, y2, r) => { const L = Math.hypot(x2 - x1, y2 - y1), n = Math.max(1, Math.round(L / 70)); for (let i = 0; i <= n; i++) { const u = i / n, x = x1 + (x2 - x1) * u, y = y1 + (y2 - y1) * u; strike('claw', x, y, r); if (i % 2 === 0) fxs('bw_spark', x, y, 40, 110, .35, { pop: 1, hold: .2, tint: '#ffe45a' }); } };
+// 雷獣だけの技の進み方(ホストが計算)
+function tbeastStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
+  const k = A.k, t = A.t, front = r => ({ x: M.x + Math.cos(M.a) * r, y: M.y + Math.sin(M.a) * r });
+  if (k === 'tbite') { const T = .55 * w; if (t < T) turn(toP, 3.5 * f); else { if (t < T + .1) fwd(1600); if (!A.done && t >= T + .08) { A.done = 1; const p = front(200); strike('claw', p.x, p.y, 95 * AR); fxs('bw_spark', p.x, p.y, 60, 160, .3, { pop: 1, hold: .2, tint: '#ffe45a' }); FX.shake = 8; sfx('heavy'); } if (t > T + .85) endA(); } return true; }
+  if (k === 'tcharge') { // 体当たり: 0.4秒で駆け抜け、通った跡に雷が残って少しして弾ける
+    const T = .9 * w; if (t < T) { turn(toP, 3 * f); A.sx = M.x; A.sy = M.y; }
+    else { A.fade = t > T + .03 && t < T + .45;
+      if (t < T + .4) { fwd(2600); if (t - (A.lh || 0) > .06) { A.lh = t; const p = front(120); strike('claw', p.x, p.y, 100 * AR); } A.ex = M.x; A.ey = M.y; }
+      if (!A.done && t >= T + .9) { A.done = 1; lineStrike(A.sx, A.sy, A.ex, A.ey, 80 * AR); FX.shake = 10; sfx('thunder'); }
+      if (t > T + 1.0) endA(); }
+    return true; }
+  if (k === 'tdischarge') { const T = 1.0 * w; if (t < T) turn(toP, 1.5); else { if (!A.done && t >= T + .1) { A.done = 1; strike('slam', M.x, M.y, 230 * AR); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; fxs('mg_bolt', M.x + Math.cos(a) * 170, M.y + Math.sin(a) * 170, 120, 130, .4, { pop: 1, hold: .25, tint: i % 2 ? '#ffe45a' : '#d8a0ff' }); } FX.shake = 14; FX.flash = .12; sfx('thunder'); } if (t > T + .95) endA(); } return true; }
+  if (k === 'tleap') { // 雷跳び: 左右に振れながら3回跳び、着地ごとに足元へ雷
+    const T = .45 * w, g = .42; if (t < T) turn(toP, 3);
+    else { const i = Math.min(2, Math.floor((t - T) / g)), u = t - T - i * g;
+      if (A.i !== i) { A.i = i; const side = (i % 2 ? 1 : -1) * .7, a = Math.atan2(ty - M.y, tx - M.x) + side; A.vx = Math.cos(a); A.vy = Math.sin(a); A.hit = 0; M.a = Math.atan2(ty - M.y, tx - M.x); }
+      if (u > .2 && u < .38) { M.x = cl(M.x + A.vx * 1400 * dt, 80, W - 80); M.y = cl(M.y + A.vy * 1400 * dt, 80, H - 80); M.jz = Math.sin((u - .2) / .18 * Math.PI) * 90; } else M.jz = 0;
+      if (!A.hit && u >= .38) { A.hit = 1; tZap(M.x, M.y, 120); }
+      if (t > T + 3 * g + .45) { M.jz = 0; endA(); } }
+    return true; }
+  if (k === 'tspin') { const T = .6 * w; if (t < T) turn(toP, 2 * f); else { if (!A.done && t >= T + .2) { A.done = 1; strike('slam', M.x, M.y, 250 * AR); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; fxs('gs_sweep', M.x + Math.cos(a) * 160, M.y + Math.sin(a) * 160, 60, 200, .35, { pop: 1, hold: .25, rot: a + Math.PI / 2, tint: '#d8a0ff' }); } FX.shake = 11; sfx('bigswing'); } if (t > T + 1.0) endA(); } return true; }
+  if (k === 'tball') { // 雷球: ゆっくり進む雷の球。通った所がしびれる
+    const T = .8 * w; if (t < T) { turn(toP, 3 * f); A.a0 = M.a; }
+    else { const L = cl((t - T - .1) / 1.1, 0, 1) * 900; A.q = A.q ?? 140; while (A.q < L) { const x = M.x + Math.cos(A.a0) * A.q, y = M.y + Math.sin(A.a0) * A.q; strike('claw', x, y, 85 * AR); fxs('orb_p', x, y, 80, 120, .3, { hold: .2, tint: '#ffe45a', add: 1 }); fxs('bw_spark', x, y, 80, 160, .3, { pop: 1, hold: .2, tint: '#ffe45a' }); A.q += 60; }
+      if (!A.done && t >= T + .1) { A.done = 1; sfx('cast'); } if (t > T + 1.3) endA(); }
+    return true; }
+  if (k === 'tpylon') { // 雷柱: ハンターを囲む3本の柱。少しして柱と柱の間を雷が走り、最後に柱に雷が落ちる
+    const T = .8 * w; if (t < T) { turn(toP, 2); A.lx = cl(tx, 200, W - 200); A.ly = cl(ty, 200, H - 200); }
+    else { if (!A.ps) { const a0 = Math.random() * TAU; A.ps = [0, 1, 2].map(i => ({ x: cl(A.lx + Math.cos(a0 + i * TAU / 3) * 280, 60, W - 60), y: cl(A.ly + Math.sin(a0 + i * TAU / 3) * 280, 60, H - 60) })); for (const q of A.ps) fxs('mg_bolt', q.x, q.y, 120, 110, 1.4, { hold: .9, tint: '#d8a0ff', alpha: .7 }); sfx('cast'); }
+      if (!A.done && t >= T + 1.2) { A.done = 1; for (let i = 0; i < 3; i++) { const a = A.ps[i], b = A.ps[(i + 1) % 3]; lineStrike(a.x, a.y, b.x, b.y, 50 * AR); } FX.shake = 12; FX.flash = .1; sfx('thunder'); }
+      if (A.done === 1 && t >= T + 1.6) { A.done = 2; for (const q of A.ps) tZap(q.x, q.y, 110); }
+      if (t > T + 2.0) endA(); }
+    return true; }
+  if (k === 'tthunder') { // 必殺 万雷: 3秒のあいだ雷が18回降る(半分はハンターをねらう)
+    const T = 1.0; if (t < T) turn(toP, 1.5);
+    else { A.ps = A.ps || []; while (A.ps.length < 18 && t >= T + A.ps.length * .17) { const aim = A.ps.length % 2 === 0; A.ps.push({ x: aim ? cl(tx + (Math.random() - .5) * 120, 80, W - 80) : 120 + Math.random() * (W - 240), y: aim ? cl(ty + (Math.random() - .5) * 120, 80, H - 80) : 120 + Math.random() * (H - 240), at: T + A.ps.length * .17 + .8, big: A.ps.length === 17 }); }
+      for (const q of A.ps) if (!q.done && t >= q.at) { q.done = 1; tZap(q.x, q.y, q.big ? 170 : 105, q.big); }
+      if (t > T + 3.6 + .4) endA(); }
+    return true; }
+  if (k === 'tcage') { // 必殺 雷の檻: ハンターのまわりを1.6秒で一周。閉じたら輪の中すべてに雷
+    const T = .8, U = 1.6, RC = 380; if (t < T) { turn(toP, 2); A.lx = cl(tx, RC + 40, W - RC - 40); A.ly = cl(ty, RC * .8, H - RC * .8); A.a0 = Math.atan2(M.y - A.ly, M.x - A.lx); }
+    else if (t < T + U) { A.fade = 1; const u = (t - T) / U, a = A.a0 + u * TAU; M.x = A.lx + Math.cos(a) * RC; M.y = A.ly + Math.sin(a) * RC; M.a = a + Math.PI / 2; if (t - (A.lh || 0) > .05) { A.lh = t; fxs('bw_spark', M.x, M.y, 40, 130, .9, { hold: .7, tint: '#ffe45a' }); } }
+    else { A.fade = 0; if (!A.done) { A.done = 1; strike('cata', A.lx, A.ly, (RC - 30)); for (let i = 0; i < 9; i++) { const a = Math.random() * TAU, r = Math.random() * (RC - 80); fxs('mg_bolt', A.lx + Math.cos(a) * r, A.ly + Math.sin(a) * r, 200, 200, .5, { pop: 1, hold: .3, tint: i % 2 ? '#ffe45a' : '#d8a0ff' }); } FX.shake = 22; FX.flash = .3; sfx('explode'); }
+      if (t > T + U + 1.6) endA(); }
+    return true; }
+  return false;
+}
 // 砂の大ワームの攻撃の選び方: 近くは丸のみ・叩きつけ・尾払い(後ろ)、中くらいは砂の弾・砂走り・潜航、遠くは潜航と砂の弾
 function chooseWorm(d, toP) {
   const r = Math.random(), back = Math.abs(ad(toP, M.a)) > 1.9;
@@ -1883,6 +1946,7 @@ function upM(dt) {
     else if (MON.id === 'dragon' && dragonStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 竜だけの技 */ }
     else if (MON.id === 'orc' && orcStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* オーク族長だけの技 */ }
     else if (MON.id === 'knight' && knightStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 堕ちた騎士だけの技 */ }
+    else if (MON.id === 'tbeast' && tbeastStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 雷獣だけの技 */ }
     else if (MON.id === 'iceq' && iceqStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 氷の女王だけの技 */ }
     else if (MON.id === 'eagle' && eagleStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 雷の大鷲だけの技 */ }
     else if (MON.id === 'bear' && bearStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 氷の巨大熊だけの技 */ }
@@ -2202,16 +2266,26 @@ function drawTelegraph(now) {
   else if (A.k === 'kguard' && t > .4 && t < 1.3) { rot(M.a); tele(sect(0, 230 * AR, -1.35, 1.35), (t - .4) / .9, .25); }
   else if (A.k === 'kdark' && t < 2.95) { const i = t < 1.9 ? 0 : t < 2.45 ? 1 : 2, at = 1.9 + i * .55; rot(M.a); tele(k => ctx.rect(40, -80, (470 + i * 140) * k, 160), cl(1 - (at - t) / (i ? .55 : 1.9), 0, 1), .3); }
   else if (A.k === 'kfall' && A.lx != null && t < 2.8) { if (t < 2.2) tele(ovl(A.lx, A.ly, 160 * AR), t / 2.2, .3); else for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; tele(ovl(A.lx + Math.cos(a) * 300, A.ly + Math.sin(a) * 300, 75 * AR), (t - 2.2) / .6, .3); } }
+  // 雷獣
+  else if (A.k === 'tbite' && t < .55 * w + .08) tele(ovl(M.x + c * 200, M.y + s * 200, 95 * AR), t / (.55 * w + .08));
+  else if (A.k === 'tcharge' && t < .9 * w + .9) { if (t < .9 * w) { rot(M.a); tele(q => ctx.rect(30, -100, 1150 * q, 200), t / (.9 * w)); } else if (A.ex != null) tele(segPath(A.sx, A.sy, A.ex, A.ey, 80 * AR), cl((t - .9 * w - .4) / .5, 0, 1), .3); }
+  else if (A.k === 'tdischarge' && t < 1.0 * w + .1) tele(ovl(M.x, M.y, 230 * AR), t / (1.0 * w + .1));
+  else if (A.k === 'tleap' && t > .45 * w && t < .45 * w + 1.26) { const i = Math.min(2, Math.floor((t - .45 * w) / .42)), u = t - .45 * w - i * .42; if (A.vx != null) { const lx = M.x + A.vx * 1400 * Math.max(0, .38 - Math.max(.2, u)), ly = M.y + A.vy * 1400 * Math.max(0, .38 - Math.max(.2, u)); tele(ovl(lx, ly, 120 * AR), u / .38, .3); } }
+  else if (A.k === 'tspin' && t < .6 * w + .2) tele(ovl(M.x, M.y, 250 * AR), t / (.6 * w + .2));
+  else if (A.k === 'tball' && t < .8 * w + .4) { rot(A.a0 ?? M.a); tele(q => ctx.rect(100, -85, 900 * q, 170), cl(t / (.8 * w + .3), 0, 1)); }
+  else if (A.k === 'tpylon' && A.ps && t < .8 * w + 1.6) { if (t < .8 * w + 1.2) for (let i = 0; i < 3; i++) { const a = A.ps[i], b = A.ps[(i + 1) % 3]; tele(segPath(a.x, a.y, b.x, b.y, 50 * AR), (t - .8 * w) / 1.2, .3); } else for (const q of A.ps) tele(ovl(q.x, q.y, 110 * AR), (t - .8 * w - 1.2) / .4, .3); }
+  else if (A.k === 'tthunder' && A.ps) { for (const q of A.ps) if (!q.done) tele(ovl(q.x, q.y, (q.big ? 170 : 105) * AR), 1 - (q.at - t) / .8, .3); }
+  else if (A.k === 'tcage' && A.lx != null && t < .8 + 1.6) tele(ovl(A.lx, A.ly, 350), cl((t - .3) / 2.1, 0, 1), .3);
   // 氷の女王
   else if (A.k === 'qstaff' && t < .6 * w + .1) { rot(M.a); tele(sect(0, 200 * AR, -1.35, 1.35), t / (.6 * w + .1)); }
   else if (A.k === 'qwhirl' && t < .7 * w + .3) tele(ovl(M.x, M.y, 200 * AR), t / (.7 * w + .3));
-  else if (A.k === 'qspear' && A.lx != null && t < .8 * w + 1.15) { if (t < .8 * w + .75) tele(ovl(A.lx, A.ly, 120 * AR), t / (.8 * w + .75)); else { const r = 200 * AR * .6; tele(q => { ctx.ellipse(A.lx, A.ly * YS, (r + 70) * q, (r + 70) * q * YS, 0, 0, TAU); if (q === 1) ctx.ellipse(A.lx, A.ly * YS, Math.max(1, r - 70), Math.max(1, r - 70) * YS, 0, 0, TAU, true); }, (t - .8 * w - .75) / .4); } }
+  else if (A.k === 'qspear' && A.lx != null && t < .8 * w + 1.15) { if (t < .8 * w + .75) tele(ovl(A.lx, A.ly, 120 * AR), t / (.8 * w + .75)); else { const r = 200 * AR * .6; tele(q => { ctx.ellipse(A.lx, A.ly * YS, (r + 70) * q, (r + 70) * q * YS, 0, 0, TAU); if (q === 1) { ctx.moveTo(A.lx + Math.max(1, r - 70), A.ly * YS); ctx.ellipse(A.lx, A.ly * YS, Math.max(1, r - 70), Math.max(1, r - 70) * YS, 0, 0, TAU, true); } }, (t - .8 * w - .75) / .4); } }
   else if (A.k === 'qmirror' && A.lx != null && t < .7 * w + 1.4) tele(ovl(A.lx, A.ly, 165 * AR), t / (.7 * w + 1.4));
   else if (A.k === 'qpath' && t < .65 * w + .6) { rot(A.a0 ?? M.a); tele(q => ctx.rect(60, -75, 860 * q, 150), cl(t / (.65 * w + .25), 0, 1)); }
   else if (A.k === 'qblink' && A.mv && t < .5 * w + .85) tele(ovl(A.ox, A.oy, 150 * AR), (t - .5 * w - .5) / .35);
-  else if (A.k === 'qorbit' && t > .5 * w && t < .7 * w + 2.4) tele(q => { const r = 240 + 55 * AR; ctx.ellipse(M.x, M.y * YS, r * q, r * q * YS, 0, 0, TAU); if (q === 1) ctx.ellipse(M.x, M.y * YS, 95, 95 * YS, 0, 0, TAU, true); }, cl((t - .5 * w) / (.2 * w), 0, 1), .2);
+  else if (A.k === 'qorbit' && t > .5 * w && t < .7 * w + 2.4) tele(q => { const r = 240 + 55 * AR; ctx.ellipse(M.x, M.y * YS, r * q, r * q * YS, 0, 0, TAU); if (q === 1) { ctx.moveTo(M.x + 95, M.y * YS); ctx.ellipse(M.x, M.y * YS, 95, 95 * YS, 0, 0, TAU, true); } }, cl((t - .5 * w) / (.2 * w), 0, 1), .2);
   else if (A.k === 'qzero' && A.sp && t < 3.7) { tele(q => { ctx.rect(-99999, -99999, 199998, 199998); for (const p of A.sp) { ctx.moveTo(p.x + 95 * AR, p.y * YS); ctx.ellipse(p.x, p.y * YS, 95 * AR, 95 * AR * YS, 0, 0, TAU, true); } }, cl((t - 1.0) / 2.7, 0, 1), .25); for (const p of A.sp) spr('mg_iceflower', p.x, p.y * YS, 120, { a: .9 }); }
-  else if (A.k === 'qprison' && A.lx != null && t < 3.4) { const RR = [560, 380, 200]; for (let i = 0; i < 3; i++) { const r = RR[i] * AR * .6, at = 1.8 + i * .55; if (t > at) continue; tele(q => { ctx.ellipse(A.lx, A.ly * YS, (r + 70) * q, (r + 70) * q * YS, 0, 0, TAU); if (q === 1) ctx.ellipse(A.lx, A.ly * YS, Math.max(1, r - 70), Math.max(1, r - 70) * YS, 0, 0, TAU, true); }, cl(1 - (at - t) / .8, 0, 1), .3); } if (t < 3.4) tele(ovl(A.lx, A.ly, 110 * AR), cl((t - 1.1) / 2.3, 0, 1), .25); }
+  else if (A.k === 'qprison' && A.lx != null && t < 3.4) { const RR = [560, 380, 200]; for (let i = 0; i < 3; i++) { const r = RR[i] * AR * .6, at = 1.8 + i * .55; if (t > at) continue; tele(q => { ctx.ellipse(A.lx, A.ly * YS, (r + 70) * q, (r + 70) * q * YS, 0, 0, TAU); if (q === 1) { ctx.moveTo(A.lx + Math.max(1, r - 70), A.ly * YS); ctx.ellipse(A.lx, A.ly * YS, Math.max(1, r - 70), Math.max(1, r - 70) * YS, 0, 0, TAU, true); } }, cl(1 - (at - t) / .8, 0, 1), .3); } if (t < 3.4) tele(ovl(A.lx, A.ly, 110 * AR), cl((t - 1.1) / 2.3, 0, 1), .25); }
   // 雷の大鷲
   else if (A.k === 'epeck' && t < .6 * w + .07) tele(ovl(M.x + c * 190, M.y + s * 190, 75 * AR), t / (.6 * w + .07));
   else if (A.k === 'edive' && A.lx != null && t < .5 * w + .9) tele(ovl(A.lx, A.ly, 120 * AR), t / (.5 * w + .9));
@@ -2220,7 +2294,7 @@ function drawTelegraph(now) {
   else if (A.k === 'erake' && t < .6 * w) { rot(M.a); tele(k => ctx.rect(30, -85, 1200 * k, 170), t / (.6 * w)); }
   else if (A.k === 'etail' && t < .55 * w + .12) { rot(M.a + Math.PI); tele(sect(0, 240 * AR, -1.35, 1.35), t / (.55 * w + .12)); }
   else if (A.k === 'estorm' && A.ps) { for (const q of A.ps) if (!q.done) { const u = 1 - (q.at - t) / .8; if (q.v) tele(k => ctx.rect(q.x - 85 * AR * k, (q.y - 640) * YS, 170 * AR * k, 1280 * YS), u, .3); else tele(k => ctx.rect(q.x - 800, (q.y - 85 * AR * k) * YS, 1600, 170 * AR * k * YS), u, .3); } }
-  else if (A.k === 'ezenith' && A.lx != null && t < 3.5) { if (t < 2.6) tele(ovl(A.lx, A.ly, 190 * AR), cl((t - 1.0) / 1.6, 0, 1), .3); else for (let i = 0; i < 2; i++) { const r = (260 + i * 220) * AR * .6, at = 3.0 + i * .45; if (t > at) continue; tele(q => { ctx.ellipse(A.lx, A.ly * YS, (r + 70) * q, (r + 70) * q * YS, 0, 0, TAU); if (q === 1) ctx.ellipse(A.lx, A.ly * YS, Math.max(1, r - 70), Math.max(1, r - 70) * YS, 0, 0, TAU, true); }, (t - 2.6) / (at - 2.6), .3); } }
+  else if (A.k === 'ezenith' && A.lx != null && t < 3.5) { if (t < 2.6) tele(ovl(A.lx, A.ly, 190 * AR), cl((t - 1.0) / 1.6, 0, 1), .3); else for (let i = 0; i < 2; i++) { const r = (260 + i * 220) * AR * .6, at = 3.0 + i * .45; if (t > at) continue; tele(q => { ctx.ellipse(A.lx, A.ly * YS, (r + 70) * q, (r + 70) * q * YS, 0, 0, TAU); if (q === 1) { ctx.moveTo(A.lx + Math.max(1, r - 70), A.ly * YS); ctx.ellipse(A.lx, A.ly * YS, Math.max(1, r - 70), Math.max(1, r - 70) * YS, 0, 0, TAU, true); } }, (t - 2.6) / (at - 2.6), .3); } }
   // 氷の巨大熊
   else if (A.k === 'bswipe' && t < .8 * w + .1) { rot(M.a); tele(sect(0, 250 * AR, -1.35, 1.35), t / (.8 * w + .1)); }
   else if (A.k === 'bslam' && t < 1.15 * w + .76) { if (t < 1.15 * w + .15) tele(ovl(M.x + c * 210, M.y + s * 210, 140 * AR), t / (1.15 * w + .15)); for (let i = 0; i < 3; i++) { const at = 1.15 * w + .4 + i * .18; if (t < at) tele(ovl(M.x + c * (380 + i * 150), M.y + s * (380 + i * 150), 80 * AR), t / at); } }
@@ -2230,7 +2304,7 @@ function drawTelegraph(now) {
   else if (A.k === 'bicicle' && A.ps) { for (const q of A.ps) if (!q.done) tele(ovl(q.x, q.y, 90 * AR), 1 - (q.at - t) / .7, .3); }
   else if (A.k === 'bhip' && t < .6 * w + .32) tele(ovl(M.x - c * 230, M.y - s * 230, 150 * AR), t / (.6 * w + .32));
   else if (A.k === 'bglacier' && t < 1.7 + 1.3) { if (t < 1.85) tele(ovl(M.x + c * 200, M.y + s * 200, 180 * AR), t / 1.85, .3); else for (let n = 0; n < 6; n++) { const at = 1.7 + .45 + n * .16, r = 260 + n * 120; if (t > at) continue; for (let j = 0; j < 5; j++) { const a = M.a + (j - 2) * .62; tele(ovl((A.cx ?? M.x) + Math.cos(a) * r, (A.cy ?? M.y) + Math.sin(a) * r, 75 * AR), cl(1 - (at - t) / .5, 0, 1), .3); } } }
-  else if (A.k === 'bblizzard' && t < 4.4) { const R2 = 260 * AR, O = R2 + 1400; tele(k => { ctx.ellipse(M.x, M.y * YS, O, O * YS, 0, 0, TAU); const h = R2 + 1400 * (1 - k); ctx.ellipse(M.x, M.y * YS, h, h * YS, 0, 0, TAU, true); }, cl(t / 1.2, 0, 1), .22); }
+  else if (A.k === 'bblizzard' && t < 4.4) { const R2 = 260 * AR, O = R2 + 1400; tele(k => { ctx.ellipse(M.x, M.y * YS, O, O * YS, 0, 0, TAU); const h = R2 + 1400 * (1 - k); ctx.moveTo(M.x + h, M.y * YS); ctx.ellipse(M.x, M.y * YS, h, h * YS, 0, 0, TAU, true); }, cl(t / 1.2, 0, 1), .22); }
   // 闇の騎士
   else if (A.k === 'dvslash' && t < .85 * w + .1) { rot(M.a); tele(sect(0, 230 * AR, -1.35, 1.35), t / (.85 * w + .1)); }
   else if (A.k === 'drend' && t < .5 * w + 1.0) { const i = t < .5 * w ? 0 : Math.min(3, Math.floor((t - .5 * w) / .32) + 1), at = .5 * w + Math.min(i, 3) * .32, st = i ? at - .32 : 0, R2 = (i === 3 ? 130 : 100) * AR, q = (i === 3 ? 180 : 165) + 40 * (i + 1);

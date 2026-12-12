@@ -8,7 +8,7 @@ import { $, stage, cv, useCtx, gfx, resize, input, keys, vdown, vup, joy, say, t
 import { VERSION } from './version.js';
 import { ultHitsOf } from './sprites.js';
 import { demoStart, demoFrame, demoStop } from './hunt.js';
-import { drawHunter, drawGolem, drawDragon, drawOrc, drawWolf, drawKnight, drawSkel, drawSpider, drawWorm, drawDknight, drawBear, drawEagle, drawIceq } from './sprites.js';
+import { drawHunter, drawGolem, drawDragon, drawOrc, drawWolf, drawKnight, drawSkel, drawSpider, drawWorm, drawDknight, drawBear, drawEagle, drawIceq, drawTbeast } from './sprites.js';
 import { MONSTERS, ELEMS, STATUS, DMG, elemStars } from './monsters.js';
 import { drawTitle } from './title.js';
 import { startUpdateCheck } from './update.js';
@@ -698,7 +698,7 @@ function bookDetail(id) {
       '<h3>攻撃</h3><ul class="chips">' + m.attacks.map(a => '<li>' + esc(a) + '</li>').join('') + '</ul><h3>狩りのヒント</h3><p class="bdesc">' + esc(m.tips) + '</p>';
   }
   show('<h2>' + esc(m.name) + '</h2>' + body + '<div class="row"><button class="btn sub2" data-act="book">一覧へ</button><button class="btn sub2" data-act="close">閉じる</button></div>');
-  const c = $('bkpv'); if (c) { const g = c.getContext('2d'), back = useCtx(g); try { g.save(); g.translate(180, 245); const BK = { dragon: [drawDragon, .84, 10], orc: [drawOrc, .9, 0], wolf: [drawWolf, .85, 0], knight: [drawKnight, .8, 0], skel: [drawSkel, .78, 0], spider: [drawSpider, .62, 0], worm: [drawWorm, .6, 0], dknight: [drawDknight, .8, 0], bear: [drawBear, .55, 0], eagle: [drawEagle, .6, 0], iceq: [drawIceq, .62, 0] }[id] || [drawGolem, 1.1, 0]; g.translate(BK[2], 0); g.scale(BK[1], BK[1]); BK[0](0, 0, { mode: 'idle', atk: null, enr: 0, face: -1, broken: {}, moving: false, legT: 0, hitT: 0, deadT: 0 }, performance.now()); g.restore(); } finally { back(); } }
+  const c = $('bkpv'); if (c) { const g = c.getContext('2d'), back = useCtx(g); try { g.save(); g.translate(180, 245); const BK = { dragon: [drawDragon, .84, 10], orc: [drawOrc, .9, 0], wolf: [drawWolf, .85, 0], knight: [drawKnight, .8, 0], skel: [drawSkel, .78, 0], spider: [drawSpider, .62, 0], worm: [drawWorm, .6, 0], dknight: [drawDknight, .8, 0], bear: [drawBear, .55, 0], eagle: [drawEagle, .6, 0], iceq: [drawIceq, .62, 0], tbeast: [drawTbeast, .6, 0] }[id] || [drawGolem, 1.1, 0]; g.translate(BK[2], 0); g.scale(BK[1], BK[1]); BK[0](0, 0, { mode: 'idle', atk: null, enr: 0, face: -1, broken: {}, moving: false, legT: 0, hitT: 0, deadT: 0 }, performance.now()); g.restore(); } finally { back(); } }
 }
 
 // ---------- 宝石 ----------

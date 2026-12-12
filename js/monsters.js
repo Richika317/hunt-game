@@ -67,6 +67,27 @@ export const MONSTERS = {
     attacks: ['振り下ろし', 'なぎ払い', '三連打ち', '肩当て突進', '跳躍叩きつけ', '雄叫び', '大旋風', '大地砕き'],
     tips: '頭は斬・突がよく通る。火の属性が弱点で、眠りがよく効く。攻撃は大ぶりなので、振りかぶりを見てから横へ回り込もう。棍棒は硬いが壊せる。',
   },
+  tbeast: {
+    id: 'tbeast', name: '雷獣', kind: '獣型', size: '大型', habitat: '浮島',
+    desc: '雷雲の浮かぶ空の島にすむ、白と紫の毛並みの大きな獣。体じゅうに雷を走らせ、稲妻の速さで駆ける。吠えれば雷の柱が立ち、本気になると狩り場じゅうに雷を降らせる。',
+    hp: 5000,
+    parts: {
+      head: { name: '頭', hz: { cut: 65, pierce: 60, shot: 60, magic: 55 }, el: { fire: 15, water: 30, thunder: 0, ice: 20, dragon: 12 }, brk: 400,
+        reward: [{ item: MAT.tFang, p: 100 }], breakFx: '牙が折れる' },
+      mane: { name: 'たてがみ', hz: { cut: 50, pierce: 40, shot: 45, magic: 45 }, el: { fire: 18, water: 28, thunder: 0, ice: 15, dragon: 10 }, brk: 420,
+        reward: [{ item: MAT.tHorn, p: 100 }], breakFx: 'たてがみの金の稲妻が消える' },
+      tail: { name: 'しっぽ', hz: { cut: 55, pierce: 40, shot: 45, magic: 45 }, el: { fire: 15, water: 25, thunder: 0, ice: 15, dragon: 8 }, brk: 320,
+        reward: [{ item: MAT.tTail, p: 100 }], breakFx: 'しっぽの先が焦げる' },
+      body: { name: '胴', hz: { cut: 45, pierce: 45, shot: 40, magic: 40 }, el: { fire: 12, water: 25, thunder: 0, ice: 15, dragon: 10 } },
+    },
+    status: { poison: 2, para: 1, sleep: 2, stun: 2 },
+    rewards: [
+      { item: MAT.tFur, n: [2, 4], p: 100 }, { item: MAT.tGold, n: [1, 2], p: 65 }, { item: MAT.tGem, n: [1, 2], p: 50 }, { item: MAT.tTail, n: [1, 1], p: 25 },
+      { item: MAT.tOrb, n: [1, 1], p: 6 },
+    ],
+    attacks: ['雷牙', '雷鳴の体当たり', '放電', '雷跳び', '稲妻回転', '雷球', '雷柱', '遠吠え', '万雷', '雷の檻'],
+    tips: '水の属性が弱点。麻痺は効きにくい。体当たりで駆け抜けた跡は少しあとに雷が走るので、跡の上に立たないように。雷の檻はぐるりと回り終わる前に輪の外へ。',
+  },
   iceq: {
     id: 'iceq', name: '氷の女王', kind: '魔人型', size: '大型', habitat: '雪原',
     desc: '雪原の奥、氷の城に君臨する女王。いつも宙に浮かび、氷晶の杖ひとつで吹雪も氷の槍も自在にあやつる。怒らせると、あたり一面を一瞬で凍りつかせる。',
