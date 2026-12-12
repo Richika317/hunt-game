@@ -2,7 +2,7 @@
 // マルチでは部屋主(ホスト)がモンスターを計算し、他の人にはその状態を送る。
 // 自分のハンターの当たり判定は各自のブラウザで行う。
 import { $, ctx, TAU, YS, V, cl, ad, ell, fmt, seeded, inp, running, K, say as sayCore, clearLog, FX, resetFX, burst, num as numCore, stepFX,
-  drawFXGround, drawFXAir, drawFXLines, setEdge, follow, beginWorld, view, nameTag, bubble, gfx, spr, fxs, fxImg, cachedImg, cam, outlined, warpFx, useCtx } from './core.js';
+  drawFXGround, drawFXAir, drawFXLines, setEdge, follow, beginWorld, view, nameTag, bubble, gfx, spr, fxs, fxImg, FXA, fxAlpha, tagFX, cachedImg, cam, outlined, warpFx, useCtx } from './core.js';
 import { drawHunter, drawGolem, golemHitParts, GOLEM_PARTS, drawWeapon, drawDragon, dragonHitParts, DRAGON_PARTS, dragonMouth, drawOrc, orcHitParts, ORC_PARTS, drawWolf, wolfHitParts, WOLF_PARTS, drawKnight, knightHitParts, KNIGHT_PARTS } from './sprites.js';
 // モンスターごとの描き方・当たり判定・部位・呼び名(体の型の仕組み)。新しいモンスターはここに足す
 const MDEF = {
@@ -86,7 +86,7 @@ export function startHunt(o) {
     pot: s.pouch['ポーション'] || 0, potG: s.pouch['ハイポーション'] || 0, pouch: { ...s.pouch }, act: null, inv: 0, buf: null, walk: 0, moving: false,
     atk: atkOf(wpn, s.lv[wpn.id]) * (1 + .05 * L('atk')), def: Math.min(.75, totalDef(s) + .03 * L('def')), sk, maxHp: 100 + 10 * L('hp'), name: o.name, look: lookOf(s.ap, gearOf(s)),
     wt: typeOf(wpn.id), gauge: 0, skillCD: 0, buffs: {}, sel: s.sel || '', elem: wpn.elem, stat: wpn.stat, mp: 100, stock: 0, bwc: 0, bwcT: 0, comboI: -1, comboT: 0, spOut: 0, spT: 0, jbuf: 0 };
-  M = { x: 1400, y: 850, r: (MDEF[MON.id] || MDEF.golem).r, a: Math.PI, face: -1, hp: MON.hp * (o.quest.hpMul || 1) * (net ? 1 + .35 * (o.party - 1) : 1), max: 0, mode: 'idle', t: 1, atk: null, atkId: 0,
+  M = { x: 1400, y: 850, r: (MDEF[MON.id] || MDEF.golem).r, a: Math.PI, face: -1, hp: MON.hp * (o.quest.hpMul || 1) * (net && o.party > 1 ? .9 * o.party : 1) /* マルチは人数×0.9倍(2人1.8・3人2.7・4人3.6。持ち主の希望) */, max: 0, mode: 'idle', t: 1, atk: null, atkId: 0,
     fl: 0, stun: 0, enr: 0, calm: 0, limp: 0, seen: 0, legT: 0, wa: Math.PI, moving: false, hitT: 0, deadT: 0,
     dmg: Object.fromEntries(Object.keys(MON.parts).filter(k => MON.parts[k].brk).map(k => [k, 0])), broken: Object.fromEntries(Object.keys(MON.parts).filter(k => MON.parts[k].brk).map(k => [k, 0])),
     sb: {}, sthr: Object.fromEntries(Object.entries(MON.status).map(([k, v]) => [k, v ? STATUS_THR[v] : 0])), poisonT: 0 };
@@ -113,7 +113,7 @@ function bindNet() {
     net.on('drop', m => { if (!net.isHost) G.drops.push(m); });
     net.on('faint', (m, from) => { if (net.isHost) net.broadcast({ t: 'faint', id: from }, from); const r = remotes.get(net.isHost ? from : m.id); if (r) hlog(r.name + ' がダウンした! 近くで左クリック(調べる)で起こせる'); });
     net.on('revive', (m, from) => { if (net.isHost) net.broadcast(m, from); if (m.id === net.myId) revived(); });
-    net.on('heal', (m, from) => { if (net.isHost) net.broadcast(m, from); if (Math.hypot(m.x - P.x, m.y - P.y) < 1000) healMe(); healFxAllies(m.x, m.y); });
+    net.on('heal', (m, from) => { if (net.isHost) net.broadcast(m, from); if (Math.hypot(m.x - P.x, m.y - P.y) < 1000) healMe(); healFxAllies(m.x, m.y); tagFX('ally'); });
     net.on('end', m => { if (!net.isHost) finish(m); });
     net.on('peerleft', id => { remotes.delete(id); });
     net.on('chat', (m, from) => { // 定型文: 部屋主が全員に配る
@@ -588,7 +588,8 @@ function ultHit(final) {
 // 色から絵の色を選ぶ(赤・金・青・緑・紫)
 function hueOf(c) { const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(c || ''); if (!m) return 'w'; const [r, g, b] = [1, 2, 3].map(i => parseInt(m[i], 16));
   if (r > 200 && g > 200 && b > 200) return 'w'; if (r > g * 1.4 && r > b * 1.4) return 'r'; if (b > r && b > g * .9) return r > g ? 'p' : 'b'; if (g > r && g > b) return 'g'; return 'y'; }
-function drawUlt(layer) {
+function drawUlt(layer) { if (!G.ult || FXA.me <= 0) return; fxAlpha(FXA.me); try { drawUlt0(layer); } finally { fxAlpha(1); } }
+function drawUlt0(layer) {
   const U = G.ult; if (!U) return;
   const now = performance.now();
   if (layer !== 'ground' && U.t < UEND - .3) { const au = { r: 'aura_r', b: 'aura_b', p: 'aura_b' }[hueOf(UCOL[U.wt][0])] || 'aura_y'; spr(au, P.x, P.y * YS - (P.z || 0) - 40, 130, { a: .55 * Math.min(1, U.t * 3) * (.85 + .15 * Math.sin(now / 80)), add: 1 }); } // 奥義の間、体を包むオーラ
@@ -676,7 +677,8 @@ function drawRageWorld() { // 激昂した瞬間: 大きな怒りの印がモン
   ctx.save(); ctx.globalAlpha = Math.max(0, a); const S = 120 * s; ctx.drawImage(im, M.x - S / 2, M.y * YS - 320 - S / 2, S, S); ctx.restore();
 }
 function drawJustWorld() {
-  drawRageWorld();
+  drawRageWorld(); if (FXA.me <= 0) return; fxAlpha(FXA.me); try { drawJustWorld0(); } finally { fxAlpha(1); } }
+function drawJustWorld0() {
   const J = G.jfx; if (!J || J.t > 1.1) return; const t = J.t, x = P.x, y = P.y * YS - 40;
   if (/ガード|相殺/.test(J.msg)) { const im = fxI('shield'); if (im) { const s = t < .12 ? .5 + t / .12 * .7 : 1.2 + t * .2, S = 120 * s; ctx.save(); ctx.globalAlpha = JA * Math.max(0, t < .5 ? 1 : 1 - (t - .5) / .4); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(im, x + Math.cos(P.a) * 26 - S / 2, y - S / 2, S, S); ctx.restore(); } } // ジャストガードの盾
   if (t < .35) { ctx.save(); ctx.globalAlpha = (1 - t / .35) * JA; ctx.strokeStyle = J.col; ctx.lineCap = 'round';
@@ -1550,6 +1552,15 @@ function applySnap(s) {
   for (const p of s.ps) { if (p.id === net.myId) continue; seen.add(p.id); upRemote(p.id, p); }
   for (const id of [...remotes.keys()]) if (!seen.has(id)) remotes.delete(id);
 }
+// 仲間の振りのエフェクト(仲間の技が当たる瞬間に、その人の位置に振りの絵を出す。濃さは設定の「仲間のエフェクト」)
+function allyFx(r) {
+  const A = r.act; if (!A || (r.zn || 0) !== (P.zone === 'camp' ? 1 : 0)) { r.fk = null; return; }
+  if (r.fk !== A.k || A.t < (r.ft || 0) - .05) { r.fk = A.k; r.fd = 0; } r.ft = A.t;
+  const d = ACTS[A.k], at = d && (d.hit ?? (d.hits && d.hits[0])); if (!d || r.fd || at == null || A.t < at || d.proj) return;
+  r.fd = 1; const lv = A.lv || 0, rng = lvv(d.rng, lv), arc = lvv(d.arc, lv), wf = fxOf(A); if (!rng) return;
+  if (arc && arc < 6) FX.arcs.push({ x: r.x, y: r.y, a: r.a || 0, arc, r: rng, t: 0, big: !!SWING_BIG[A.k], img: wf, o: 'ally' });
+  else if (wf) fxs(wf, r.x, r.y, 46, rng * 2.3, .32, { pop: 1, hold: .35, o: 'ally' });
+}
 function syncStep(dt) {
   if (!net) return;
   G.sendT -= dt;
@@ -1563,6 +1574,7 @@ function syncStep(dt) {
     const d = Math.hypot(r.tx - r.x, r.ty - r.y);
     if (d > 300) { r.x = r.tx; r.y = r.ty; } else { r.x += (r.tx - r.x) * Math.min(1, dt * 12); r.y += (r.ty - r.y) * Math.min(1, dt * 12); }
     if (r.moving) r.walk += dt; if (r.act) r.act.t += dt;
+    allyFx(r);
   }
   if (!net.isHost && M.tx != null) {
     const d = Math.hypot(M.tx - M.x, M.ty - M.y);
@@ -1603,7 +1615,8 @@ export function stepHunt(dt) {
   G.wasEnr = M.enr > 0; if (G.rage) { G.rage.t += dt; if (G.rage.t > 1.6) G.rage = null; }
   if (G.slow > 0) { G.slow -= dt; dt *= .35; }
   if (G.state === 'play') G.time += dt;
-  upP(dt); ultStep(dt); zoneStep(dt); lavaStep(dt);
+  tagFX('foe'); // ここまでに届いた知らせ(モンスターの攻撃など)の分
+  upP(dt); ultStep(dt); zoneStep(dt); lavaStep(dt); tagFX('me');
   if (auth()) upM(dt); else rushContact(); // 奥義中もモンスターは止まらない
   if (auth()) rushContact();
   // 竜の炎のブレス: 口から炎が流れ出る(ホストもほかの人も同じ見た目)
@@ -1615,11 +1628,13 @@ export function stepHunt(dt) {
     if (s.t >= s.land && !s.hit) { s.hit = 1; crystalHit(54 * AR, s.x, s.y); if (s.fire) { fxs('explode', s.x, s.y, 30, 150, .5, { pop: 1, add: 0, hold: .4 }); fxs('crack', s.x, s.y, 0, 110, 1, { g: 1, add: 0, hold: .5 }); sfx('explode'); } else impact(s.x, s.y, .55); burst(s.x, s.y, 0, 14, '#a8977c', 200); const d = Math.hypot(P.x - s.x, P.y - s.y); if (d < 700) sfx('stone'); if (d < 54 * AR) hurt(26, 300, s.x, s.y); if (d < 320) FX.shake = Math.max(FX.shake, 5); }
   }
   G.stones = G.stones.filter(s => s.t < s.land + .35);
+  tagFX('foe');
   stepProj(dt);
   for (const b of G.bolts) b.t += dt; G.bolts = G.bolts.filter(b => b.t < .35);
   for (const d of G.drops) if (!d.got && P.hp > 0 && P.zone !== 'camp' && Math.hypot(P.x - d.x, P.y - d.y) < 45) { d.got = 1; G.carved.push(d.item); hlog('回収: ' + d.item, d.item); burst(d.x, d.y, 10, 12, '#ffd35a', 90); }
+  tagFX('me');
   stepFX(dt);
-  syncStep(dt);
+  syncStep(dt); tagFX('ally');
   if (auth() && G.state === 'play') {
     if (G.endT > 0) { G.endT -= dt; if (G.endT <= 0) endQuest(true); }
     else if (G.time >= G.limit) endQuest(false, '時間切れです');
@@ -1765,7 +1780,7 @@ function drawTelegraph(now) {
   if (A.k !== 'jab' && A.k !== 'roar' && A.t < .5) { const y = M.y * YS - 230 - (M.air ? 999 : 0); ctx.font = '400 34px "Dela Gothic One",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = '#5a0a04'; ctx.fillStyle = ULT_NAME[A.k] ? '#ffd35a' : '#ff4a2a'; ctx.strokeText('!', M.x, y); ctx.fillText('!', M.x, y); }
 }
 export function drawHunt() {
-  const now = performance.now();
+  const now = performance.now(); const fa = settings.fxa || {}; FXA.me = DEMO.on ? 1 : (fa.me ?? 100) / 100; FXA.ally = DEMO.on ? 1 : (fa.ally ?? 100) / 100; // エフェクトの濃さ(設定)
   beginWorld('#1f2b16');
   const vw = view();
   const camp = P.zone === 'camp';

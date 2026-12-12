@@ -438,7 +438,17 @@ function drawHead(ap, tilt) {
   ctx.restore();
 }
 // 武器(握る所が原点、先端は +x 方向)。種類ごとに形が違う。lv は強化段階で、光り方が変わる
-let TIPB = null, TIPH = null;
+let TIPB = null, TIPH = null, WGND = false;
+// 武器を地面に埋めない(持ち主の希望): 手に持った武器の先が足元の線より下に出るときは、持ち手を中心に上へ回して地面すれすれで止める
+function keepAboveGround(Wd, H, gp) {
+  if (!WGND || !TIPB) return;
+  const M = ctx.getTransform(), gy = TIPB.transformPoint(new DOMPoint(0, 4)).y, det = M.a * M.d - M.b * M.c;
+  const low = a => { const c = Math.cos(a), sn = Math.sin(a); let y = -1e9; for (const [px, py] of [[Wd * (1 - gp[0]), -H * gp[1]], [Wd * (1 - gp[0]), H * (1 - gp[1])], [Wd * (1 - gp[0]), 0]]) { const q = M.transformPoint(new DOMPoint(px * c - py * sn, px * sn + py * c)); if (q.y > y) y = q.y; } return y; };
+  if (low(0) <= gy) return;
+  const g = M.transformPoint(new DOMPoint(0, 0)), t = M.transformPoint(new DOMPoint(Wd * (1 - gp[0]), 0)), dir = (t.x - g.x >= 0 ? -1 : 1) * (det >= 0 ? 1 : -1); // 先を上げる向き
+  let lo = 0, hi = Math.PI; for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (low(dir * m) <= gy) hi = m; else lo = m; }
+  ctx.rotate(dir * hi);
+}
 export function drawWeapon(wid, lv, scale = 1, onBack = false) {
   const W = lookW(wid), L = W.look, t = L.type || 'gs', im = img('assets/gear/' + wid + '.png');
   const LEN = { gs: 58, db: 24, kt: 62, ax: 56, mg: 66, bw: 0, rp: 62, sp: 92 }[t];
@@ -448,7 +458,7 @@ export function drawWeapon(wid, lv, scale = 1, onBack = false) {
   if (im) {
     const Wd = (t === 'bw' ? 92 : t === 'gs' ? (LEN + 26) * 1.3 : LEN + 26), H = im.height * Wd / im.width * ({ kt: .68, sp: .8, rp: .8, bw: .78 }[t] || 1); // 大剣は大きく、槍とレイピアは細め、弓は縦長 // 刀は細身に
     const gp = GRIP[wid] || (t === 'bw' ? [.5, .7] : [.14, .5]); // 持ち手の位置(画像から計算: js/fit.js)。武器ごとに絵の余白がちがっても手の位置がそろう
-    if (t === 'bw') { ctx.rotate(-Math.PI / 2); ctx.drawImage(im, -Wd * gp[0], -H * gp[1], Wd, H); } else { if (t === 'kt' && !onBack) ctx.scale(1, -1); /* 手に持った刀は刃(反りの外側)を前に */ ctx.drawImage(im, -Wd * gp[0], -H * gp[1], Wd, H); }
+    if (t === 'bw') { ctx.rotate(-Math.PI / 2); ctx.drawImage(im, -Wd * gp[0], -H * gp[1], Wd, H); } else { if (t === 'kt' && !onBack) ctx.scale(1, -1); if (!onBack) keepAboveGround(Wd, H, gp); /* 手に持った刀は刃(反りの外側)を前に */ ctx.drawImage(im, -Wd * gp[0], -H * gp[1], Wd, H); }
     if ((t === 'mg' || t === 'rp' || t === 'sp') && !onBack && TIPH) { const q = ctx.getTransform().transformPoint(new DOMPoint(Wd * (1 - gp[0]) - 2, 0)), r = TIPB.inverse().transformPoint(q); TIPH.tip = { dx: r.x, dy: r.y }; } // 杖の先の位置(魔法を杖の先から出す。足元からのずれ)
   } else if (t === 'bw') { // 弓: 握りの上下に弓幹、後ろに弦
     ctx.strokeStyle = L.blade; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-6, -32); ctx.quadraticCurveTo(14, 0, -6, 32); ctx.stroke();
@@ -515,7 +525,7 @@ export function drawHunter(x, y, h, look) {
 }
 function hunterBody(x, y, h, look, A, k, p, ap, wl, G, B, Kw, F, lg, lb, lk, lf, sh, anM) {
   ctx.save();
-  ctx.translate(x, y); TIPB = ctx.getTransform(); TIPH = h; // 杖の先の位置を測る基準
+  ctx.translate(x, y); TIPB = ctx.getTransform(); TIPH = h; WGND = !p.rot && !p.by; // 回転・逆さま(槍の奥義など)・倒れているときは除く // 杖の先の位置を測る基準
   if (h.face > 0) ctx.scale(-1, 1); // 左向きが基準
   if (h.alpha != null) ctx.globalAlpha = h.alpha;
   if (p.bx || p.by) ctx.translate(p.bx || 0, p.by || 0); // 倒れた体を地面(影の上)へ下ろす
@@ -572,7 +582,7 @@ function hunterBody(x, y, h, look, A, k, p, ap, wl, G, B, Kw, F, lg, lb, lk, lf,
   ctx.restore();
   if (k === 'barrier') { ctx.strokeStyle = 'rgba(200,160,255,' + (1 - A.t / A.dur) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, -36, 34, 46, 0, 0, TAU); ctx.stroke(); }
   // 溜めの段階の円(初期の仮の表示)は出さない。溜めの光は hunt.js の charge の絵
-  ctx.restore();
+  ctx.restore(); WGND = false;
 }
 
 // ---------- 敵: 岩巨人ゴーレム(パーツと関節) ----------

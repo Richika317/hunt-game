@@ -19,7 +19,7 @@ import { sfx, playBgm, applyVolume } from './audio.js';
 import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease, huntButton, resetButtons, pouchNow, huntRebind, huntChat, huntReload, inCamp, remoteAt as huntRemoteAt, huntRollTo } from './hunt.js';
 import { enterTown, leaveTown, stepTown, drawTown, townPress, townClick, spotAt, town, nearSpot, sendChat, setTownLook, showBubble, remoteAt as townRemoteAt } from './town.js';
 import { Net, MAX_PLAYERS } from './net.js';
-import { CROPS, RECIPES, PLOTS, ITEMS, itemInfo, POUCH_SLOTS, SEXES, HAIRS, HAIR_COLORS, WEAPONS, ARMORS, SLOTS, SHOP, QUESTS, URGENT_NEED, RANK_BOSS, MAX_LV, quest, gear, upgradeCost, atkOf, defOf, totalDef, gearOf, lookOf } from './data.js';
+import { CROPS, RECIPES, PLOTS, ITEMS, itemInfo, POUCH_SLOTS, SEXES, HAIRS, HAIR_COLORS, WEAPONS, ARMORS, SLOTS, SHOP, QUESTS, URGENT_NEED, RANK_BOSS, MAX_LV, MAT, quest, gear, upgradeCost, atkOf, defOf, totalDef, gearOf, lookOf } from './data.js';
 
 const isTown = () => scene === 'village' || scene === 'hall' || scene === 'farm';
 let scene = 'title', net = null, paused = false, last = performance.now(), result = null, smithTab = 'w', smithType = 'gs';
@@ -86,9 +86,12 @@ const cardStat = (it, lv) => isW(it) ? '攻撃 ×' + atkOf(it, lv).toFixed(2) + 
   : '防御 +' + (defOf(it, lv) * 100).toFixed(1) + '%' + (it.skill ? ' <span class="csk" style="--c:' + skill(it.skill).color + '">' + esc(skill(it.skill).name) + '</span>' : '');
 const cardSlot = it => { const n = slotsOf(it.id); return n ? '<span class="cslot">' + '◇'.repeat(n) + '</span>' : ''; };
 const ELN = { fire: '火', water: '水', thunder: '雷', ice: '氷', dragon: '龍', poison: '毒', para: '麻痺', sleep: '睡眠' };
+// 鍛冶屋に出る装備: 作るのに使うボスの素材を1つでも持っている(または、もう持っている・ボスの素材がいらない)物だけ(持ち主の希望)
+const BOSS_MAT = new Set(Object.values(MAT));
+function gearOpen(it, st) { if (st.owned.includes(it.id)) return true; const ks = Object.keys(it.cost || {}).filter(k => BOSS_MAT.has(k)); return !ks.length || ks.some(k => have(k) > 0); }
 function smithPanel() {
   const st = data().stats, tabs = [{ k: 'w', name: '武器' }, ...SLOTS];
-  const list = smithTab === 'w' ? WEAPONS.filter(w => w.type === smithType) : ARMORS.filter(a => a.slot === smithTab);
+  const list = (smithTab === 'w' ? WEAPONS.filter(w => w.type === smithType) : ARMORS.filter(a => a.slot === smithTab)).filter(it => gearOpen(it, st));
   const ty = TYPES.find(x => x.id === smithType);
   const slotK = it => isW(it) ? 'w' : it.slot;
   if (smithSel && !list.some(x => x.id === smithSel)) smithSel = null; // 初めは何も選ばない(左下に今の装備は出さない)
@@ -96,7 +99,7 @@ function smithPanel() {
   const card = it => { const lv = st.lv[it.id] || 0, [k, t] = state(it);
     return '<li><button class="scard ' + k + (it.id === smithSel ? ' sel' : '') + '" data-try="' + it.id + '">' + gearIcon(it) + '<span class="eqtx"><b>' + esc(it.name) + (lv ? ' <span class="lv">+' + lv + '</span>' : '') + '</b><small>' + cardStat(it, lv) + '</small><span class="st">' + (it.id === smithSel && k === 'own' ? 'もう一度押すと装備' : t) + '</span></span>' + cardSlot(it) + '</button></li>'; };
   // くわしい情報: 今の装備とくらべる
-  if (!smithSel) return smithShow(st, tabs, list, card, '<div class="sinfo"><p class="note">右の装備を押すと、くわしい情報が見られます(試しに着られます)</p><p class="note">所持金 ' + st.zenny + ' G</p></div>', false);
+  if (!smithSel) return smithShow(st, tabs, list, card, '<div class="sinfo"><p class="note">右の装備を押すと、くわしい情報が見られます<br>(試しに着られます)</p><p class="note">所持金 ' + st.zenny + ' G</p></div>', false);
   const it = gear(smithSel), lv = st.lv[it.id] || 0, own = st.owned.includes(it.id), cur = gear(st.equip[slotK(it)]), clv = st.lv[cur.id] || 0;
   const cmp = (a, b, f) => { const d = a - b; return f(a) + (it.id === cur.id ? '' : d > 1e-6 ? ' <span class="upv">▲' + f(d) + '</span>' : d < -1e-6 ? ' <span class="dnv">▼' + f(-d) + '</span>' : ''); };
   const stat = isW(it) ? '<dt>攻撃</dt><dd>×' + cmp(atkOf(it, lv), atkOf(cur, clv), v => v.toFixed(2)) + '</dd>' + (it.elem ? '<dt>属性</dt><dd>' + ELN[it.elem[0]] + ' ' + it.elem[1] + '</dd>' : '') + (it.stat ? '<dt>状態異常</dt><dd>' + ELN[it.stat[0]] + ' ' + it.stat[1] + '</dd>' : '')
@@ -121,7 +124,7 @@ function smithShow(st, tabs, list, card, info, trial) {
     '<div class="smwrap">' + pvCol(info, trial) +
     '<div class="smlist"><div class="tabs">' + tabs.map(t => '<button class="tab' + (t.k === smithTab ? ' on' : '') + '" data-tab="' + t.k + '">' + t.name + '</button>').join('') + '</div>' +
     (smithTab === 'w' ? '<div class="tabs sub wt">' + TYPES.map(t => '<button class="tab' + (t.id === smithType ? ' on' : '') + '" data-wtype="' + t.id + '">' + wti(t.id) + t.name + '</button>').join('') + '</div>' : '') +
-    '<p class="note">押すと左のハンターに試しに着せられます。持っている装備は、もう一度押すと装備します</p><ul class="sgrid">' + list.map(card).join('') + '</ul></div></div>');
+    '<p class="note">押すと左のハンターに試しに着せられます。持っている装備は、もう一度押すと装備します。新しい装備は、そのボスの素材を1つ手に入れると出てきます</p><ul class="sgrid">' + list.map(card).join('') + '</ul></div></div>');
   if (!trial) drawPreview();
 }
 let shopTab = 'buy';
@@ -718,6 +721,7 @@ function settingsPanel() {
     body = '<div class="sndgrid"><div><h3>画質</h3><div class="tabs sub">' + [['high', '高画質'], ['std', '標準'], ['low', '軽量']].map(([k, n]) => '<button class="tab' + (settings.quality === k ? ' on' : '') + '" data-act="quality" data-q="' + k + '">' + n + '</button>').join('') + '</div><p class="note">重いときは「軽量」に。画面を大きくしても描く細かさは変わらないので重くなりません</p>' +
       '<h3>ふちの色</h3>' + [['me', '自分'], ['ally', '味方(マルチ)'], ['foe', '敵']].map(([w, n]) => '<div class="edgerow"><b>' + n + '</b>' + EDGE_COLORS.map(([k, cn, c]) => '<button class="edgec' + (settings.edge[w] === k ? ' on' : '') + '" data-act="edge" data-w="' + w + '" data-c="' + k + '" style="--c:' + c + '" title="' + cn + '">' + cn + '</button>').join('') + '</div>').join('') + '<div class="row" style="margin:6px 0 4px"><button class="sbtn" data-act="fullscreen">フルスクリーン切り替え</button></div></div><div><h3>音量</h3>' + '<div class="vol"><label for="vse">効果音(SE)</label><input type="range" id="vse" min="0" max="100" value="' + Math.round(settings.se * 100) + '"><output id="ose">' + Math.round(settings.se * 100) + '</output></div>' +
       '<div class="vol"><label for="vbgm">BGM</label><input type="range" id="vbgm" min="0" max="100" value="' + Math.round(settings.bgm * 100) + '"><output id="obgm">' + Math.round(settings.bgm * 100) + '</output></div>' +
+      '<h3>エフェクトの濃さ</h3>' + [['me', '自分'], ['ally', '仲間(マルチ)']].map(([k, n]) => '<div class="vol"><label for="vfx' + k + '">' + n + '</label><input type="range" id="vfx' + k + '" data-fxa="' + k + '" min="0" max="100" step="5" value="' + settings.fxa[k] + '"><output id="ofx' + k + '">' + settings.fxa[k] + '%</output></div>').join('') +
       '<p class="note">音が出ないときは、画面を一度クリック(タップ)してください</p></div></div>';
   } else if (setTab === 'phr') {
     body = '<p class="note">マルチプレイ中に送れる言葉です。ギルド酒場でも狩りの最中でも、数字キー 1〜8 か画面のボタンで送れます(コントローラーは十字キー ↑↓←→ で1〜4)</p><ul class="list phr">' +
@@ -735,6 +739,7 @@ function settingsPanel() {
   show('<h2>設定</h2><div class="tabs">' + tabs.map(([k, n]) => '<button class="tab' + (k === setTab ? ' on' : '') + '" data-act="stab" data-t="' + k + '">' + n + '</button>').join('') + '</div>' + body +
     '<div class="row" style="margin-top:12px"><button class="btn" data-act="' + back + '">' + (scene === 'hunt' ? '狩りに戻る' : '閉じる') + '</button></div>');
   for (const inp of ovc.querySelectorAll('[data-phr]')) inp.addEventListener('change', () => { settings.phrases[+inp.dataset.phr] = inp.value.trim().slice(0, 16); saveSettings(); renderStamps(); });
+  for (const r of ovc.querySelectorAll('[data-fxa]')) { const k = r.dataset.fxa; r.addEventListener('input', () => { settings.fxa[k] = +r.value; $('ofx' + k).textContent = r.value + '%'; }); r.addEventListener('change', saveSettings); } // エフェクトの濃さ
   for (const [id, key, out] of [['vse', 'se', 'ose'], ['vbgm', 'bgm', 'obgm']]) {
     const r = $(id); if (!r) continue;
     r.addEventListener('input', () => { settings[key] = r.value / 100; $(out).textContent = r.value; applyVolume(); });
