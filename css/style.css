@@ -770,3 +770,9 @@ img{-webkit-user-drag:none;user-drag:none}
 .pvcol.split .pvbot .skbtn{position:static!important;display:inline-block;margin:6px 0 4px 8px}
 .pvcol.split .pvbot .skbtn+.sinfo{padding-top:6px!important;min-height:0!important}
 .glist.g3 .gpick.used{opacity:.75}
+/* チェストの説明欄: 高さ固定で1行に(絵・説明・ボタンを横に並べる。アイコンがずれない) */
+.chestp .iinfo{display:flex;align-items:center;gap:14px;height:78px;max-height:none;min-height:0;box-sizing:border-box;padding:6px 12px;overflow:hidden}
+.chestp .iinfo .irow{display:flex;align-items:center;gap:10px;min-width:0;line-height:1.35}
+.chestp .iinfo .irow .icon,.chestp .iinfo .irow img,.chestp .iinfo .irow .iico{width:52px;height:52px;flex:none;object-fit:contain;margin:0}
+.chestp .iinfo .row{margin:0 0 0 auto;flex-wrap:nowrap}
+.chestp .iinfo>.note{margin:0}
