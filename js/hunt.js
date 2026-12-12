@@ -2,7 +2,7 @@
 // マルチでは部屋主(ホスト)がモンスターを計算し、他の人にはその状態を送る。
 // 自分のハンターの当たり判定は各自のブラウザで行う。
 import { $, ctx, TAU, YS, V, cl, ad, ell, fmt, seeded, inp, running, K, say as sayCore, clearLog, FX, resetFX, burst, num as numCore, stepFX,
-  drawFXGround, drawFXAir, drawFXLines, setEdge, follow, beginWorld, view, nameTag, bubble, gfx, spr, fxs, cachedImg, cam, outlined, warpFx, useCtx } from './core.js';
+  drawFXGround, drawFXAir, drawFXLines, setEdge, follow, beginWorld, view, nameTag, bubble, gfx, spr, fxs, fxImg, cachedImg, cam, outlined, warpFx, useCtx } from './core.js';
 import { drawHunter, drawGolem, golemHitParts, GOLEM_PARTS, drawWeapon, drawDragon, dragonHitParts, DRAGON_PARTS, dragonMouth, drawOrc, orcHitParts, ORC_PARTS, drawWolf, wolfHitParts, WOLF_PARTS, drawKnight, knightHitParts, KNIGHT_PARTS } from './sprites.js';
 // モンスターごとの描き方・当たり判定・部位・呼び名(体の型の仕組み)。新しいモンスターはここに足す
 const MDEF = {
@@ -633,6 +633,11 @@ function drawUlt(layer) {
         const e = Math.pow(p, 1.6), sx = f.x - 600, sy = f.y * YS - 800, x = sx + (f.x - sx) * e, y = sy + (f.y * YS - 60 - sy) * e, r = 40 + 50 * e;
         ctx.globalAlpha = .6; ctx.strokeStyle = '#ff9a3a'; ctx.lineWidth = r * 1.2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - (f.x - sx) * .18, y - (f.y * YS - sy) * .18); ctx.lineTo(x, y); ctx.stroke(); ctx.lineCap = 'butt';
         ctx.globalAlpha = 1; const g = ctx.createRadialGradient(x, y, 2, x, y, r); g.addColorStop(0, '#fff'); g.addColorStop(.35, '#ffd040'); g.addColorStop(.7, '#ff5a1a'); g.addColorStop(1, 'rgba(120,20,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 1.3, 0, TAU); ctx.fill();
+      } else if (f.k === 'spike' && fxImg('axs_1')) { // 地面から突き出る岩(持ち主の絵 axs_1〜6、根元のひび axs_crack、土ぼこり axs_dust)
+        const x = f.x, y = f.y * YS, v = 1 + (Math.abs(Math.round(f.x * 7 + f.y * 13)) % 6), g = Math.min(1, f.t / .08), q2 = p > .7 ? (1 - p) / .3 : 1, w = f.h * 1.05;
+        spr('axs_crack', x, y, w * .95, { sy: .5, a: q2 * .85 });
+        spr('axs_' + v, x, y + 8, w, { ay: 1, sy: g * (p > .7 ? .4 + .6 * q2 : 1), a: q2 });
+        if (p < .45) spr('axs_dust', x, y + 6, w * 1.15, { ay: .85, a: 1 - p / .45 });
       } else if (f.k === 'spike') { // 地面から突き出る岩
         const h = f.h * Math.min(1, f.t / .08) * (p > .7 ? (1 - p) / .3 : 1), x = f.x, y = f.y * YS; ctx.fillStyle = '#7d7262'; ctx.strokeStyle = '#2f2a22'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(x - 22, y); ctx.lineTo(x - 4, y - h); ctx.lineTo(x + 6, y - h * .85); ctx.lineTo(x + 22, y); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#ff9a3a'; ctx.globalAlpha = .7; ctx.fillRect(x - 2, y - h * .7, 3, h * .6);
