@@ -66,7 +66,7 @@ def info(p,part):
     return [(anc[0]-w/2)/h,anc[1]/h], H/h, wid/h
 for part,pre,base,wmax in [('thigh','f','f0',1.2),('fore','g','g0',1.5),('shin','f','f0',1.3),('torso','b','b0',1.25),('waist','k','k0',1.2)]:
     ra,rH,rw=info(f'assets/armor/{base}/{part}.png',part)
-    for i in range(1,8):
+    for i in range(1,15):
         p=f'assets/armor/{pre}{i}/{part}.png'
         if not os.path.exists(p): continue
         a,H,ww=info(p,part)

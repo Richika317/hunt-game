@@ -67,6 +67,27 @@ export const MONSTERS = {
     attacks: ['振り下ろし', 'なぎ払い', '三連打ち', '肩当て突進', '跳躍叩きつけ', '雄叫び', '大旋風', '大地砕き'],
     tips: '頭は斬・突がよく通る。火の属性が弱点で、眠りがよく効く。攻撃は大ぶりなので、振りかぶりを見てから横へ回り込もう。棍棒は硬いが壊せる。',
   },
+  skel: {
+    id: 'skel', name: '骸骨王', kind: '不死型', size: '大型', habitat: '王家の地下墓地',
+    desc: '地下墓地の奥で目を覚ました、いにしえの王の骸骨。紫の宝石の杖で亡者を呼び、金の王剣で侵入者を斬り捨てる。王冠とマントは今も王の誇りを示している。',
+    hp: 4000,
+    parts: {
+      head: { name: '王冠の頭', hz: { cut: 55, pierce: 45, shot: 60, magic: 50 }, el: { fire: 22, water: 8, thunder: 10, ice: 5, dragon: 15 }, brk: 380,
+        reward: [{ item: MAT.sCrown, p: 100 }], breakFx: '王冠が欠ける' },
+      staff: { name: '杖', hz: { cut: 35, pierce: 25, shot: 30, magic: 20 }, el: { fire: 12, water: 5, thunder: 18, ice: 5, dragon: 10 }, brk: 340,
+        reward: [{ item: MAT.sCrystal, p: 100 }], breakFx: '杖の宝石にひびが入る' },
+      cape: { name: 'マント', hz: { cut: 70, pierce: 45, shot: 50, magic: 55 }, el: { fire: 28, water: 5, thunder: 8, ice: 5, dragon: 12 }, brk: 280,
+        reward: [{ item: MAT.sCloth, p: 100 }], breakFx: 'マントが裂ける' },
+      body: { name: 'あばら', hz: { cut: 40, pierce: 30, shot: 45, magic: 50 }, el: { fire: 20, water: 6, thunder: 10, ice: 5, dragon: 14 } },
+    },
+    status: { poison: 0, para: 2, sleep: 1, stun: 3 },
+    rewards: [
+      { item: MAT.sBone, n: [2, 4], p: 100 }, { item: MAT.sPlate, n: [1, 2], p: 75 }, { item: MAT.sSkull, n: [1, 1], p: 45 }, { item: MAT.sCrown, n: [1, 1], p: 15 },
+      { item: MAT.sOrb, n: [1, 1], p: 6 },
+    ],
+    attacks: ['王剣の振り下ろし', '骨旋風', '骨の槍', '冥府の紫炎', '亡者の手', '杖突き', '王の踏み込み', '王の号令', '死者の王国', '冥王の裁き'],
+    tips: '火の属性が弱点で、気絶がよく効く。骨なので毒は効かない。突きは骨のすき間を抜けて通りにくいので、斬るか叩こう。足元に紫の印が出たら亡者の手。印から離れればよけられる。',
+  },
   knight: {
     id: 'knight', name: '堕ちた騎士', kind: '亡霊型', size: '大型', habitat: '崩れた城跡',
     desc: 'かつて国を守った騎士が、黒い力に飲まれた姿。ぼろぼろの赤いマントをなびかせ、巨大な剣と盾を軽々と扱う。盾でこちらの攻撃を受け止め、すきを見せると鋭く斬り返してくる。',

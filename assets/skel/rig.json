@@ -1,0 +1,242 @@
+{
+ "scale": 0.5,
+ "w": 768,
+ "h": 512,
+ "ground": 505.0,
+ "center": 190.0,
+ "parts": {
+  "body": {
+   "img": "body",
+   "x": 141,
+   "y": 75,
+   "w": 132,
+   "h": 201,
+   "pivot": [
+    180.0,
+    240.0
+   ],
+   "parent": null,
+   "grp": null
+  },
+  "head": {
+   "img": "head",
+   "x": 134,
+   "y": 0,
+   "w": 104,
+   "h": 103,
+   "pivot": [
+    185.0,
+    92.5
+   ],
+   "parent": "body",
+   "grp": "head",
+   "b": {
+    "img": "head_b",
+    "x": 129,
+    "y": 0,
+    "w": 109,
+    "h": 103
+   }
+  },
+  "cape1": {
+   "img": "cape1",
+   "x": 235,
+   "y": 75,
+   "w": 171,
+   "h": 132,
+   "pivot": [
+    247.5,
+    115.0
+   ],
+   "parent": "body",
+   "grp": "cape"
+  },
+  "cape2": {
+   "img": "cape2",
+   "x": 395,
+   "y": 81,
+   "w": 163,
+   "h": 118,
+   "pivot": [
+    400.0,
+    140.0
+   ],
+   "parent": "cape1",
+   "grp": "cape"
+  },
+  "nU": {
+   "img": "nU",
+   "x": 126,
+   "y": 140,
+   "w": 36,
+   "h": 67,
+   "pivot": [
+    150.0,
+    147.5
+   ],
+   "parent": "body",
+   "grp": null
+  },
+  "nF": {
+   "img": "nF",
+   "x": 40,
+   "y": 182,
+   "w": 107,
+   "h": 45,
+   "pivot": [
+    137.5,
+    200.0
+   ],
+   "parent": "nU",
+   "grp": null
+  },
+  "staff": {
+   "img": "staff",
+   "x": 15,
+   "y": 54,
+   "w": 87,
+   "h": 449,
+   "pivot": [
+    59.0,
+    207.5
+   ],
+   "parent": "nF",
+   "grp": "staff"
+  },
+  "aU": {
+   "img": "aU",
+   "x": 221,
+   "y": 125,
+   "w": 35,
+   "h": 82,
+   "pivot": [
+    239.0,
+    132.5
+   ],
+   "parent": "body",
+   "grp": null
+  },
+  "aF": {
+   "img": "aF",
+   "x": 226,
+   "y": 192,
+   "w": 59,
+   "h": 111,
+   "pivot": [
+    241.0,
+    200.0
+   ],
+   "parent": "aU",
+   "grp": null
+  },
+  "sword": {
+   "img": "sword",
+   "x": 239,
+   "y": 278,
+   "w": 82,
+   "h": 231,
+   "pivot": [
+    265.0,
+    285.0
+   ],
+   "parent": "aF",
+   "grp": null
+  },
+  "fLT": {
+   "img": "fLT",
+   "x": 116,
+   "y": 235,
+   "w": 71,
+   "h": 112,
+   "pivot": [
+    165.0,
+    252.5
+   ],
+   "parent": "body",
+   "grp": null
+  },
+  "fLS": {
+   "img": "fLS",
+   "x": 111,
+   "y": 325,
+   "w": 43,
+   "h": 134,
+   "pivot": [
+    131.0,
+    344.0
+   ],
+   "parent": "fLT",
+   "grp": null
+  },
+  "fLF": {
+   "img": "fLF",
+   "x": 64,
+   "y": 439,
+   "w": 92,
+   "h": 66,
+   "pivot": [
+    129.0,
+    453.0
+   ],
+   "parent": "fLS",
+   "grp": null
+  },
+  "bLT": {
+   "img": "bLT",
+   "x": 179,
+   "y": 235,
+   "w": 51,
+   "h": 117,
+   "pivot": [
+    197.5,
+    252.5
+   ],
+   "parent": "body",
+   "grp": null
+  },
+  "bLS": {
+   "img": "bLS",
+   "x": 189,
+   "y": 320,
+   "w": 63,
+   "h": 142,
+   "pivot": [
+    211.0,
+    345.0
+   ],
+   "parent": "bLT",
+   "grp": null
+  },
+  "bLF": {
+   "img": "bLF",
+   "x": 179,
+   "y": 439,
+   "w": 88,
+   "h": 71,
+   "pivot": [
+    235.0,
+    455.0
+   ],
+   "parent": "bLS",
+   "grp": null
+  }
+ },
+ "order": [
+  "cape2",
+  "cape1",
+  "aU",
+  "aF",
+  "sword",
+  "bLT",
+  "bLS",
+  "bLF",
+  "body",
+  "head",
+  "fLT",
+  "fLS",
+  "fLF",
+  "nU",
+  "staff",
+  "nF"
+ ]
+}

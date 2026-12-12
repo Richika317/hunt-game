@@ -33,6 +33,12 @@ MONS = {
     ['盾打ち', 'atk', 'kbash', 0, 1.35], ['三連斬り', 'atk', 'kcombo', 0, 2.4], ['跳び斬り', 'atk', 'kleap', 0, 2.25],
     ['盾構え', 'atk', 'kguard', 0, 2.2], ['堕剣・黒月', 'atk', 'kdark', 0, 4.0], ['堕天墜撃', 'atk', 'kfall', 0, 3.9],
   ] + COMMON_TAIL],
+  'skel': ['drawSkel', [
+    ['待機', 'idle', None, 0, 2.6], ['歩き', 'walk', None, 0, 12.5],
+    ['王の号令', 'atk', 'roar', 0, 2.1], ['王剣の振り下ろし', 'atk', 'skcleave', 0, 1.95], ['骨旋風', 'atk', 'skspin', 0, 2.3],
+    ['骨の槍', 'atk', 'skbone', 0, 2.4], ['冥府の紫炎', 'atk', 'skorb', 0, 2.3], ['亡者の手', 'atk', 'skhands', 0, 3.3],
+    ['杖突き', 'atk', 'skjab', 0, 1.2], ['王の踏み込み', 'atk', 'skstep', 0, 1.7], ['死者の王国', 'atk', 'skdoom', 0, 4.1], ['冥王の裁き', 'atk', 'skjudge', 0, 4.9],
+  ] + COMMON_TAIL],
   'wolf': ['drawWolf', [
     ['待機', 'idle', None, 0, 2.6], ['走り', 'walk', None, 0, 8.5],
     ['遠吠え', 'atk', 'roar', 0, 2.1], ['噛みつき突進', 'atk', 'wbite', 0, 1.4], ['爪の二連撃', 'atk', 'wclaw', 0, 1.75],
