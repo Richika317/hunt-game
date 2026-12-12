@@ -284,13 +284,13 @@ function hunterPose(h, look) {
   }
   if (k === 'down') { // 吹き飛ばされ → 背中から倒れて少し寝る → 手をついて起き上がる
     const t2 = A.t;
-    if (t2 < .5) { const u = Math.min(1, t2 / .4); p.rot = 1.5 * Math.min(1, u * 1.2); p.hip = 27 * u * u; p.nT = .9 * (1 - u) + .3; p.nS = -1.2 * (1 - u) - .2; p.fT = .5; p.fS = -.6; p.nU = 2.4; p.nF = .5; p.fU = 2.1; p.fF = .6; p.head = .3; return p; }
-    if (t2 < .8) { p.rot = 1.5; p.hip = 27; p.nT = .35; p.nS = -.3; p.fT = .15; p.fS = -.2; p.nU = 1.0; p.nF = .3; p.fU = .8; p.fF = .4; p.head = .15 + .05 * Math.sin(t2 * 20); return p; }
-    const u = Math.min(1, (t2 - .8) / .4), e = u * u * (3 - 2 * u); p.rot = 1.5 * (1 - e); p.hip = 27 * (1 - e) + 8 * Math.sin(Math.PI * e); p.nT = 1.3 * (1 - e) + .4 * e; p.nS = -2.0 * (1 - e) - .35 * e; p.fT = .4 * (1 - e) - .4 * e; p.fS = -1.6 * (1 - e) - .3 * e; p.nU = -.6 * (1 - e) + .1 * e; p.nF = .2; p.fU = -.5 * (1 - e); p.lean = .4 * Math.sin(Math.PI * e); return p;
+    if (t2 < .5) { const u = Math.min(1, t2 / .4); p.rot = 1.5 * Math.min(1, u * 1.2); p.hip = 27 * u * u; p.bx = 18 * u; p.by = 30 * u * u; p.nT = .9 * (1 - u) + .3; p.nS = -1.2 * (1 - u) - .2; p.fT = .5; p.fS = -.6; p.nU = 2.4; p.nF = .5; p.fU = 2.1; p.fF = .6; p.head = .3; return p; }
+    if (t2 < .8) { p.rot = 1.5; p.hip = 27; p.bx = 18; p.by = 30; p.nT = .35; p.nS = -.3; p.fT = .15; p.fS = -.2; p.nU = 1.0; p.nF = .3; p.fU = .8; p.fF = .4; p.head = .15 + .05 * Math.sin(t2 * 20); return p; }
+    const u = Math.min(1, (t2 - .8) / .4), e = u * u * (3 - 2 * u); p.rot = 1.5 * (1 - e); p.hip = 27 * (1 - e) + 8 * Math.sin(Math.PI * e); p.bx = 18 * (1 - e); p.by = 30 * (1 - e); p.nT = 1.3 * (1 - e) + .4 * e; p.nS = -2.0 * (1 - e) - .35 * e; p.fT = .4 * (1 - e) - .4 * e; p.fS = -1.6 * (1 - e) - .3 * e; p.nU = -.6 * (1 - e) + .1 * e; p.nF = .2; p.fU = -.5 * (1 - e); p.lean = .4 * Math.sin(Math.PI * e); return p;
   }
   if (k === 'tired') { const b = Math.sin(t / 170); Object.assign(p, { lean: .6 + .04 * b, hip: 7 + 1.2 * b, nT: .55, nS: -.7, fT: -.15, fS: -.6, nU: .75, nF: -.4, fU: .6, fF: -.3, head: .35 + .05 * b, chest: -.05 * b }); return p; } // 膝に手をついて肩で息をする
   if (k === 'revive') { const b = Math.sin(t / 140); Object.assign(p, { hip: 14, nT: 1.25, nS: -2, fT: .2, fS: -1.2, lean: .45, nU: 1.3 + .15 * b, nF: .5, fU: 1.1 - .15 * b, fF: .6, head: .35 }); return p; } // しゃがんで仲間を起こす
-  if (k === 'dead') { p.rot = 1.35; p.nU = -1; p.fU = -.7; return p; }
+  if (k === 'dead') { p.rot = 1.5; p.hip = 27; p.bx = 18; p.by = 30; p.nU = -1; p.fU = -.7; return p; } // 地面にぴったり寝る
   if (k === 'tele') { const b = Math.sin(t / 160) * .05; Object.assign(p, { nU: 2.9 + b, nF: .25, fU: 2.6 - b, fF: .35, head: -.35, hip: 3 }); return p; } // クリスタルを掲げて詠唱
   if (k === 'drink') { p.nU = 2.3; p.nF = 1.4; p.head = -.25; return p; }
   if (k === 'whet') { p.hip = 12; p.nT = p.fT = 1.3; p.nS = p.fS = -2; p.w = Math.PI; p.nU = .9; p.nF = .6; p.fU = .7; p.fF = .9; p.lean = .25; return p; }
@@ -431,6 +431,7 @@ function drawHead(ap, tilt) {
   ctx.restore();
 }
 // 武器(握る所が原点、先端は +x 方向)。種類ごとに形が違う。lv は強化段階で、光り方が変わる
+let TIPB = null, TIPH = null;
 export function drawWeapon(wid, lv, scale = 1, onBack = false) {
   const W = lookW(wid), L = W.look, t = L.type || 'gs', im = img('assets/gear/' + wid + '.png');
   const LEN = { gs: 58, db: 24, kt: 62, ax: 56, mg: 66, bw: 0, rp: 62, sp: 92 }[t];
@@ -441,6 +442,7 @@ export function drawWeapon(wid, lv, scale = 1, onBack = false) {
     const Wd = (t === 'bw' ? 92 : t === 'gs' ? (LEN + 26) * 1.3 : LEN + 26), H = im.height * Wd / im.width * ({ kt: .68, sp: .8, rp: .8, bw: .78 }[t] || 1); // 大剣は大きく、槍とレイピアは細め、弓は縦長 // 刀は細身に
     const gp = GRIP[wid] || (t === 'bw' ? [.5, .7] : [.14, .5]); // 持ち手の位置(画像から計算: js/fit.js)。武器ごとに絵の余白がちがっても手の位置がそろう
     if (t === 'bw') { ctx.rotate(-Math.PI / 2); ctx.drawImage(im, -Wd * gp[0], -H * gp[1], Wd, H); } else { if (t === 'kt' && !onBack) ctx.scale(1, -1); /* 手に持った刀は刃(反りの外側)を前に */ ctx.drawImage(im, -Wd * gp[0], -H * gp[1], Wd, H); }
+    if (t === 'mg' && !onBack && TIPH) { const q = ctx.getTransform().transformPoint(new DOMPoint(Wd * (1 - gp[0]) - 2, 0)), r = TIPB.inverse().transformPoint(q); TIPH.tip = { dx: r.x, dy: r.y }; } // 杖の先の位置(魔法を杖の先から出す。足元からのずれ)
   } else if (t === 'bw') { // 弓: 握りの上下に弓幹、後ろに弦
     ctx.strokeStyle = L.blade; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-6, -32); ctx.quadraticCurveTo(14, 0, -6, 32); ctx.stroke();
     ctx.strokeStyle = L.edge; ctx.lineWidth = 1.5; ctx.stroke();
@@ -506,9 +508,10 @@ export function drawHunter(x, y, h, look) {
 }
 function hunterBody(x, y, h, look, A, k, p, ap, wl, G, B, Kw, F, lg, lb, lk, lf, sh, anM) {
   ctx.save();
-  ctx.translate(x, y);
+  ctx.translate(x, y); TIPB = ctx.getTransform(); TIPH = h; // 杖の先の位置を測る基準
   if (h.face > 0) ctx.scale(-1, 1); // 左向きが基準
   if (h.alpha != null) ctx.globalAlpha = h.alpha;
+  if (p.bx || p.by) ctx.translate(p.bx || 0, p.by || 0); // 倒れた体を地面(影の上)へ下ろす
   if (p.rot) { ctx.translate(0, HIP); ctx.rotate(p.rot); ctx.translate(0, -HIP); }
   if (p.spin) ctx.scale(Math.cos(p.spin) >= 0 ? Math.max(.25, Math.cos(p.spin)) : Math.min(-.25, Math.cos(p.spin)), 1); // 回転は左右反転で見せる
   if (p.wx) ctx.translate(-p.wx, 0);

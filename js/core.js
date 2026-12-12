@@ -7,28 +7,40 @@ export function useCtx(c) { const old = ctx; ctx = c; return () => { ctx = old; 
 export const TAU = Math.PI * 2;
 // モンスターの絵のまわりに細い白いふち(持ち主の希望)。いまの座標で (x0,y0)-(x1,y1) の範囲に draw() で描く物を、別のキャンバスに描いてから
 // 白く塗った写しを8方向へ少しずらして下に敷き、その上に本体を重ねる。影の円などは draw() の外で描くこと
-const OUT = { a: null, b: null };
+const OUT = {}; // 大きさごとの下書きキャンバス
 // ふちの色(設定で変えられる)。描く前に setEdge で決める(自分・敵・味方)
 export const EDGE_COLORS = [['white', '白', '#ffffff'], ['red', '赤', '#ff3b3b'], ['blue', '青', '#3b8bff'], ['yellow', '黄', '#ffe03b'], ['green', '緑', '#3bd66a'], ['purple', '紫', '#b45cff'], ['orange', 'オレンジ', '#ff9a2a']];
 let edgeCol = '#ffffff';
 export function setEdge(k) { edgeCol = (EDGE_COLORS.find(c => c[0] === k) || EDGE_COLORS[0])[2]; }
-export function outlined(draw, x0, y0, x1, y1, px = 1.3, white = 0) {
+// 動かない物(村の人の絵・看板など)は、ふちを付けた絵を1回だけ作ってしまっておく(ck: しまう名前)。毎回作るより軽い
+const OCACHE = new Map();
+export function outlined(draw, x0, y0, x1, y1, px = 1.3, white = 0, ck) {
   const T = ctx.getTransform(), W = ctx.canvas.width, H = ctx.canvas.height;
+  if (ck) { const sc = Math.hypot(T.a, T.b), key = ck + '|' + sc.toFixed(3) + '|' + edgeCol, p0 = T.transformPoint({ x: x0, y: y0 });
+    let e = OCACHE.get(key);
+    if (!e) { if (OCACHE.size > 120) OCACHE.clear();
+      const cw = Math.ceil((x1 - x0) * sc) + 12, chh = Math.ceil((y1 - y0) * sc) + 12, c = document.createElement('canvas'); c.width = cw; c.height = chh;
+      const g = c.getContext('2d'), save = ctx; // 同じ手順で、しまう用のキャンバスへ描く
+      const back = useCtx(g); try { g.setTransform(sc, 0, 0, sc, 6 - x0 * sc, 6 - y0 * sc); outlined(draw, x0, y0, x1, y1, px, 0); } finally { back(); }
+      e = { c }; OCACHE.set(key, e); }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(e.c, Math.round(p0.x) - 6, Math.round(p0.y) - 6); ctx.restore(); return; }
   const pts = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => T.transformPoint({ x, y }));
   const bx = Math.max(0, Math.floor(Math.min(...pts.map(p => p.x))) - 3), by = Math.max(0, Math.floor(Math.min(...pts.map(p => p.y))) - 3);
   const ex = Math.min(W, Math.ceil(Math.max(...pts.map(p => p.x))) + 3), ey = Math.min(H, Math.ceil(Math.max(...pts.map(p => p.y))) + 3), w = ex - bx, h = ey - by;
   if (w < 4 || h < 4) return;
-  for (const k of ['a', 'b']) { if (!OUT[k]) OUT[k] = document.createElement('canvas'); const c = OUT[k]; if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); } }
-  const oc = OUT.a.getContext('2d'), tc = OUT.b.getContext('2d');
+  // 下書き用のキャンバスは大きさごとに分けて使う(狩りで大きなモンスターを描いて大きくなったキャンバスを、村の小さな人にも使い回すと重くなっていた)
+  const bw = 1 << Math.ceil(Math.log2(Math.max(64, w))), bh = 1 << Math.ceil(Math.log2(Math.max(64, h))), key = bw + 'x' + bh;
+  let O = OUT[key]; if (!O) { O = OUT[key] = { a: document.createElement('canvas'), b: document.createElement('canvas') }; for (const c of [O.a, O.b]) { c.width = bw; c.height = bh; } }
+  const oc = O.a.getContext('2d'), tc = O.b.getContext('2d');
   oc.setTransform(1, 0, 0, 1, 0, 0); oc.clearRect(0, 0, w, h); oc.globalAlpha = 1; oc.setTransform(T.a, T.b, T.c, T.d, T.e - bx, T.f - by);
   const back = useCtx(oc); try { draw(); } finally { back(); }
-  tc.setTransform(1, 0, 0, 1, 0, 0); tc.globalCompositeOperation = 'source-over'; tc.clearRect(0, 0, w, h); tc.drawImage(OUT.a, 0, 0, w, h, 0, 0, w, h);
+  tc.setTransform(1, 0, 0, 1, 0, 0); tc.globalCompositeOperation = 'source-over'; tc.clearRect(0, 0, w, h); tc.drawImage(O.a, 0, 0, w, h, 0, 0, w, h);
   tc.globalCompositeOperation = 'source-in'; tc.fillStyle = edgeCol; tc.fillRect(0, 0, w, h); tc.globalCompositeOperation = 'source-over';
   const r = Math.max(1, px * Math.hypot(T.a, T.b));
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.drawImage(OUT.b, 0, 0, w, h, bx + Math.cos(a) * r, by + Math.sin(a) * r, w, h); }
-  ctx.drawImage(OUT.a, 0, 0, w, h, bx, by, w, h);
-  if (white > 0) { tc.globalCompositeOperation = 'source-in'; tc.fillStyle = '#fff'; tc.fillRect(0, 0, w, h); tc.globalCompositeOperation = 'source-over'; ctx.globalAlpha = white; ctx.drawImage(OUT.b, 0, 0, w, h, bx, by, w, h); } // 少し白く(無敵のあいだ)
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.drawImage(O.b, 0, 0, w, h, bx + Math.cos(a) * r, by + Math.sin(a) * r, w, h); }
+  ctx.drawImage(O.a, 0, 0, w, h, bx, by, w, h);
+  if (white > 0) { tc.globalCompositeOperation = 'source-in'; tc.fillStyle = '#fff'; tc.fillRect(0, 0, w, h); tc.globalCompositeOperation = 'source-over'; ctx.globalAlpha = white; ctx.drawImage(O.b, 0, 0, w, h, bx, by, w, h); } // 少し白く(無敵のあいだ)
   ctx.restore();
 }
 export const YS = 0.62; // 斜め見下ろし: 地面の奥行きをこの比率で縮める

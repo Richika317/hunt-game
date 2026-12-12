@@ -721,3 +721,33 @@ img{-webkit-user-drag:none;user-drag:none}
 .skv b{white-space:nowrap}
 .skv small{font-size:12px;opacity:.85}
 .socks.big{margin-left:0!important}
+/* ---- 上のゲージ(持ち主の新しい枠 g_frame と中身 g_fill_*。4本とも同じ形で、中身は枠の内側にぴったり) ---- */
+.gbar::after,.gbar:first-child::after{background:url(../assets/ui/g_frame.png) center/100% 100% no-repeat!important}
+.gbar .hpin{left:.71%!important;right:.71%!important;top:11.96%!important;bottom:11.96%!important;height:auto!important;border-radius:0!important;background:rgba(10,8,6,.72)!important}
+.gbar .hpin i{border-radius:0!important}
+#hp{background:url(../assets/ui/g_fill_hp.png) center/100% 100%!important}
+#mpf{background:url(../assets/ui/g_fill_mp.png) center/100% 100%!important}
+.stb #st,#st{background:url(../assets/ui/g_fill_st.png) center/100% 100%!important;border-radius:0!important;background-blend-mode:normal!important}
+.hpw.hpY #hp{background:url(../assets/ui/g_fill_hp.png) center/100% 100%!important;filter:hue-rotate(45deg) saturate(1.4) brightness(1.25)}
+.hpw.hpR #hp{background:url(../assets/ui/g_fill_hp.png) center/100% 100%!important;filter:brightness(1.15)}
+.ugw .bar{background:rgba(10,8,6,.72)!important;border-radius:0!important;height:14px!important}
+.ugw .bar::after{background:url(../assets/ui/g_frame.png) center/100% 100% no-repeat!important;inset:-2px -2px!important}
+.ugw .bar i,.ugw.full .bar i{background:url(../assets/ui/g_fill_sp.png) center/100% 100%!important;border-radius:0!important;box-shadow:none}
+/* 必要な物の見出し: 右にお金 */
+.needh{display:flex;align-items:center;gap:10px;margin:6px 0 3px}
+.needh>span{margin-left:auto;font-size:13px;display:inline-flex;align-items:center;gap:4px}
+.needh>span.ok{color:#9be37a}.needh>span.ng{color:#ff8a7a}
+.socks.big span.sock{display:inline-block;text-align:center;box-sizing:border-box;width:15px;height:17px;border-radius:4px;border:1px solid #fff4;background:#0006;color:var(--c,#aaa);font-size:11px;line-height:15px}
+/* 装備画面: 左下の欄の左上にスキルボタン */
+.pvcol.split .pvbot{position:relative}
+.pvbot .skbtn{position:absolute;left:8px;top:8px;z-index:2;padding:3px 12px;font-size:12px}
+.pvcol.split .pvbot .skbtn+.sinfo{padding-top:40px!important}
+.pvbot .sinfo .lh{margin:0 0 6px;text-align:left}
+.ghead .gtx>b,.scard .eqtx>b,.eqhead>b,.eqtx>b{white-space:nowrap;overflow:hidden;display:block;max-width:100%}
+/* チェストの中身: 12×3 マスで固定、ページ切り替え */
+.cgrid{display:flex;align-items:flex-start;gap:10px}
+.grid.g12{grid-template-columns:repeat(12,52px)!important;grid-template-rows:repeat(3,52px);justify-content:start;min-height:168px}
+.cpage{display:flex;flex-direction:column;align-items:center;gap:6px}
+.pvcol.split .pvbot{overflow:hidden!important}
+.need{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px}
+@media (max-width:900px){.grid.g12{grid-template-columns:repeat(8,46px)!important;grid-template-rows:none}}

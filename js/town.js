@@ -384,7 +384,7 @@ export function drawTown() {
   for (const s of map.spots) if (s.npc || s.deco || s.board || s.chest || s.plot || s.table || s.sign) list.push({ y: s.plot ? -1e9 : s.y, d: () => { // 畑はいつも人より下(地面と同じ)
     if (s.npc && !(s.pic && tImg('npc/' + s.pic))) { drawNPC(s); return; }
     const y = s.y * YS; if (s.chest) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(s.x + 3, y + 2, 32, 9); } // 影はふちの外
-    setEdge('white'); NOSH = true; try { outlined(() => drawNPC(s), s.x - 170, y - 240, s.x + 260, y + 50, 1.1); } finally { NOSH = false; } } });
+    setEdge('white'); NOSH = true; try { outlined(() => drawNPC(s), s.x - 170, y - 240, s.x + 260, y + 50, 1.1, 0, s.plot ? null : map.id + ':' + s.id + ':' + (s.chest && near === s ? 1 : 0) + ':' + (tImg('npc/' + s.pic) ? 1 : 0)); } finally { NOSH = false; } } }); // 畑は育つので毎回、ほかはしまった絵を使う
   for (const r of remotes.values()) list.push({ y: r.y, d: () => { setEdge(settings.edge.ally); drawHunter(r.x, r.y * YS, r, r.look); rankTag(r.x, r.y * YS - 104, r.name, r.hr, String(r.look.w || 'gs').slice(0, 2)); const b = bubbles.get(r.id); if (b && b.until > now) bubble(r.x, r.y * YS - 122, b.text); } });
   list.push({ y: T.y, d: () => { setEdge(settings.edge.me); drawHunter(T.x, T.y * YS, T, T.look); if (net) rankTag(T.x, T.y * YS - 104, T.name, town.hr(), String(T.look.w || 'gs').slice(0, 2), '#ffd98a'); const b = net && bubbles.get(net.myId); if (b && b.until > now) bubble(T.x, T.y * YS - 122, b.text); } });
   list.sort((a, b) => a.y - b.y); for (const o of list) o.d();

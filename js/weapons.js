@@ -64,7 +64,7 @@ export const ACTS = {
   bw1: { dur: .36, hit: .12, crouch: .55, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .75, dmg: 7, r: 6 } },
   bw2: { dur: .48, hit: .2, crouch: 1.0, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .75, dmg: 10, r: 6 } },
   bw3: { dur: .66, hit: .3, crouch: 1.5, anim: 'shoot', proj: { k: 'arrow', spd: 850, life: .8, dmg: 15, r: 7 } },
-  bwB: { dur: .5, hit: .2, anim: 'backshot', proj: { k: 'arrow', spd: 900, life: .75, dmg: 10, r: 6 }, back: 190, iframe: [0, .3], just: [0, .22], cost: 15 },
+  bwB: { dur: .5, hit: .2, anim: 'backshot', proj: { k: 'arrow', spd: 900, life: .75, dmg: 10, r: 6 }, back: 190, iframe: [0, .3], just: [0, .22], cost: 20 }, // スタミナは前の1.3倍(持ち主の希望)
   bwC: { dur: 99, anim: 'draw', hold: 1 },
   bwV: { dur: .62, hits: [.06, .16, .26], anim: 'shoot', crouch: 1.3, proj: { k: 'arrow', spd: 850, life: .8, dmg: 11, r: 7 } }, // チャージを離したときの3連射
   bwL: { dur: 1.45, anim: 'beamC', beamAt: 1.0 },
@@ -81,7 +81,7 @@ export const ACTS = {
   sp3: { dur: .5, hit: .2, dmg: 25, rng: 132, arc: .9, lg: 44, anim: 'spThrust' },
   spR: { dur: 99, anim: 'rapid', hold: 1, every: .1, dmg: 7, rng: 120, arc: .8, stam: 22 },
   spC: { dur: 99, anim: 'throwC', hold: 1, stam: 9 },
-  spX: { dur: .62, cut: { d: 340, t0: .1, t1: .32 }, dmg: 176, rng: 70, anim: 'spThrust', parry: [0, .12] }, // 溜め最大+左: 出始めは相殺、そのまま相手を貫く高速突進(前の3連突き合計の2/3)
+  spX: { dur: .62, cut: { d: 340, t0: .1, t1: .32 }, dmg: 141, rng: 70, anim: 'spThrust', parry: [0, .12] }, // 溜め最大+左: 出始めは相殺、そのまま相手を貫く高速突進(前の3連突き合計の2/3)
   spT: { dur: .42, hit: .16, anim: 'throw' },
   spW: { dur: .3, anim: 'cut' }, // 投げた槍のもとへ飛ぶ
   // 奥義(左右同時長押し。技ゲージを全部使う)
