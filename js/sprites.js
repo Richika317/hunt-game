@@ -181,9 +181,12 @@ const ULT_CH = { gs: ['gsCharge', 0], ax: ['axCharge', 0], kt: ['stance', 0], mg
 function ultPose(p, A, wt, h) {
   const t = A.t, tr = Math.sin(t * 60) * .015;
   if (wt === 'sp') { // 跳び上がって、上から敵に突き刺さる
-    if (t < .55) { Object.assign(p, sampleKF('cut', Math.min(.3, t))); p.hip = 4 + 8 * Math.min(1, t / .5); p.w = -1.75; return; }
-    if (t < 1.85) { Object.assign(p, { w: 2.0, nU: 2.75, nF: .35, fU: 2.65, fF: .45, nT: 1.2, nS: -1.8, fT: .6, fS: -1.6, hip: -4, lean: .15, head: -.2, chest: 0, pelvis: 0, wx: 0 }); return; }
-    if (t < 2.05) { Object.assign(p, { w: 1.85, nU: .9, nF: -.15, fU: .8, fF: -.05, nT: .25, nS: -.2, fT: -.1, fS: -.15, hip: -2, lean: .35, head: -.35, chest: 0, pelvis: 0, wx: 0 }); return; }
+    // 3回跳ぶ(hunt.js の spJump と同じ時刻): 跳ぶ前はしゃがむ、空中は槍を構える、落ちるときは突き下ろす、着地は突き刺した姿勢
+    const S = [.55, 1.25, 1.95]; let i = -1; for (let j = 2; j >= 0; j--) if (t >= S[j]) { i = j; break; }
+    const u = i < 0 ? t : t - S[i], nextIn = i < 2 ? S[i + 1] - t : 9;
+    if (i < 0 || u >= .5 && nextIn < .18) { Object.assign(p, sampleKF('cut', Math.min(.3, i < 0 ? t : .3))); p.hip = 4 + 8 * Math.min(1, (i < 0 ? t : .18 - nextIn + .3) / .5); p.w = -1.75; return; }
+    if (u < .38) { Object.assign(p, { w: 2.0, nU: 2.75, nF: .35, fU: 2.65, fF: .45, nT: 1.2, nS: -1.8, fT: .6, fS: -1.6, hip: -4, lean: .15, head: -.2, chest: 0, pelvis: 0, wx: 0 }); return; }
+    if (u < .5) { Object.assign(p, { w: 1.85, nU: .9, nF: -.15, fU: .8, fF: -.05, nT: .25, nS: -.2, fT: -.1, fS: -.15, hip: -2, lean: .35, head: -.35, chest: 0, pelvis: 0, wx: 0 }); return; }
     Object.assign(p, { w: 1.8, nU: 1.0, nF: .2, fU: .9, fF: .3, nT: .9, nS: -1.3, fT: -.6, fS: -.8, hip: 11, lean: .45, head: -.15, chest: 0, pelvis: 0, wx: 4 }); return;
   }
   if (t < .8) { const c = ULT_CH[wt] || ULT_CH.gs; Object.assign(p, sampleKF(c[0], c[1] * Math.min(1, t / .4))); p.nU += tr; p.hip += 1; return; }

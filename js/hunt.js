@@ -490,8 +490,13 @@ function strikeAt(A) {
 const UCOL = { gs: ['#ffd040', '#fff3b0'], db: ['#b06aff', '#f0d8ff'], kt: ['#ff3a4a', '#ffffff'], ax: ['#ff8a2a', '#ffe0a0'], mg: ['#9a6aff', '#ffb060'], bw: ['#4ad8ff', '#e0fbff'], rp: ['#ff6ab0', '#ffe0f0'], sp: ['#4a8aff', '#d8e8ff'] };
 const UPLAN = { // 連撃の時刻(最後がとどめ)
   gs: [1.0, 1.3, 2.05], db: [.95, 1.07, 1.19, 1.31, 1.43, 1.55, 1.67, 2.0], kt: [2.05, 2.1, 2.15, 2.3], ax: [1.05, 1.33, 1.61, 1.89, 2.35],
-  mg: [1.0, 1.2, 1.4, 2.15], bw: [.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.75, 1.85, 1.95, 2.62], rp: [.95, 1.04, 1.13, 1.22, 1.31, 1.4, 1.49, 2.0], sp: [2.05] }; // 槍は跳んで上から一撃
+  mg: [1.0, 1.2, 1.4, 2.15], bw: [.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.75, 1.85, 1.95, 2.62], rp: [.95, 1.04, 1.13, 1.22, 1.31, 1.4, 1.49, 2.0], sp: [1.05, 1.75, 2.45] }; // 槍は3回跳んで上から突き刺さる(持ち主の希望)
 const UEND = 2.9;
+// 槍の奥義の3回のジャンプ: i=何回目, ph=rise/hold/fall/land, z=高さ。着地は 1.05・1.75・2.45 秒(UPLAN.sp と同じ)
+export function spJump(t) { const S = [.55, 1.25, 1.95];
+  for (let i = 2; i >= 0; i--) { const s = S[i], H = i === 2 ? 900 : 520, u = t - s; if (u < 0) continue;
+    if (u < .18) return { i, ph: 'rise', z: H * Math.pow(u / .18, .7) }; if (u < .38) return { i, ph: 'hold', z: H }; if (u < .5) return { i, ph: 'fall', z: H * (1 - Math.pow((u - .38) / .12, 2)) }; return { i, ph: 'land', z: 0 }; }
+  return { i: -1, ph: 'pre', z: 0 }; }
 function ultStart() {
   const ranged = MOVES[P.wt].ranged, near = M.mode !== 'dead' && !M.air && (P.wt === 'sp' || Math.hypot(M.x - P.x, M.y - P.y) < (ranged ? 800 : 480)); // 槍はどこからでも跳んでいく
   const p = near ? { x: M.x, y: M.y } : aimPoint(ranged ? 700 : 240);
@@ -520,12 +525,13 @@ function ultStep(dt) {
     if (t0 < 2.42 && t >= 2.42) { FX.lines.push({ x1: P.x, y1: P.y, x2: P.x, y2: P.y, t: 0, l: .3, c: '#bff4ff', w: 6, z: 60, z2: 1200, core: 1 }); sfx('swing'); }
   }
   if (U.wt === 'gs') { P.z = t >= 1.5 && t < 2.05 ? 170 * Math.sin(Math.PI * (t - 1.5) / .55) : 0; if (t0 < 1.5 && t >= 1.5) { sfx('roll'); sfx('bigswing'); } } // 大剣: 跳んで縦回転
-  if (U.wt === 'sp') { // 槍: しゃがんで跳び上がり、敵の真上から落ちてくる
-    if (t0 < .55 && t >= .55) { sfx('roll'); burst(P.x, P.y, 5, 20, '#a89878', 260); FX.rings.push({ x: P.x, y: P.y, t: 0, R: 120, l: .4 }); }
-    P.z = t < .55 ? 0 : t < .8 ? 900 * Math.pow((t - .55) / .25, .7) : t < 1.85 ? 900 : t < 2.05 ? 900 * (1 - Math.pow((t - 1.85) / .2, 2)) : 0;
-    if (t0 < .8 && t >= .8) { const d = Math.hypot(U.x - P.x, U.y - P.y) || 1; P.x = U.x - (U.x - P.x) / d * 30; P.y = U.y - (U.y - P.y) / d * 30 + 1; }
-    if (t > .8 && t < 1.85 && Math.random() < .5) ufx('ring', { x: U.x, y: U.y, R: 160 - (t - .8) * 100, life: .2, c: U.col[0] });
-    if (t > 1.85 && t < 2.05) FX.lines.push({ x1: P.x, y1: P.y, x2: P.x, y2: P.y, t: 0, l: .15, c: 'rgba(160,200,255,.8)', w: 14, z: P.z + 60, z2: P.z + 300 });
+  if (U.wt === 'sp') { // 槍: 3回跳び上がり、そのたびに敵の真上から落ちてくる(最後がいちばん高い)
+    const J = spJump(t), J0 = spJump(t0);
+    if (J.i >= 0 && J0.i !== J.i) { sfx('roll'); burst(P.x, P.y, 5, 20, '#a89878', 260); FX.rings.push({ x: P.x, y: P.y, t: 0, R: 120, l: .4 }); }
+    P.z = J.z;
+    if (J.ph === 'hold' && J0.ph !== 'hold') { const d = Math.hypot(U.x - P.x, U.y - P.y) || 1; P.x = U.x - (U.x - P.x) / d * 30; P.y = U.y - (U.y - P.y) / d * 30 + 1; }
+    if (J.ph === 'hold' && Math.random() < .5) ufx('ring', { x: U.x, y: U.y, R: 120 + Math.random() * 50, life: .2, c: U.col[0] });
+    if (J.ph === 'fall') FX.lines.push({ x1: P.x, y1: P.y, x2: P.x, y2: P.y, t: 0, l: .15, c: 'rgba(160,200,255,.8)', w: 14, z: P.z + 60, z2: P.z + 300 });
   }
   if (t < .8) { // 溜め: 光の粒が吸い込まれる
     for (let i = 0; i < 3; i++) { const a = Math.random() * TAU, r = 160 + Math.random() * 140; FX.p.push({ x: P.x + Math.cos(a) * r, y: P.y + Math.sin(a) * r * .6, z: 40 + Math.random() * 80, vx: -Math.cos(a) * r * 2.2, vy: -Math.sin(a) * r * 1.3, vz: 120, t: 0, l: .4, c: Math.random() < .5 ? c[0] : c[1] }); }
@@ -2065,7 +2071,7 @@ export function demoFrame(cvs, dt) {
       drawFXGround(); setEdge(settings.edge.me); drawHunter(P.x, P.y * YS - (P.z || 0), { ...P }, P.look);
       for (const p of G.proj) { const an = Math.atan2(Math.sin(p.a) * YS, Math.cos(p.a)); spr(p.k === 'arrow' ? 'arrow' : p.k === 'fb' ? 'fireball' : 'orb_p', p.x, p.y * YS - (p.z ?? 40), p.k === 'fb' ? 52 : 84, { rot: an, ax: .82, add: p.k === 'arrow' ? 0 : 1 }); }
       drawFXLines(); drawFXAir(); ctx.restore(); return; }
-    const cx = G.ult ? (P.x + BX) / 2 : (st.px + BX) / 2; cam.x = cx - V.w / V.zoom / 2; cam.y = BY * YS - V.h / V.zoom * .62;
+    const cx = G.ult ? (P.x + BX) / 2 : (st.px + BX) / 2; cam.x = cx - V.w / V.zoom / 2; cam.y = Math.max(0, BY * YS - V.h / V.zoom * .62 - (P.z || 0) * .5); // 跳んだときは上も見せる(狩り場の外は見せない)
     drawHunt();
   } finally { demoOut(); }
 }
