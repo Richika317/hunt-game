@@ -319,7 +319,7 @@ function inspectAt(wx, wy) {
 let inspR = null, inspTab = 'eq';
 function inspDraw() { const r = inspR; if (!r) return;
   const lk0 = r.look, lk = inspTab === 'eq' && lk0.e ? { ...lk0.e, ap: lk0.ap } : lk0, w = gear(lk.w), row = (lab, it, ex) => '<li class="gear"><span class="ilab">' + lab + '</span>' + (it ? gearIcon(it) + '<b>' + esc(it.name) + (ex || '') + '</b>' : '<b>なし</b>') + '</li>';
-  show('<div class="shd"><h2>' + esc(r.name) + ' の装備</h2><div class="tabs hub">' + [['eq', '装備'], ['ly', '重ね着']].map(([k, n]) => '<button class="tab' + (inspTab === k ? ' on' : '') + '" data-insp="' + k + '">' + n + '</button>').join('') + '</div><button class="btn sub2" data-act="close">閉じる</button></div><div class="smwrap insp"><canvas id="ipv" width="300" height="340"></canvas><ul class="list">'
+  show('<div class="shd"><h2 class="wide">' + esc(r.name) + ' の装備</h2><div class="tabs hub">' + [['eq', '装備'], ['ly', '重ね着']].map(([k, n]) => '<button class="tab' + (inspTab === k ? ' on' : '') + '" data-insp="' + k + '">' + n + '</button>').join('') + '</div><button class="btn sub2" data-act="close">閉じる</button></div><div class="smwrap insp"><canvas id="ipv" width="300" height="340"></canvas><ul class="list">'
     + row('武器', w, w ? ' <small>' + esc((TYPES.find(t => t.id === typeOf(w.id)) || {}).name || '') + (lk.wl ? ' +' + lk.wl : '') + '</small>' : '')
     + SLOTS.map(sl => row(sl.name, gear(lk[sl.k]))).join('') + '</ul></div>');
   const c = $('ipv');
@@ -590,7 +590,8 @@ function showResult(r) {
   if (scene !== 'hunt') return;
   result = r;
   let rkMsg = ''; { const st = data().stats, q = curQuest; // ハンターランク: 今のランクのクエストを数え、緊急クエストを倒したら1つ上げる
-    if (r.clear && q && q.rank === st.hr) { if (q.urgent) { st.hr = Math.min(10, st.hr + 1); st.hn = 0; setTimeout(refreshLook, 0); rkMsg = 'ハンターランクが ' + st.hr + ' に上がった! 新しいクエストを受けられます'; }
+    // マルチは、ほかの人が注文したクエストでも数える(自分のランク以下なら。持ち主の希望)。緊急は自分のランクと同じときだけランクが上がる
+    if (r.clear && q && (q.rank === st.hr || net && q.rank <= st.hr)) { if (q.urgent && q.rank === st.hr) { st.hr = Math.min(10, st.hr + 1); st.hn = 0; setTimeout(refreshLook, 0); rkMsg = 'ハンターランクが ' + st.hr + ' に上がった! 新しいクエストを受けられます'; }
       else if (st.hn < URGENT_NEED) { st.hn++; if (st.hn >= URGENT_NEED && QUESTS.some(x => x.urgent && x.rank === st.hr)) rkMsg = '緊急クエストが出ました!(' + (RANK_BOSS[st.hr] || '') + ')'; else rkMsg = 'HR' + st.hr + 'のクエスト ' + st.hn + ' / ' + URGENT_NEED; } } }
   const stats = '<dl><dt>経過時間</dt><dd>' + fmt(r.time) + '</dd>' + Object.entries((MONSTERS[r.mon] || MONSTERS.golem).parts).filter(([, pt]) => pt.brk).map(([k, pt]) => '<dt>' + esc(pt.name) + '破壊</dt><dd>' + ((r.broken || {})[k] ? '成功' : '—') + '</dd>').join('') + '<dt>倒れた回数</dt><dd>' + r.carts + ' / 3</dd><dt>回避成功</dt><dd>' + r.dodge + '回</dd></dl>';
   const back = '<button class="btn" data-act="back">' + (net ? 'ギルド酒場へ戻る' : '村へ戻る') + '</button>';

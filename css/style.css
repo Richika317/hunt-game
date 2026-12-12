@@ -473,7 +473,7 @@ main{height:100%;display:grid;place-items:center}
 .card ul.need li{padding:1px 6px}
 .need .ico{width:22px;height:22px}
 .shd{display:flex;align-items:center;gap:16px;margin-bottom:8px}
-.shd h2{margin:0;flex:0 0 5.2em;white-space:nowrap}.shd .sub{margin:0;text-align:left}
+.shd h2{margin:0;flex:0 0 5.2em;white-space:nowrap}.shd h2.wide{flex:0 0 auto;max-width:50%;overflow:hidden;text-overflow:ellipsis}.shd .sub{margin:0;text-align:left}
 .ov>.card>.shd>.btn{margin-left:auto;min-width:0;width:auto;padding:0 28px}
 .smwrap{height:calc(100vh / (var(--ui) * .8) - 100px)}
 .smwrap .pv.big{height:0;flex:1 1 0;min-height:100px}
