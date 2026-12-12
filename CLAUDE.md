@@ -177,6 +177,7 @@
 - wtest.py 武器…: 操作ごとの技・ストック・ダメージを数値で確認。ui.py / pre.py / fin.py: 画面写真と装備・プリセットの動作確認。
 - cut_monster.py grid/cut: モンスターの元絵1枚を関節ごとに切り分ける(docs/monster_cut.md)。
 - monsheet.py [モンスターID] [コマ数]: モンスターの全モーションのコマ画像(/tmp/sh/<ID>_1〜3.png)。新しいモンスターは中の MONS に足す。
+- mtest.py クエストID 技,技…: 狩り場でモンスターの技を1つずつ出して撮影(/tmp/sh/mt_<クエスト>.png)。cutmon.sh: モンスターの C(防具・素材)と D(武器)の一枚絵を切って assets へ入れる。
 - sktest.py: スキルが効いているかを1つずつ数値で確かめる(スキルなしと Lv10 を比べる。hunt.js の debugLive を使う)。
 - sprite_view.html: キャラとモンスターだけを描く確認用ページ(上の道具が使う)。`<base href="/">` が無いと画像が読めず仮の絵が写る。
 
@@ -186,7 +187,7 @@
 - オーク族長は完成(クエスト通常/上級・素材7種・武器8種(段階5)・防具(シリーズ5)・図鑑)。
 - 影狼は完成(クエスト通常/上級・素材7種・武器8種(段階6)・防具(シリーズ6)・図鑑・狩り場)。
 - 堕ちた騎士は完成(クエスト通常/上級・素材7種・武器8種(段階7)・防具(シリーズ7)・図鑑・狩り場)。画像発注リストの絵はすべて届いて入れ済み(2026-12-11)。
-- 届いた絵(2026-12-12、tools/cuts と tools/stages に保存。まだゲームには入れていない): 毒の大蜘蛛 spider・砂の大ワーム worm・闇の騎士 dknight・骸骨王 skel(マント skel_cape も)・雷の大鷲 eagle・氷の巨大熊 bear は A/B/C/D すべて、氷の女王 iceq も A/B/C/D(D は 18:01 に届いた)。狩り場は12か所すべて(stage_<土地>.png と deco_<土地>.png: desert・cave・snow・temple・meadow2・crypt・shore・deepwood・cliff・sky・abyss・maze)。1体ずつ new_monster_checklist の全部をやる。
+- 1.83〜1.90 で骸骨王・毒の大蜘蛛・砂の大ワーム・闇の騎士・氷の巨大熊・雷の大鷲・氷の女王・雷獣と狩り場12か所はゲームに入れ済み(上の「1.83〜1.90 で入れたモンスターと狩り場」)。まだの絵は届いていない(次は堕天使長 fangel が HR8 緊急)。
 - 次のモンスター29体(2026-12-11 に発注リストの 13章に追加。1体ごとに *_A 元絵 / *_B 壊れた姿 / *_C 防具と素材 / *_D 武器):
   新しく考えた4体: bear 氷の巨大熊・eagle 雷の大鷲・spider 毒の大蜘蛛・worm 砂の大ワーム。
   姉妹作のボス7体: skel 骸骨王・dknight 闇の騎士・iceq 氷の女王・tbeast 雷獣・fangel 堕天使長・shadowk 魔王の影・mlord 迷宮の主。
@@ -207,6 +208,6 @@
   まだコードで描いている物: 小さな火花の粒、奥義の巨大な剣。slot_frame.png はまだ使っていない。
 - 村の自宅: 入る所(ワープの光)は絵の扉の階段の前、チェストは自宅の右(x 580)。錬金台は当たり判定あり(town.js solids)。農場のチェストは左右反転(spots の flip)。
 - 農場の配置(持ち主の希望): 納屋・チェスト・錬金台は入口(左の「村」の看板)のそば。納屋は扉が入口を向くよう左右反転(建物の flip)。畑6面は道(y=560)より上の右側に3×2。畑はいつも人より下に描く(地面と同じ)。樽は畑や道にかけない。
-- 次にやること: 残りのモンスター(雷獣など。絵が届いたもの)。発注リストの *_A(全身の元絵)と *_B(同じ絵の壊れた姿)が届いたら、紅蓮竜と同じく tools/cuts/<ID>.json を書いて切り分ける(docs/monster_cut.md)。
+- 次にやること: 残りのモンスター(堕天使長 fangel から。絵が届いたもの)。1体の入れ方(1.86〜1.90 と同じ): ① tools/cuts に <ID>_A〜D を置く ② `python3 tools/cut_monster.py grid` で目盛りを見て tools/cuts/<ID>.json を書き cut(check.png の赤を細い線だけに) ③ js/<ID>.js(ポーズと描画・部位・当たり)を毎回オリジナルの技で作る ④ hunt.js に choose<名前>/<名前>Step・予告(drawTelegraph)・MDEF・ULT_NAME・LAND ⑤ data.js の NEWMON に1行(段階は16から)と QUESTS、monsters.js に図鑑 ⑥ `bash tools/cutmon.sh <ID> <段階> 素材7つのファイル名`(防具と素材と武器を切る)→ `python3 tools/fit_calc.py` ⑦ main.js の BK と sprites.js の export、tools/monsheet.py の MONS ⑧ `python3 tools/monsheet.py <ID> 8` と `python3 tools/mtest.py <クエストID> 技,技,…` で確かめる ⑨ manifest.py → バージョンを上げて push。発注リストの *_A(全身の元絵)と *_B(同じ絵の壊れた姿)が届いたら、紅蓮竜と同じく tools/cuts/<ID>.json を書いて切り分ける(docs/monster_cut.md)。
   切り方のコツ(紅蓮竜で分かったこと): まず grid で目盛りを見て、首・しっぽは節ごと、脚は上・下・足先、翼は内と外、あごで切る。子の部品は親の側へ10px ほど食い込ませる。
   check.png の赤(どの部品にも入っていない所)が細い線だけになるまで poly を直す。奥の脚は描かれていればそのまま切り "dark": true。scale .5 で保存すると軽い。
