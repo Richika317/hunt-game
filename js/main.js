@@ -357,6 +357,7 @@ function pvFrame() { cancelAnimationFrame(pvRaf); pvRaf = 0; setEdge(settings.ed
 // 受けられるクエスト: 今のHRまでの普通のクエストと、条件を満たした今のHRの緊急クエスト(終わった緊急クエストは出さない)
 const questOpen = (q, st) => q.rank <= st.hr && (!q.urgent || q.rank === st.hr && st.hn >= URGENT_NEED);
 function questPanel(multi) {
+  if (multi && net) return boardPanel();
   const st = data().stats, need = Math.max(0, URGENT_NEED - st.hn), list = QUESTS.filter(q => questOpen(q, st)).sort((a, b) => (b.urgent | 0) - (a.urgent | 0) || b.rank - a.rank);
   const qli = q => '<li class="gear' + (q.urgent ? ' urgent' : '') + '"><div><b>' + (q.urgent ? '<span class="utag">緊急</span>' : '') + esc(q.name) + '</b> <small>HR' + q.rank + ' ' + '★'.repeat(q.stars) + '</small><div class="cost"><span>' + esc(q.desc) + '</span>' + (q.monster ? '<span>報酬 ' + q.reward + ' G</span>' : '') + '</div></div>' +
     (q.monster ? '<button class="sbtn" data-quest="' + q.id + '">出発</button>' : '<span class="tag">準備中</span>') + '</li>';
@@ -385,7 +386,7 @@ const CTRL = {
   kt: [['左クリック', '面・胴・突き・切り抜け', [['kt1'], ['kt2'], ['kt3'], ['kt4']]], ['右クリック', '踏み込み切り抜け', [['ktD']]], ['右長押し', '構え', [['ktK', 1.4]]], ['構え中に右', '受け流し → 斬り上げ(カウンター)', [['ktCt'], ['ktCs']]], ['構え中に左', '三連斬り', [['kt3s']]], ['左長押し', '納刀乱斬(カウンターストックを全部)', [['ktU']]]],
   ax: [['左クリック', '重い一撃', [['ax1']]], ['左長押し → 離す', '溜め叩き割り(5段階で範囲が広がる。溜め中も歩ける)', [['axC', 1.6], ['axR', 0, { lv: 4 }]]], ['右クリック', 'ガード(合わせるとジャストガード)', [['jg', 1.2]]], ['右を押したまま左', '相殺', [['axO']]]],
   mg: [['左クリック', '杖で3連撃(MPが回復)', [['mg1'], ['mg2'], ['mg3']]], ['右クリック', '火球', [['mgF']]], ['左長押し', '氷のブレス', [['mgI', 1.4]]], ['右長押し → 離す', '雷光', [['mgT', 1.1], ['mgB']]], ['右の最大溜め中に左', 'ヒール(MPが満タンのとき)', [['mgT', .6], ['mgH']]]],
-  bw: [['左クリック', '射撃(連打で弱・中・強)', [['bw1'], ['bw2'], ['bw3']]], ['左長押し → 離す', 'チャージ(3段階で腰を落とす)→ 3連射 → 光の一閃を1回 → 後ろへ転がる', [['bwC', 1.3], ['bwV']]], ['右クリック', '飛び退き撃ち(低く滑って撃つ。合わせるとジャスト回避で回避ストック1個。スタミナ20)', [['bwB']]], ['右長押し', '光の一閃(回避ストックを全部使って5回当たる。ストックが多いほど強い)', [['bwL']]]],
+  bw: [['左クリック', '射撃(連打で弱・中・強)', [['bw1'], ['bw2'], ['bw3']]], ['左長押し → 離す', 'チャージ(3段階で腰を落とす)→ 3連射。最大まで溜めると強い3連射 → 光の一閃を1回 → 後ろへ転がる', [['bwC', 1.5], ['bwV']]], ['右クリック', '飛び退き撃ち(低く滑って撃つ。合わせるとジャスト回避で回避ストック1個。スタミナ20)', [['bwB']]], ['右長押し', '光の一閃(回避ストックを全部使い、ストックの数だけ当たる)', [['bwL']]]],
   rp: [['左クリック', '突き', [['rp1'], ['rp2'], ['rp3']]], ['右クリック', '突進突き', [['rpD']]], ['右長押し', '飛び退いて戻り突き(バク転)', [['rpE']]], ['左長押し', '四方切り抜け(回避ストックの数だけ)', [['rpU']]]],
   sp: [['左クリック', '突き', [['sp1'], ['sp2'], ['sp3']]], ['右クリック', '槍投げ(戻るまで投げられない)', [['spT']]], ['左長押し', '連続突き', [['spR', 1.4]]], ['右長押し → 離す', '溜め投げ(当たると敵のもとへ飛ぶ)', [['spC', 1.3], ['spT']]], ['右の最大溜め中に左', '貫きの高速突進(出始めは相殺)', [['spC', .5], ['spX']]]],
 };
@@ -449,7 +450,7 @@ town.onInteract = id => {
   else if (id === 'farmmgr') farmPanel();
   else if (id === 'quest') questPanel(false);
   else if (id === 'hall') hallMenu();
-  else if (id === 'hallquest') { if (net.isHost) questPanel(true); else say('部屋主がクエストを選びます'); }
+  else if (id === 'hallquest') questPanel(true); // だれでもクエストを注文・参加できる
   else if (id === 'hallnpc') say('「部屋番号 ' + net.code + ' を仲間に伝えてくださいね!」');
   else if (id === 'exit') leaveRoom();
 };
@@ -461,8 +462,54 @@ function setupNet(n) {
   net.on('joined', (m, id) => { const p = net.players.get(id); if (p) say(p.name + ' が入室しました'); }, 'main');
   net.on('peerleft', id => say('ハンターが退出しました'), 'main');
   net.on('hostlost', () => migrate(), 'main');
-  net.on('go', m => { if (!net.isHost) depart(m.q, m.seed, m.slots); }, 'main');
+  net.on('go', m => { if (!net.isHost && (!m.mem || m.mem.includes(net.myId))) depart(m.q, m.seed, m.slots, m.mem ? m.mem.length : net.players.size); }, 'main'); // 参加した人だけ出発
+  // クエストの注文・参加・準備完了(部屋主がまとめて、全員に知らせる)
+  LOBBY = LOBBY0(); renderLobby();
+  net.on('lobby', m => { if (!net.isHost) lobbySet(m.L); }, 'main');
+  for (const t of ['lq', 'lj', 'll', 'lr', 'lgo']) net.on(t, (m, from) => { if (net && net.isHost) lobbyHost(t, m, from); }, 'main');
+  net.on('roster', () => { if (net && net.isHost) lobbyPrune(); }, 'lobby');
+  net.on('joined', () => { if (net && net.isHost) lobbyPush(); }, 'lobby');
 }
+// ---------- マルチのクエスト(注文する人と参加する人。全員が準備完了で、注文した人が出発) ----------
+const LOBBY0 = () => ({ q: null, by: '', mem: {} });
+let LOBBY = LOBBY0();
+const lobbySend = (t, m) => { if (net) net.send({ t, ...(m || {}) }); };
+function lobbySet(L) { LOBBY = L || LOBBY0(); renderLobby(); if (!ov.hidden && ovc.querySelector('[data-board]')) boardPanel(); }
+function lobbyPush() { net.broadcast({ t: 'lobby', L: LOBBY }); lobbySet(LOBBY); }
+function lobbyPrune() { if (LOBBY.q && !net.players.has(LOBBY.by)) LOBBY = LOBBY0(); for (const id of Object.keys(LOBBY.mem)) if (!net.players.has(id)) delete LOBBY.mem[id]; lobbyPush(); }
+function lobbyHost(t, m, from) { // 部屋主だけが受け付ける
+  const L = LOBBY, hr = (net.players.get(from) || {}).hr || 1;
+  if (t === 'lq') { const q = quest(m.q); if (L.q || !q || !q.monster || hr < q.rank) return; LOBBY = { q: q.id, by: from, mem: { [from]: 1 } }; } // 注文した人は準備完了の扱い
+  else if (t === 'lj') { const q = quest(L.q); if (!q || L.mem[from] != null || hr < q.rank) return; L.mem[from] = 0; } // ランクが足りないと入れない
+  else if (t === 'll') { if (from === L.by) LOBBY = LOBBY0(); else delete L.mem[from]; }
+  else if (t === 'lr') { if (L.mem[from] == null || from === L.by) return; L.mem[from] = m.r ? 1 : 0; }
+  else if (t === 'lgo') { if (from !== L.by || !lobbyReady()) return; const q = L.q, mem = Object.keys(L.mem); LOBBY = LOBBY0(); lobbyPush(); departFromBoard(q, mem); return; }
+  lobbyPush();
+}
+const lobbyReady = () => LOBBY.q && LOBBY.mem[net.hostId] != null && Object.values(LOBBY.mem).every(v => v); // 全員が準備完了(部屋主もいっしょに行く)
+const pname = id => esc((net.players.get(id) || {}).name || 'ハンター');
+function boardPanel() {
+  const st = data().stats, L = LOBBY, me = net.myId;
+  if (!L.q) { // まだ注文がない: 受けられるクエストを注文
+    const list = QUESTS.filter(q => questOpen(q, st) && q.monster).sort((a, b) => (b.urgent | 0) - (a.urgent | 0) || b.rank - a.rank);
+    show('<h2 data-board="1">依頼掲示板</h2><p class="sub">クエストを注文すると、ほかの人が掲示板から参加できます</p><ul class="list">' + list.map(q => '<li class="gear' + (q.urgent ? ' urgent' : '') + '"><div><b>' + (q.urgent ? '<span class="utag">緊急</span>' : '') + esc(q.name) + '</b> <small>HR' + q.rank + ' ' + '★'.repeat(q.stars) + '</small><div class="cost"><span>' + esc(q.desc) + '</span><span>報酬 ' + q.reward + ' G</span></div></div><button class="sbtn" data-lorder="' + q.id + '">注文する</button></li>').join('') + '</ul><button class="btn sub2" data-act="close">閉じる</button>');
+    return;
+  }
+  const q = quest(L.q), inq = L.mem[me] != null, low = st.hr < q.rank;
+  const mem = '<ul class="lmem">' + Object.entries(L.mem).map(([id, r]) => '<li class="' + (r ? 'rd' : '') + '">' + (id === L.by ? '注文 ' : '') + pname(id) + (r ? ' ✓準備完了' : ' …準備中') + '</li>').join('') + '</ul>';
+  const btn = L.by === me ? '<button class="sbtn warn" data-lleave="1">注文を取り消す</button>' : inq ? '<button class="sbtn" data-lleave="1">参加をやめる</button>' : low ? '<span class="tag">HR' + q.rank + ' から参加できます</span>' : '<button class="sbtn key" data-ljoin="1">参加する</button>';
+  show('<h2 data-board="1">依頼掲示板</h2><p class="sub">' + pname(L.by) + ' さんが注文したクエスト</p><ul class="list"><li class="gear' + (q.urgent ? ' urgent' : '') + '"><div><b>' + (q.urgent ? '<span class="utag">緊急</span>' : '') + esc(q.name) + '</b> <small>HR' + q.rank + ' ' + '★'.repeat(q.stars) + '</small><div class="cost"><span>' + esc(q.desc) + '</span><span>報酬 ' + q.reward + ' G</span></div></div>' + btn + '</li></ul>' +
+    '<h3>参加している人</h3>' + mem + (L.mem[net.hostId] == null ? '<p class="note">部屋主(★)も参加しないと出発できません</p>' : '') + '<p class="note">参加したら、右下の「準備完了」を押してください。全員がそろうと、注文した人が出発できます</p><button class="btn sub2" data-act="close">閉じる</button>');
+}
+function renderLobby() {
+  const el = $('lobby'); if (!el) return; const L = LOBBY, me = net && net.myId;
+  if (!net || !L.q || L.mem[me] == null) { el.hidden = true; el.innerHTML = ''; return; }
+  const q = quest(L.q), ok = lobbyReady(), n = Object.values(L.mem).filter(v => v).length, all = Object.keys(L.mem).length;
+  const box = '<div class="lq"><b>' + esc(q.name) + '</b><br>' + Object.entries(L.mem).map(([id, r]) => '<span class="' + (r ? 'rd' : 'nr') + '">' + pname(id) + (r ? ' ✓' : ' …') + '</span>').join('<br>') + (L.mem[net.hostId] == null ? '<br><span class="nr">部屋主(★)の参加が必要です</span>' : '') + '</div>';
+  el.innerHTML = box + (L.by === me ? '<button class="lbig" data-lgo="1"' + (ok ? '' : ' disabled') + '>出発' + (ok ? '' : ' ' + n + '/' + all) + '</button>' : '<button class="lbig' + (L.mem[me] ? ' on' : '') + '" data-lready="1">' + (L.mem[me] ? '準備完了 ✓' : '準備完了') + '</button>');
+  el.hidden = false;
+}
+$('lobby').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !net) return; sfx('decide'); if (b.dataset.lgo) lobbySend('lgo'); else if (b.dataset.lready) lobbySend('lr', { r: LOBBY.mem[net.myId] ? 0 : 1 }); });
 // 入室履歴に残す(新しい順に8件)
 function rememberRoom(code, host) { S.update(d => { d.stats.rooms = [{ code, at: Date.now(), host: host ? 'self' : '' }, ...d.stats.rooms.filter(r => r.code !== code)].slice(0, 8); }); }
 async function hostRoom(want) {
@@ -512,26 +559,26 @@ function renderMembers() {
   $('members').innerHTML = [...net.players].map(([id, p]) => '<div>' + (id === net.hostId || (net.isHost && id === net.myId) ? '★ ' : '') + esc(p.name) + (id === net.myId ? '(あなた)' : '') + '</div>').join('');
 }
 function leaveRoom() {
-  if (net) { net.leave(); net = null; }
+  if (net) { net.leave(); net = null; } LOBBY = LOBBY0(); renderLobby();
   goVillage('hall'); say('ギルド酒場を出ました');
 }
 
 // ---------- 狩り ----------
 let curQuest = null;
-function depart(qid, seed, slots) {
+function depart(qid, seed, slots, party) {
   const q = quest(qid); if (!q || !q.monster) return; curQuest = q;
   { const bk = data().stats.book; bk[q.monster] = bk[q.monster] || { seen: 1, hunts: 0, fails: 0, br: {}, best: null }; bk[q.monster].seen = 1; }
   S.save(); // 出発前に自動セーブ
   leaveTown(); if (net) net.clear('hunt');
   setScene('hunt'); hide(); paused = false; resetButtons();
-  startHunt({ quest: q, net, seed, save: data(), name: hname(), slot: slots ? slots[net.myId] || 0 : 0, party: net ? net.players.size : 1, onEnd: showResult, onCamp: openCampChest });
+  startHunt({ quest: q, net, seed, save: data(), name: hname(), slot: slots ? slots[net.myId] || 0 : 0, party: net ? party || net.players.size : 1, onEnd: showResult, onCamp: openCampChest });
 }
-function departFromBoard(qid) {
+function departFromBoard(qid, mem) {
   const seed = 1 + Math.floor(Math.random() * 1e6);
   if (net) {
-    const slots = {}; [...net.players.keys()].forEach((id, i) => { slots[id] = i; });
-    net.broadcast({ t: 'go', q: qid, seed, slots });
-    depart(qid, seed, slots);
+    mem = mem || [...net.players.keys()]; const slots = {}; mem.forEach((id, i) => { slots[id] = i; });
+    net.broadcast({ t: 'go', q: qid, seed, slots, mem });
+    if (mem.includes(net.myId)) depart(qid, seed, slots, mem.length);
   } else depart(qid, seed, null);
 }
 function showResult(r) {
@@ -912,6 +959,9 @@ async function onButton(e) {
     const it = SHOP.find(x => x.id === b.dataset.buy), n = +b.dataset.n || 1;
     await S.update(d => { if (d.stats.zenny < it.z * n) { sfx('no'); return false; } d.stats.zenny -= it.z * n; d.items[it.id] = (d.items[it.id] || 0) + n; }); sfx('buy'); shopPanel();
   } else if (b.dataset.quest) { hide(); departFromBoard(b.dataset.quest); }
+  else if (b.dataset.lorder) lobbySend('lq', { q: b.dataset.lorder });
+  else if (b.dataset.ljoin !== undefined) lobbySend('lj');
+  else if (b.dataset.lleave !== undefined) lobbySend('ll');
 }
 ov.addEventListener('click', onButton);
 $('titlebox').addEventListener('click', onButton);

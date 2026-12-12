@@ -776,3 +776,23 @@ img{-webkit-user-drag:none;user-drag:none}
 .chestp .iinfo .irow .icon,.chestp .iinfo .irow img,.chestp .iinfo .irow .iico{width:52px;height:52px;flex:none;object-fit:contain;margin:0}
 .chestp .iinfo .row{margin:0 0 0 auto;flex-wrap:nowrap}
 .chestp .iinfo>.note{margin:0}
+
+/* マルチのクエスト: 右下の大きな「準備完了」「出発」(持ち主の希望) */
+#lobby{position:absolute;right:14px;bottom:14px;z-index:4;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
+#lobby[hidden]{display:none!important}
+#lobby .lq{background:rgba(20,14,8,.82);border:1px solid #8a6a3a;border-radius:8px;padding:6px 10px;color:#f3ead6;font-size:12px;line-height:1.5;text-align:right;max-width:280px}
+#lobby .lq b{color:#ffd98a;font-size:13px}
+#lobby .lq .rd{color:#7fe07a}#lobby .lq .nr{color:#c9b89a}
+#lobby .lbig{pointer-events:auto;min-width:200px;padding:16px 26px;font-size:22px;font-weight:800;border-radius:12px;border:2px solid #ffe0a0;background:linear-gradient(#e8a63a,#b5661c);color:#fff;text-shadow:0 1px 2px #000;box-shadow:0 0 14px rgba(255,190,90,.6);cursor:pointer}
+#lobby .lbig.on{background:linear-gradient(#5ec46a,#2f7d3a);border-color:#c8ffcf;box-shadow:0 0 14px rgba(120,255,140,.6)}
+#lobby .lbig:disabled{filter:brightness(.4) grayscale(.5);box-shadow:none;cursor:default}
+.touch #lobby{bottom:auto;top:44%;right:10px}
+.touch #lobby .lbig{min-width:150px;padding:12px 18px;font-size:18px}
+.lmem{list-style:none;margin:6px 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.lmem li{background:rgba(0,0,0,.3);border-radius:6px;padding:3px 8px;font-size:13px}
+.lmem li.rd{color:#7fe07a}
+/* 技ゲージが満タン: 縁が光って点滅(持ち主の希望) */
+.ugw.full .bar{animation:ugEdge .7s ease-in-out infinite!important}
+.ugw.full .bar::after{animation:ugFrame .7s ease-in-out infinite}
+@keyframes ugEdge{0%,100%{box-shadow:0 0 4px 1px rgba(255,210,90,.35)}50%{box-shadow:0 0 14px 5px rgba(255,220,110,.95),0 0 4px 2px #fff}}
+@keyframes ugFrame{0%,100%{filter:brightness(1)}50%{filter:brightness(1.9) drop-shadow(0 0 4px #ffd86a)}}

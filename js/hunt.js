@@ -450,7 +450,7 @@ function shoot(A) {
     P.spOut = 1; P.spT = 0; sfx('bigswing'); return;
   }
   const pj = A.proj, bl = P.wt === 'bw' ? Math.min(3, A.lv || 0) : 0, lv = bl;
-  const dmg = pj.dmg * (P.wt === 'bw' ? BWC.mul[bl] : 1), spd = P.wt === 'bw' ? BWC.spd[bl] : pj.spd, c = Math.cos(P.a), s2 = Math.sin(P.a);
+  const dmg = A.k === 'bwV' && bl < 3 ? ACTS.bw1.proj.dmg : pj.dmg * (P.wt === 'bw' ? BWC.mul[bl] : 1), /* チャージが最大でないときの3連射は普通の矢と同じ火力 */ spd = P.wt === 'bw' ? BWC.spd[bl] : pj.spd, c = Math.cos(P.a), s2 = Math.sin(P.a);
   const off = P.wt === 'mg' ? 92 : 24, tp = staffTip(off, P.wt === 'mg' ? 78 : 40); // 魔法は杖の先から
   G.proj.push({ x: tp.x, y: tp.y, z: tp.z, a: P.a, vx: c * spd, vy: s2 * spd, life: P.wt === 'bw' ? 720 / spd : pj.life, k: pj.k, dmg, r: pj.r + bl * 2, aoe: pj.aoe || 0, n: 1, hit: new Set(), lv, mk: A.k });
   sfx(pj.k === 'arrow' ? 'swing' : pj.k === 'fb' ? 'cast' : 'bigswing'); // 矢・火球・投げ槍
@@ -1021,16 +1021,16 @@ function upP(dt) {
       if (A.t < .38) { const s = A.back / .38 * 2 * (1 - A.t / .38); P.x -= Math.cos(P.a) * s * dt; P.y -= Math.sin(P.a) * s * dt; if (Math.random() < .7) FX.p.push({ x: P.x + (Math.random() - .5) * 16, y: P.y + 2, z: 2, vx: Math.cos(P.a) * (30 + Math.random() * 60), vy: (Math.random() - .5) * 30, vz: 20 + Math.random() * 40, t: 0, l: .4, c: 'rgba(200,185,150,.75)' }); } // 地面を滑る砂ぼこり
       if (A.t >= A.hit && !A.done) { A.done = 1; shoot(A); }
     }
-    else if (k === 'bwL') { // その場で溜めて、光の一閃を5回
+    else if (k === 'bwL') { // その場で溜めて、光の一閃を回避ストックの数だけ
       turnTo(3);
       if (!A.orb && !A.one) { A.orb = 1; fxs('bw_orb', P.x + Math.cos(P.a) * 40, P.y + Math.sin(P.a) * 40, 48, 50, A.beamAt, { grow: 1, fadeIn: 1, hold: .92 }); } // 弓の前に集まる光の渦
       if (A.t < A.beamAt) { if (Math.random() < .5) { const a = Math.random() * TAU; FX.p.push({ x: P.x + Math.cos(a) * 80, y: P.y + Math.sin(a) * 50, z: 50, vx: -Math.cos(a) * 160, vy: -Math.sin(a) * 100, vz: 0, t: 0, l: .45, c: '#bff4ff' }); } }
       else { // 一瞬の閃光と同時に5連続で当たる
-        if (!A.n0) { A.n0 = 1; A.n = 0; A.pw = A.one ? 1 : 1 + .35 * P.stock; if (!A.one) P.stock = 0; sfx('thunder'); sfx('bigswing'); G.wflash = .14; FX.shake = Math.max(FX.shake, 10); beam(760, 40, 0, 'bwL', '#bff4ff', 0, .16); fxs('bw_flash', P.x - Math.cos(P.a) * 30, P.y - Math.sin(P.a) * 30, 48, 260, .3, { pop: 1, hold: .25, rot: Math.atan2(Math.sin(P.a) * YS, Math.cos(P.a)) }); }
-        while (A.n < (A.one ? 1 : 5) && A.t >= A.beamAt + A.n * .03) { A.n++; beamHit(760, 40, 30 * A.pw, 'bwL', '#bff4ff'); } } // 1発30×5回(チャージの3連射のあとは1回だけ)
-      if (A.n >= (A.one ? 1 : 5) && A.t >= A.beamAt + .2) { const ba = P.a + Math.PI, fa = P.a; P.act = null; act('roll', { dur: .5, a: ba, sx: P.x, sy: P.y, back: 1 }); P.a = fa; P.inv = Math.max(P.inv, .3); sfx('roll'); return; } // 放った反動で後ろへ転がる
+        if (!A.n0) { A.n0 = 1; A.n = 0; A.pw = 1; A.cnt = A.one ? 1 : Math.max(1, P.stock); if (!A.one) P.stock = 0; sfx('thunder'); sfx('bigswing'); G.wflash = .14; FX.shake = Math.max(FX.shake, 10); beam(760, 40, 0, 'bwL', '#bff4ff', 0, .16); fxs('bw_flash', P.x - Math.cos(P.a) * 30, P.y - Math.sin(P.a) * 30, 48, 260, .3, { pop: 1, hold: .25, rot: Math.atan2(Math.sin(P.a) * YS, Math.cos(P.a)) }); }
+        while (A.n < A.cnt && A.t >= A.beamAt + A.n * .03) { A.n++; beamHit(760, 40, 30 * A.pw, 'bwL', '#bff4ff'); } } // 1発30×回避ストックの数だけ当たる(チャージの3連射のあとは1回だけ。持ち主の希望)
+      if (A.n0 && A.n >= A.cnt && A.t >= A.beamAt + .2) { const ba = P.a + Math.PI, fa = P.a; P.act = null; act('roll', { dur: .5, a: ba, sx: P.x, sy: P.y, back: 1 }); P.a = fa; P.inv = Math.max(P.inv, .3); sfx('roll'); return; } // 放った反動で後ろへ転がる
     }
-    else if (k === 'bwV' && A.t >= A.dur - .04 && !A.chain) { A.chain = 1; startMove('bwL', { one: 1, beamAt: .16, dur: .7 }); return; } // チャージの3連射のあと、光の一閃を1回だけ撃って後ろへ転がる(持ち主の希望)
+    else if (k === 'bwV' && A.lv >= 3 && A.t >= A.dur - .04 && !A.chain) { A.chain = 1; startMove('bwL', { one: 1, beamAt: .16, dur: .7 }); return; } // チャージの3連射のあと、光の一閃を1回だけ撃って後ろへ転がる(持ち主の希望)
     else if (hitsOf(A).length) { // 当たる瞬間がある技(近接・弾・光線)
       const hs = hitsOf(A); A.hi = A.hi || 0;
       if (k === 'axR') P.z = A.t < A.hit ? (A.lv || 0) * 30 * Math.sin(Math.PI * Math.pow(A.t / A.hit, .7)) : 0; // 溜めた段階ぶん跳び上がって叩きつける

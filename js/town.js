@@ -86,15 +86,14 @@ const HALL = {
   buildings: [],
   spots: [
     { id: 'hallquest', x: 550, y: 200, r: 70, label: '依頼掲示板', board: 1 },
-    { id: 'hallnpc', x: 735, y: 225, r: 140, label: '依頼係', pic: 'npc_guild', npc: { ap: { s: 'f', h: 'pony', c: '#2a2420' }, g: 'g3', b: 'b3', k: 'k3', f: 'f3' } },
+    { id: 'hallnpc', x: 665, y: 212, r: 60, label: '依頼係', /* 掲示板のすぐ横(持ち主の希望) */ pic: 'npc_guild', npc: { ap: { s: 'f', h: 'pony', c: '#2a2420' }, g: 'g3', b: 'b3', k: 'k3', f: 'f3' } },
     { id: 'exit', x: 550, y: 730, r: 60, label: '村へ出る' },
     { id: 'chest', x: 220, y: 230, r: 50, label: 'アイテムチェスト', chest: 1 },
     { id: 'smith', x: 110, y: 420, r: 55, label: '鍛冶屋(出張)', pic: 'npc_smith', npc: { ap: { s: 'm', h: 'spiky', c: '#3a2a20' }, g: 'g2', b: 'b2', k: 'k0', f: 'f2' } },
     { id: 'gem', x: 110, y: 610, r: 55, label: '宝石鑑定士', pic: 'npc_gem', npc: { ap: { s: 'm', h: 'long', c: '#9a6ae0' }, g: 'g3', b: 'b3', k: 'k0', f: 'f0' } },
     { id: 'shop', x: 1000, y: 610, r: 55, label: 'アイテム屋(出張)', pic: 'npc_shop', npc: { ap: { s: 'f', h: 'bob', c: '#c8742a' }, g: 'g0', b: 'b0', k: 'k0', f: 'f0' } },
     { id: 'craft', x: 1010, y: 250, r: 55, label: '錬金台', table: 1 },
-    { id: 'farmmgr', x: 300, y: 720, r: 55, label: '農場の管理', sign: 1 },
-    { id: 'farmboy', x: 340, y: 690, r: -999, label: '', pic: 'npc_farm', deco: 1 }, // 農場の管理人(飾り。話しかけるのは隣の札)
+    { id: 'farmmgr', x: 320, y: 700, r: 60, label: '農場の管理人', pic: 'npc_farm', deco: 1 }, // 農場の管理人に話しかける(看板はなし。持ち主の希望)
   ],
   props: [],
 };
@@ -267,6 +266,12 @@ function drawBuilding(b) {
   ctx.fillStyle = '#3a2814'; ctx.beginPath(); ctx.roundRect(b.x - tw / 2, ry - rh - 6, tw, 24, 6); ctx.fill();
   ctx.fillStyle = '#ffe2a8'; ctx.fillText(b.label, b.x, ry - rh + 11);
 }
+function roleTag(x, y, t) {
+  ctx.font = '700 12px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(t).width + 14; ctx.fillStyle = 'rgba(30,20,12,.85)'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(x - w / 2, y - 10, w, 20, 6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffe9b8'; ctx.fillText(t, x, y + 1); ctx.textBaseline = 'alphabetic';
+}
 function drawProp(p) {
   const y = p.y * YS, t = performance.now();
   if (p.k === 'pic') { if (p.w) foot('town/' + p.p, p.x, y + 6, p.w); return; }
@@ -319,7 +324,7 @@ function drawNPC(s) {
     }
     return;
   }
-  if (s.table && foot('town/alchemy', s.x, y + 10, 100)) return;
+  if (s.table && foot('town/alchemy', s.x, y + 10, 100, true)) return; // 向きを反転(持ち主の希望)
   if (s.table) { ctx.fillStyle = '#6a4424'; ctx.fillRect(s.x - 40, y - 26, 8, 26); ctx.fillRect(s.x + 32, y - 26, 8, 26); ctx.fillStyle = '#8a5c30'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2; ctx.fillRect(s.x - 46, y - 34, 92, 12); ctx.strokeRect(s.x - 46, y - 34, 92, 12);
     ctx.fillStyle = '#6fd36a'; ell(s.x - 22, y - 42, 6, 8); ctx.fillStyle = '#5a8ae0'; ell(s.x, y - 44, 5, 10); ctx.fillStyle = '#d8c8a8'; ell(s.x + 22, y - 40, 9, 5); return; }
   if (s.sign && tImg('town/signpost')) { // 道しるべの絵。文字は矢印の板に書く(村へ戻るは左向き)
@@ -389,6 +394,10 @@ export function drawTown() {
   for (const r of remotes.values()) list.push({ y: r.y, d: () => { setEdge(settings.edge.ally); drawHunter(r.x, r.y * YS, r, r.look); rankTag(r.x, r.y * YS - 104, r.name, r.hr, String(r.look.w || 'gs').slice(0, 2)); const b = bubbles.get(r.id); if (b && b.until > now) bubble(r.x, r.y * YS - 122, b.text); } });
   list.push({ y: T.y, d: () => { setEdge(settings.edge.me); drawHunter(T.x, T.y * YS, T, T.look); if (net) rankTag(T.x, T.y * YS - 104, T.name, town.hr(), String(T.look.w || 'gs').slice(0, 2), '#ffd98a'); const b = net && bubbles.get(net.myId); if (b && b.until > now) bubble(T.x, T.y * YS - 122, b.text); } });
   list.sort((a, b) => a.y - b.y); for (const o of list) o.d();
+  // 頭の上に役割(白いふちの札。持ち主の希望)
+  for (const s of map.spots) { if (!s.label || s.plot || s.sign || WARPS.includes(s.id) || !(s.npc || s.pic || s.table || s.chest || s.board)) continue;
+    const y = s.y * YS, hx = s.x + (s.npc && s.board ? 80 : 0), top = s.pic ? (s.pic === 'npc_farm' ? 84 : s.pic === 'npc_smith' ? 110 : 104) : s.table ? 92 : s.chest ? 62 : s.board ? (map === HALL ? 150 : 128) : 110;
+    roleTag(hx, y - top - 8, s.board && !s.npc ? s.label : s.label); }
   if (near) { const y = (near.y + 30) * YS; ctx.strokeStyle = 'rgba(255,220,140,' + (.5 + .3 * Math.sin(now / 200)) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(near.x + (near.npc && near.board ? 80 : 0), near.y * YS + 4, 40, 14, 0, 0, TAU); ctx.stroke(); }
   if (T.goto && !T.goto.spot) { ctx.strokeStyle = 'rgba(255,230,160,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(T.goto.x, T.goto.y * YS, 14, 6, 0, 0, TAU); ctx.stroke(); }
   drawFXAir();
