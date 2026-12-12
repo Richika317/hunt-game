@@ -178,16 +178,20 @@ const ULT_HITS = {
   rp: [[.95, 'lunge'], [1.04, 'lunge'], [1.13, 'lunge'], [1.22, 'lunge'], [1.31, 'lunge'], [1.4, 'lunge'], [1.49, 'lunge'], [2.0, 'lunge']],
 };
 const ULT_CH = { gs: ['gsCharge', 0], ax: ['axCharge', 0], kt: ['stance', 0], mg: ['castUp', 1], bw: ['shoot', .28], db: ['dbCut', 0], rp: ['lunge', 0], sp: ['cut', 0] };
+const SPW = -1.75, SPU = 3.05, SPLIFT = 40; // 槍の奥義の逆さまの姿勢(槍の角度・腕・持ち上げ)
 function ultPose(p, A, wt, h) {
   const t = A.t, tr = Math.sin(t * 60) * .015;
   if (wt === 'sp') { // 跳び上がって、上から敵に突き刺さる
     // 3回跳ぶ(hunt.js の spJump と同じ時刻): 跳ぶ前はしゃがむ、空中は槍を構える、落ちるときは突き下ろす、着地は突き刺した姿勢
     const S = [.55, 1.25, 1.95]; let i = -1; for (let j = 2; j >= 0; j--) if (t >= S[j]) { i = j; break; }
     const u = i < 0 ? t : t - S[i], nextIn = i < 2 ? S[i + 1] - t : 9;
-    if (i < 0 || u >= .5 && nextIn < .18) { Object.assign(p, sampleKF('cut', Math.min(.3, i < 0 ? t : .3))); p.hip = 4 + 8 * Math.min(1, (i < 0 ? t : .18 - nextIn + .3) / .5); p.w = -1.75; return; }
-    if (u < .38) { Object.assign(p, { w: 2.0, nU: 2.75, nF: .35, fU: 2.65, fF: .45, nT: 1.2, nS: -1.8, fT: .6, fS: -1.6, hip: -4, lean: .15, head: -.2, chest: 0, pelvis: 0, wx: 0 }); return; }
-    if (u < .5) { Object.assign(p, { w: 1.85, nU: .9, nF: -.15, fU: .8, fF: -.05, nT: .25, nS: -.2, fT: -.1, fS: -.15, hip: -2, lean: .35, head: -.35, chest: 0, pelvis: 0, wx: 0 }); return; }
-    Object.assign(p, { w: 1.8, nU: 1.0, nF: .2, fU: .9, fF: .3, nT: .9, nS: -1.3, fT: -.6, fS: -.8, hip: 11, lean: .45, head: -.15, chest: 0, pelvis: 0, wx: 4 }); return;
+    // 持ち主の希望: 跳ぶときは跳び上がる動き、てっぺんで逆さまになり、槍を真下に向けて落ち、着地は地面に刺した槍を持って足が上(逆立ち)
+    const sm = v => v * v * (3 - 2 * v), DOWN = { w: SPW, nU: SPU, nF: .05, fU: SPU - .1, fF: .1, nT: .05, nS: -.15, fT: -.15, fS: -.1, hip: 0, lean: 0, head: .1, chest: 0, pelvis: 0, wx: 0 };
+    if (i < 0 || u >= .5 && nextIn < .11) { Object.assign(p, sampleKF('cut', Math.min(.3, i < 0 ? t : .3))); p.hip = 4 + 8 * Math.min(1, (i < 0 ? t : .11 - nextIn + .3) / .5); p.w = -1.75; if (i >= 0) p.rot = Math.PI * sm(nextIn / .11); return; } // しゃがんで次の跳び(逆さまから起き上がる)
+    if (u < .18) { const e = u / .18; Object.assign(p, { w: -1.75, nU: 2.9, nF: .1, fU: 2.8, fF: .2, nT: -.25 + .2 * e, nS: -.1 - .3 * e, fT: -.55 + .1 * e, fS: -.2 - .4 * e, hip: -6, lean: -.12, head: -.35, chest: 0, pelvis: 0, wx: 0 }); return; } // 地面をけって跳び上がる(体を伸ばし、槍を頭の上に)
+    if (u < .38) { const e = sm((u - .18) / .2); Object.assign(p, { w: -1.75, nU: 2.9 + (SPU - 2.9) * e, nF: .1, fU: 2.8 + (SPU - 2.9) * e, fF: .2, nT: 1.3 * (1 - e) + .05 * e, nS: -1.9 * (1 - e) - .15 * e, fT: 1.0 * (1 - e) - .15 * e, fS: -1.7 * (1 - e) - .1 * e, hip: 0, lean: 0, head: 0, chest: 0, pelvis: 0, wx: 0 }); p.rot = Math.PI * e; return; } // てっぺんで体を丸めて逆さまに
+    if (u < .5) { Object.assign(p, DOWN); p.rot = Math.PI; return; } // 逆さまで槍を真下に向けて落ちる
+    { const fin = i === 2 && u > .72 ? sm(Math.min(1, (u - .72) / .16)) : 0; Object.assign(p, DOWN, { nT: .35, nS: -.6, fT: -.5, fS: -.5, head: .25 + .05 * Math.sin(t * 30) }); p.rot = Math.PI * (1 - fin); p.by = -SPLIFT * (1 - fin); return; } // 地面に刺した槍を持って逆立ち(足が上)。最後は起き上がる
   }
   if (t < .8) { const c = ULT_CH[wt] || ULT_CH.gs; Object.assign(p, sampleKF(c[0], c[1] * Math.min(1, t / .4))); p.nU += tr; p.hip += 1; return; }
   if (wt === 'kt') { // 居合で駆け抜け、刀を収めると斬撃が入る
