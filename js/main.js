@@ -476,7 +476,12 @@ function setupNet(n) {
 const LOBBY0 = () => ({ q: null, by: '', mem: {} });
 let LOBBY = LOBBY0();
 const lobbySend = (t, m) => { if (net) net.send({ t, ...(m || {}) }); };
-function lobbySet(L) { LOBBY = L || LOBBY0(); renderLobby(); if (!ov.hidden && ovc.querySelector('[data-board]')) boardPanel(); }
+// 掲示板の知らせの音: クエストが貼られた・だれかが参加した・だれかが準備完了になった(持ち主の希望)
+function lobbySound(a, b) { if (scene === 'hunt') return; const mem = L => Object.keys(L.mem || {}), rd = L => Object.values(L.mem || {}).filter(v => v === 1).length;
+  if (b.q && (!a.q || a.q !== b.q || a.by !== b.by)) { sfx('rare'); return; }
+  if (!b.q || a.q !== b.q) return;
+  if (mem(b).length > mem(a).length) sfx('decide'); else if (rd(b) > rd(a)) sfx('just'); }
+function lobbySet(L) { const old = LOBBY; LOBBY = L || LOBBY0(); lobbySound(old, LOBBY); renderLobby(); if (!ov.hidden && ovc.querySelector('[data-board]')) boardPanel(); }
 function lobbyPush() { net.broadcast({ t: 'lobby', L: LOBBY }); lobbySet(LOBBY); }
 function lobbyPrune() { if (LOBBY.q && !net.players.has(LOBBY.by)) LOBBY = LOBBY0(); for (const id of Object.keys(LOBBY.mem)) if (!net.players.has(id)) delete LOBBY.mem[id]; lobbyPush(); }
 function lobbyHost(t, m, from) { // 部屋主だけが受け付ける
