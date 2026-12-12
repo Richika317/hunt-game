@@ -890,3 +890,4 @@ export { drawKnight, knightHitParts, KNIGHT_PARTS, knightSwordTip } from './knig
 export const ultHitsOf = wt => (ULT_HITS[wt] || ULT_HITS.gs).map(h => h[0]); // 操作方法の映像で使う
 export { drawSkel, skelHitParts, SKEL_PARTS, skelStaffTip } from './skel.js';
 export { drawSpider, spiderHitParts, SPIDER_PARTS, spiderMouth } from './spider.js';
+export { drawWorm, wormHitParts, WORM_PARTS, wormMouth } from './worm.js';

@@ -5,11 +5,13 @@ import { $, ctx, TAU, YS, V, cl, ad, ell, fmt, seeded, inp, running, K, say as s
   drawFXGround, drawFXAir, drawFXLines, setEdge, follow, beginWorld, view, nameTag, bubble, gfx, spr, fxs, fxImg, FXA, fxAlpha, tagFX, cachedImg, cam, outlined, warpFx, useCtx } from './core.js';
 import { drawSkel, skelHitParts, SKEL_PARTS, skelStaffTip } from './skel.js';
 import { drawSpider, spiderHitParts, SPIDER_PARTS, spiderMouth } from './spider.js';
+import { drawWorm, wormHitParts, WORM_PARTS, wormMouth } from './worm.js';
 import { drawHunter, drawGolem, golemHitParts, GOLEM_PARTS, drawWeapon, drawDragon, dragonHitParts, DRAGON_PARTS, dragonMouth, drawOrc, orcHitParts, ORC_PARTS, drawWolf, wolfHitParts, WOLF_PARTS, drawKnight, knightHitParts, KNIGHT_PARTS } from './sprites.js';
 // モンスターごとの描き方・当たり判定・部位・呼び名(体の型の仕組み)。新しいモンスターはここに足す
 const MDEF = {
   golem: { draw: drawGolem, hit: golemHitParts, parts: GOLEM_PARTS, name: 'ゴーレム', r: 52, tailR: [175, 140], ult: { meteor: '必殺 岩石大噴火', cata: '必殺 地脈崩壊' } },
   orc: { draw: drawOrc, hit: orcHitParts, parts: ORC_PARTS, name: 'オーク族長', r: 50, tailR: [190, 160], ult: { ospin: '必殺 大旋風', oquake: '必殺 大地砕き' } },
+  worm: { draw: drawWorm, hit: wormHitParts, parts: WORM_PARTS, name: '砂の大ワーム', r: 70, tailR: [260, 220], ult: { mquake: '必殺 地中大噴出', mstorm: '必殺 大砂嵐' } },
   spider: { draw: drawSpider, hit: spiderHitParts, parts: SPIDER_PARTS, name: '毒の大蜘蛛', r: 80, tailR: [250, 210], ult: { pnest: '必殺 毒霧の巣', prain: '必殺 毒の雨' } },
   skel: { draw: drawSkel, hit: skelHitParts, parts: SKEL_PARTS, name: '骸骨王', r: 50, tailR: [230, 190], ult: { skdoom: '必殺 死者の王国', skjudge: '必殺 冥王の裁き' } },
   knight: { draw: drawKnight, hit: knightHitParts, parts: KNIGHT_PARTS, name: '堕ちた騎士', r: 54, tailR: [200, 170], ult: { kdark: '必殺 堕剣・黒月', kfall: '必殺 堕天墜撃' } },
@@ -795,7 +797,7 @@ function applyHit(k, d, lv, sk, from, pd, sv) {
 }
 function stagger(t) { if (M.mode === 'dead') return; M.mode = 'flinch'; M.t = t; M.atk = null; M.jz = 0; M.air = 0; sfx('flinch'); }
 function matk(k) { M.mode = 'atk'; M.atk = { k, t: 0, done: 0 }; M.atkId++; monSound(k); }
-const ULT_NAME = { meteor: 1, cata: 1, dsky: 1, dnova: 1, ospin: 1, oquake: 1, wmoon: 1, weclipse: 1, kdark: 1, kfall: 1, skdoom: 1, skjudge: 1, pnest: 1, prain: 1 }; // 必殺技(名前はモンスターごと: MD().ult)
+const ULT_NAME = { meteor: 1, cata: 1, dsky: 1, dnova: 1, ospin: 1, oquake: 1, wmoon: 1, weclipse: 1, kdark: 1, kfall: 1, skdoom: 1, skjudge: 1, pnest: 1, prain: 1, mquake: 1, mstorm: 1 }; // 必殺技(名前はモンスターごと: MD().ult)
 // 攻撃の始まりの声(ホストもほかの人も鳴らす)
 // 必殺技は名前を出さず、声と赤い範囲で知らせる
 function monSound(k) { if (ULT_NAME[k]) { sfx(MON.id === 'wolf' ? 'howl' : 'enrage'); return; } if (k === 'roar' && MON.id === 'wolf') sfx('howl'); else if (k === 'roar') { if (M.enr > 27) sfx('enrage'); } else if (k !== 'jab') sfx('grunt'); }
@@ -1142,6 +1144,7 @@ function choose(d, toP) {
   if (MON.id === 'knight') return chooseKnight(d, toP);
   if (MON.id === 'skel') return chooseSkel(d, toP);
   if (MON.id === 'spider') return chooseSpider(d, toP);
+  if (MON.id === 'worm') return chooseWorm(d, toP);
   const r = Math.random(), fac = Math.abs(ad(toP, M.a)) < .7;
   // 必殺技: 怒っていて体力が減ってきたら(45秒に1回まで。体力半分を切った最初は必ず)
   if (M.enr > 0 && M.hp < M.max * .7 && G.time - (M.ultT ?? -99) > 45 && (M.hp < M.max * .5 && !M.ultDone || Math.random() < .25)) {
@@ -1408,6 +1411,61 @@ function spiderStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
   }
   return false;
 }
+// 砂の大ワームの攻撃の選び方: 近くは丸のみ・叩きつけ・尾払い(後ろ)、中くらいは砂の弾・砂走り・潜航、遠くは潜航と砂の弾
+function chooseWorm(d, toP) {
+  const r = Math.random(), back = Math.abs(ad(toP, M.a)) > 1.9;
+  if (M.enr > 0 && M.hp < M.max * .7 && G.time - (M.ultT ?? -99) > 45 && (M.hp < M.max * .5 && !M.ultDone || Math.random() < .25)) { M.ultT = G.time; M.ultDone = 1; matk(Math.random() < .5 ? 'mquake' : 'mstorm'); return; }
+  if (back && d < 320) { matk('msweep'); return; }
+  if (d < 260) { if (r < .4) matk('mbite'); else if (r < .7) matk('mslam'); else if (r < .85) matk('msand'); else matk('mdive'); }
+  else if (d < 600) { if (r < .3) matk('msand'); else if (r < .55) matk('mcharge'); else if (r < .8) matk('mdive'); else if (r < .92) matk('mslam'); else { M.mode = 'move'; M.t = .8; } }
+  else { if (r < .45) matk('mdive'); else if (r < .75) matk('mcharge'); else matk('msand'); }
+}
+const sandBurst = (x, y, k = 1) => { fxs('dust1', x, y, 30 * k, 230 * k, 1.1, { add: 0, grow: .6, hold: .3, alpha: .9, tint: '#e8c88a' }); fxs('debris', x, y, 50 * k, 160 * k, .6, { add: 0, grow: .8, hold: .3 }); fxs('crack', x, y, 0, 150 * k, 1.3, { g: 1, add: 0, hold: .5 }); };
+// 砂の大ワームだけの技の進み方(ホストが計算)
+function wormStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
+  const k = A.k, t = A.t, front = r => ({ x: M.x + Math.cos(M.a) * r, y: M.y + Math.sin(M.a) * r });
+  if (k === 'mbite') { const T = .85 * w; if (t < T) turn(toP, 2.8 * f); else { if (t < T + .12) fwd(1600); if (!A.done && t >= T + .1) { A.done = 1; const p = front(200); strike('claw', p.x, p.y, 110 * AR); FX.shake = 12; sfx('heavy'); sandBurst(p.x, p.y, .6); } if (t > T + .9) endA(); } return true; }
+  if (k === 'msweep') { const T = .7 * w; if (t < T) turn(toP + Math.PI, 2 * f); else { if (!A.done && t >= T + .1) { A.done = 1; strike('tailsw', M.x, M.y, 260 * AR, M.a + Math.PI); FX.shake = 10; sfx('bigswing'); const p = front(-200); sandBurst(p.x, p.y, .8); } if (t > T + .85) endA(); } return true; }
+  if (k === 'msand') { // 砂の弾: 口から砂のかたまりを3つ(ハンターとその左右)
+    const T = .6 * w; if (t < T) turn(toP, 3 * f);
+    else { const i = Math.floor((t - T) / .35); A.n = A.n || 0;
+      if (i < 3 && A.n <= i) { A.n = i + 1; turn(toP, 99); const mo = wormMouth(M, performance.now()), sd = (i - 1) * .3, dd = Math.min(700, Math.max(240, d)), msg = { list: [{ x: cl(M.x + Math.cos(M.a + sd) * dd, 60, W - 60), y: cl(M.y + Math.sin(M.a + sd) * dd, 60, H - 60), d: 0 }], sx: M.x + mo.x * (M.face > 0 ? -1 : 1), sy: M.y };
+        addStones(msg); if (net && net.isHost) net.broadcast({ t: 'stones', ...msg }); sfx('stone'); }
+      if (t > T + 1.45) endA(); }
+    return true;
+  }
+  if (k === 'mslam') { const T = 1.1 * w; if (t < T) turn(toP, 2.5 * f); else { if (!A.done && t >= T + .14) { A.done = 1; for (let q = 140; q <= 520; q += 95) { const p = front(q); strike('claw', p.x, p.y, 70 * AR); } const p = front(320); impact(p.x, p.y, 1.6); sandBurst(front(200).x, front(200).y, 1); FX.shake = 18; sfx('crash'); } if (t > T + 1.2) endA(); } return true; }
+  if (k === 'mcharge') { // 砂走り: うねりながら1秒突進(当たると吹き飛ぶ)
+    const T = .7 * w; if (t < T) turn(toP, 3 * f);
+    else if (t < T + 1.0) { fwd(1250); turn(toP, .8); if (t - (A.lh || 0) > .22) { A.lh = t; const p = front(120); strike('claw', p.x, p.y, 95 * AR); if (Math.random() < .5) fxs('dust1', M.x, M.y, 10, 160, .8, { add: 0, grow: .5, alpha: .7, tint: '#e8c88a' }); } }
+    else if (t > T + 1.5) endA();
+    return true;
+  }
+  if (k === 'mdive') { // 潜航: 砂に潜ってハンターの下へ。止まった所(赤い範囲)から突き上げる
+    const T = .6 * w;
+    if (t < T) turn(toP, 2);
+    else if (t < T + 1.75) { A.sink = t > T + .3 ? 1 : 0; if (t < T + 1.3) { const a = Math.atan2(ty - M.y, tx - M.x), sp = Math.min(900, Math.hypot(tx - M.x, ty - M.y) * 3); M.x += Math.cos(a) * sp * dt; M.y += Math.sin(a) * sp * dt; A.lx = M.x; A.ly = M.y; if (Math.random() < .3) fxs('dust1', M.x, M.y, 0, 120, .6, { add: 0, alpha: .6, tint: '#e8c88a' }); } }
+    else { A.sink = 0; if (!A.done) { A.done = 1; strike('slam', M.x, M.y, 150 * AR); impact(M.x, M.y, 1.8); sandBurst(M.x, M.y, 1.3); FX.shake = 18; sfx('crash'); } if (t > T + 2.8) endA(); }
+    return true;
+  }
+  if (k === 'mquake') { // 必殺 地中大噴出: 潜って3回、ハンターの下から突き上げる(最後がいちばん大きい)
+    const T = .8, E = [1.6, 2.7, 3.75];
+    if (t < T) turn(toP, 2);
+    else { A.sink = t < T + 3.75 ? 1 : 0; A.ps = A.ps || [];
+      for (let i = 0; i < 3; i++) if (A.ps.length === i && t >= T + E[i] - .8) A.ps.push({ x: cl(tx, 100, W - 100), y: cl(ty, 100, H - 100), at: T + E[i], big: i === 2 });
+      for (const q of A.ps) if (!q.done && t >= q.at) { q.done = 1; M.x = q.x; M.y = q.y; strike(q.big ? 'cata' : 'slam', q.x, q.y, (q.big ? 210 : 140) * AR); impact(q.x, q.y, q.big ? 2.4 : 1.6); sandBurst(q.x, q.y, q.big ? 1.8 : 1.2); FX.shake = q.big ? 24 : 14; FX.flash = q.big ? .2 : 0; sfx('crash'); }
+      if (t > T + 4.8) endA(); }
+    return true;
+  }
+  if (k === 'mstorm') { // 必殺 大砂嵐: まわりにうずまきの形で砂の柱を12本立てる
+    const T = 1.2; if (t < T) turn(toP, 1.5);
+    else { A.ps = A.ps || []; for (let i = 0; i < 12; i++) if (A.ps.length === i && t >= T + i * .2) { const a = i * .9 + M.a, r = 180 + i * 35; A.ps.push({ x: cl(M.x + Math.cos(a) * r, 80, W - 80), y: cl(M.y + Math.sin(a) * r, 80, H - 80), at: T + i * .2 + .65 }); }
+      for (const q of A.ps) if (!q.done && t >= q.at) { q.done = 1; strike('claw', q.x, q.y, 95 * AR); sandBurst(q.x, q.y, 1); FX.shake = 7; sfx('stone'); }
+      if (t > T + 3.2) endA(); }
+    return true;
+  }
+  return false;
+}
 // 影狼の攻撃の選び方: 近くは噛みつき突進・爪の二連撃・尾払い(後ろ)、中くらいは跳びかかりと影の牙、遠くは影走りと跳びかかり
 function chooseWolf(d, toP) {
   const r = Math.random(), back = Math.abs(ad(toP, M.a)) > 1.9;
@@ -1603,6 +1661,7 @@ function upM(dt) {
     else if (MON.id === 'dragon' && dragonStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 竜だけの技 */ }
     else if (MON.id === 'orc' && orcStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* オーク族長だけの技 */ }
     else if (MON.id === 'knight' && knightStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 堕ちた騎士だけの技 */ }
+    else if (MON.id === 'worm' && wormStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 砂の大ワームだけの技 */ }
     else if (MON.id === 'spider' && spiderStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 毒の大蜘蛛だけの技 */ }
     else if (MON.id === 'skel' && skelStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 骸骨王だけの技 */ }
     else if (MON.id === 'wolf' && wolfStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 影狼だけの技 */ }
@@ -1917,6 +1976,13 @@ function drawTelegraph(now) {
   else if (A.k === 'kguard' && t > .4 && t < 1.3) { rot(M.a); tele(sect(0, 230 * AR, -1.35, 1.35), (t - .4) / .9, .25); }
   else if (A.k === 'kdark' && t < 2.95) { const i = t < 1.9 ? 0 : t < 2.45 ? 1 : 2, at = 1.9 + i * .55; rot(M.a); tele(k => ctx.rect(40, -80, (470 + i * 140) * k, 160), cl(1 - (at - t) / (i ? .55 : 1.9), 0, 1), .3); }
   else if (A.k === 'kfall' && A.lx != null && t < 2.8) { if (t < 2.2) tele(ovl(A.lx, A.ly, 160 * AR), t / 2.2, .3); else for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; tele(ovl(A.lx + Math.cos(a) * 300, A.ly + Math.sin(a) * 300, 75 * AR), (t - 2.2) / .6, .3); } }
+  // 砂の大ワーム
+  else if (A.k === 'mbite' && t < .85 * w + .1) tele(ovl(M.x + c * 200, M.y + s * 200, 110 * AR), t / (.85 * w + .1));
+  else if (A.k === 'msweep' && t < .7 * w + .1) { rot(M.a + Math.PI); tele(sect(0, 260 * AR, -1.35, 1.35), t / (.7 * w + .1)); }
+  else if (A.k === 'mslam' && t < 1.1 * w + .14) { rot(M.a); tele(k => ctx.rect(70, -75, 520 * k, 150), t / (1.1 * w + .14)); }
+  else if (A.k === 'mcharge' && t < .7 * w) { rot(M.a); tele(k => ctx.rect(30, -85, 1250 * k, 170), t / (.7 * w)); }
+  else if (A.k === 'mdive' && A.lx != null && t > .6 * w + 1.3 && t < .6 * w + 1.75) tele(ovl(A.lx, A.ly, 150 * AR), (t - .6 * w - 1.3) / .45);
+  else if ((A.k === 'mquake' || A.k === 'mstorm') && A.ps) { for (const q of A.ps) if (!q.done) tele(ovl(q.x, q.y, (A.k === 'mstorm' ? 95 : q.big ? 210 : 140) * AR), 1 - (q.at - t) / (A.k === 'mstorm' ? .65 : .8), .3); }
   // 毒の大蜘蛛
   else if (A.k === 'pbite' && t < .8 * w + .09) tele(ovl(M.x + c * 180, M.y + s * 180, 95 * AR), t / (.8 * w + .09));
   else if (A.k === 'pweb' && A.lx != null && t < .85 * w + .45) tele(ovl(A.lx, A.ly, 110 * AR), t / (.85 * w + .45));

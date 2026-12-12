@@ -80,9 +80,11 @@ def cut(spec_path):
   if SEG:
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); best = np.full((h, w), 1e9, np.float32); who = np.full((h, w), -1, np.int16)
     for i, (n, P) in enumerate(SEG):
-      (x0, y0), (x1, y1) = [[q[0] * k, q[1] * k] for q in P['seg']]; dx, dy = x1 - x0, y1 - y0; L2 = dx * dx + dy * dy or 1
-      u = np.clip(((xx - x0) * dx + (yy - y0) * dy) / L2, 0, 1); d = np.hypot(xx - (x0 + u * dx), yy - (y0 + u * dy)) / k
-      m = d < best; best[m] = d[m]; who[m] = i
+      pts = [[q[0] * k, q[1] * k] for q in P['seg']]  # 折れ線でもよい
+      for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        dx, dy = x1 - x0, y1 - y0; L2 = dx * dx + dy * dy or 1
+        u = np.clip(((xx - x0) * dx + (yy - y0) * dy) / L2, 0, 1); d = np.hypot(xx - (x0 + u * dx), yy - (y0 + u * dy)) / k
+        m = d < best; best[m] = d[m]; who[m] = i
     inbody = np.zeros((h, w), bool)
     for n, P in S['parts'].items():
       if not P.get('seg'): inbody |= np.array(mask_of(P['poly'], w, h)) > 0

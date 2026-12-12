@@ -67,6 +67,27 @@ export const MONSTERS = {
     attacks: ['振り下ろし', 'なぎ払い', '三連打ち', '肩当て突進', '跳躍叩きつけ', '雄叫び', '大旋風', '大地砕き'],
     tips: '頭は斬・突がよく通る。火の属性が弱点で、眠りがよく効く。攻撃は大ぶりなので、振りかぶりを見てから横へ回り込もう。棍棒は硬いが壊せる。',
   },
+  worm: {
+    id: 'worm', name: '砂の大ワーム', kind: '地中型', size: '大型', habitat: '砂の遺跡',
+    desc: '砂漠の遺跡の下を泳ぐように進む、巨大なワーム。歯の並んだ大きな口で何でも丸のみにする。砂に潜って姿を消し、足元から突然突き上げてくる。',
+    hp: 4200,
+    parts: {
+      head: { name: '口', hz: { cut: 65, pierce: 60, shot: 60, magic: 55 }, el: { fire: 8, water: 28, thunder: 12, ice: 20, dragon: 10 }, brk: 400,
+        reward: [{ item: MAT.mCrystal, p: 100 }], breakFx: '歯が折れる' },
+      back: { name: '背中', hz: { cut: 40, pierce: 45, shot: 45, magic: 45 }, el: { fire: 5, water: 22, thunder: 10, ice: 15, dragon: 8 }, brk: 360,
+        reward: [{ item: MAT.mShard, p: 100 }], breakFx: '背中の鱗が割れる' },
+      tail: { name: 'しっぽ', hz: { cut: 55, pierce: 40, shot: 40, magic: 45 }, el: { fire: 5, water: 20, thunder: 10, ice: 15, dragon: 8 }, brk: 320,
+        reward: [{ item: MAT.mStone, p: 100 }], breakFx: 'しっぽの先が切れる' },
+      body: { name: '胴', hz: { cut: 35, pierce: 40, shot: 40, magic: 40 }, el: { fire: 5, water: 20, thunder: 10, ice: 15, dragon: 8 } },
+    },
+    status: { poison: 2, para: 1, sleep: 2, stun: 2 },
+    rewards: [
+      { item: MAT.mScale, n: [2, 4], p: 100 }, { item: MAT.mTeeth, n: [1, 2], p: 70 }, { item: MAT.mFlesh, n: [1, 2], p: 60 }, { item: MAT.mShard, n: [1, 1], p: 20 },
+      { item: MAT.mOrb, n: [1, 1], p: 6 },
+    ],
+    attacks: ['丸のみ', '尾払い', '砂の弾', '叩きつけ', '砂走り', '潜航', '砂の咆哮', '地中大噴出', '大砂嵐'],
+    tips: '水の属性が弱点。口を壊すと砂水晶が手に入る。砂に潜っている間は攻撃が当たらない。砂の渦が止まった所に赤い範囲が出たら、すぐに離れよう。',
+  },
   spider: {
     id: 'spider', name: '毒の大蜘蛛', kind: '甲虫型', size: '大型', habitat: '紫水晶の洞窟',
     desc: '紫水晶の光る洞窟の奥に巣を張る、巨大な蜘蛛。8つの赤い目で獲物を探し、毒の牙と糸で動きを止めてから襲いかかる。天井に張りつき、真上から落ちてくることもある。',

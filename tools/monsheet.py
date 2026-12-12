@@ -45,6 +45,12 @@ MONS = {
     ['蜘蛛の糸', 'atk', 'pweb', 0, 1.8], ['跳びかかり', 'atk', 'pleap', 0, 2.15], ['前脚なぎ', 'atk', 'pslash', 0, 1.6],
     ['腹振り', 'atk', 'pswing', 0, 1.55], ['天井落とし', 'atk', 'pdrop', 0, 3.1], ['毒霧の巣', 'atk', 'pnest', 0, 4.6], ['毒の雨', 'atk', 'prain', 0, 4.0],
   ] + COMMON_TAIL],
+  'worm': ['drawWorm', [
+    ['待機', 'idle', None, 0, 2.6], ['進む', 'walk', None, 0, 6.5],
+    ['砂の咆哮', 'atk', 'roar', 0, 2.1], ['丸のみ', 'atk', 'mbite', 0, 1.75], ['尾払い', 'atk', 'msweep', 0, 1.55],
+    ['砂の弾', 'atk', 'msand', 0, 2.1], ['叩きつけ', 'atk', 'mslam', 0, 2.3], ['砂走り', 'atk', 'mcharge', 0, 2.2],
+    ['潜航', 'atk', 'mdive', 0, 3.4], ['地中大噴出', 'atk', 'mquake', 0, 5.6], ['大砂嵐', 'atk', 'mstorm', 0, 4.2],
+  ] + COMMON_TAIL],
   'wolf': ['drawWolf', [
     ['待機', 'idle', None, 0, 2.6], ['走り', 'walk', None, 0, 8.5],
     ['遠吠え', 'atk', 'roar', 0, 2.1], ['噛みつき突進', 'atk', 'wbite', 0, 1.4], ['爪の二連撃', 'atk', 'wclaw', 0, 1.75],
