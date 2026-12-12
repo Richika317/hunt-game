@@ -30,6 +30,7 @@ const hname = () => data().stats.hname || (S.state().user ? S.state().user.name.
 
 // ---------- 画面の切り替え ----------
 function setScene(s) {
+  if (s !== 'hall' && s !== 'hunt' && net && LOBBY.q && LOBBY.mem[net.myId] != null) lobbySend('ll'); // 酒場から出たら、受けていたクエストから抜ける(注文した人ならクエストを取り下げる)
   scene = s; stage.dataset.scene = s === 'hall' ? 'hall town' : s === 'village' || s === 'farm' ? 'town' : s;
   $('bigbtn').textContent = s === 'hunt' ? '攻撃' : '調べる';
   $('mapbtn').textContent = s === 'hall' ? '村へ' : 'メニュー';
