@@ -45,6 +45,12 @@ MONS = {
     ['蜘蛛の糸', 'atk', 'pweb', 0, 1.8], ['跳びかかり', 'atk', 'pleap', 0, 2.15], ['前脚なぎ', 'atk', 'pslash', 0, 1.6],
     ['腹振り', 'atk', 'pswing', 0, 1.55], ['天井落とし', 'atk', 'pdrop', 0, 3.1], ['毒霧の巣', 'atk', 'pnest', 0, 4.6], ['毒の雨', 'atk', 'prain', 0, 4.0],
   ] + COMMON_TAIL],
+  'bear': ['drawBear', [
+    ['待機', 'idle', None, 0, 2.6], ['歩き', 'walk', None, 0, 6.5],
+    ['咆哮', 'atk', 'roar', 0, 2.1], ['氷爪なぎ払い', 'atk', 'bswipe', 0, 1.7], ['両腕の叩きつけ', 'atk', 'bslam', 0, 2.35],
+    ['噛みつき', 'atk', 'bbite', 0, 1.6], ['腹すべり', 'atk', 'bslide', 0, 2.05], ['凍てつく息', 'atk', 'bbreath', 0, 2.6],
+    ['氷柱呼び', 'atk', 'bicicle', 0, 2.8], ['尻もち', 'atk', 'bhip', 0, 1.9], ['氷河割り', 'atk', 'bglacier', 0, 3.8], ['大吹雪', 'atk', 'bblizzard', 0, 4.9],
+  ] + COMMON_TAIL],
   'dknight': ['drawDknight', [
     ['待機', 'idle', None, 0, 2.6], ['歩き', 'walk', None, 0, 6.5],
     ['闇の咆哮', 'atk', 'roar', 0, 2.1], ['紅月斬', 'atk', 'dvslash', 0, 1.75], ['血の連斬', 'atk', 'drend', 0, 2.3],

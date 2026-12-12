@@ -67,6 +67,27 @@ export const MONSTERS = {
     attacks: ['振り下ろし', 'なぎ払い', '三連打ち', '肩当て突進', '跳躍叩きつけ', '雄叫び', '大旋風', '大地砕き'],
     tips: '頭は斬・突がよく通る。火の属性が弱点で、眠りがよく効く。攻撃は大ぶりなので、振りかぶりを見てから横へ回り込もう。棍棒は硬いが壊せる。',
   },
+  bear: {
+    id: 'bear', name: '氷の巨大熊', kind: '獣型', size: '大型', habitat: '雪原',
+    desc: '吹雪の雪原にすむ、背中に氷の鎧をまとった巨大な白熊。立ち上がると見上げるほど大きく、その腕の一振りで木もなぎ倒す。吠えると空から氷柱が降り、本気になると辺り一面を吹雪に変える。',
+    hp: 4700,
+    parts: {
+      head: { name: '頭', hz: { cut: 65, pierce: 60, shot: 55, magic: 55 }, el: { fire: 30, water: 5, thunder: 15, ice: 0, dragon: 10 }, brk: 400,
+        reward: [{ item: MAT.bFang, p: 100 }], breakFx: '牙が折れる' },
+      back: { name: '背中の氷', hz: { cut: 25, pierce: 30, shot: 30, magic: 35 }, el: { fire: 35, water: 0, thunder: 10, ice: 0, dragon: 10 }, brk: 450,
+        reward: [{ item: MAT.bIce, p: 100 }], breakFx: '背中の氷が砕ける' },
+      tail: { name: 'しっぽ', hz: { cut: 55, pierce: 45, shot: 45, magic: 45 }, el: { fire: 25, water: 5, thunder: 10, ice: 0, dragon: 8 }, brk: 300,
+        reward: [{ item: MAT.bFur, p: 100 }], breakFx: 'しっぽが短くなる' },
+      body: { name: '胴', hz: { cut: 45, pierce: 45, shot: 40, magic: 40 }, el: { fire: 28, water: 5, thunder: 12, ice: 0, dragon: 8 } },
+    },
+    status: { poison: 2, para: 2, sleep: 2, stun: 2 },
+    rewards: [
+      { item: MAT.bFur, n: [2, 4], p: 100 }, { item: MAT.bClaw, n: [1, 2], p: 70 }, { item: MAT.bMeat, n: [1, 2], p: 55 }, { item: MAT.bShard, n: [1, 2], p: 45 },
+      { item: MAT.bOrb, n: [1, 1], p: 6 },
+    ],
+    attacks: ['氷爪なぎ払い', '両腕の叩きつけ', '噛みつき', '氷の腹すべり', '凍てつく息', '氷柱呼び', '尻もち', '咆哮', '氷河割り', '大吹雪'],
+    tips: '火の属性が弱点。背中の氷はとても硬いので頭やしっぽをねらおう。大吹雪は熊のすぐそばだけ風がないので、思い切って近づこう。',
+  },
   dknight: {
     id: 'dknight', name: '闇の騎士', kind: '騎士型', size: '大型', habitat: '奈落の深淵',
     desc: '深淵の底をさまよう、紅い大剣の騎士。ぼろぼろのマントをなびかせ、闇に溶けて姿を消しては背後に現れる。剣にためた紅い力を波にして飛ばす。',
