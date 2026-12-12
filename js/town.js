@@ -60,8 +60,8 @@ const VILLAGE = {
     { id: 'hall', x: 843, y: 270, r: 60, label: 'ギルド酒場に入る' }, // 絵の扉の前
     { id: 'smith', x: 400, y: 420, r: 60, label: '鍛冶屋の親方', pic: 'npc_smith', npc: { ap: { s: 'm', h: 'short', c: '#e8e8f0' }, g: 'g2', b: 'b0', k: 'k0', f: 'f2' } },
     { id: 'shop', x: 1200, y: 410, r: 60, label: 'アイテム屋', pic: 'npc_shop', npc: { ap: { s: 'f', h: 'bob', c: '#c8742a' }, g: 'g0', b: 'b0', k: 'k0', f: 'f0' } },
-    { id: 'home', x: 380, y: 880, r: 60, label: '自宅' },
-    { id: 'chest', x: 520, y: 900, r: 50, label: 'アイテムチェスト', chest: 1 },
+    { id: 'home', x: 426, y: 852, r: 60, label: '自宅' }, // 絵の扉の前(ワープの光は階段の下)
+    { id: 'chest', x: 580, y: 900, r: 50, label: 'アイテムチェスト', chest: 1 },
     { id: 'tofarm', x: 1555, y: 640, r: 60, label: '農場へ行く', sign: 1 },
     { id: 'gem', x: 1010, y: 700, r: 60, label: '宝石鑑定士', pic: 'npc_gem', npc: { ap: { s: 'm', h: 'long', c: '#9a6ae0' }, g: 'g3', b: 'b3', k: 'k0', f: 'f0' } },
     { id: 'quest', x: 1200, y: 850, r: 60, label: '依頼受付', pic: 'npc_guild', npc: { ap: { s: 'f', h: 'pony', c: '#2a2420' }, g: 'g3', b: 'b3', k: 'k3', f: 'f3' }, board: 1 },
@@ -74,7 +74,7 @@ const FARM = {
   spots: [
     ...Array.from({ length: PLOTS }, (_, i) => ({ id: 'plot' + i, i, x: 620 + (i % 3) * 175, y: 290 + Math.floor(i / 3) * 170, r: 60, label: '畑 ' + (i + 1), plot: 1 })),
     { id: 'craft', x: 470, y: 410, r: 60, label: '錬金台', table: 1 },
-    { id: 'chest', x: 230, y: 650, r: 50, label: 'アイテムチェスト', chest: 1 },
+    { id: 'chest', x: 230, y: 650, r: 50, label: 'アイテムチェスト', chest: 1, flip: 1 }, // 向きを反転
     { id: 'tovillage', x: 50, y: 560, r: 60, label: '村へ戻る', sign: 1 },
   ],
   props: [],
@@ -171,7 +171,8 @@ export function sendChat(msg) {
 function solids() {
   const s = [];
   for (const b of map.buildings) s.push({ x1: b.x - b.w / 2, x2: b.x + b.w / 2, y1: b.y - b.d, y2: b.y });
-  for (const b of map.spots) if (b.board) { const w = (map === HALL ? 170 : 105) * .46; s.push({ x1: b.x - w, x2: b.x + w, y1: b.y - 60, y2: b.y + 8 }); } // 掲示板は通り抜けない
+  for (const b of map.spots) { if (b.table) s.push({ x1: b.x - 42, x2: b.x + 42, y1: b.y - 30, y2: b.y + 6 }); // 錬金台は通り抜けない
+    if (b.board) { const w = (map === HALL ? 170 : 105) * .46; s.push({ x1: b.x - w, x2: b.x + w, y1: b.y - 60, y2: b.y + 8 }); } } // 掲示板は通り抜けない
   return s;
 }
 function collide(e) {
@@ -327,7 +328,7 @@ function drawNPC(s) {
     ctx.fillText(s.id === 'tofarm' ? '農場' : long ? '農場の管理' : '村', s.x + (left ? -1 : 1) * w * .1, y + 6 - h * .68); return; }
   if (s.sign) { ctx.fillStyle = '#5a3e22'; ctx.fillRect(s.x - 3, y - 50, 6, 50); ctx.fillStyle = '#8a5c30'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2; ctx.fillRect(s.x - 34, y - 62, 68, 22); ctx.strokeRect(s.x - 34, y - 62, 68, 22);
     ctx.fillStyle = '#ffe2a8'; ctx.font = '700 12px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center'; ctx.fillText(s.id === 'tofarm' ? '農場 →' : s.id === 'farmmgr' ? '農場の管理' : '← 村', s.x, y - 46); return; }
-  if (s.chest && tImg('town/chest')) { const op = near === s; if (!NOSH) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(s.x + 3, y + 2, 32, 9); } foot(op ? 'town/chest_open' : 'town/chest', s.x, y + 6, op ? 66 : 64); return; } // 宝箱の絵(近づくと開く)
+  if (s.chest && tImg('town/chest')) { const op = near === s; if (!NOSH) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(s.x + 3, y + 2, 32, 9); } foot(op ? 'town/chest_open' : 'town/chest', s.x, y + 6, op ? 66 : 64, s.flip); return; } // 宝箱の絵(近づくと開く)
   if (s.chest) { // 宝箱
     ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(s.x + 4, y + 2, 34, 9);
     ctx.fillStyle = '#7a4a22'; ctx.strokeStyle = '#2a1608'; ctx.lineWidth = 2; ctx.fillRect(s.x - 30, y - 30, 60, 30); ctx.strokeRect(s.x - 30, y - 30, 60, 30);
