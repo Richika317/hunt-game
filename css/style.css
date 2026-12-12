@@ -741,7 +741,7 @@ img{-webkit-user-drag:none;user-drag:none}
 /* 装備画面: 左下の欄の左上にスキルボタン */
 .pvcol.split .pvbot{position:relative}
 .pvbot .skbtn{position:absolute;left:8px;top:8px;z-index:2;padding:3px 12px;font-size:12px}
-.pvcol.split .pvbot .skbtn+.sinfo{padding-top:40px!important}
+.pvcol.split .pvbot .skbtn+.sinfo{padding-top:50px!important}
 .pvbot .sinfo .lh{margin:0 0 6px;text-align:left}
 .ghead .gtx>b,.scard .eqtx>b,.eqhead>b,.eqtx>b{white-space:nowrap;overflow:hidden;display:block;max-width:100%}
 /* チェストの中身: 12×3 マスで固定、ページ切り替え */
@@ -751,3 +751,4 @@ img{-webkit-user-drag:none;user-drag:none}
 .pvcol.split .pvbot{overflow:hidden!important}
 .need{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px}
 @media (max-width:900px){.grid.g12{grid-template-columns:repeat(8,46px)!important;grid-template-rows:none}}
+.scard .st:empty{display:none}

@@ -1,8 +1,8 @@
 // 狩りの場面。ソロでもマルチでも動く。
 // マルチでは部屋主(ホスト)がモンスターを計算し、他の人にはその状態を送る。
 // 自分のハンターの当たり判定は各自のブラウザで行う。
-import { $, ctx, TAU, YS, V, cl, ad, ell, fmt, seeded, inp, running, K, say, clearLog, FX, resetFX, burst, num, stepFX,
-  drawFXGround, drawFXAir, drawFXLines, setEdge, follow, beginWorld, view, nameTag, bubble, gfx, spr, fxs, cachedImg, cam, outlined, warpFx } from './core.js';
+import { $, ctx, TAU, YS, V, cl, ad, ell, fmt, seeded, inp, running, K, say as sayCore, clearLog, FX, resetFX, burst, num as numCore, stepFX,
+  drawFXGround, drawFXAir, drawFXLines, setEdge, follow, beginWorld, view, nameTag, bubble, gfx, spr, fxs, cachedImg, cam, outlined, warpFx, useCtx } from './core.js';
 import { drawHunter, drawGolem, golemHitParts, GOLEM_PARTS, drawWeapon, drawDragon, dragonHitParts, DRAGON_PARTS, dragonMouth, drawOrc, orcHitParts, ORC_PARTS, drawWolf, wolfHitParts, WOLF_PARTS, drawKnight, knightHitParts, KNIGHT_PARTS } from './sprites.js';
 // モンスターごとの描き方・当たり判定・部位・呼び名(体の型の仕組み)。新しいモンスターはここに足す
 const MDEF = {
@@ -13,6 +13,8 @@ const MDEF = {
   dragon: { draw: drawDragon, hit: dragonHitParts, parts: DRAGON_PARTS, name: '紅蓮竜', r: 72, tailR: [210, 160], fire: 1, ult: { meteor: '必殺 紅蓮流星', cata: '必殺 紅蓮爆炎' } },
 };
 const MD = () => MDEF[MON.id] || MDEF.golem;
+const say = (...a) => { if (!DEMO.on) sayCore(...a); }; // 操作方法の映像では文字を出さない
+const num = (...a) => { if (!DEMO.on) numCore(...a); }; // 操作方法の映像ではダメージの数字を出さない(持ち主の希望)
 import { aimFrom, mouseWorld, mouse, settings } from './controls.js';
 import { sfx, playBgm } from './audio.js';
 import { gear, MAT, atkOf, totalDef, lookOf, gearOf, itemInfo } from './data.js';
@@ -317,6 +319,7 @@ export function huntPress(k) {
 }
 // 技の名前を画面に大きく出す
 function banner(name, big) {
+  if (DEMO.on) return;
   const e = $('ultban'); if (!e) return;
   e.textContent = name; e.className = 'ultban' + (big ? ' big' : '') + ' on';
   clearTimeout(banner.t); banner.t = setTimeout(() => e.classList.remove('on'), big ? 1800 : 1100);
@@ -713,6 +716,7 @@ function explode(p) {
 }
 // 技ゲージの下の記録(拾った素材・部位破壊・激昂・ダウン・討伐など)。item を渡すと名前の後ろにその絵をつける
 function hlog(msg, item) {
+  if (DEMO.on) return;
   const box = $('hlog'); if (!box) { say(msg); return; }
   const d = document.createElement('div'); d.textContent = msg;
   if (item) { const im = document.createElement('img'); im.src = 'assets/items/' + itemInfo(item).key + '.png'; im.alt = ''; d.appendChild(im); }
@@ -1023,8 +1027,8 @@ function upP(dt) {
       A.nt = (A.nt || 0) - dt;
       if (A.cone) { // 氷のブレス: 杖の先から小さな冷気をたくさん出し、扇の形に広げる(薄く: 敵が見えるように)
         const tp = staffTip(92, 70), arc = A.cone.arc || 1, rng = A.cone.rng || 180;
-        for (let j = 0; j < 3; j++) { const a = P.a + (Math.random() - .5) * arc, v = rng / .42 * (.8 + Math.random() * .3);
-          fxs(Math.random() < .2 ? 'mg_iceflower' : 'mg_frost', tp.x, tp.y, tp.z, 26 + Math.random() * 14, .42, { vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: -tp.z * .6, grow: 1.6, rot: Math.atan2(Math.sin(a) * YS, Math.cos(a)) + Math.PI, alpha: .5, hold: .35 }); } }
+        for (let j = 0; j < 4; j++) { const a = P.a + (Math.random() - .5) * arc, v = rng / .42 * (.75 + Math.random() * .35), fl = Math.random() < .45;
+          fxs(fl ? 'mg_iceflower' : 'mg_frost', tp.x, tp.y, tp.z, fl ? 12 + Math.random() * 10 : 18 + Math.random() * 10, .42, { vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: -tp.z * .6, grow: fl ? .8 : 1.4, rot: fl ? Math.random() * TAU : Math.atan2(Math.sin(a) * YS, Math.cos(a)) + Math.PI, alpha: fl ? .55 : .3, hold: .3 }); } }
       if (A.cone) for (let i = 0; i < 1; i++) { const a = P.a + (Math.random() - .5) * A.cone.arc, sp = 300 + Math.random() * 200; FX.p.push({ x: P.x + Math.cos(P.a) * 100, y: P.y + Math.sin(P.a) * 100, z: 52, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 10, t: 0, l: .38, c: Math.random() < .5 ? '#d8f4ff' : '#8ad0ff' }); }
       if (A.nt <= 0) { A.nt = A.every; if (A.cone) cone(A); else swing(A); }
     } else if (k === 'gsC' || k === 'axC' || k === 'bwC' || k === 'spC' || k === 'mgT') { // 溜め
@@ -1799,13 +1803,15 @@ export function drawHunt() {
       } } // 溜めの光(だんだん大きく)
  if (P.act && P.act.k === 'tired') spr('st_tired', P.x + (P.face > 0 ? 18 : -18), P.y * YS - 108 + Math.sin(performance.now() / 200) * 3, 46, { flip: P.face < 0 }); if (net) { nameTag(P.x, P.y * YS - 104, P.name, '#ffd98a'); drawBubble(net.myId, P.x, P.y * YS - 122); } reviveMarks(); teleMark(); } });
   list.sort((a, b) => a.y - b.y); for (const o of list) o.d();
+  if (G.toss && G.toss.t >= 0 && G.toss.t < G.toss.land) { const s = G.toss, p = s.t / s.land, x = s.sx + (s.tx - s.sx) * p, y = (s.sy + (s.ty - s.sy) * p) * YS - Math.sin(p * Math.PI) * 120 - 30, im = cachedImg('assets/town/barrel.png'); // 投げてきた小さな樽(操作方法の映像)
+    if (im) { ctx.save(); ctx.translate(x, y); ctx.drawImage(im, -20, -24, 40, 40 * im.height / im.width); ctx.restore(); } }
   drawFXLines(); drawFXAir(); drawUlt('air'); drawJustWorld();
   ctx.restore();
   drawUltScreen(); drawJustScreen();
   if (G.wflash > 0) { ctx.fillStyle = 'rgba(235,252,255,' + Math.min(.8, G.wflash / .14 * .8) + ')'; ctx.fillRect(0, 0, V.w, V.h); } // 弓の一閃の白い閃光
   if (FX.flash > 0) { ctx.fillStyle = 'rgba(200,30,20,' + FX.flash * .5 + ')'; ctx.fillRect(0, 0, V.w, V.h); }
   if (G.zf > 0) { ctx.fillStyle = 'rgba(0,0,0,' + Math.min(1, G.zf / .5) + ')'; ctx.fillRect(0, 0, V.w, V.h); } // 場所を移ったときの暗転
-  if (camp) return; // キャンプではミニマップを出さない
+  if (camp || G.demo) return; // キャンプと操作方法の映像ではミニマップを出さない
   // ミニマップ
   const mw = V.w < 600 ? 96 : 130, mh = mw * H / W, mx = V.w - mw - 16, my = V.w < 600 ? 150 : 162, s = mw / W; // 時間の枠とダウン数の下
   { const k = V.zoom, sx = (M.x - cam.x) * k, sy = (M.y * YS - cam.y) * k, r = M.r * k, hit = M.hp > 0 && sx + r * 2.6 > mx && sx - r * 2.6 < mx + mw && sy + r * .8 > my && sy - r * 4.4 < my + mh;
@@ -1994,3 +2000,98 @@ export const debugDie = () => { if (P && P.hp > 0) die(); }; // 試験用
 export const debugA = () => P && { a: +P.a.toFixed(2), act: P.act && P.act.k }; // 試験用
 export const debugTap = id => wTap(id); // 試験用
 export const debugDrop = item => { if (G && P) G.drops.push({ x: P.x + 10, y: P.y, item }); }; // 試験用
+
+// ---------- 操作方法の映像: 本物の狩りの仕組みで動かす(持ち主の希望「実際の動きにしてほしい」) ----------
+// 技の動き・移動・当たり・エフェクト・ジャスト・奥義は、狩りと同じ関数(startMove / upP / ultStep / drawHunt …)をそのまま使う。
+// 的は動かない樽。ジャスト系の技は、樽が小さな樽を投げてきて、本物の当たり判定で受ける。
+// 狩りの途中(一時停止中)に開いても狩りの状態を壊さないよう、毎フレーム状態を入れ替えてから動かす。
+const BARREL_PARTS = { body: { label: '樽', mult: 1, pr: 1 } };
+MDEF.barrel = { draw: (x, y, m) => { const im = cachedImg('assets/town/barrel.png'), sh = m.hitT > 0 ? (Math.random() - .5) * 8 : 0; ctx.fillStyle = 'rgba(0,0,0,.3)'; ell(x, y, 40, 12);
+    if (im) { const w = 92, h = w * im.height / im.width; ctx.drawImage(im, x - w / 2 + sh, y - h + 6, w, h); } else { ctx.fillStyle = '#8a5a30'; ctx.fillRect(x - 36 + sh, y - 96, 72, 96); } },
+  hit: m => [{ x: m.x, y: m.y, r: 46, k: 'body' }], parts: BARREL_PARTS, name: '樽', r: 40, tailR: [0, 0], ult: {} };
+const DEMO = { on: false, st: null, sv: null };
+const demoKeys = () => ({ P, M, G, MON, net, rocks, tufts, patches, trees, remotes, STG, lavas, campTrees, campDeco, fieldDeco, campSolids });
+function demoSet(o) { ({ P, M, G, MON, net, rocks, tufts, patches, trees, remotes, STG, lavas, campTrees, campDeco, fieldDeco, campSolids } = o); }
+const FXK = ['p', 'arcs', 'rings', 'nums', 'lines', 'spr', 'shake', 'flash', 'hitstop', 'zoom'];
+function demoIn(cvs) {
+  DEMO.sv = { ...demoKeys(), fx: Object.fromEntries(FXK.map(k => [k, FX[k]])), cam: { x: cam.x, y: cam.y }, V: { w: V.w, h: V.h, dpr: V.dpr, zoom: V.zoom }, se: settings.se, back: useCtxH(cvs.getContext('2d')) };
+  const d = DEMO.st; demoSet(d); for (const k of FXK) FX[k] = d.fx[k]; cam.x = d.cam.x; cam.y = d.cam.y; Object.assign(V, { w: cvs.width, h: cvs.height, dpr: 1, zoom: d.zoom }); settings.se = 0; DEMO.on = true;
+}
+function demoOut() {
+  const d = DEMO.st, s = DEMO.sv; Object.assign(d, demoKeys()); d.fx = Object.fromEntries(FXK.map(k => [k, FX[k]])); d.cam = { x: cam.x, y: cam.y };
+  demoSet(s); for (const k of FXK) FX[k] = s.fx[k]; cam.x = s.cam.x; cam.y = s.cam.y; Object.assign(V, s.V); settings.se = s.se; s.back(); DEMO.on = false; DEMO.sv = null;
+}
+const useCtxH = useCtx;
+// 見せる技の流れ: parts = [[技, 長さ(溜め・構え), 追加], …]、just = ジャストで受ける技の番号(樽を投げてくる)
+const BX = 1260, BY = 820;
+export function demoStart(look, wt, parts, just, bare) { // bare: 装備画面の小さな絵(地面と樽なし、ハンターだけ)
+  const st = { P: null, M: null, G: null, MON: { ...MONSTERS.golem, id: 'barrel', parts: { body: { name: '樽', hz: { cut: 100, pierce: 100, shot: 100, magic: 100 }, el: {} } }, status: {} },
+    net: null, rocks: [], tufts: [], patches: [], trees: [], remotes: new Map(), STG: { ...STAGES.golem, rocks: 0 }, lavas: [], campTrees: [], campDeco: [], fieldDeco: [], campSolids: [],
+    fx: { p: [], arcs: [], rings: [], nums: [], lines: [], spr: [], shake: 0, flash: 0, hitstop: 0, zoom: 1 }, cam: { x: 0, y: 0 }, zoom: 1, parts, just, wt, look, i: -1, t: 0, loopT: 0, bare };
+  // 樽までの距離: 近接は技が届く所、飛び道具・魔法は少し遠く
+  let reach = 0; for (const [k] of parts) { const a = ACTS[k] || {}; reach = Math.max(reach, a.proj || a.beam || a.cone ? 230 : k === 'ult' ? 150 : (a.rng || 0) * .8 + (a.lg || 0) * .5); }
+  st.px = BX - Math.max(80, Math.min(260, reach || 100));
+  DEMO.st = st; demoReset(st);
+}
+function demoReset(st) {
+  st.P = { zone: 'field', x: st.px, y: BY, r: 15, a: 0, face: 1, hp: 999, maxHp: 999, red: 0, st: 100, pot: 0, potG: 0, pouch: {}, act: null, inv: 0, buf: null, walk: 0, moving: false, atk: 1, def: 0, sk: {}, name: '', look: st.look,
+    wt: st.wt, gauge: 0, skillCD: 0, buffs: {}, sel: '', elem: null, stat: null, mp: 100, stock: 3, bwc: 0, bwcT: 0, comboI: -1, comboT: 0, spOut: 0, spT: 0, jbuf: 0 };
+  st.M = { x: BX, y: BY, r: 40, a: Math.PI, face: -1, hp: 1e9, max: 1e9, mode: 'idle', t: 1, atk: null, atkId: 0, fl: 0, stun: 0, enr: 0, calm: 0, limp: 0, seen: 1, legT: 0, wa: Math.PI, moving: false, hitT: 0, deadT: 0, dmg: {}, broken: {}, sb: {}, sthr: {}, poisonT: 0, demo: 1 };
+  st.G = { proj: [], bolts: [], state: 'play', time: 0, limit: 1e9, quest: { dmgMul: 0 }, carts: 0, stones: [], drops: [], dodge: 0, carved: [], endT: 0, ult: null, sendT: 0, mTarget: null, struck: -1, result: null, demo: 1, toss: null };
+  st.i = -1; st.t = 0; st.thrown = 0; st.wait = .35; st.fx = { p: [], arcs: [], rings: [], nums: [], lines: [], spr: [], shake: 0, flash: 0, hitstop: 0, zoom: 1 };
+}
+export function demoStop() { DEMO.st = null; }
+// 1コマ進めて描く
+export function demoFrame(cvs, dt) {
+  const st = DEMO.st; if (!st || !useCtxH) return;
+  st.zoom = st.bare ? cvs.height / 235 : Math.min(cvs.width / 400, cvs.height / 300); demoIn(cvs);
+  try {
+    dt = Math.min(dt, 1 / 30);
+    P.hp = P.maxHp; P.st = 100; P.mp = 100; M.hp = M.max; M.x = st.bare ? BX + 5000 : BX; M.y = BY; // 体力などは減らさない(ハンターだけのときは的を遠くへ)
+    if (FX.hitstop > 0) FX.hitstop -= dt;
+    else { G.time += dt; demoScript(st, dt); upP(dt); ultStep(dt); stepProj(dt); if (M.hitT > 0) M.hitT -= dt; demoToss(dt); }
+    stepFX(dt); if (G.jfx) { G.jfx.t += dt; if (!G.ult) FX.zoom = G.jfx.t < .5 ? 1 + .1 * Math.pow(1 - G.jfx.t / .5, 2) : 1; if (G.jfx.t > 1.2) G.jfx = null; } if (G.wflash > 0) G.wflash -= dt;
+    if (st.bare) { // ハンターだけ(装備画面): 地面も樽も描かず、ハンターと技のエフェクトだけ
+      cam.x = P.x - V.w / V.zoom / 2; cam.y = BY * YS - V.h / V.zoom * .72; // ハンターを真ん中に
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, V.w, V.h); ctx.save(); ctx.scale(V.zoom, V.zoom); ctx.translate(-cam.x, -cam.y);
+      drawFXGround(); setEdge(settings.edge.me); drawHunter(P.x, P.y * YS - (P.z || 0), { ...P }, P.look);
+      for (const p of G.proj) { const an = Math.atan2(Math.sin(p.a) * YS, Math.cos(p.a)); spr(p.k === 'arrow' ? 'arrow' : p.k === 'fb' ? 'fireball' : 'orb_p', p.x, p.y * YS - (p.z ?? 40), p.k === 'fb' ? 52 : 84, { rot: an, ax: .82, add: p.k === 'arrow' ? 0 : 1 }); }
+      drawFXLines(); drawFXAir(); ctx.restore(); return; }
+    const cx = G.ult ? (P.x + BX) / 2 : (st.px + BX) / 2; cam.x = cx - V.w / V.zoom / 2; cam.y = BY * YS - V.h / V.zoom * .62;
+    drawHunt();
+  } finally { demoOut(); }
+}
+// 台本: 技を順に出す。溜め・構えは長さぶん押し続けて離す。全部終わったら少し待って最初から(元の位置に戻る)
+function demoScript(st, dt) {
+  if (st.wait > 0) { st.wait -= dt; if (st.wait <= 0 && st.i >= st.parts.length) { const z = st.zoom; demoReset(st); demoSet(st); st.zoom = z; } return; }
+  const A = P.act, cur = st.parts[st.i];
+  if (cur && A && A.k === cur[0]) { st.t += dt; const d = ACTS[cur[0]]; if (d && d.dur >= 99 || cur[0] === 'ktK' || cur[0] === 'jg') { if (st.t >= (cur[1] || 1)) demoRelease(cur[0]); } return; }
+  if (A && cur && A.k !== cur[0] && st.parts[st.i + 1] && A.k === st.parts[st.i + 1][0]) { st.i++; st.t = 0; return; } // 離したら次の技が自動で出た(溜め斬りなど)
+  if (A && !free(A)) return;
+  if (A && A.k === 'ult') return;
+  if (G.ult) return;
+  if (st.just === st.i + 1 && !st.thrown) { st.thrown = 1; st.wait = demoThrow(st.parts[st.i + 1][0]); return; } // 先に投げて、ちょうどジャストの瞬間に届くように技を出す
+  st.i++; st.t = 0;
+  if (st.i >= st.parts.length) { st.wait = 1.1; return; }
+  const [k, , o] = st.parts[st.i]; P.stock = Math.max(P.stock, 3); P.a = 0; P.face = 1;
+  if (k === 'ult') { P.gauge = 100; act('ult', { name: MOVES[P.wt].ult, dur: UEND - .4 }); P.inv = Math.max(P.inv, UEND); ultStart(); return; }
+  if (k === 'roll') { huntPress('roll'); return; }
+  if (k === 'ktCt' && !(P.act && P.act.k === 'ktK')) { startMove('ktK', { lv: 0 }); }
+  startMove(k, Object.assign({ lv: 0 }, o || {}));
+}
+function demoRelease(k) {
+  if (k === 'gsC' || k === 'axC' || k === 'bwC' || k === 'mgI' || k === 'spR') wHoldEnd('L');
+  else if (k === 'mgT' || k === 'spC') wHoldEnd('R');
+  else P.act = null;
+}
+// 樽が小さな樽を投げてくる: 技のジャストの瞬間に届くように投げ、本物の当たり判定で受ける
+function demoThrow(k) {
+  const d = ACTS[k] || {}, w = d.just || d.parry || d.counter || (k === 'jg' ? [0, .2] : k === 'roll' ? [0, .12] : k === 'ktCt' ? [0, .2] : [0, .15]), hitAt = (w[0] + w[1]) / 2;
+  const land = .7; G.toss = { t: 0, land, sx: BX - 30, sy: BY, tx: P.x + (k === 'roll' || k === 'dbD' || k === 'rpE' || k === 'bwB' ? 10 : 0), ty: P.y, done: 0 };
+  return Math.max(0, land - hitAt); // この秒数あとに技を出すと、ちょうどジャストの瞬間に届く
+}
+function demoToss(dt) {
+  const s = G.toss; if (!s) return; s.t += dt;
+  if (s.t >= s.land && !s.done) { s.done = 1; checkStrike({ kind: 'slam', x: P.x, y: P.y, r: 70 }); }
+  if (s.t > s.land + .2) G.toss = null;
+}
