@@ -13,7 +13,7 @@ import { MONSTERS, ELEMS, STATUS, DMG, elemStars } from './monsters.js';
 import { drawTitle } from './title.js';
 import { startUpdateCheck } from './update.js';
 import { TYPES, typeOf, ACTS } from './weapons.js';
-import { UNKNOWN, APPRAISE_COST, MERGE_N, SKILLS, RARITY, appraise, gemName, gemLv, skill, slotsOf, skillsOf } from './gems.js';
+import { UNKNOWN, APPRAISE_COST, MERGE_N, SKILLS, RARITY, skillTotal, appraise, gemName, gemLv, skill, slotsOf, skillsOf } from './gems.js';
 import { ACTIONS, settings, saveSettings, resetBinds, actionsOf, codeName, waitInput, isWaiting, mouse, mouseWorld, pollPad, pad, DEF_PHRASES } from './controls.js';
 import { sfx, playBgm, applyVolume } from './audio.js';
 import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease, huntButton, resetButtons, pouchNow, huntRebind, huntChat, huntReload, inCamp, remoteAt as huntRemoteAt, huntRollTo } from './hunt.js';
@@ -100,7 +100,7 @@ function smithPanel() {
   const it = gear(smithSel), lv = st.lv[it.id] || 0, own = st.owned.includes(it.id), cur = gear(st.equip[slotK(it)]), clv = st.lv[cur.id] || 0;
   const cmp = (a, b, f) => { const d = a - b; return f(a) + (it.id === cur.id ? '' : d > 1e-6 ? ' <span class="upv">▲' + f(d) + '</span>' : d < -1e-6 ? ' <span class="dnv">▼' + f(-d) + '</span>' : ''); };
   const stat = isW(it) ? '<dt>攻撃</dt><dd>×' + cmp(atkOf(it, lv), atkOf(cur, clv), v => v.toFixed(2)) + '</dd>' + (it.elem ? '<dt>属性</dt><dd>' + ELN[it.elem[0]] + ' ' + it.elem[1] + '</dd>' : '') + (it.stat ? '<dt>状態異常</dt><dd>' + ELN[it.stat[0]] + ' ' + it.stat[1] + '</dd>' : '')
-    : '<dt>防御</dt><dd>+' + cmp(defOf(it, lv) * 100, defOf(cur, clv) * 100, v => v.toFixed(1) + '%') + '</dd>' + (it.skill ? '<dt>スキル</dt><dd><span data-tip="' + esc(skill(it.skill).name + ' Lv1\n' + skill(it.skill).desc) + '" class="skv"><b>' + esc(skill(it.skill).name) + '</b><small>Lv1</small></span></dd>' : '');
+    : '<dt>防御</dt><dd>+' + cmp(defOf(it, lv) * 100, defOf(cur, clv) * 100, v => v.toFixed(1) + '%') + '</dd>' + (it.skill ? '<dt>スキル</dt><dd><span data-tip="' + esc(skill(it.skill).name + ' Lv1\n' + skill(it.skill).desc + '\n合計: ' + skillTotal(it.skill, 1)) + '" class="skv"><b>' + esc(skill(it.skill).name) + '</b><small>Lv1</small></span></dd>' : '');
   const sl = slotsOf(it.id);
   // 必要な物: 見出しの横にお金、下に素材(最大6種類。スクロールしない)
   const need = (title, c) => '<h4 class="needh">' + title + '<span class="' + (st.zenny >= c.z ? 'ok' : 'ng') + '">' + c.z + ' G</span></h4><ul class="need">' + Object.entries(c.cost).slice(0, 6).map(([k, n]) => '<li class="' + (have(k) >= n ? 'ok' : 'ng') + '">' + iconHTML(k) + '<span>' + esc(k) + '</span><b>' + have(k) + ' / ' + n + '</b></li>').join('') + '</ul>';
@@ -207,7 +207,7 @@ function equipPanel() {
   const socksOf = id => socksHTML(st, id, 'eq');
   const slotRow = k => { const id = st.equip[k], it = gear(id), lv = st.lv[id] || 0;
     return '<div class="eqslot"><div class="eqhead"><span class="lab">' + NAMES[k] + gearIcon(it) + '</span><b>' + esc(it.name) + (lv ? ' <span class="lv">+' + lv + '</span>' : '') + '</b><small>' + statOf(it, lv) + '</small></div><div class="socks">' + socksOf(id) + '</div></div>'; };
-  const skills = Object.entries(sk).map(([id, lv]) => '<li style="border-color:' + skill(id).color + '" data-tip="' + esc(skill(id).name + ' Lv' + lv + '\n' + skill(id).desc) + '">' + esc(skill(id).name) + ' Lv' + lv + '</li>').join(''); // マウスを乗せる(スマホは長押し)と説明
+  const skills = Object.entries(sk).map(([id, lv]) => '<li style="border-color:' + skill(id).color + '" data-tip="' + esc(skill(id).name + ' Lv' + lv + '\n' + skill(id).desc + '\n合計: ' + skillTotal(id, lv)) + '">' + esc(skill(id).name) + ' Lv' + lv + '</li>').join(''); // マウスを乗せる(スマホは長押し)と説明
   const tabs = [['w', '武器'], ['g', '手'], ['b', '体'], ['k', '腰'], ['f', '足'], ['gem', '宝石'], ['preset', 'プリセット']];
   const isGear = !['gem', 'preset'].includes(eqTab);
   let right, it = null;
@@ -237,7 +237,7 @@ function equipPanel() {
     const slot = isW(it) ? 'w' : it.slot, lv = st.lv[it.id] || 0, cur = gear(st.equip[slot]), clv = st.lv[cur.id] || 0, eq = cur.id === it.id;
     const cmp = (a, b, f) => { const d = a - b; return f(a) + (eq ? '' : d > 1e-6 ? ' <span class="upv">▲' + f(d) + '</span>' : d < -1e-6 ? ' <span class="dnv">▼' + f(-d) + '</span>' : ''); };
     const stat = isW(it) ? '<dt>攻撃</dt><dd>×' + cmp(atkOf(it, lv), atkOf(cur, clv), v => v.toFixed(2)) + '</dd>' + (it.elem ? '<dt>属性</dt><dd>' + ELN[it.elem[0]] + ' ' + it.elem[1] + '</dd>' : '') + (it.stat ? '<dt>状態異常</dt><dd>' + ELN[it.stat[0]] + ' ' + it.stat[1] + '</dd>' : '')
-      : '<dt>防御</dt><dd>+' + cmp(defOf(it, lv) * 100, defOf(cur, clv) * 100, v => v.toFixed(1) + '%') + '</dd>' + (it.skill ? '<dt>スキル</dt><dd><span data-tip="' + esc(skill(it.skill).name + ' Lv1\n' + skill(it.skill).desc) + '" class="skv"><b>' + esc(skill(it.skill).name) + '</b><small>Lv1</small></span></dd>' : '');
+      : '<dt>防御</dt><dd>+' + cmp(defOf(it, lv) * 100, defOf(cur, clv) * 100, v => v.toFixed(1) + '%') + '</dd>' + (it.skill ? '<dt>スキル</dt><dd><span data-tip="' + esc(skill(it.skill).name + ' Lv1\n' + skill(it.skill).desc + '\n合計: ' + skillTotal(it.skill, 1)) + '" class="skv"><b>' + esc(skill(it.skill).name) + '</b><small>Lv1</small></span></dd>' : '');
     info = '<div class="sinfo">' + gearHead(st, it, lv, 'eq', stat, eq ? '<span class="tag">装備中</span>' : '<button class="sbtn key" data-equip="' + it.id + '" data-from="eq">装備</button>') +
       '</div>';
   } else if (eqTab === 'gem') info = '<div class="sinfo"><h4 class="lh">発動中のスキル</h4>' + (skills ? '<ul class="chips">' + skills + '</ul>' : '<p class="note">まだありません</p>') + '</div>'; // 宝石タブ: 左下にスキルの一覧
@@ -650,7 +650,7 @@ function bookDetail(id) {
 // ---------- 宝石 ----------
 // レア度のタブ(すべて・コモン〜インフィニティ)で分け、3つずつ並べる。スキルの説明はマウスを乗せる(スマホは長押し)と出る(data-tip)
 let gemRTab = 0, mergeSel = [];
-const gemTip = g => esc(gemName(g) + '\n' + RARITY[g.r - 1].name + ' / ' + skill(g.s).name + ' Lv' + gemLv(g) + '\n' + skill(g.s).desc);
+const gemTip = g => esc(gemName(g) + '\n' + RARITY[g.r - 1].name + ' / ' + skill(g.s).name + ' Lv' + gemLv(g) + '\n' + skill(g.s).desc + '\nこの宝石で: ' + skillTotal(g.s, gemLv(g)));
 const rTabs = (gs, attr, pf) => '<div class="tabs sub rtabs">' + [[0, 'すべて', '#d8c8a8'], ...RARITY.map(r => [r.r, r.name, r.color])].map(([k, n, c]) => '<button class="tab' + (gemRTab === k ? ' on' : '') + '" data-grt="' + k + '" data-for="' + attr + '"' + (pf ? ' data-pf="' + pf + '"' : '') + ' style="--rc:' + c + '">' + n + ' <small>' + gs.filter(g => !k || g.r === k).length + '</small></button>').join('') + '</div>';
 const gemBtn = (g, cls, data, dis, tail) => { const r = RARITY[g.r - 1];
   return '<button class="gpick ' + cls + '" ' + data + (dis ? ' disabled' : '') + ' style="--c:' + r.color + '" data-tip="' + gemTip(g) + '"><span class="rr">' + r.name + '</span><b>' + esc(r.gem) + '</b><small>' + esc(skill(g.s).name) + ' Lv' + gemLv(g) + (tail || '') + '</small></button>'; };

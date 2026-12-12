@@ -10,7 +10,7 @@ export const SKILLS = [
   { id: 'weak', name: '弱点看破', desc: '頭へのダメージ +10%/Lv', color: '#ffb347' },
   { id: 'hp', name: '体力アップ', desc: '最大体力 +10/Lv', color: '#7ee06a' },
   { id: 'def', name: '防御', desc: '受けるダメージ -3%/Lv', color: '#9aa6b4' },
-  { id: 'evade', name: '身のこなし', desc: '回避の無敵時間がのびる', color: '#5ab4ff' },
+  { id: 'evade', name: '身のこなし', desc: '回避の無敵時間 +0.03秒/Lv', color: '#5ab4ff' },
   { id: 'stam', name: '息切れ知らず', desc: 'スタミナの回復 +20%/Lv', color: '#ffe266' },
   { id: 'gauge', name: '奥義の心得', desc: '技ゲージのたまり +15%/Lv', color: '#ffcf4a' },
   { id: 'heal', name: '回復上手', desc: 'ポーションの回復 +15%/Lv', color: '#6fd36a' },
@@ -20,6 +20,9 @@ export const SKILLS = [
   { id: 'elem', name: '属性強化', desc: '属性ダメージ +12%/Lv', color: '#ff8a5a' },
 ];
 export const skill = id => SKILLS.find(s => s.id === id);
+// スキルの合計の上がり方(説明の吹き出し用): 「攻撃力 +5%/Lv」で Lv3 なら「攻撃力 +15%」
+export function skillTotal(id, lv) { const d = (skill(id) || {}).desc || '', m = d.match(/^(.*?)([+-])([\d.]+)(.*?)\/Lv$/);
+  if (!m) return ''; const v = +(parseFloat(m[3]) * lv).toFixed(2); return m[1] + m[2] + v + m[4]; }
 // レア度は6段階(持ち主の希望)。色は 白・青・紫・黄・緑・赤、略は R・E・U・L・∞。宝石の名前もレア度ごと(安い石 → 高い石)
 // 確率: コモン35 レア30 エピック20 ユニーク10 レジェンド4 インフィニティ1(%)
 export const RARITY = [
