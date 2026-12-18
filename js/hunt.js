@@ -1426,7 +1426,7 @@ function skStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
     strike(h.as || h.k, h.x, h.y, h.k === 'cone' ? h.R : h.r, h.a || 0, { dm: h.dm || 30, kb: h.kb ?? 380, x2: h.x2, y2: h.y2, flat: 1, arc: h.arc, pz: h.pz }); // as: 円の形のまま別の当たり(web 糸・gas 霧・freeze 凍結)
     if (h.k === 'ring') { /* ring の当たりは checkStrike0 の 'ring'(帯の太さ ±70) */ }
     if (h.fx) mfx('skfx', { n: h.fx, x: h.x, y: h.y, x2: h.x2, y2: h.y2, a: h.a || M.a, r: h.k === 'cone' ? h.R : h.r, c: h.c });
-    FX.shake = Math.max(FX.shake || 0, h.sh ?? 8); sfx(h.sn || 'heavy'); });
+    FX.shake = Math.max(FX.shake || 0, h.sh ?? 8); if (h.sn !== null) sfx(h.sn || 'heavy'); });
   if (t > T + (typeof s.end === 'function' ? s.end(w) : s.end ?? 1)) { M.jz = 0; M.air = 0; A.fade = 0; endA(); }
   return true;
 }
@@ -1761,6 +1761,40 @@ skDef('bear', {
     hits: (A, w) => { if (A.lx == null) return []; const out = []; for (let k = 0; k < 5; k++) for (let j = -3; j <= 3; j++) { const y = A.ly + j * 300 + (k % 2) * 150; if (y < 40 || y > FH - 40) continue; out.push({ at: 1.6 + k * .55, lead: .5, k: 'seg', x: A.lx - 1000, y, x2: A.lx + 1000, y2: y, r: 55 * AR, dm: 26, kb: 340, fx: 'line', c: 'ice', sn: 'swing', sh: 3 }); } return out; } },
 });
 MDEF.bear.nOld = 7;
+// ===== 雷の大鷲の追加の技(2.17) =====
+const YEL = '#ffe45a';
+skDef('eagle', {
+  etalon: { r: [0, 340], T: .6, end: 1.0, step: (A, t, H) => { M.jz = t < H.T + .8 ? 40 : Math.max(0, 40 - (t - H.T - .8) * 200); const u = t - H.T; if ((u > -.05 && u < .05) || (u > .4 && u < .5)) H.fwd(700); }, // 爪の連撃: 低く飛びながら、両脚の爪で2回つかみかかる
+    hits: (A, w) => [0, .45].map(o => ({ at: .6 * w + .05 + o, lead: o ? .4 : .6 * w + .05, k: 'hit', ...skFront(170), r: 85 * AR, dm: 26, kb: 340, fx: 'burst', c: YEL, sn: 'heavy', sh: 5 })) },
+  ewingcut: { r: [0, 380], T: .7, end: .9, hits: (A, w) => [{ at: .7 * w + .1, k: 'cone', x: M.x, y: M.y, a: M.a, R: 240 * AR, arc: 1.2, dm: 28, kb: 400, fx: 'slash', c: YEL, sn: 'bigswing' }] }, // 翼の刃: 片方の翼を刃のように前へ大きく振る
+  eline: { r: [150, 900], T: .8, end: .9, hits: (A, w) => { const p = skFront(80), q = skFront(950); return [{ at: .8 * w + .12, lead: .8 * w + .12, k: 'seg', x: p.x, y: p.y, x2: q.x, y2: q.y, r: 45 * AR, dm: 30, kb: 380, fx: 'line', c: YEL, sn: 'thunder', sh: 8 }]; } }, // 雷の線: 前へまっすぐ地面を雷が走る
+  efeather: { r: [150, 700], T: .75, end: 1.0, hits: (A, w) => [-.6, -.3, 0, .3, .6, 0].map((o, i) => ({ at: .75 * w + .1 + i * .07, lead: .75 * w + .1, k: 'hit', ...skFront(i === 5 ? 560 : 350, 0, M.a + o), r: 60 * AR, dm: 22, kb: 300, fx: 'burst', c: YEL, sn: 'swing', sh: 3 })) }, // 羽根の雨: 雷をまとった羽根を扇の形に飛ばす
+  eswoop: { r: [200, 900], T: .8, end: 1.0, step: (A, t, H) => { if (t < H.T) { const L = cl(H.d + 220, 450, 1000); A.lx = M.x + Math.cos(M.a) * L; A.ly = M.y + Math.sin(M.a) * L; M.jz = 120 * t / H.T; } else if (t < H.T + .5) { if (A.L == null) A.L = Math.hypot(A.lx - M.x, A.ly - M.y); H.fwd(A.L / .5); M.jz = 30; } else M.jz = Math.max(0, M.jz - H.dt * 200); }, // 急降下かすめ: 舞い上がり、相手をかすめて地面すれすれを駆け抜ける
+    hits: (A, w) => { if (A.lx == null) return []; const L = A.L ?? Math.hypot(A.lx - M.x, A.ly - M.y), c = Math.cos(M.a), s = Math.sin(M.a), sx = A.lx - c * L, sy = A.ly - s * L, T = .8 * w; return [0, 1].map(i => ({ at: T + (i + .5) / 2 * .5, lead: T + (i + .5) / 2 * .5, k: 'seg', x: sx + c * L * i / 2, y: sy + s * L * i / 2, x2: sx + c * L * (i + 1) / 2, y2: sy + s * L * (i + 1) / 2, r: 80 * AR, dm: 30, kb: 440, sn: 'swing', sh: 5 })); } },
+  eclap: { r: [0, 330], T: .8, end: .9, hits: (A, w) => [{ at: .8 * w + .08, k: 'hit', x: M.x, y: M.y, r: 200 * AR, dm: 30, kb: 420, fx: 'bolt', sn: 'thunder', sh: 10 }] }, // 雷鳴: 頭の上で翼を打ち合わせ、まわりに雷を鳴らす
+  etwin: { r: [150, 1000], T: .7, end: 1.2, step: (A, t, H) => { if (t < H.T) { A.lx = cl(H.tx, 120, W - 120); A.ly = cl(H.ty, 120, FH - 120); } }, // 双雷: 相手の左右に雷が落ち、少しして真ん中にも落ちる
+    hits: (A, w) => { if (A.lx == null) return []; const b = Math.atan2(A.ly - M.y, A.lx - M.x); return [1, -1].map(sg => ({ at: .7 * w + .5, lead: .7 * w + .5, k: 'hit', ...skCl(A.lx - Math.sin(b) * 170 * sg, A.ly + Math.cos(b) * 170 * sg), r: 85 * AR, dm: 30, kb: 400, fx: 'bolt', sn: 'thunder', sh: 6 })).concat([{ at: .7 * w + .85, lead: .35, k: 'hit', x: A.lx, y: A.ly, r: 85 * AR, dm: 30, kb: 400, fx: 'bolt', sn: 'thunder', sh: 8 }]); } },
+  // --- 上級だけ ---
+  ecross: { hard: 1, r: [150, 1000], T: .8, end: 1.4, step: (A, t, H) => { if (t < H.T) { A.lx = cl(H.tx, 120, W - 120); A.ly = cl(H.ty, 120, FH - 120); } }, // 雷の十字: 相手の足元から十字の形に雷が広がる
+    hits: (A, w) => { if (A.lx == null) return []; const out = [{ at: .8 * w + .3, lead: .8 * w + .3, k: 'hit', x: A.lx, y: A.ly, r: 75 * AR, dm: 30, kb: 400, fx: 'bolt', sn: 'thunder', sh: 6 }];
+      for (let j = 1; j <= 2; j++) for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2; out.push({ at: .8 * w + .3 + j * .18, lead: .8 * w + .3, k: 'hit', ...skCl(A.lx + Math.cos(a) * 170 * j, A.ly + Math.sin(a) * 170 * j), r: 70 * AR, dm: 28, kb: 380, fx: 'bolt', sn: 'thunder', sh: 4 }); } return out; } },
+  edive3: { hard: 1, r: [200, 1000], T: .6, tr: 0, end: 2.3, step: (A, t, H) => { const u = t - H.T; if (u < 0) { H.turn(H.toP, 4); M.jz = 200 * t / H.T; return; } // 三連急降下: 3回、真上から急降下して爪で襲う
+      const i = Math.min(2, Math.floor(u / .65)), v = u - i * .65; if (A.ci !== i) { A.ci = i; A.sx = M.x; A.sy = M.y; } if (v < .3) { A.lx = cl(H.tx, 100, W - 100); A.ly = cl(H.ty, 100, FH - 100); M.jz = 200; A.sx = M.x; A.sy = M.y; } else if (v < .5) { const q = (v - .3) / .2; M.x = A.sx + (A.lx - A.sx) * q; M.y = A.sy + (A.ly - A.sy) * q; M.jz = 200 * (1 - q); } else M.jz = Math.min(200, (v - .5) * 1400); M.air = M.jz > 150 ? 1 : 0; },
+    hits: (A, w) => A.lx == null ? [] : [0, 1, 2].map(i => ({ at: .6 * w + i * .65 + .5, lead: .2, k: 'hit', x: A.lx, y: A.ly, r: 100 * AR, dm: 30, kb: 420, fx: 'bolt', sn: 'crash', sh: 9 })) },
+  estatic: { hard: 1, r: [0, 650], T: .8, end: 1.0, hits: (A, w) => [0, .45].map(o => ({ at: .8 * w + o, lead: o ? .4 : .8 * w, k: 'cone', x: M.x, y: M.y, a: M.a, R: 400 * AR, arc: .55, dm: 26, kb: 480, fx: 'cone', c: YEL, sn: 'thunder', sh: 6 })) }, // 帯電の羽ばたき: 雷をまとった翼で2回、前へ突風を送る
+  echain: { hard: 1, r: [200, 1000], T: .7, end: 1.2, step: (A, t, H) => { if (t < H.T) { A.lx = H.tx; A.ly = H.ty; } }, // 連鎖雷: 大鷲から相手まで、ジグザグに雷がつながる
+    hits: (A, w) => { if (A.lx == null) return []; const D = cl(Math.hypot(A.lx - M.x, A.ly - M.y), 300, 950), a = Math.atan2(A.ly - M.y, A.lx - M.x); return Array.from({ length: 7 }, (_, i) => ({ at: .7 * w + .3 + i * .07, lead: .7 * w + .3, k: 'hit', ...skFront(120 + i * (D - 20) / 6, (i % 2 ? 1 : -1) * 80, a), r: 65 * AR, dm: 26, kb: 360, fx: 'bolt', sn: i % 2 ? 'thunder' : null, sh: 3 })); } },
+  ering: { hard: 1, r: [0, 600], T: .7, tr: 1, end: 1.4, hits: (A, w) => Array.from({ length: 8 }, (_, i) => ({ at: .7 * w + .2 + i * .1, lead: .7 * w + .2, k: 'hit', ...skFront(300, 0, M.a + i / 8 * TAU), r: 75 * AR, dm: 28, kb: 400, fx: 'bolt', sn: 'thunder', sh: 4 })) }, // 雷の円陣: 大鷲のまわりを一回りするように、8か所へ順に雷が落ちる
+  etornado: { hard: 1, r: [150, 900], T: .8, end: 1.8, hits: (A, w) => Array.from({ length: 6 }, (_, i) => ({ at: .8 * w + .2 + i * .18, lead: .8 * w + .2 + i * .18, k: 'hit', ...skFront(160 + i * 130, Math.sin(i * 1.3) * 60), r: 100 * AR, dm: 24, kb: 420, fx: 'dust', c: '#fff6c0', sn: 'roll', sh: 3 })) }, // 竜巻: 羽ばたきで竜巻を起こし、前へうねりながら進ませる
+  estorm2: { hard: 1, r: [200, 1100], T: .9, end: 1.6, step: (A, t, H) => { if (t < H.T) { A.lx = cl(H.tx, 200, W - 200); A.ly = cl(H.ty, 200, FH - 200); } }, // 雷雲: 相手の上に雷雲を呼び、まわりへ5回雷を落とす
+    hits: (A, w) => A.lx == null ? [] : [[0, 0], [200, 60], [-150, 170], [-120, -190], [180, -160]].map(([ox, oy], i) => ({ at: .9 * w + .35 + i * .15, lead: .7, k: 'hit', ...skCl(A.lx + ox, A.ly + oy), r: 80 * AR, dm: 28, kb: 400, fx: 'bolt', sn: 'thunder', sh: 5 })) },
+  // --- 上級だけの必殺 ---
+  ediag: { hard: 1, ult: 1, name: '必殺 天の雷網', T: 1.0, tr: 0, end: 4.4, step: (A, t, H) => { M.jz = t < 4 ? Math.min(1, t) * 160 : Math.max(0, 160 - (t - 4) * 400); if (t < 1.0) { A.lx = cl(H.tx, 450, W - 450); A.ly = cl(H.ty, 450, FH - 450); } }, // 天の雷網: 斜めの列になった雷が、端から端へ波のように落ちていく
+    hits: (A, w) => { if (A.lx == null) return []; const out = []; for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) out.push({ at: 1.5 + (i + j) * .3, lead: .5, k: 'hit', ...skCl(A.lx + (i - 2) * 200, A.ly + (j - 2) * 200), r: 80 * AR, dm: 28, kb: 380, fx: 'bolt', sn: j ? null : 'thunder', sh: 3 }); return out; } },
+  ejudge: { hard: 1, ult: 1, name: '必殺 天空の裁き', T: 1.0, tr: 0, end: 4.4, step: (A, t, H) => { M.jz = t < 4 ? Math.min(1, t) * 200 : Math.max(0, 200 - (t - 4) * 500); const c = (t - 1.0) % 1.0; if (t > 1.0 && t < 3.8 && c > .15 && c < .4) { A.lx = cl(H.tx, 300, W - 300); A.ly = cl(H.ty, 300, FH - 300); } }, // 天空の裁き: 大きな雷が3回、相手を追って落ち、落ちるたびにまわりへ小さな雷が4つ
+    hits: (A, w) => { if (A.lx == null) return []; const out = []; for (let i = 0; i < 3; i++) { const at = 2.0 + i; out.push({ at, lead: .55, k: 'hit', x: A.lx, y: A.ly, r: 150 * AR, dm: 42, kb: 500, fx: 'bolt', sn: 'explode', sh: 16 }); for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2 + i * .4; out.push({ at: at + .12, lead: .3, k: 'hit', ...skCl(A.lx + Math.cos(a) * 330, A.ly + Math.sin(a) * 330), r: 70 * AR, dm: 26, kb: 360, fx: 'bolt', sn: 'thunder', sh: 4 }); } } return out; } },
+});
+MDEF.eagle.nOld = 7;
 // オーク族長の攻撃の選び方: 近くは振り下ろし・なぎ払い・三連打ち、中くらいは肩当て突進と跳躍叩きつけ、遠くは跳躍で一気に迫る。後ろは向き直る
 function chooseOrc(d, toP) {
   const r = Math.random(), back = Math.abs(ad(toP, M.a)) > 1.9;

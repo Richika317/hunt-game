@@ -14,6 +14,27 @@ const STANCE = { dx: 0, dy: 0, wing: .15, tip: .05, far: 0, pitch: -.04, head: 0
 const KEYS = Object.keys(STANCE);
 const kf = (p, t, keys) => poseKF(p, t, keys, KEYS);
 
+// ---- 追加の技のポーズ(2.17) ----
+const EXP = {
+  etalon: (p, t, w) => { const T = .6 * w; kf(p, t, [[T, { flap: 1, claw: .3, lA: .6, lB: .4, pitch: -.2 }], [T + .08, { claw: 1, lA: 1.2, lB: 1.0, pitch: .2, dx: -16 }, 'o'], [T + .35, { claw: .3, lA: .4 }], [T + .5, { claw: 1, lA: 1.0, lB: 1.3, dx: -18 }, 'o'], [T + 1.0, 'base']]); },
+  ewingcut: (p, t, w) => { const T = .7 * w; kf(p, t, [[T, { wing: -1.0, tip: -.5, far: -.3, pitch: -.1 }, 'i'], [T + .12, { wing: 1.2, tip: .7, far: .4, pitch: .25, dx: -16 }, 'o'], [T + .9, 'base']]); },
+  eline: (p, t, w) => { const T = .8 * w; kf(p, t, [[T, { wing: -.9, tip: -.4, pitch: -.3, head: -.3, flap: .5 }, 'i'], [T + .12, { wing: .9, pitch: .3, head: .3, dx: -10 }, 'o'], [T + .9, 'base']]); },
+  efeather: (p, t, w) => { const T = .75 * w; kf(p, t, [[T, { wing: -1.1, tip: -.6, far: -.4, tail: .4 }, 'i'], [T + .12, { wing: 1.0, tip: .5, far: .3, dx: -12 }, 'o'], [T + 1.0, 'base']]); },
+  eswoop: (p, t, w) => { const T = .8 * w; if (t < T) kf(p, t, [[T, { flap: 1.2, pitch: -.2 }]]); else if (t < T + .5) Object.assign(p, { wing: -.3, tip: -.2, far: -.2, pitch: .35, tuck: 1, flap: 0 }); else kf(p, t - T - .5, [[0, { pitch: .2, tuck: 1 }], [.5, 'base']]); },
+  eclap: (p, t, w) => { const T = .8 * w; kf(p, t, [[T * .8, { wing: -1.3, tip: -.7, far: -.5, pitch: -.3, head: -.3 }], [T, { wing: -1.4 }, 'i'], [T + .08, { wing: .9, tip: .4, far: .2, pitch: .1, dy: 6 }, 'o'], [T + .9, 'base']]); },
+  etwin: (p, t, w) => { const T = .7 * w; kf(p, t, [[T, { wing: -1.0, head: -.5, pitch: -.3, flap: .6 }], [T + .9, {}], [T + 1.2, 'base']]); },
+  ecross: (p, t, w) => { const T = .8 * w; kf(p, t, [[T, { wing: -1.1, head: -.5, pitch: -.35, flap: .8 }], [T + 1.0, {}], [T + 1.4, 'base']]); },
+  edive3: (p, t, w) => { const T = .6 * w, u = t - T; if (u < 0) { kf(p, t, [[T, { flap: 1.2, pitch: -.2 }]]); return; } if (u > 1.95) { kf(p, u - 1.95, [[0, { flap: 1 }], [.35, 'base']]); return; } const v = u % .65;
+    if (v < .3) Object.assign(p, { flap: 1.1, pitch: -.15 }); else if (v < .5) Object.assign(p, { flap: .2, wing: -.9, tip: -.4, far: -.3, pitch: .5, claw: 1, lA: 1, lB: 1 }); else Object.assign(p, { wing: 1.0, tip: .5, claw: 0, pitch: 0, flap: .8 }); },
+  estatic: (p, t, w) => { const T = .8 * w; if (t < T) kf(p, t, [[T, { wing: -1.2, tip: -.6, far: -.4 }]]); else if (t < T + .9) { const v = ((t - T) % .45) / .45, q = v < .3 ? v / .3 : 1 - (v - .3) / .7; Object.assign(p, { wing: -1.2 + 2.4 * q, tip: -.6 + 1.1 * q, far: -.4 + .7 * q, pitch: .15 * q }); } else kf(p, t - T - .9, [[0, {}], [.3, 'base']]); },
+  echain: (p, t, w) => { const T = .7 * w; kf(p, t, [[T, { head: -.4, pitch: -.3, wing: -.8, flap: .5 }, 'i'], [T + .15, { head: .3, pitch: .2, wing: .6 }, 'o'], [T + .8, {}], [T + 1.2, 'base']]); },
+  ering: (p, t, w) => { const T = .7 * w; kf(p, t, [[T, { wing: -1.2, tip: -.6, far: -.5, head: -.5, flap: .4 }], [T + 1.0, {}], [T + 1.4, 'base']]); if (t > T && t < T + 1) p.dx += shake(3); },
+  etornado: (p, t, w) => { const T = .8 * w; if (t < T + 1.2) { const v = (t % .25) / .25; Object.assign(p, { wing: -1 + 2 * Math.abs(Math.sin(v * Math.PI)), tip: -.4, pitch: -.15, flap: 0 }); } else kf(p, t - T - 1.2, [[0, {}], [.6, 'base']]); },
+  estorm2: (p, t, w) => { const T = .9 * w; kf(p, t, [[T, { wing: -1.0, head: -.6, pitch: -.35, flap: .7 }], [T + 1.2, {}], [T + 1.6, 'base']]); },
+  ediag: (p, t) => { kf(p, t, [[1.0, { flap: 1.3, head: -.5, pitch: -.3 }], [4.0, { flap: 1.1 }], [4.4, 'base']]); },
+  ejudge: (p, t) => { kf(p, t, [[1.0, { flap: 1.3, head: -.5, pitch: -.3, tuck: 1 }], [4.0, {}], [4.4, 'base']]); if (t > 1 && t < 4) p.dx += shake(2); },
+};
+
 export function eaglePose(m, now) {
   const p = { ...STANCE }, A = m.atk, w = m.enr > 0 ? .72 : 1, br = Math.sin(now / 650);
   p.wing += br * .05; p.head = Math.sin(now / 900) * .06; p.tail = Math.sin(now / 800) * .05;
@@ -58,6 +79,8 @@ export function eaglePose(m, now) {
       const T = 1.0, U = 1.6;
       kf(p, t, [[T, { flap: 1.3, tuck: 1, pitch: -.3 }], [T + U, { flap: .2, wing: -.9, tip: -.4, far: -.3, pitch: .5, claw: 1, lA: 1, lB: 1, tuck: 0 }, 'i'], [T + U + .15, { wing: 1.1, tip: .6, pitch: 0, claw: 0 }, 'o'], [T + U + 1.1, {}], [T + U + 1.5, 'base']]);
     }
+    else if (EXP[k]) EXP[k](p, t, w);
+
   }
   if (p.flap > 0) { const f = Math.sin(now / 70); p.wing += f * .7 * Math.min(1, p.flap); p.tip += f * .35 * Math.min(1, p.flap); p.far += f * .2; }
   return p;

@@ -117,7 +117,8 @@
   **砂の大ワームは 2.14 で済み**(ポーズは worm.js の MXP、SKFX.sand): 通常 吸い込み mgulp・地中の三連突き mburrow・大うねり mwide・しっぽ叩き mtailslam・流砂 mpit・叩きつけ二連 mslam2、上級 砂津波 mwaves・砂の間欠泉 mgeysers・砂弾の扇 mspit5・大口の丸のみ mswallow・地鳴り mtremor・尾の連打 mlash、上級の必殺 地中大回遊 mcircle・砂の竜巻 mtwister。
   **闇の騎士は 2.15 で済み**(ポーズは dknight.js の NXP。紅蓮竜と頭文字がかぶるので技の名前は nk〜): 通常 大剣の叩き割り nkcleave・紅の大回転 nkspin・紅の三日月 nkcrescent・影踏み斬り nkstep・闇の手 nkgrip・振り返り斬り nkback、上級 紅蓮四段 nkfour・次元の裂け目 nkrift・闇の分身斬り nkclones・血の柱の列 nkblood・虚無の球 nkvoid・紅月の断罪 nkjudge、上級の必殺 紅い月蝕 nkredmoon・千の紅刃 nkblades。
   **氷の巨大熊は 2.16 で済み**(ポーズは bear.js の BXP。熊の絵に flip・rot(転がる)を足した): 通常 丸まり転がり broll・両腕挟み bclap・氷柱の扇 bfan・往復なぎ払い bswipe2・腹打ち bbelly・凍てつく吐息弾 bfrostball・体震い bshake、上級 雪崩 bavalanche・跳び叩き bleap・氷柱の道 bzigzag・氷の爪の嵐 bclaws・凍結の輪 bfreezer・大雪玉 bsnowball・地響き bquake3、上級の必殺 氷山落とし biceberg・白銀の嵐 bsilver。
-  **引き継ぎ**: 次は雷の大鷲(→氷の女王→雷獣)。
+  **雷の大鷲は 2.17 で済み**(ポーズは eagle.js の EXP。hits の sn: null で音なし): 通常 爪の連撃 etalon・翼の刃 ewingcut・雷の線 eline・羽根の雨 efeather・急降下かすめ eswoop・雷鳴 eclap・双雷 etwin、上級 雷の十字 ecross・三連急降下 edive3・帯電の羽ばたき estatic・連鎖雷 echain・雷の円陣 ering・竜巻 etornado・雷雲 estorm2、上級の必殺 天の雷網 ediag・天空の裁き ejudge。
+  **引き継ぎ**: 次は氷の女王(→雷獣)。
   やり方: 今の技を hunt.js の choose<名前>/<名前>Step で数え、同じ数だけ新しい技を足す(上級は3倍。上級かどうかはクエスト名の【上級】、questHp と同じ見分け方)。
   新しい技は必ず tele で予告、AR で範囲をそろえる、飛ぶ物は回さない、大技は ULT_NAME に入れる(無敵・1.5倍)。
   防具の描き直し(11章)はまだ届いていない。
