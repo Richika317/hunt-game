@@ -902,7 +902,7 @@ function hurt(d, kb, sx, sy, tick) { // tick: 続けて当たるブレス(よろ
     A.brace = .4; A.dur = Math.max(A.dur, A.t + .4);
     P.st -= stFix(20); P.hp -= Math.round(d * .3 * (1 - P.def) * (1 - .05 * SL('guard'))); /* 鉄壁 */ P.inv = .5; sfx('hit'); FX.shake = Math.max(FX.shake, 5); const a = Math.atan2(P.y - sy, P.x - sx); P.x += Math.cos(a) * 40; P.y += Math.sin(a) * 40; return;
   }
-  d = Math.round(d * (M.enr > 0 ? 1.15 : 1) * (G.quest.dmgMul || 1) * (1 - P.def) * (P.buffs.def ? .85 : 1) * (M.atk && ULT_NAME[M.atk.k] ? 1.5 : 1) * (P.mot > 0 ? 1 - .01 * SL('motiv') : 1) * (A && A.k === 'revive' ? 1 - .05 * SL('revarmor') : 1)); // 必殺は1.5倍。モチベーション・蘇生硬化で減る
+  d = Math.round(d * (M.enr > 0 ? 1.15 : 1) * (G.quest.dmgMul || 1) * (1 + .08 * Math.max(0, (G.quest.stars || 1) - 1)) /* ★1つごとに8%痛く(2.02) */ * (1 - P.def) * (P.buffs.def ? .85 : 1) * (M.atk && ULT_NAME[M.atk.k] ? 1.5 : 1) * (P.mot > 0 ? 1 - .01 * SL('motiv') : 1) * (A && A.k === 'revive' ? 1 - .05 * SL('revarmor') : 1)); // 必殺は1.5倍。モチベーション・蘇生硬化で減る
   if (tick) { // 続けて当たるブレス: よろけ・吹き飛びなし、無敵時間もなし(浴びている間ずっと少しずつ減る)
     P.hp -= d; P.red = Math.min(P.red + d * .5, Math.max(0, P.maxHp - P.hp)); FX.flash = Math.max(FX.flash, .12); if (Math.random() < .35) sfx('hit');
     if (P.hp <= 0) die(); return;
@@ -1150,7 +1150,7 @@ function upP(dt) {
       if (A.t < A.beamAt) { if (Math.random() < .5) { const a = Math.random() * TAU; FX.p.push({ x: P.x + Math.cos(a) * 80, y: P.y + Math.sin(a) * 50, z: 50, vx: -Math.cos(a) * 160, vy: -Math.sin(a) * 100, vz: 0, t: 0, l: .45, c: '#bff4ff' }); } }
       else { // 一瞬の閃光と同時に5連続で当たる
         if (!A.n0) { A.n0 = 1; A.n = 0; A.pw = 1; A.cnt = A.one ? 1 : Math.max(1, P.stock); if (!A.one) P.stock = 0; sfx('thunder'); sfx('bigswing'); G.wflash = .14; FX.shake = Math.max(FX.shake, 10); beam(760, 40, 0, 'bwL', '#bff4ff', 0, .16); fxs('bw_flash', P.x - Math.cos(P.a) * 30, P.y - Math.sin(P.a) * 30, 48, 260, .3, { pop: 1, hold: .25, rot: Math.atan2(Math.sin(P.a) * YS, Math.cos(P.a)) }); }
-        while (A.n < A.cnt && A.t >= A.beamAt + A.n * .03) { A.n++; beamHit(760, 40, 30 * A.pw, 'bwL', '#bff4ff'); } } // 1発30×回避ストックの数だけ当たる(チャージの3連射のあとは1回だけ。持ち主の希望)
+        while (A.n < A.cnt && A.t >= A.beamAt + A.n * .03) { A.n++; beamHit(760, 40, 48 * A.pw, 'bwL', '#bff4ff'); } } // 1発48(2.02で30の1.6倍)×回避ストックの数だけ当たる(チャージの3連射のあとは1回だけ。持ち主の希望)
       if (A.n0 && A.n >= A.cnt && A.t >= A.beamAt + .2) { const ba = P.a + Math.PI, fa = P.a; P.act = null; act('roll', { dur: .5, a: ba, sx: P.x, sy: P.y, back: 1 }); P.a = fa; P.inv = Math.max(P.inv, .3); sfx('roll'); return; } // 放った反動で後ろへ転がる
     }
     else if (k === 'bwV' && A.lv >= 3 && A.t >= A.dur - .04 && !A.chain) { A.chain = 1; startMove('bwL', { one: 1, beamAt: .16, dur: .7 }); return; } // チャージの3連射のあと、光の一閃を1回だけ撃って後ろへ転がる(持ち主の希望)

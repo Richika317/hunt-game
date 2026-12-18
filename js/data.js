@@ -106,9 +106,9 @@ const TIER = [
   { atk: 1.15, cost: { [MAT.shard]: 4, [MAT.shell]: 2 }, z: 300, look: { blade: '#9a9284', edge: '#4a4438', guard: '#6a6254', grip: '#4a3420', shape: 'rock', glow: '#ffd9a0' } },
   { atk: 1.3, cost: { [MAT.shell]: 4, [MAT.core]: 2, [MAT.head]: 1 }, z: 800, look: { blade: '#4a443c', edge: '#ff8a2a', guard: '#2e2a24', grip: '#3a2a1a', shape: 'magma', glow: '#ff8a2a' } },
   { atk: 1.5, cost: { [MAT.core]: 3, [MAT.crystal]: 2, [MAT.gem]: 1 }, z: 2000, look: { blade: '#b8b0a0', edge: '#e0c060', guard: '#e0c060', grip: '#5a3a1e', shape: 'gold', glow: '#7aff9a', gem: '#5aff8a' } },
-  { atk: 1.62, cost: { [MAT.dScale]: 4, [MAT.dShell]: 2, [MAT.dFlame]: 1, [MAT.dHorn]: 1 }, z: 2600, look: { blade: '#b8302a', edge: '#ffb040', guard: '#e0c060', grip: '#5a1a14', shape: 'magma', glow: '#ff7a2a', gem: '#ff5a2a' } }, // 紅蓮竜
-  { atk: 1.42, cost: { [MAT.oHide]: 4, [MAT.oFang]: 2, [MAT.oNeck]: 1, [MAT.oClub]: 1 }, z: 1800, look: { blade: '#a89a80', edge: '#e0d0b0', guard: '#6a4a30', grip: '#5a3a20', shape: 'rock', glow: '#c83a2a' } }, // オーク族長(段階5)
-  { atk: 1.56, cost: { [MAT.wHide]: 4, [MAT.wFang]: 2, [MAT.wClaw]: 1, [MAT.wEye]: 1 }, z: 2300, look: { blade: '#3a3040', edge: '#b060ff', guard: '#4a4050', grip: '#2a2030', shape: 'plain', glow: '#a050ff' } }, // 影狼(段階6)
+  { atk: 1.52, cost: { [MAT.dScale]: 4, [MAT.dShell]: 2, [MAT.dFlame]: 1, [MAT.dHorn]: 1 }, z: 2600, look: { blade: '#b8302a', edge: '#ffb040', guard: '#e0c060', grip: '#5a1a14', shape: 'magma', glow: '#ff7a2a', gem: '#ff5a2a' } }, // 紅蓮竜
+  { atk: 1.57, cost: { [MAT.oHide]: 4, [MAT.oFang]: 2, [MAT.oNeck]: 1, [MAT.oClub]: 1 }, z: 1800, look: { blade: '#a89a80', edge: '#e0d0b0', guard: '#6a4a30', grip: '#5a3a20', shape: 'rock', glow: '#c83a2a' } }, // オーク族長(段階5)
+  { atk: 1.62, cost: { [MAT.wHide]: 4, [MAT.wFang]: 2, [MAT.wClaw]: 1, [MAT.wEye]: 1 }, z: 2300, look: { blade: '#3a3040', edge: '#b060ff', guard: '#4a4050', grip: '#2a2030', shape: 'plain', glow: '#a050ff' } }, // 影狼(段階6)
   { atk: 1.68, cost: { [MAT.kPlate]: 4, [MAT.kBlade]: 2, [MAT.kCloth]: 1, [MAT.kHelm]: 1 }, z: 3000, look: { blade: '#4a4648', edge: '#c8282a', guard: '#2a2628', grip: '#5a1a1a', shape: 'plain', glow: '#c8282a' } }, // 堕ちた騎士(段階7)
 ];
 for (const m of NEWMON) TIER[m.tier] = { atk: m.atk, cost: { [m.mats[0][1]]: 4, [m.mats[1][1]]: 2, [m.mats[2][1]]: 1, [m.mats[3][1]]: 1 }, z: m.z, look: m.look };
@@ -146,11 +146,11 @@ const SERIES = [
     look: { main: '#6a6254', sub: '#8d8473', boot: '#2e2a24', trim: '#ff7a2a', cape: '#2e2a24', style: 'heavy' } },
   { n: '地脈', def: .35, cost: { [MAT.crystal]: 1, [MAT.core]: 1, [MAT.shell]: 1 }, z: 600,
     look: { main: '#c8c0b0', sub: '#a09886', boot: '#5a4a30', trim: '#e0c060', cape: '#2a6a4a', style: 'ornate' } },
-  { n: '紅蓮', def: .42, cost: { [MAT.dScale]: 3, [MAT.dShell]: 1, [MAT.dWing]: 1 }, z: 900, // 紅蓮竜
+  { n: '紅蓮', def: .38, cost: { [MAT.dScale]: 3, [MAT.dShell]: 1, [MAT.dWing]: 1 }, z: 900, // 紅蓮竜
     look: { main: '#8a2a22', sub: '#5a1a16', boot: '#3a1a12', trim: '#e0b050', cape: '#8a1a1a', style: 'ornate' } },
-  { n: '豪牙', def: .38, cost: { [MAT.oHide]: 3, [MAT.oFang]: 1, [MAT.oCape]: 1 }, z: 750, // オーク族長
+  { n: '豪牙', def: .40, cost: { [MAT.oHide]: 3, [MAT.oFang]: 1, [MAT.oCape]: 1 }, z: 750, // オーク族長
     look: { main: '#6a5442', sub: '#4a3a2c', boot: '#3a2a1a', trim: '#e0d0b0', cape: '#5a3a24', style: 'heavy' } },
-  { n: '影牙', def: .40, cost: { [MAT.wHide]: 3, [MAT.wClaw]: 1, [MAT.wMane]: 1 }, z: 850, // 影狼
+  { n: '影牙', def: .42, cost: { [MAT.wHide]: 3, [MAT.wClaw]: 1, [MAT.wMane]: 1 }, z: 850, // 影狼
     look: { main: '#3a3040', sub: '#2a2230', boot: '#1e1a24', trim: '#a050ff', cape: '#2a2030', style: 'leather' } },
   { n: '黒騎', def: .45, cost: { [MAT.kPlate]: 3, [MAT.kShield]: 1, [MAT.kCape]: 1 }, z: 1000, // 堕ちた騎士
     look: { main: '#3a3838', sub: '#2a2828', boot: '#1e1c1c', trim: '#a83a2a', cape: '#5a1a22', style: 'heavy' } },
