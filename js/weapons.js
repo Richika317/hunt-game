@@ -55,7 +55,7 @@ export const ACTS = {
   mg1: { dur: .4, hit: .15, dmg: 9, rng: 66, arc: 2.0, lg: 18, anim: 'staff1', mpGain: 12 },
   mg2: { dur: .4, hit: .15, dmg: 9, rng: 66, arc: 2.0, lg: 18, anim: 'staff2', mpGain: 12 },
   mg3: { dur: .52, hit: .2, dmg: 13, rng: 76, arc: 1.2, lg: 30, anim: 'staff3', mpGain: 16 },
-  mgF: { dur: .4, hit: .14, anim: 'cast', proj: { k: 'fb', spd: 600, life: 1.0, dmg: 16, r: 10 }, mp: 7 },
+  mgF: { dur: .4, hit: .14, anim: 'cast', proj: { k: 'fb', spd: 600, life: 1.0, dmg: 16, r: 10 }, mp: 5 },
   mgI: { dur: 99, anim: 'breath', hold: 1, every: .12, mpDrain: 22, cone: { rng: 180, arc: 1.0, dmg: 7 } }, // 氷のブレス: 強すぎたので前の6割(2.02)
   mgT: { dur: 99, anim: 'castUp', hold: 1 },
   mgB: { dur: .7, hit: .12, anim: 'castF', beam: { len: 640, w: 44, dmg: 90 }, mp: 35 },
