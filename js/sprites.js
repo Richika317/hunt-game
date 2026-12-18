@@ -746,6 +746,87 @@ function golemPose(m, now) {
         [4.9, { nArm: .3, nElb: .05, fArm: .4, fElb: .05, torso: .95, head: .35, nLeg: .95, fLeg: -.6, dy: 30 }, 'o'],
         [5.25, { torso: .88 }], [5.6, 'base']]);
     }
+    // ---- 2.06 の新しい技 ----
+    else if (A.k === 'gclap') { // 挟み潰し: 両腕を高く広げ、体ごと前へ倒れ込んで目の前で叩き合わせる
+      const T = .75 * w;
+      gKF(p, t, [[T * .7, { nArm: 2.6, nElb: .9, fArm: 2.4, fElb: .9, torso: -.3, head: -.3, dx: 12, dy: 4, nLeg: .1, fLeg: -.35 }],
+        [T, { nArm: 2.85, fArm: 2.65, torso: -.36, dx: 15 }, 'i'],
+        [T + .08, { nArm: 1.55, nElb: .05, fArm: 1.45, fElb: .05, torso: .55, head: .1, dx: -26, dy: 18, nLeg: .7, fLeg: -.5 }, 'o'],
+        [T + .4, { torso: .5 }], [T + .75, 'base']]);
+    } else if (A.k === 'gstomp') { // 地割れ踏み: 手前の脚を高く上げ、両腕で釣り合いを取ってから踏み鳴らす
+      const T = .9 * w;
+      gKF(p, t, [[T * .7, { nLeg: 1.35, fLeg: -.15, torso: -.25, head: -.2, nArm: 1.2, nElb: .8, fArm: -.7, fElb: .6, dy: -6, dx: 8 }],
+        [T, { nLeg: 1.5, torso: -.3, dy: -10 }, 'i'],
+        [T + .08, { nLeg: .25, fLeg: -.4, torso: .45, head: .15, nArm: .4, fArm: .3, dy: 22, dx: -8 }, 'o'],
+        [T + .6, { torso: .4, dy: 20 }], [T + 1.0, 'base']]);
+      if (t > T + .08 && t < T + .4) p.dx += shake(4);
+    } else if (A.k === 'gpillar') { // 岩柱: 両腕を天に掲げ、両拳を地面に突き立てたまま力を送り込む
+      const T = .7 * w;
+      gKF(p, t, [[T * .6, { nArm: 3, fArm: 2.9, nElb: .3, fElb: .3, torso: -.3, head: -.3, dy: 4, dx: 10 }],
+        [T, { nArm: 3.15, fArm: 3.05 }, 'i'],
+        [T + .1, { nArm: .2, nElb: 0, fArm: .25, fElb: 0, torso: 1, head: .3, dy: 30, dx: -12, nLeg: .9, fLeg: -.55 }, 'o'],
+        [T + 2.1, { torso: .95, dy: 28 }], [T + 2.5, 'base']]);
+      if (t > T + .1 && t < T + 2.1) { const u = ((t - T) % .7) / .7; if (u > .8) { p.dx += shake(4); p.head += shake(.05); } }
+    } else if (A.k === 'groll') { // 岩転がり: 腕と脚を抱え込んで丸くなり、岩の玉になって転がる
+      const T = .8 * w, R = 1.7, ball = { torso: 1.05, head: .5, nArm: .9, nElb: 2.2, fArm: .9, fElb: 2.2, nLeg: 1.1, fLeg: .9, dy: 34, dx: 0 };
+      if (t < T) gKF(p, t, [[T * .8, ball], [T, { dy: 36 }]]);
+      else if (t < T + R + .3) { Object.assign(p, ball); p.spin = -(t - T) * 13 * (t < T + R ? 1 : 1 - (t - T - R) / .6); }
+      else gKF(p, t - T - R - .3, [[0, ball], [.45, 'base']]);
+    } else if (A.k === 'gscoop') { // 土砂浴びせ: 深くかがんで腕を地面へ突っ込み、下から上へ一気にすくい上げる
+      const T = .85 * w;
+      gKF(p, t, [[T * .7, { torso: .95, head: .35, nArm: -1.1, nElb: .3, fArm: .6, fElb: .8, nLeg: .9, fLeg: -.5, dy: 28, dx: 6 }],
+        [T, { nArm: -1.25, torso: 1 }, 'i'],
+        [T + .1, { nArm: 2.7, nElb: .2, torso: -.15, head: -.25, dy: 8, dx: -18, nLeg: .5, fLeg: -.4 }, 'o'],
+        [T + .45, { nArm: 2.6 }], [T + .85, 'base']]);
+    } else if (A.k === 'grocket') { // ロケット拳: 拳を後ろへ引き絞り、突き出した瞬間に前腕が飛んでいく(戻るまで腕は肘まで)
+      const T = .9 * w;
+      gKF(p, t, [[T * .7, { nArm: -.9, nElb: 1.7, fArm: .9, fElb: .8, torso: -.05, head: -.15, dx: 12, nLeg: .1, fLeg: -.35, dy: 8 }],
+        [T, { nArm: -1.05, dx: 15 }, 'i'],
+        [T + .07, { nArm: 1.55, nElb: 0, fArm: -.3, torso: .4, head: -.1, dx: -22, nLeg: .7, fLeg: -.5, dy: 14 }, 'o'],
+        [T + 1.0, { nArm: 1.5, torso: .38 }], [T + 1.1, { torso: .5, dx: -10 }], [T + 1.45, 'base']]);
+      p.noFore = t >= T + .04 && t < T + 1.0 ? 1 : 0;
+    } else if (A.k === 'ghammer') { // 三連鉄槌: 手前・奥・両腕の順に、踏み込みながら3回振り下ろす
+      const T = .7 * w;
+      gKF(p, t, [[T * .6, { nArm: 2.9, nElb: .5, fArm: .2, torso: -.3, head: -.25, dx: 12, dy: 4 }], [T - .02, { nArm: 3.1 }, 'i'],
+        [T + .08, { nArm: .35, nElb: .05, torso: .8, head: .25, dx: -30, dy: 24, nLeg: .85, fLeg: -.5 }, 'o'],
+        [T + .3, { fArm: 2.9, fElb: .5, torso: -.1, dy: 10, dx: 0, nArm: .6, nElb: .8, nLeg: .4, fLeg: -.3 }], [T + .48, { fArm: 3.1, torso: -.2 }, 'i'],
+        [T + .58, { fArm: .4, fElb: .05, torso: .8, head: .25, dx: -30, dy: 24, nLeg: .85, fLeg: -.5 }, 'o'],
+        [T + .8, { nArm: 3, nElb: .4, fArm: 2.9, fElb: .4, torso: -.3, head: -.3, dy: 6, dx: 6, nLeg: .4, fLeg: -.3 }], [T + .98, { nArm: 3.2, fArm: 3.1 }, 'i'],
+        [T + 1.08, { nArm: .3, fArm: .4, nElb: .05, fElb: .05, torso: .95, head: .35, dy: 30, dx: -34, nLeg: .95, fLeg: -.6 }, 'o'],
+        [T + 1.45, { torso: .9 }], [T + 1.75, 'base']]);
+    } else if (A.k === 'gbeam') { // 結晶光線: 前かがみに身を沈め、背中の結晶を前へ向けて光線を放つ
+      const T = 1.1 * w;
+      gKF(p, t, [[T * .6, { torso: .85, head: .4, nArm: .6, nElb: 1.2, fArm: .5, fElb: 1.2, nLeg: .7, fLeg: -.45, dy: 24 }], [T, { torso: .95, dy: 28 }, 'i'],
+        [T + 1.1, { torso: .9 }], [T + 1.7, 'base']]);
+      p.glow = t < T ? t / T : t < T + 1.1 ? 1 : Math.max(0, 1 - (t - T - 1.1) / .4);
+      if (t > T && t < T + 1.1) p.dx += shake(3);
+    } else if (A.k === 'ghop') { // 跳ね回り: かがんで跳び上がり、空中で両腕を上げ、着地で深く沈む(3回)
+      const T = .5 * w, g = .62, crouch = { torso: .5, head: .1, dy: 26, nLeg: .8, fLeg: -.3, nArm: -.6, fArm: -.6, nElb: .4, fElb: .4 };
+      const air = { torso: .05, head: -.3, nArm: 2.6, nElb: .3, fArm: 2.5, fElb: .3, nLeg: .9, fLeg: .7, dy: -4, dx: 0 }, land = { torso: .65, head: .2, nArm: .5, nElb: .1, fArm: .6, fElb: .1, nLeg: .9, fLeg: -.55, dy: 30, dx: -10 };
+      if (t < T) gKF(p, t, [[T, crouch]]);
+      else if (t < T + 3 * g) { const lu = (t - T) % g; Object.assign(p, crouch); gKF(p, lu, [[.1, air, 'o'], [g * .82 - .1, air], [g * .82, land, 'o'], [g, crouch]]); }
+      else gKF(p, t - T - 3 * g, [[0, land], [.55, 'base']]);
+    } else if (A.k === 'glariat') { // 大車輪: 両腕を真横に広げて回り続け、終わると目を回してふらつく
+      const T = .8 * w, S = 2.4;
+      if (t < T) gKF(p, t, [[T * .8, { nArm: -1.6, nElb: .25, fArm: 1.5, fElb: .3, torso: -.15, head: -.1, dx: 10, nLeg: .55, fLeg: -.4, dy: 14 }], [T, { nArm: -1.75, fArm: 1.65 }, 'i']]);
+      else if (t < T + S) { const s = Math.sin(t * 9); Object.assign(p, { nArm: -1.5, nElb: .05, fArm: 1.5, fElb: .05, torso: .1, head: -.1, dx: 0, dy: 8 + Math.abs(s) * 4, nLeg: .3 + s * .45, fLeg: -.2 - s * .45 });
+        const c = Math.cos((t - T) * 2.2 * TAU); p.flipX = (c < 0 ? -1 : 1) * Math.max(.5, Math.abs(c)); }
+      else { gKF(p, t - T - S, [[0, { nArm: -1.3, fArm: 1.2, torso: .1 }], [.3, { nArm: .2, fArm: .1, nElb: .6, fElb: .6, torso: .3, head: .35 }], [.9, 'base']]); if (t < T + S + .8) { p.head += Math.sin(t * 14) * .25; p.torso += Math.sin(t * 7) * .12; p.dx += Math.sin(t * 7) * 8; } }
+    } else if (A.k === 'gavalanche') { // 大崩落: 両拳で胸を叩き、両腕を振り上げて地面を殴り、天に吠える
+      if (t < 1.4) { const s = Math.sin(t * 16); Object.assign(p, { torso: -.15, head: -.3, nArm: 1 + s * .35, nElb: 2.3, fArm: 1 - s * .35, fElb: 2.3, dy: 8, dx: 4, nLeg: .4, fLeg: -.35 }); }
+      else gKF(p, t - 1.4, [[0, { torso: -.15, head: -.3, nArm: 1, nElb: 2.3, fArm: 1, fElb: 2.3, dy: 8, dx: 4, nLeg: .4, fLeg: -.35 }],
+        [.25, { nArm: 3, fArm: 2.9, nElb: .4, fElb: .4, torso: -.35, head: -.5 }], [.4, { nArm: 3.2, fArm: 3.1 }, 'i'],
+        [.48, { nArm: .3, nElb: .05, fArm: .4, fElb: .05, torso: .95, head: .35, nLeg: .95, fLeg: -.6, dy: 30, dx: -16 }, 'o'],
+        [1.0, { torso: .9 }], [1.25, { torso: -.4, head: -.7, nArm: -.85, nElb: 1.1, fArm: -1.05, fElb: 1.1, nLeg: .35, fLeg: -.45, dy: 6, dx: 10 }, 'o'],
+        [3.8, { torso: -.36, head: -.62 }], [4.4, 'base']]);
+      if (t < 1.4 && Math.sin(t * 16) > .9) p.dx += shake(3);
+      if (t > 2.65 && t < 5.2) { p.dx += shake(4); p.head += shake(.05); }
+    } else if (A.k === 'gprism') { // 結晶光輪: 両拳を地面について低く構え、背中の結晶から4本の光線を出し続け、最後に起き上がって弾けさせる
+      gKF(p, t, [[.5, { torso: .9, head: .35, nArm: .4, nElb: .1, fArm: .45, fElb: .1, nLeg: .8, fLeg: -.5, dy: 28 }], [4.95, { torso: .92, dy: 29 }],
+        [5.08, { torso: -.3, head: -.5, nArm: 2.6, nElb: .4, fArm: 2.5, fElb: .4, nLeg: .3, fLeg: -.4, dy: 4, dx: 8 }, 'o'], [5.45, { torso: -.28 }], [5.8, 'base']]);
+      p.glow = t < 1.8 ? t / 1.8 : t < 5.0 ? 1 : Math.max(0, 1 - (t - 5.0) / .5);
+      if (t < 1.8) p.dx += shake(5 * t / 1.8); else if (t < 5) p.dx += shake(2);
+    }
   }
   return p;
 }
@@ -780,6 +861,8 @@ function drawGolemCut(p, m, enr, dead, now) {
     if (enr && !dead) { ctx.shadowColor = '#ff4a2a'; ctx.shadowBlur = 22; }
     glayer(m.broken.crystal ? 'crystal_b' : 'crystal', 'crystal', 0);
     ctx.shadowBlur = 0;
+    if (p.glow > .02) { const [cx, cy] = GJ.crystal, x = (cx - GX0) * GK + 6, y = (cy - GY0) * GK - 10, R = 24 + 34 * p.glow; ctx.save(); ctx.globalCompositeOperation = 'lighter'; // 結晶光線・結晶光輪で背中の結晶が光る
+      const g = ctx.createRadialGradient(x, y, 2, x, y, R); g.addColorStop(0, 'rgba(255,235,255,' + .95 * p.glow + ')'); g.addColorStop(.35, 'rgba(210,120,255,' + .6 * p.glow + ')'); g.addColorStop(1, 'rgba(150,60,255,0)'); ctx.fillStyle = g; ctx.fillRect(x - R, y - R, R * 2, R * 2); ctx.restore(); }
     glayer('body', 'hip', 0);
     glayer(m.broken.head ? 'head_b' : 'head', 'head', -p.head, GHEAD);
     if (!dead) { // 目の光
@@ -790,7 +873,7 @@ function drawGolemCut(p, m, enr, dead, now) {
     glimb('fa', p.fArm, p.fElb);
   });
   glimb('nl', p.nLeg, p.nKnee ?? knee(p.nLeg)); // 手前の脚は胴体より手前
-  lean(() => { glimb('na', p.nArm, p.nElb, m.broken.arm); if (p.rock > .05) heldRock(p); });
+  lean(() => { glimb('na', p.nArm, p.nElb, m.broken.arm || p.noFore); if (p.rock > .05) heldRock(p); });
 }
 // 岩投げで頭の上に持ち上げている岩(手前の手の先に描く)
 function heldRock(p) {
@@ -807,6 +890,14 @@ function heldRock(p) {
   ctx.fillStyle = 'rgba(110,140,60,.6)'; ctx.beginPath(); ctx.ellipse(r * .2, -r * .55, r * .4, r * .15, .2, 0, TAU); ctx.fill(); // 苔
   ctx.restore();
 }
+// ロケット拳で飛んでいく前腕(x,y は拳の位置、an は画面での飛ぶ向き。回さない)
+export function drawGolemFist(x, y, an, t) {
+  const lo = img('assets/golem/g_naL.png'); if (!lo) return; const [lx, ly] = GJ.naL;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(an - Math.PI / 2); if (Math.cos(an) < 0) ctx.scale(-1, 1);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; const fl = 22 + 8 * Math.sin(t * 60), g = ctx.createRadialGradient(0, -48, 1, 0, -48 - fl, 34); g.addColorStop(0, 'rgba(255,230,140,.95)'); g.addColorStop(.5, 'rgba(255,120,30,.6)'); g.addColorStop(1, 'rgba(255,60,0,0)'); ctx.fillStyle = g; ctx.fillRect(-36, -110, 72, 80); ctx.restore(); // 肘から噴き出す火
+  outlined(() => { ctx.translate(0, -45); ctx.drawImage(lo, -lx * GK, -ly * GK, GW, GH); }, -110, -130, 110, 110);
+  ctx.restore();
+}
 export function drawGolem(x, y, m, now) {
   const p = golemPose(m, now), enr = m.enr > 0, dead = m.mode === 'dead';
   const glow = dead ? 0 : enr ? .6 + .3 * Math.sin(now / 120) : .3;
@@ -816,6 +907,7 @@ export function drawGolem(x, y, m, now) {
   ctx.translate(x, y);
   ctx.scale((m.face > 0 ? -1 : 1) * p.flipX, 1);
   ctx.translate(p.dx, p.dy); ctx.rotate(p.rot);
+  if (p.spin) { ctx.translate(0, -95); ctx.rotate(p.spin); ctx.translate(0, 95); } // 岩転がり: 体の真ん中で回る
   if (dead) ctx.globalAlpha = Math.max(0, .9 - Math.max(0, (m.deadT || 0) - .45) * 2.2); // 倒れながら崩れて消え、岩の山が残る
   if (m.hitT > 0) ctx.translate((Math.random() - .5) * 4, 0); // 当たったときの揺れ
   if (img('assets/golem/g_body.png')) {

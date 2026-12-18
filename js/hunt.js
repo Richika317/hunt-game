@@ -11,10 +11,10 @@ import { drawEagle, eagleHitParts, EAGLE_PARTS } from './eagle.js';
 import { drawIceq, iceqHitParts, ICEQ_PARTS } from './iceq.js';
 import { drawTbeast, tbeastHitParts, TBEAST_PARTS } from './tbeast.js';
 import { drawWorm, wormHitParts, WORM_PARTS, wormMouth } from './worm.js';
-import { drawHunter, drawGolem, golemHitParts, GOLEM_PARTS, drawWeapon, drawDragon, dragonHitParts, DRAGON_PARTS, dragonMouth, drawOrc, orcHitParts, ORC_PARTS, drawWolf, wolfHitParts, WOLF_PARTS, drawKnight, knightHitParts, KNIGHT_PARTS } from './sprites.js';
+import { drawHunter, drawGolem, drawGolemFist, golemHitParts, GOLEM_PARTS, drawWeapon, drawDragon, dragonHitParts, DRAGON_PARTS, dragonMouth, drawOrc, orcHitParts, ORC_PARTS, drawWolf, wolfHitParts, WOLF_PARTS, drawKnight, knightHitParts, KNIGHT_PARTS } from './sprites.js';
 // モンスターごとの描き方・当たり判定・部位・呼び名(体の型の仕組み)。新しいモンスターはここに足す
 const MDEF = {
-  golem: { draw: drawGolem, hit: golemHitParts, parts: GOLEM_PARTS, name: 'ゴーレム', r: 52, tailR: [175, 140], ult: { meteor: '必殺 岩石大噴火', cata: '必殺 地脈崩壊' } },
+  golem: { draw: drawGolem, hit: golemHitParts, parts: GOLEM_PARTS, name: 'ゴーレム', r: 52, tailR: [175, 140], ult: { meteor: '必殺 岩石大噴火', cata: '必殺 地脈崩壊', gavalanche: '必殺 大崩落', gprism: '必殺 結晶光輪' } },
   orc: { draw: drawOrc, hit: orcHitParts, parts: ORC_PARTS, name: 'オーク族長', r: 50, tailR: [190, 160], ult: { ospin: '必殺 大旋風', oquake: '必殺 大地砕き' } },
   dknight: { draw: drawDknight, hit: dknightHitParts, parts: DKNIGHT_PARTS, name: '闇の騎士', r: 54, tailR: [200, 170], ult: { dmoon: '必殺 血月落とし', dslay: '必殺 千刃の嵐' } },
   bear: { draw: drawBear, hit: bearHitParts, parts: BEAR_PARTS, name: '氷の巨大熊', r: 85, tailR: [260, 220], ult: { bglacier: '必殺 氷河割り', bblizzard: '必殺 大吹雪' } },
@@ -135,7 +135,7 @@ export function startHunt(o) {
     dmg: Object.fromEntries(Object.keys(MON.parts).filter(k => MON.parts[k].brk).map(k => [k, 0])), broken: Object.fromEntries(Object.keys(MON.parts).filter(k => MON.parts[k].brk).map(k => [k, 0])),
     sb: {}, sthr: Object.fromEntries(Object.entries({ freeze: ICE_MON[MON.id] ? 0 : 2, ...MON.status }).map(([k, v]) => [k, v ? STATUS_THR[v] : 0])), poisonT: 0, poisonD: 0, imm: {}, flCD: 0, drz: 0, slpS: 0 };
   M.max = M.hp; P.hp = P.maxHp;
-  G = { cdmg: {}, proj: [], bolts: [], state: 'play', time: 0, limit: o.quest.limit, quest: o.quest, carts: 0, stones: [], drops: [], dodge: 0, carved: [],
+  G = { cdmg: {}, proj: [], bolts: [], spikes: [], state: 'play', time: 0, limit: o.quest.limit, quest: o.quest, carts: 0, stones: [], drops: [], dodge: 0, carved: [],
     endT: 0, ult: null, sendT: 0, mTarget: null, struck: -1, result: null };
   remotes = new Map(); { const hb = $('hlog'); if (hb) hb.innerHTML = ''; } // 記録は狩りごとに消す
   resetFX(); clearLog();
@@ -153,6 +153,7 @@ function bindNet() {
     net.on('sbolt', m => { if (!net.isHost) skyBolt(m.x, m.y, m.s, 1); });
     net.on('stpop', m => { if (!net.isHost && ST_NAME[m.k]) FX.nums.push({ x: M.x, y: M.y, z: 190, v: ST_NAME[m.k], t: 0, w: 1, c: ST_COL[m.k], big: 1 }); });
     net.on('stones', m => { if (!net.isHost) addStones(m); });
+    net.on('mfx', m => { if (!net.isHost && MFX[m.k]) MFX[m.k](m.d || {}); });
     net.on('rockbreak', m => { if (!net.isHost) breakRock(m.id); });
     net.on('cbreak', m => { if (!net.isHost) breakCrystal(m.i | 0); });
     net.on('say', m => { if (!net.isHost) { const t = String(m.msg).slice(0, 60); hlog(t); if (/破壊/.test(t)) sfx('break'); if (/激突/.test(t)) sfx('crash'); } });
@@ -868,7 +869,7 @@ function contribList() {
   return Object.entries(G.cdmg).map(([id, d]) => ({ n: nm(id), p: Math.round(d / sum * 100), d: Math.round(d) })).sort((a, b) => b.d - a.d);
 }
 function matk(k) { M.mode = 'atk'; M.atk = { k, t: 0, done: 0 }; M.atkId++; monSound(k); }
-const ULT_NAME = { meteor: 1, cata: 1, dsky: 1, dnova: 1, ospin: 1, oquake: 1, wmoon: 1, weclipse: 1, kdark: 1, kfall: 1, skdoom: 1, skjudge: 1, pnest: 1, prain: 1, mquake: 1, mstorm: 1, dmoon: 1, dslay: 1, bglacier: 1, bblizzard: 1, estorm: 1, ezenith: 1, qzero: 1, qprison: 1, tthunder: 1, tcage: 1 }; // 必殺技(名前はモンスターごと: MD().ult)
+const ULT_NAME = { meteor: 1, cata: 1, gavalanche: 1, gprism: 1, dsky: 1, dnova: 1, ospin: 1, oquake: 1, wmoon: 1, weclipse: 1, kdark: 1, kfall: 1, skdoom: 1, skjudge: 1, pnest: 1, prain: 1, mquake: 1, mstorm: 1, dmoon: 1, dslay: 1, bglacier: 1, bblizzard: 1, estorm: 1, ezenith: 1, qzero: 1, qprison: 1, tthunder: 1, tcage: 1 }; // 必殺技(名前はモンスターごと: MD().ult)
 // 攻撃の始まりの声(ホストもほかの人も鳴らす)
 // 必殺技は名前を出さず、声と赤い範囲で知らせる
 function monSound(k) { if (ULT_NAME[k]) { sfx(MON.id === 'wolf' ? 'howl' : 'enrage'); return; } if (k === 'roar' && MON.id === 'wolf') sfx('howl'); else if (k === 'roar') { if (M.enr > 27) sfx('enrage'); } else if (k !== 'jab') sfx('grunt'); }
@@ -1042,6 +1043,10 @@ function checkStrike0(m) {
   else if (m.kind === 'freeze') { if (d < m.r && P.hp > 0 && P.inv <= 0) { hurt(14, 0, m.x, m.y); const pa = P.act; if (P.hp > 0 && !(pa && (pa.k === 'roll' || pa.k === 'dead' || pa.ult || pa.k === 'ult' || superArmor(pa)))) { P.act = { k: 'ears', t: 0, dur: 3, st: 'frz' }; P.buf = null; say('凍りついた!(3秒動けない)'); } } } // 凍結: 少しの間動けない
   else if (m.kind === 'zero') { if (!(m.sp || []).some(q => Math.hypot(px - q.x, py - q.y) < m.r)) hurt(75, 300, M.x, M.y); } // 絶対零度: 雪の結晶の印の上だけ無事
   else if (m.kind === 'gas') { if (d < m.r) { hurt(3, 0, m.x, m.y, 1); P.pz = Math.max(P.pz || 0, 4); } } // 毒の霧(浴びている間少しずつ)
+  // 2.06〜: どのモンスターでも使える当たり(dm=ダメージ、kb=吹き飛ばし)。hit=円、seg=線(x,y→x2,y2、太さ r)、cone=扇(向き a、半分の開き arc)
+  else if (m.kind === 'hit') { if (d < m.r) hurt(m.dm || 30, m.kb ?? 380, m.x, m.y); }
+  else if (m.kind === 'seg') { const vx = m.x2 - m.x, vy = m.y2 - m.y, L2 = vx * vx + vy * vy || 1, u = cl(((px - m.x) * vx + (py - m.y) * vy) / L2, 0, 1); if (Math.hypot(px - m.x - vx * u, py - m.y - vy * u) < m.r) hurt(m.dm || 30, m.kb ?? 380, m.x + vx * u, m.y + vy * u); }
+  else if (m.kind === 'cone') { const da = Math.abs(ad(Math.atan2(py - m.y, px - m.x), m.a)); if (d < m.r && da < (m.arc || .6)) hurt(m.dm || 30, m.kb ?? 380, m.x, m.y); }
   else if (m.kind === 'ring') { if (Math.abs(d - m.r) < 70) hurt(40, 420, m.x, m.y); }
   else if (m.kind === 'roar') { sfx('roar'); const pa = P.act; if (d < 430 * AR && P.hp > 0 && P.inv <= 0) {
       // 咆哮もジャストできる: 波紋が縁に届く瞬間に回避・ガード・カウンター
@@ -1255,15 +1260,138 @@ function choose(d, toP) {
   if (MON.id === 'eagle') return chooseEagle(d, toP);
   if (MON.id === 'iceq') return chooseIceq(d, toP);
   if (MON.id === 'tbeast') return chooseTbeast(d, toP);
-  const r = Math.random(), fac = Math.abs(ad(toP, M.a)) < .7;
-  // 必殺技: 怒っていて体力が減ってきたら(45秒に1回まで。体力半分を切った最初は必ず)
+  return chooseGolem(d, toP);
+}
+// ---------- ゴーレム(2.06: 技を2倍、上級は3倍+必殺を2つ追加) ----------
+// 上級クエストかどうか(クエスト名の【上級】。questHp と同じ見分け方)
+const HARD = () => /【上級】/.test(G.quest && G.quest.name || '');
+// 重みつきで1つ選ぶ(同じ技を2回続けにくくする)
+function pickW(list) { const ls = list.filter(e => e[1] > 0).map(e => [e[0], e[0] === M.lastK ? e[1] * .35 : e[1]]), sum = ls.reduce((a, e) => a + e[1], 0); let x = Math.random() * sum; for (const e of ls) if ((x -= e[1]) < 0) return e[0]; return ls[0] ? ls[0][0] : null; }
+function mPick(list) { const k = pickW(list); if (!k || k === 'move') { M.mode = 'move'; M.t = 1.1; return; } M.lastK = k; matk(k); }
+function chooseGolem(d, toP) {
+  const r = Math.random(), fac = Math.abs(ad(toP, M.a)) < .7, hard = HARD() ? 1 : 0;
+  // 必殺技: 怒っていて体力が減ってきたら(45秒に1回まで。体力半分を切った最初は必ず)。上級は4つから
   if (M.enr > 0 && M.hp < M.max * .7 && G.time - (M.ultT ?? -99) > 45 && (M.hp < M.max * .5 && !M.ultDone || Math.random() < .25)) {
-    M.ultT = G.time; M.ultDone = 1; matk(Math.random() < .5 ? 'meteor' : 'cata'); return;
+    M.ultT = G.time; M.ultDone = 1; const u = hard ? ['meteor', 'cata', 'gavalanche', 'gprism'] : ['meteor', 'cata']; matk(u[Math.floor(Math.random() * u.length)]); return;
   }
   if (d < 140 && M.enr > 0 && r < .3) { matk('jab'); return; } // 素早い攻撃(予告なし)
-  if (d > 420) { if (r < .45) matk('rush'); else if (r < .75) matk('stone'); else { M.mode = 'move'; M.t = 1.8; } }
-  else if (d < 170) { if (!fac && r < .6 || r < .3) matk('tail'); else if (r < .75) matk('bite'); else matk(r < .88 ? 'stone' : 'rush'); }
-  else { if (r < .4) { M.mode = 'move'; M.t = 1.1; } else if (r < .65) matk('rush'); else if (r < .85) matk('stone'); else matk('bite'); }
+  if (d > 420) mPick([['rush', 3], ['stone', 2.5], ['move', 2], ['gpillar', 2.5], ['groll', 2.5], ['grocket', 2.5 * hard], ['ghop', 2.5 * hard], ['gbeam', 1.5 * hard]]);
+  else if (d < 170) mPick([['tail', fac ? 2 : 5], ['bite', 3], ['stone', 1], ['rush', 1], ['gclap', 3], ['gstomp', 2.5], ['gscoop', 2], ['ghammer', 3 * hard], ['glariat', 2.5 * hard], ['gbeam', 1 * hard]]);
+  else mPick([['move', 2.5], ['rush', 1.6], ['stone', 1.4], ['bite', 1], ['gstomp', 2], ['gpillar', 1.6], ['groll', 1.6], ['gscoop', 1.4], ['grocket', 2 * hard], ['gbeam', 2 * hard], ['ghop', 1.6 * hard], ['glariat', 1.4 * hard]]);
+}
+// 見た目だけのエフェクトを仲間の画面にも出す(ホストが出して 'mfx' で配る)
+const MFX = {
+  spike: d => { G.spikes.push({ x: d.x, y: d.y, t: 0, l: 1.1, w: d.w || 150 }); impact(d.x, d.y, .9); sfx('break'); }, // 地面から突き出る岩の柱
+  crack: d => { const n = 7; for (let i = 0; i <= n; i++) { const u = i / n; fxs('crack', d.x + (d.x2 - d.x) * u, d.y + (d.y2 - d.y) * u, 0, 120, 1.3, { g: 1, add: 0, hold: .55, alpha: .9, rot: Math.random() * TAU }); if (i % 2) fxs('dust2', d.x + (d.x2 - d.x) * u, d.y + (d.y2 - d.y) * u, 20, 120, .7, { add: 0, grow: .5, hold: .2, alpha: .7 }); } },
+  scoop: d => { for (let i = 0; i < 12; i++) { const a = d.a + (Math.random() - .5) * 1.0, v = 500 + Math.random() * 380; fxs(i % 3 ? 'r:frag2' : 'r:frag1', d.x, d.y, 60, 30 + Math.random() * 26, .6, { vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 120, hold: .4 }); } for (let i = 0; i < 4; i++) fxs(i % 2 ? 'dust1' : 'dust2', d.x + Math.cos(d.a) * (90 + i * 80), d.y + Math.sin(d.a) * (90 + i * 80), 30, 150 + i * 30, .8, { add: 0, grow: .5, hold: .25, alpha: .75 }); },
+};
+function mfx(k, d) { MFX[k](d); if (net && net.isHost) net.broadcast({ t: 'mfx', k, d }); }
+// ロケット拳の拳の位置(0 = 腕に付いている、1 = いちばん遠く)。ホストも仲間も攻撃の時刻から同じ計算
+const G_ROCKET = { T: .9, L: 880 };
+function rocketU(t, w) { const T = G_ROCKET.T * w; return t < T ? 0 : t < T + .3 ? 1 - Math.pow(1 - (t - T) / .3, 2) : t < T + .6 ? 1 : t < T + 1.0 ? 1 - Math.pow((t - T - .6) / .4, 2) : 0; }
+// 結晶光線の向き(前を中心に左から右へ払う)と結晶光輪の回り方
+const beamA = (t, w) => M.a - 1.0 + 2.0 * cl((t - 1.1 * w) / 1.1, 0, 1);
+const prismA = (t, i) => M.a + i * Math.PI / 2 + Math.max(0, t - 1.8) * 1.0;
+function golemStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
+  const k = A.k, t = A.t, front = r => ({ x: M.x + Math.cos(M.a) * r, y: M.y + Math.sin(M.a) * r }), clX = x => cl(x, 90, W - 90), clY = y => cl(y, 90, H - 90);
+  if (k === 'gclap') { // 挟み潰し: 両腕を高く広げ、目の前で叩き合わせる
+    const T = .75 * w;
+    if (t < T * .7) turn(toP, 3 * f);
+    else if (t >= T && !A.done) { A.done = 1; const p = front(150); strike('hit', p.x, p.y, 80 * AR, 0, { dm: 34, kb: 400 }); FX.shake = 10; sfx('heavy'); fxs('debris', p.x, p.y, 90, 170, .45, { add: 0, grow: .8, hold: .3 }); FX.rings.push({ x: p.x, y: p.y, t: 0, R: 140, l: .35, c: '#e8d8b0', w: 6 }); }
+    if (t > T + .75) endA(); return true;
+  }
+  if (k === 'gstomp') { // 地割れ踏み: 片足を高く上げて踏み鳴らすと、前へ3本の地割れが走る
+    const T = .9 * w;
+    if (t < T * .6) turn(toP, 2.4 * f);
+    if (t >= T && !A.st) { A.st = 1; impact(M.x + Math.cos(M.a) * 30, M.y + Math.sin(M.a) * 30, 1.2); FX.shake = 12; sfx('crash'); }
+    if (t >= T + .3 && !A.done) { A.done = 1; for (const o of [-.45, 0, .45]) { const a = M.a + o, x1 = M.x + Math.cos(a) * 60, y1 = M.y + Math.sin(a) * 60, x2 = M.x + Math.cos(a) * 580, y2 = M.y + Math.sin(a) * 580; strike('seg', x1, y1, 40 * AR, 0, { x2, y2, dm: 30, kb: 360 }); mfx('crack', { x: x1, y: y1, x2, y2 }); } FX.shake = 10; sfx('break'); }
+    if (t > T + 1.0) endA(); return true;
+  }
+  if (k === 'gpillar') { // 岩柱: 両拳を地面に突き立て、相手の足元から岩の柱を3回突き上げる
+    const T = .7 * w;
+    if (t < T) turn(toP, 2.5 * f);
+    else { const i = Math.min(2, Math.floor((t - T) / .7)); // 印をつけて .6秒後に突き上がる(次の印は .7秒ごと)
+      if (A.i !== i) { A.i = i; A.lx = clX(tx); A.ly = clY(ty); A.hit = 0; if (!i) { impact(front(70).x, front(70).y, 1); FX.shake = 8; sfx('heavy'); } }
+      if (!A.hit && t >= T + i * .7 + .6) { A.hit = 1; strike('hit', A.lx, A.ly, 75 * AR, 0, { dm: 32, kb: 440 }); mfx('spike', { x: A.lx, y: A.ly, w: 170 }); FX.shake = 9; }
+      if (t > T + 2 * .7 + .6 + .5) endA(); }
+    return true;
+  }
+  if (k === 'groll') { // 岩転がり: 体を丸めて岩の玉になり、追いかけながら転がる(壁ではね返る)
+    const T = .8 * w, R = 1.7;
+    if (t < T) turn(toP, 3 * f);
+    else if (t < T + R) { turn(toP, 1.1); fwd(540 * (M.limp ? .8 : 1));
+      if (M.x < 110 || M.x > W - 110) { M.a = Math.PI - M.a; M.x = cl(M.x, 111, W - 111); FX.shake = 8; sfx('crash'); }
+      if (M.y < 110 || M.y > H - 110) { M.a = -M.a; M.y = cl(M.y, 111, H - 111); FX.shake = 8; sfx('crash'); }
+      const hr = rocks.find(o => Math.hypot(o.x - M.x, o.y - M.y) < o.r + M.r * .8); if (hr) { breakRock(hr.id); if (net && net.isHost) net.broadcast({ t: 'rockbreak', id: hr.id }); } // 岩場はひいて砕く
+      if (t - (A.lh || 0) > .1) { A.lh = t; strike('hit', M.x, M.y, 70 * AR, 0, { dm: 34, kb: 480 }); if (Math.random() < .3) fxs('dust2', M.x - Math.cos(M.a) * 60, M.y - Math.sin(M.a) * 60, 6, 80, .45, { add: 0, grow: .4, hold: .15, alpha: .45 }); } }
+    else if (t < T + R + .3) fwd(200 * (T + R + .3 - t)); else if (t > T + R + .75) endA();
+    return true;
+  }
+  if (k === 'gscoop') { // 土砂浴びせ: 地面に腕を突っ込み、前へ土砂と石をすくい上げて浴びせる
+    const T = .85 * w;
+    if (t < T * .7) turn(toP, 2.6 * f);
+    if (t >= T + .05 && !A.done) { A.done = 1; strike('cone', M.x, M.y, 240 * AR, M.a, { arc: .5, dm: 28, kb: 320 }); mfx('scoop', { x: M.x + Math.cos(M.a) * 70, y: M.y + Math.sin(M.a) * 70, a: M.a }); FX.shake = 8; sfx('bigswing'); sfx('stone'); }
+    if (t > T + .85) endA(); return true;
+  }
+  // ---- ここから上級だけの技 ----
+  if (k === 'grocket') { // ロケット拳: 拳を引き絞り、前腕ごと撃ち出して、まっすぐ戻ってくる
+    const T = G_ROCKET.T * w, sx = r => M.x + Math.cos(M.a) * r, sy = r => M.y + Math.sin(M.a) * r;
+    if (t < T * .75) turn(toP, 2.8 * f);
+    if (t >= T && !A.fire) { A.fire = 1; sfx('bigswing'); sfx('cast'); FX.shake = 8; }
+    if (t >= T + .15 && !A.done) { A.done = 1; strike('seg', sx(60), sy(60), 50 * AR, 0, { x2: sx(60 + G_ROCKET.L), y2: sy(60 + G_ROCKET.L), dm: 38, kb: 480 }); }
+    if (t >= T + .3 && !A.far) { A.far = 1; const p = front(60 + G_ROCKET.L); impact(p.x, p.y, .7); }
+    if (t >= T + .8 && !A.back) { A.back = 1; strike('seg', sx(60), sy(60), 50 * AR, 0, { x2: sx(60 + G_ROCKET.L), y2: sy(60 + G_ROCKET.L), dm: 30, kb: 360 }); sfx('swing'); }
+    if (t >= T + 1.0 && !A.cat) { A.cat = 1; sfx('heavy'); }
+    if (t > T + 1.45) endA(); return true;
+  }
+  if (k === 'ghammer') { // 三連鉄槌: 左右の拳を交互に振り下ろしながら、3回前へ踏み込む
+    const T = .7 * w, g = .5, i = t < T ? 0 : Math.min(2, Math.floor((t - T + .05) / g));
+    const hitAt = T + i * g;
+    if (t < hitAt - .18) turn(toP, 2.6 * f);
+    if (t >= hitAt - .12 && t < hitAt) fwd(560);
+    if ((A.n || 0) <= i && t >= hitAt) { A.n = i + 1; const p = front(150); strike('hit', p.x, p.y, 80 * AR, 0, { dm: 30, kb: 380 }); impact(p.x, p.y, 1.1 + i * .2); FX.shake = 9 + i * 3; sfx('heavy'); sfx('crash'); }
+    if (t > T + 2 * g + .75) endA(); return true;
+  }
+  if (k === 'gbeam') { // 結晶光線: 前かがみになって背中の結晶を光らせ、光線で前を左から右へ払う
+    const T = 1.1 * w;
+    if (t < T * .6) turn(toP, 2.4 * f);
+    if (t < T && Math.random() < .6) { const a = Math.random() * TAU; FX.p.push({ x: M.x + Math.cos(a) * 120, y: M.y + Math.sin(a) * 60, z: 150, vx: -Math.cos(a) * 150, vy: -Math.sin(a) * 80, vz: 0, t: 0, l: .5, c: '#e0a8ff' }); }
+    if (t >= T && t < T + 1.1) { if (!A.snd) { A.snd = 1; sfx('thunder'); sfx('cast'); } if (t - (A.lh || 0) > .06) { A.lh = t; const a = beamA(t, w); strike('seg', M.x, M.y, 34 * AR, 0, { x2: M.x + Math.cos(a) * 820, y2: M.y + Math.sin(a) * 820, dm: 30, kb: 380 }); crystalHit(60, M.x + Math.cos(a) * 500, M.y + Math.sin(a) * 500); } }
+    if (t > T + 1.1 + .6) endA(); return true;
+  }
+  if (k === 'ghop') { // 跳ね回り: 丸い体で3回跳ねて追いかけ、着地ごとに地面を揺らす
+    const T = .5 * w, g = .62;
+    if (t < T) { turn(toP, 3 * f); return true; }
+    const i = Math.min(2, Math.floor((t - T) / g)), u = cl((t - T - i * g) / g, 0, 1);
+    if (A.i !== i) { A.i = i; A.ox = M.x; A.oy = M.y; const dd = Math.hypot(tx - M.x, ty - M.y), s = Math.min(1, 400 / Math.max(1, dd)); A.lx = clX(M.x + (tx - M.x) * s); A.ly = clY(M.y + (ty - M.y) * s); A.hit = 0; M.a = Math.atan2(A.ly - M.y, A.lx - M.x); sfx('swing'); }
+    const e = u < .82 ? u / .82 : 1; M.x = A.ox + (A.lx - A.ox) * e; M.y = A.oy + (A.ly - A.oy) * e; M.jz = u < .82 ? Math.sin(Math.PI * u / .82) * 200 : 0; M.air = M.jz > 120 ? 1 : 0;
+    if (!A.hit && u >= .82) { A.hit = 1; M.jz = 0; M.air = 0; strike('hit', A.lx, A.ly, 90 * AR, 0, { dm: 32, kb: 440 }); impact(A.lx, A.ly, 1.3); FX.shake = 12; sfx('crash'); }
+    if (t > T + 3 * g + .55) { M.jz = 0; M.air = 0; endA(); } return true;
+  }
+  if (k === 'glariat') { // 大車輪: 両腕を広げたまま回り続け、追いかけてくる(最後は目を回してふらつく)
+    const T = .8 * w, S = 2.4, R = MD().tailR[M.broken.arm ? 1 : 0] * AR * .75;
+    if (t < T) turn(toP, 3 * f);
+    else if (t < T + S) { const ta = Math.atan2(ty - M.y, tx - M.x); A.mv = (A.mv ?? M.a) + cl(ad(ta, A.mv ?? M.a), -1.4 * dt, 1.4 * dt); M.x += Math.cos(A.mv) * 165 * dt; M.y += Math.sin(A.mv) * 165 * dt; M.legT += dt * 4; M.moving = true;
+      if ((A.n || 0) <= Math.floor((t - T) / .3)) { A.n = Math.floor((t - T) / .3) + 1; strike('hit', M.x, M.y, R, 0, { dm: 26, kb: 400 }); sfx('swing'); if (A.n % 2) fxs('dust1', M.x, M.y, 10, R * 1.4, .5, { add: 0, grow: .4, hold: .2, alpha: .55 }); } }
+    else if (t > T + S + .9) endA();
+    return true;
+  }
+  // ---- 上級の必殺技 ----
+  if (k === 'gavalanche') { // 大崩落: 胸を叩いて吠え、地面を殴ると、周りの崖から岩が輪になって崩れ落ちてくる(輪ごとにすき間がある)
+    if (t >= 1.8 && !A.done) { A.done = 1; strike('hit', M.x, M.y, 150 * AR, 0, { dm: 40, kb: 460 }); impact(M.x, M.y, 2.2); FX.shake = 18; FX.rings.push({ x: M.x, y: M.y, t: 0 }); sfx('explode');
+      const list = []; for (let i = 0; i < 4; i++) { const R = 260 + i * 230, n = 10 + i * 4, gap = Math.random() * TAU;
+        for (let j = 0; j < n; j++) { const a = gap + (j + .5) / n * TAU; if (j < 2) continue; /* 2つ分のすき間が逃げ道 */ const x = clX(M.x + Math.cos(a) * R), y = clY(M.y + Math.sin(a) * R); list.push({ x, y, sx: x, sy: y - 1, d: .3 + i * .7 + (j % 2) * .08 }); } }
+      const m = { list, sx: M.x, sy: M.y }; addStones(m); if (net && net.isHost) net.broadcast({ t: 'stones', ...m }); }
+    if (t > 1.8 + 3 * .7 + 1.9) endA(); return true;
+  }
+  if (k === 'gprism') { // 結晶光輪: 両拳を地面について結晶に力をため、4本の光線を出したまま、ゆっくり一回りさせる
+    if (t < 1.8) { if (Math.random() < .8) { const a = Math.random() * TAU; FX.p.push({ x: M.x + Math.cos(a) * 200, y: M.y + Math.sin(a) * 110, z: 150, vx: -Math.cos(a) * 260, vy: -Math.sin(a) * 140, vz: 0, t: 0, l: .6, c: '#e0a8ff' }); } }
+    else if (t < 5.0) { if (!A.snd) { A.snd = 1; sfx('thunder'); sfx('explode'); FX.shake = 14; FX.flash = .25; }
+      if (t - (A.lh || 0) > .07) { A.lh = t; for (let i = 0; i < 4; i++) { const a = prismA(t, i); strike('seg', M.x, M.y, 36 * AR, 0, { x2: M.x + Math.cos(a) * 900, y2: M.y + Math.sin(a) * 900, dm: 34, kb: 420 }); } } }
+    else if (!A.done) { A.done = 1; strike('hit', M.x, M.y, 170 * AR, 0, { dm: 40, kb: 460 }); fxs('explode', M.x, M.y, 60, 420, .7, { pop: 1, add: 0, hold: .4 }); FX.shake = 18; sfx('explode'); }
+    if (t > 5.8) endA(); return true;
+  }
+  return false;
 }
 // オーク族長の攻撃の選び方: 近くは振り下ろし・なぎ払い・三連打ち、中くらいは肩当て突進と跳躍叩きつけ、遠くは跳躍で一気に迫る。後ろは向き直る
 function chooseOrc(d, toP) {
@@ -2051,6 +2179,7 @@ function upM(dt) {
     else if (MON.id === 'spider' && spiderStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 毒の大蜘蛛だけの技 */ }
     else if (MON.id === 'skel' && skelStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 骸骨王だけの技 */ }
     else if (MON.id === 'wolf' && wolfStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 影狼だけの技 */ }
+    else if (MON.id === 'golem' && golemStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* ゴーレムの新しい技(2.06) */ }
     else if (A.k === 'bite') {
       const t0 = .6 * w;
       if (A.t < t0) turn(toP, 3 * f);
@@ -2227,6 +2356,7 @@ export function stepHunt(dt) {
   tagFX('foe');
   stepProj(dt);
   for (const b of G.bolts) b.t += dt; G.bolts = G.bolts.filter(b => b.t < .35);
+  for (const k of G.spikes) k.t += dt; G.spikes = G.spikes.filter(k => k.t < k.l);
   for (const d of G.drops) if (!d.got && P.hp > 0 && P.zone !== 'camp' && Math.hypot(P.x - d.x, P.y - d.y) < 45) { d.got = 1; G.carved.push(d.item); hlog('回収: ' + d.item, d.item); burst(d.x, d.y, 10, 12, '#ffd35a', 90); }
   tagFX('me');
   stepFX(dt);
@@ -2345,6 +2475,19 @@ function drawTelegraph(now) {
   else if (A.k === 'claw' && t < .8 * w) tele(ovl(M.x + c * 160, M.y + s * 160, 130 * AR), t / (.8 * w));
   else if (A.k === 'breath' && t < .9 * w + 1.4) { rot(A.a0 ?? M.a); tele(sect(30, 470 * 1.5, -1.35, 1.35), t / (.9 * w)); }
   else if (A.k === 'cata' && t < 2.6) tele(ovl(M.x, M.y, 420 * AR), t / 2.6, .3);
+  // ゴーレム(2.06〜)
+  else if (A.k === 'gclap' && t < .75 * w) tele(ovl(M.x + c * 150, M.y + s * 150, 80 * AR), t / (.75 * w));
+  else if (A.k === 'gstomp' && t < .9 * w + .3) { for (const o of [-.45, 0, .45]) { const a = M.a + o; tele(segPath(M.x + Math.cos(a) * 60, M.y + Math.sin(a) * 60, M.x + Math.cos(a) * 580, M.y + Math.sin(a) * 580, 40 * AR), t / (.9 * w + .3)); } }
+  else if (A.k === 'gpillar' && A.lx != null && t >= .7 * w) { const i = Math.min(2, Math.floor((t - .7 * w) / .7)), u = (t - .7 * w - i * .7) / .6; if (u < 1) tele(ovl(A.lx, A.ly, 75 * AR), u); }
+  else if (A.k === 'groll') { if (t < .8 * w) { rot(M.a); tele(k => ctx.rect(30, -70 * AR, 720 * k, 140 * AR), t / (.8 * w)); } else if (t < .8 * w + 1.7) tele(ovl(M.x, M.y, 70 * AR), 1, .22); }
+  else if (A.k === 'gscoop' && t < .85 * w + .05) { rot(M.a); tele(sect(0, 240 * AR, -.5, .5), t / (.85 * w + .05)); }
+  else if (A.k === 'grocket') { const T = G_ROCKET.T * w; if (t < T + .15) { rot(M.a); tele(k => ctx.rect(60, -50 * AR, G_ROCKET.L * k, 100 * AR), t / (T + .15)); } else if (t > T + .5 && t < T + .8) { rot(M.a); tele(k => ctx.rect(60, -50 * AR, G_ROCKET.L * k, 100 * AR), (t - T - .5) / .3, .3); } }
+  else if (A.k === 'ghammer') { const T = .7 * w, i = t < T ? 0 : Math.min(2, Math.floor((t - T + .05) / .5)), at = T + i * .5, st = i ? at - .45 : 0; if (t < at) tele(ovl(M.x + c * 150, M.y + s * 150, 80 * AR), (t - st) / (at - st)); }
+  else if (A.k === 'gbeam' && t < 1.1 * w) { rot(M.a); tele(sect(60, 820, -1.05, 1.05), t / (1.1 * w), .3); }
+  else if (A.k === 'ghop' && A.lx != null && t >= .5 * w) { const u = ((t - .5 * w) % .62) / (.62 * .82); if (t < .5 * w + 3 * .62 && u < 1) tele(ovl(A.lx, A.ly, 90 * AR), u); }
+  else if (A.k === 'glariat') { const T = .8 * w, R = MD().tailR[M.broken.arm ? 1 : 0] * AR * .75; if (t < T) tele(ovl(M.x, M.y, R), t / T); else if (t < T + 2.4) tele(ovl(M.x, M.y, R), ((t - T) % .3) / .3, .22); }
+  else if (A.k === 'gavalanche' && t < 1.8) tele(ovl(M.x, M.y, 150 * AR), t / 1.8, .3);
+  else if (A.k === 'gprism' && t < 5.0) { for (let i = 0; i < 4; i++) { if (t < 1.8) { const a = prismA(1.8, i); tele(segPath(M.x, M.y, M.x + Math.cos(a) * 900, M.y + Math.sin(a) * 900, 36 * AR), t / 1.8, .3); } else { const a = prismA(t + .35, i); tele(segPath(M.x, M.y, M.x + Math.cos(a) * 900, M.y + Math.sin(a) * 900, 36 * AR), .99, .15); } } }
   // オーク族長
   else if (A.k === 'oslam' && t < 1.15 * w) tele(ovl(M.x + c * 140, M.y + s * 140, 110 * AR), t / (1.15 * w));
   else if (A.k === 'osweep' && t < 1.0 * w) { rot(M.a); tele(sect(0, 200 * AR, -1.35, 1.35), t / (1.0 * w)); }
@@ -2483,6 +2626,16 @@ export function drawHunt() {
     if (s.fire) { list.push({ y, d: () => { const z = s.low ? 60 * (1 - p) + 20 * Math.sin(p * Math.PI) : Math.sin(p * Math.PI) * 220 + 60 * (1 - p), vy = (Math.cos(p * Math.PI) * 220 * Math.PI) / s.land, vx = (s.x - s.sx) / s.land, vyy = (s.y - s.sy) / s.land * YS; if (s.venom) spr('orb_p', x, y * YS - z, 62, { add: 0, tint: '#9aff3a' }); else if (s.orb) spr('orb_p', x, y * YS - z, 70, { add: 1 }); else spr('fireball', x, y * YS - z, 110, { rot: Math.atan2(vyy, vx), ax: .82, add: 1 }); } }); continue; } // 紫の魂の玉(骸骨王)は丸いので向きなし // 火の玉(向きは飛ぶ方向で固定。くるくる回さない: 持ち主の希望)
     list.push({ y, d: () => { const z = Math.sin(p * Math.PI) * 220 + 20 * (1 - p), r = 14 + Math.sin(p * Math.PI) * 6; if (rockAt(s.big ? 'fall1' : 'fall2', x, y * YS - z, 64 + r, 0)) return; /* 投げる岩も回さない */ ctx.fillStyle = '#8a7d68'; ctx.strokeStyle = '#3c342b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y * YS - z, r, 0, TAU); ctx.fill(); ctx.stroke(); } });
   }
+  for (const k of G.spikes) list.push({ y: k.y, d: () => { // 地面から突き出る岩の柱(持ち主の岩の絵を伸ばして使う)
+    const u = k.t / k.l, h = u < .12 ? u / .12 : u < .7 ? 1 : 1 - (u - .7) / .3, im = rockImg('crag3'); if (!im) return;
+    const w = k.w * .75, hh = w * im.height / im.width * 2.8 * h; ctx.save(); ctx.globalAlpha *= u > .7 ? 1 - (u - .7) / .3 : 1; ctx.drawImage(im, k.x - w / 2, k.y * YS + 10 - hh, w, hh); ctx.restore(); } });
+  if (MON.id === 'golem' && M.atk && M.mode === 'atk') { const A = M.atk, w = M.enr > 0 ? .72 : 1;
+    if (A.k === 'grocket') { const u = rocketU(A.t, w); if (u > 0) { const r = 60 + G_ROCKET.L * u, x = M.x + Math.cos(M.a) * r, y = M.y + Math.sin(M.a) * r; // 飛んでいく前腕(回さない。向きは飛ぶ方向で固定)
+      list.push({ y, d: () => { ctx.fillStyle = 'rgba(0,0,0,.22)'; ell(x, y * YS, 40, 12); setEdge(settings.edge.foe); drawGolemFist(x, y * YS - 95, Math.atan2(Math.sin(M.a) * YS, Math.cos(M.a)), A.t); } }); } }
+    const beams = A.k === 'gbeam' && A.t >= 1.1 * w && A.t < 1.1 * w + 1.1 ? [beamA(A.t, w)] : A.k === 'gprism' && A.t >= 1.8 && A.t < 5.0 ? [0, 1, 2, 3].map(i => prismA(A.t, i)) : null;
+    if (beams) list.push({ y: M.y + 1, d: () => { for (const a of beams) { const L = A.k === 'gprism' ? 900 : 820, ex = M.x + Math.cos(a) * L, ey = (M.y + Math.sin(a) * L) * YS, ox = M.x, oy = M.y * YS - 130, an = Math.atan2(ey - oy, ex - ox), Ls = Math.hypot(ex - ox, ey - oy), fl = .85 + .15 * Math.sin(now / 30); // 結晶の光線: 背中の結晶から斜めに地面へ(杖の雷光の絵を紫にして使う)
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(210,140,255,.22)'; ctx.lineWidth = 34 * AR * YS; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(M.x + Math.cos(a) * 60, (M.y + Math.sin(a) * 60) * YS); ctx.lineTo(ex, ey); ctx.stroke(); ctx.restore(); // 地面の焼け跡(当たる所)
+      spr('mg_bolt', ox, oy, Ls, { rot: an, ax: 0, h: 70 * fl, tint: '#d28cff', add: 1, a: .9 }); spr('mg_bolt', ox, oy, Ls, { rot: an, ax: 0, h: 24, add: 1, a: .75 }); } } }); }
   for (const p of G.proj) list.push({ y: p.y, d: () => {
     const y = p.y * YS - (p.z ?? 40);
     if (p.k === 'spear') { // 投げた槍は武器の絵をそのまま使う(穂先が飛ぶ向き)
@@ -2693,12 +2846,14 @@ export const pouchNow = () => P && { ...P.pouch, 'ポーション': P.pot, 'ハ�
 export const debugP = () => P && { pot: P.pot, potG: P.potG, act: P.act && P.act.k, wt: P.wt };
 export const debugSetGauge = () => { if (P) P.gauge = 100; };
 export const debugAtk = k => { M.seen = 1; M.enr = 1; matk(k); };
+export const debugAI = () => { M.t = 0; M.mode = 'idle'; M.enr = 30; M.hp = M.max * .45; M.ultT = -99; }; // 確認用: すぐに技を選ばせる(激昂・体力半分)
+export const debugK = () => M.atk ? M.atk.k : '';
 // テスト用: モンスターの正面に立たせ、モンスターを少しの間止める
-export const debugStage = (d = 190) => { if (!P || !M) return; P.zone = 'field'; P.x = M.x - d; P.y = M.y; P.a = 0; P.face = 1; P.act = null; M.mode = 'idle'; M.t = 99; M.atk = null; M.seen = 1; };
+export const debugStage = (d = 190) => { if (!P || !M) return; P.zone = 'field'; P.x = M.x - d; P.y = M.y; P.a = 0; P.face = 1; P.act = null; M.mode = 'idle'; M.t = 99; M.atk = null; M.seen = 1; M.a = Math.PI; M.face = -1; M.x = 1400; M.y = 800; P.x = M.x - d; P.y = M.y; };
 export const debugBot = () => P && M && { px: P.x, py: P.y, mx: M.x, my: M.y, atk: M.atk && M.atk.k, at: M.atk && M.atk.t, act: P.act && P.act.k, hp: M.hp, ph: P.hp };
 // 確認用(スキルのテスト): 狩りの中身をそのまま渡す
 export const debugLive = () => ({ P, M, G, act, hurt, hitPart, justOK, finish, startRevive, wideHeal, ultStart, setNet: n => { net = n; } });
-export const debugFill = () => { if (P) { P.mp = 100; P.stock = 5; P.spOut = 0; G.proj = []; P.st = 100; P.hp = P.maxHp || 100; } if (M) { M.hp = M.max; M.enr = 0; } };
+export const debugFill = () => { if (P) { P.mp = 100; P.stock = 5; P.spOut = 0; G.proj = []; P.st = 100; P.hp = P.maxHp || 100; } if (M) { M.hp = M.max; M.enr = 0; } if (G) G.carts = 0; };
 export const debugMe = () => P && { act: P.act && P.act.k, at: P.act && +P.act.t.toFixed(2), stock: P.stock, mp: Math.round(P.mp), st: Math.round(P.st), spOut: P.spOut, x: Math.round(P.x), y: Math.round(P.y), hp: Math.round(P.hp), bwc: P.bwc, mhp: M && Math.round(M.hp) };
 export const debugSet = o => { if (P) Object.assign(P, o); };
 export const debugMon = () => M && { at: M.atk ? M.atk.t : -1, k: M.atk && M.atk.k };
@@ -2749,7 +2904,7 @@ function demoReset(st) {
   st.P = { zone: 'field', x: st.px, y: BY, r: 15, a: 0, face: 1, hp: 999, maxHp: 999, red: 0, st: 100, pot: 0, potG: 0, pouch: {}, act: null, inv: 0, buf: null, walk: 0, moving: false, atk: 1, def: 0, sk: {}, name: '', look: st.look,
     wt: st.wt, gauge: 0, skillCD: 0, buffs: {}, sel: '', elem: null, stat: null, mp: 100, stock: 3, bwc: 0, bwcT: 0, comboI: -1, comboT: 0, spOut: 0, spT: 0, jbuf: 0 };
   st.M = { x: BX, y: BY, r: 40, a: Math.PI, face: -1, hp: 1e9, max: 1e9, mode: 'idle', t: 1, atk: null, atkId: 0, fl: 0, stun: 0, enr: 0, calm: 0, limp: 0, seen: 1, legT: 0, wa: Math.PI, moving: false, hitT: 0, deadT: 0, dmg: {}, broken: {}, sb: {}, sthr: {}, poisonT: 0, demo: 1 };
-  st.G = { proj: [], bolts: [], state: 'play', time: 0, limit: 1e9, quest: { dmgMul: 0 }, carts: 0, stones: [], drops: [], dodge: 0, carved: [], endT: 0, ult: null, sendT: 0, mTarget: null, struck: -1, result: null, demo: 1, toss: null };
+  st.G = { proj: [], bolts: [], spikes: [], state: 'play', time: 0, limit: 1e9, quest: { dmgMul: 0 }, carts: 0, stones: [], drops: [], dodge: 0, carved: [], endT: 0, ult: null, sendT: 0, mTarget: null, struck: -1, result: null, demo: 1, toss: null };
   st.i = -1; st.t = 0; st.thrown = 0; st.wait = .35; st.fx = { p: [], arcs: [], rings: [], nums: [], lines: [], spr: [], shake: 0, flash: 0, hitstop: 0, zoom: 1 };
 }
 export function demoStop() { DEMO.st = null; }
