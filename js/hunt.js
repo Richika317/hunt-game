@@ -1669,6 +1669,35 @@ skDef('spider', {
   pplague: { hard: 1, ult: 1, name: '必殺 毒の大波', T: .8, tr: 0, end: 3.8, hits: () => [300, 550, 800].map((r, i) => ({ at: 1.6 + i * .6, lead: .6, k: 'ring', x: M.x, y: M.y, r, dm: 28, kb: 380, pz: 6, fx: 'ring', c: VEN, sn: 'cast', sh: 6 })).concat([{ at: 3.5, lead: .8, k: 'hit', as: 'gas', x: M.x, y: M.y, r: 150 * AR, fx: 'burst', c: VEN, sn: 'explode' }]) }, // 毒の大波: 毒の輪が3回広がり、最後に足元から毒の霧
 });
 MDEF.spider.nOld = 7;
+// ===== 砂の大ワームの追加の技(2.14) =====
+const SND = '#e8c88a';
+SKFX.sand = d => { sandBurst(d.x, d.y, (d.r || 100) / 140); };
+skDef('worm', {
+  mgulp: { r: [100, 600], T: .8, end: 1.0, hits: (A, w) => [{ at: .8 * w, k: 'cone', x: M.x, y: M.y, a: M.a, R: 380 * AR, arc: .4, dm: 14, kb: 120, fx: 'cone', c: SND, sn: 'roll', sh: 4 }, { at: .8 * w + .5, lead: .5, k: 'hit', ...skFront(180), r: 100 * AR, dm: 34, kb: 440, fx: 'sand', sn: 'heavy', sh: 10 }] }, // 吸い込み: 砂ごと前を吸い込み、近くに来た相手に食らいつく
+  mburrow: { r: [150, 800], T: .8, end: 1.3, hits: (A, w) => [250, 450, 650].map((D, i) => ({ at: .8 * w + .3 + i * .25, lead: .8 * w + .3, k: 'hit', ...skFront(D), r: 90 * AR, dm: 30, kb: 460, fx: 'sand', sn: 'crash', sh: 8 })) }, // 地中の三連突き: 潜った体の先が、前へ3回順に突き上がる
+  mwide: { r: [0, 380], T: .75, end: .9, hits: (A, w) => [{ at: .75 * w + .12, k: 'cone', x: M.x, y: M.y, a: M.a, R: 260 * AR, arc: 1.4, dm: 26, kb: 420, fx: 'slash', c: SND, sn: 'bigswing' }] }, // 大うねり: 体を大きくうねらせて、前を広く薙ぐ
+  mtailslam: { r: [0, 420], T: .8, tr: 1.5, end: .9, hits: (A, w) => [{ at: .8 * w + .1, k: 'hit', ...skFront(-220), r: 110 * AR, dm: 32, kb: 440, fx: 'sand', sn: 'crash', sh: 11 }] }, // しっぽ叩き: しっぽを高く持ち上げ、後ろへ叩きつける
+  mpit: { r: [150, 900], T: .7, end: 1.3, step: (A, t, H) => { if (t < H.T + .2) { A.lx = cl(H.tx, 120, W - 120); A.ly = cl(H.ty, 120, FH - 120); } }, // 流砂: 相手の足元を流砂にして、足を取る
+    hits: (A, w) => A.lx == null ? [] : [{ at: .7 * w + .9, lead: .7, k: 'hit', as: 'web', x: A.lx, y: A.ly, r: 130 * AR, fx: 'sand', sn: 'roll' }] },
+  mslam2: { r: [100, 520], T: .9, end: 1.1, hits: (A, w) => [260, 400].map((D, i) => ({ at: .9 * w + .1 + i * .5, lead: i ? .45 : .9 * w + .1, k: 'hit', ...skFront(D), r: 110 * AR, dm: 32, kb: 440, fx: 'sand', sn: 'crash', sh: 12 })) }, // 叩きつけ二連: 体を振り上げて2回、だんだん遠くへ叩きつける
+  // --- 上級だけ ---
+  mwaves: { hard: 1, r: [0, 700], T: .8, end: 1.3, hits: (A, w) => [200, 400, 600].map((R, i) => ({ at: .8 * w + .1 + i * .3, lead: .8 * w + .1, k: 'cone', x: M.x, y: M.y, a: M.a, R: R * AR * .7 + 60, arc: .5, dm: 24, kb: 400, fx: 'cone', c: SND, sn: 'roll', sh: 5 })) }, // 砂津波: 前へ砂の波が3回、だんだん遠くまで押し寄せる(横へ逃げる)
+  mgeysers: { hard: 1, r: [0, 800], T: .9, tr: 1, end: 1.6, hits: (A, w) => { const out = []; for (let k = 0; k < 2; k++) for (let i = 0; i < 6 + 6 * k; i++) out.push({ at: .9 * w + .3 + k * .45, lead: .9 * w + .3, k: 'hit', ...skFront(300 + 250 * k, 0, M.a + (i + k * .5) / (6 + 6 * k) * TAU), r: 70 * AR, dm: 28, kb: 420, fx: 'sand', sn: k ? 'stone' : 'crash', sh: 5 }); return out; } }, // 砂の間欠泉: まわりに砂の柱が2重の輪になって噴き出す
+  mspit5: { hard: 1, r: [200, 1000], T: .7, end: 1.2, step: (A, t, H) => { if (t >= H.T && !A.sp) { A.sp = 1; const dd = Math.min(700, Math.max(300, H.d)), p = skFront(120); skStones([-.6, -.3, 0, .3, .6].map((o, i) => ({ ...skCl(M.x + Math.cos(M.a + o) * dd, M.y + Math.sin(M.a + o) * dd), d: i * .05 })), p.x, p.y, { low: 1 }); sfx('stone'); } } }, // 砂弾の扇: 口から砂のかたまりを扇の形に5つ吐く
+  mswallow: { hard: 1, r: [200, 900], T: 1.2, tr: 3, end: 1.3, step: (A, t, H) => { if (t < H.T * .7) { A.lx = cl(H.tx, 120, W - 120); A.ly = cl(H.ty, 120, FH - 120); } if (t >= H.T && t < H.T + .3) { const u = (t - H.T) / .3; if (A.sx == null) { A.sx = M.x; A.sy = M.y; } M.x = A.sx + (A.lx - A.sx) * u * .7; M.y = A.sy + (A.ly - A.sy) * u * .7; } }, // 大口の丸のみ: 高く伸び上がり、口から相手めがけて倒れ込む
+    hits: (A, w) => A.lx == null ? [] : [{ at: 1.2 * w + .3, lead: .8, k: 'hit', x: A.lx, y: A.ly, r: 150 * AR, dm: 46, kb: 520, fx: 'sand', sn: 'crash', sh: 16 }] },
+  mtremor: { hard: 1, r: [150, 1100], T: 1.0, end: 1.8, step: (A, t, H) => { if (t < H.T) { A.lx = cl(H.tx, 200, W - 200); A.ly = cl(H.ty, 200, FH - 200); } }, // 地鳴り: 体で地面を揺らし、相手のまわりが格子の形に順に盛り上がる
+    hits: (A, w) => { if (A.lx == null) return []; const out = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { if ((i + j + 2) % 2) continue; out.push({ at: 1.0 * w + .3, lead: 1.0 * w + .3, k: 'hit', ...skCl(A.lx + i * 210, A.ly + j * 210), r: 85 * AR, dm: 28, kb: 420, fx: 'sand', sn: 'crash', sh: 6 }); }
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { if (!((i + j + 2) % 2)) continue; out.push({ at: 1.0 * w + .85, lead: .5, k: 'hit', ...skCl(A.lx + i * 210, A.ly + j * 210), r: 85 * AR, dm: 28, kb: 420, fx: 'sand', sn: 'crash', sh: 6 }); } return out; } },
+  mlash: { hard: 1, r: [0, 450], T: .7, tr: 1.5, end: 1.2, hits: (A, w) => [Math.PI, Math.PI + .8, Math.PI - .8].map((o, i) => ({ at: .7 * w + .1 + i * .3, lead: i ? .28 : .7 * w + .1, k: 'hit', ...skFront(230, 0, M.a + o), r: 100 * AR, dm: 26, kb: 400, fx: 'sand', sn: 'crash', sh: 7 })) }, // 尾の連打: しっぽで後ろと左右を3回叩く
+  // --- 上級だけの必殺 ---
+  mcircle: { hard: 1, ult: 1, name: '必殺 地中大回遊', T: .8, tr: 0, end: 4.4, step: (A, t, H) => { if (t < .8) { A.lx = cl(H.tx, 450, W - 450); A.ly = cl(H.ty, 450, FH - 450); } A.sink = t > .8 && t < 3.9 ? 1 : 0; // 地中大回遊: 砂に潜って相手のまわりを大きく一回りし、通った所から8回突き上げ、最後に真ん中から現れる
+      if (t > .8 && t < 3.6 && A.lx != null) { const a = (t - .8) / 2.8 * TAU; M.x = A.lx + Math.cos(a) * 420; M.y = A.ly + Math.sin(a) * 420; } else if (t >= 3.6 && A.lx != null) { M.x = A.lx; M.y = A.ly; } },
+    hits: (A, w) => { if (A.lx == null) return []; const out = Array.from({ length: 8 }, (_, i) => { const a = (i + 1) / 8 * TAU * .96; return { at: .8 + (i + 1) / 8 * 2.8 * .96, lead: .5, k: 'hit', ...skCl(A.lx + Math.cos(a) * 420, A.ly + Math.sin(a) * 420), r: 95 * AR, dm: 30, kb: 440, fx: 'sand', sn: 'crash', sh: 8 }; });
+      out.push({ at: 4.0, lead: .7, k: 'hit', x: A.lx, y: A.ly, r: 150 * AR, dm: 46, kb: 560, fx: 'sand', sn: 'explode', sh: 18 }); return out; } },
+  mtwister: { hard: 1, ult: 1, name: '必殺 砂の竜巻', T: 1.0, tr: 0, end: 3.6, hits: () => { const out = []; for (let i = 0; i < 4; i++) for (let k = 0; k < 6; k++) out.push({ at: 1.4 + k * .3, lead: .5, k: 'hit', ...skFront(150 + k * 140, 0, M.a + i * Math.PI / 2 + k * .38), r: 85 * AR, dm: 28, kb: 420, fx: 'sand', sn: k % 2 ? 'roll' : 'stone', sh: 4 }); return out; } }, // 砂の竜巻: 4本の砂の竜巻が、うずを巻きながら外へ広がる
+});
+MDEF.worm.nOld = 6;
 // オーク族長の攻撃の選び方: 近くは振り下ろし・なぎ払い・三連打ち、中くらいは肩当て突進と跳躍叩きつけ、遠くは跳躍で一気に迫る。後ろは向き直る
 function chooseOrc(d, toP) {
   const r = Math.random(), back = Math.abs(ad(toP, M.a)) > 1.9;

@@ -15,6 +15,25 @@ const KEYS = Object.keys(STANCE);
 const kf = (p, t, keys) => poseKF(p, t, keys, KEYS);
 const CHAIN = ['s5', 's4', 's3', 's2', 's1']; // 根元から頭へ
 
+// ---- 追加の技のポーズ(2.14) ----
+const MXP = {
+  mgulp: (p, t, w) => { const T = .8 * w; kf(p, t, [[T, { lift: .3, head: -.2, reach: .4, wave: .02 }, 'i'], [T + .45, { reach: .5 }], [T + .55, { lift: .1, head: .5, reach: .9, dx: -30 }, 'o'], [T + 1.0, 'base']]); if (t > T && t < T + .45) p.dx += shake(3); },
+  mburrow: (p, t, w) => { const T = .8 * w; kf(p, t, [[T * .6, { lift: .4, head: .6, reach: .3 }, 'i'], [T, { sink: .6, lift: -.2, head: .7 }, 'o'], [T + .9, { sink: .6 }], [T + 1.1, { sink: 0, lift: .2 }, 'o'], [T + 1.3, 'base']]); },
+  mwide: (p, t, w) => { const T = .75 * w; kf(p, t, [[T, { lift: .35, wave: .3, reach: -.2, dx: 14 }, 'i'], [T + .15, { lift: .1, wave: .35, reach: .6, dx: -20 }, 'o'], [T + .9, 'base']]); p.ph = t * 9; },
+  mtailslam: (p, t, w) => { const T = .8 * w; kf(p, t, [[T, { tail: 1.2, lift: .1, head: .2 }, 'i'], [T + .1, { tail: -.6, dy: 6 }, 'o'], [T + .5, {}], [T + .9, 'base']]); },
+  mpit: (p, t, w) => { const T = .7 * w; kf(p, t, [[T, { lift: .2, head: .6, wave: .25, dy: 10 }], [T + .9, {}], [T + 1.3, 'base']]); p.ph = t * 10; },
+  mslam2: (p, t, w) => { const T = .9 * w; kf(p, t, [[T * .8, { lift: .95, head: -.6, reach: -.2 }], [T, { lift: 1.0 }, 'i'], [T + .1, { lift: -.1, head: .6, reach: .6, dy: 10 }, 'o'],
+      [T + .45, { lift: .85, head: -.5, reach: 0, dy: 0 }, 'i'], [T + .6, { lift: -.15, head: .65, reach: .9, dy: 12, dx: -20 }, 'o'], [T + 1.1, 'base']]); },
+  mwaves: (p, t, w) => { const T = .8 * w; kf(p, t, [[T, { lift: .5, head: -.3, wave: .2 }, 'i'], [T + .15, { lift: 0, head: .6, reach: .7, dy: 8 }, 'o'], [T + .9, {}], [T + 1.3, 'base']]); },
+  mgeysers: (p, t, w) => { const T = .9 * w; kf(p, t, [[T, { lift: .9, head: -.7, wave: .05 }, 'i'], [T + .12, { lift: -.2, head: .5, dy: 14 }, 'o'], [T + 1.1, {}], [T + 1.6, 'base']]); if (t > T && t < T + 1) p.dx += shake(3); },
+  mspit5: (p, t, w) => { const T = .7 * w; kf(p, t, [[T, { lift: .5, head: -.4, reach: -.2 }, 'i'], [T + .12, { lift: .3, head: .2, reach: .4, dx: -12 }, 'o'], [T + 1.2, 'base']]); },
+  mswallow: (p, t, w) => { const T = 1.2 * w; kf(p, t, [[T * .8, { lift: 1.15, head: -.75, reach: -.3 }], [T, { lift: 1.2 }, 'i'], [T + .3, { lift: -.25, head: .8, reach: 1.1, dy: 16, dx: -40 }, 'o'], [T + .9, {}], [T + 1.3, 'base']]); },
+  mtremor: (p, t, w) => { const T = 1.0 * w; kf(p, t, [[T, { lift: .2, wave: .4, dy: 8 }], [T + 1.2, {}], [T + 1.8, 'base']]); p.ph = t * 14; if (t > T * .5 && t < T + 1.2) p.dx += shake(4); },
+  mlash: (p, t, w) => { const T = .7 * w, u = t - T; if (u < 0 || u > .9) { kf(p, Math.max(0, t), u < 0 ? [[T, { tail: 1.1, lift: .1 }]] : [[0, { tail: -.5 }], [.3, 'base']]); if (u > .9) kf(p, u - .9, [[0, { tail: -.5 }], [.3, 'base']]); return; } const v = u % .3, q = v < .1 ? v / .1 : 1 - (v - .1) / .2; p.tail = 1.1 - 1.7 * q; p.flip = Math.floor(u / .3) === 1 ? -1 : 1; },
+  mcircle: (p, t) => { kf(p, t, [[.6, { lift: .4, head: .6, reach: .3 }, 'i'], [.8, { sink: 1, lift: -.3 }, 'o'], [3.9, { sink: 1 }], [4.05, { sink: 0, lift: 1.0, head: -.7, dy: -20 }, 'o'], [4.4, 'base']]); },
+  mtwister: (p, t) => { kf(p, t, [[1.0, { lift: .7, head: -.4, wave: .05 }, 'i'], [3.2, { lift: .6 }], [3.6, 'base']]); if (t > 1 && t < 3.2) { p.ph = t * 8; p.wave = .3; p.head = -.4 + Math.sin(t * 6) * .3; } },
+};
+
 export function wormPose(m, now) {
   const p = { ...STANCE, flip: 1, ph: now / 500 }, A = m.atk, w = m.enr > 0 ? .72 : 1;
   p.dy += Math.sin(now / 600) * 3;
@@ -59,6 +78,7 @@ export function wormPose(m, now) {
       kf(p, t, [[T, { lift: .7, head: -.4, wave: .05 }, 'i'], [T + 2.6, { lift: .6 }], [T + 3.0, 'base']]);
       if (t > T && t < T + 2.6) { p.ph = t * 8; p.wave = .3; p.head = -.4 + Math.sin(t * 6) * .3; }
     }
+    else if (MXP[k]) MXP[k](p, t, w);
   }
   return p;
 }

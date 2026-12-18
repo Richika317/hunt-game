@@ -114,7 +114,8 @@
   **骸骨王は 2.12 で済み**(ポーズは skel.js の SXP、骨の棘のエフェクト SKFX.bones): 通常 杖打ち払い skbash・呪いの輪 skcurse・髑髏の群れ skskull・骨の壁 skwall・魂吸い skdrain・王剣二連 skcleave2・墓石落とし sktomb、上級 骨の嵐 skstorm・亡者の手の列 skhandx・紫炎の三重壁 skwalls3・冥界の握り skgrasp・魂の環 sksouls・骨王の跳躍 skleap・骨の雨 skrain、上級の必殺 死者の軍勢 skspokes・滅びの紫炎 skpyre。
   ※ 骸骨王から後(骸骨王・大蜘蛛・ワーム・闇の騎士・熊・大鷲・女王・雷獣)は、まだ【上級】クエストが無いので上級の技は出ない(持ち主に足すか聞く)。
   **毒の大蜘蛛は 2.13 で済み**(ポーズは spider.js の PXP。hits に pz(毒の秒)・as('web' 糸・'gas' 霧・'freeze' 凍結。形は円のまま)を足せる。輪 'ring' も dm を使うようにした): 通常 毒牙二連 pfangs・糸の弾 pwebshot・跳び退き吐き pbackspit・八脚の踏み鳴らし pstomp・糸車 pspin・毒霧吹き pspray・突き刺し ppierce、上級 糸の罠 ptrap・卵爆弾 peggs・毒の突進 pdash・酸の雨 pacid・四連脚撃 pclaw4・毒の線 plines・大きな網 pnet、上級の必殺 子蜘蛛の大群 pswarm・毒の大波 pplague。
-  **引き継ぎ**: 次は砂の大ワーム(→闇の騎士→氷の巨大熊→雷の大鷲→氷の女王→雷獣)。
+  **砂の大ワームは 2.14 で済み**(ポーズは worm.js の MXP、SKFX.sand): 通常 吸い込み mgulp・地中の三連突き mburrow・大うねり mwide・しっぽ叩き mtailslam・流砂 mpit・叩きつけ二連 mslam2、上級 砂津波 mwaves・砂の間欠泉 mgeysers・砂弾の扇 mspit5・大口の丸のみ mswallow・地鳴り mtremor・尾の連打 mlash、上級の必殺 地中大回遊 mcircle・砂の竜巻 mtwister。
+  **引き継ぎ**: 次は闇の騎士(→氷の巨大熊→雷の大鷲→氷の女王→雷獣)。
   やり方: 今の技を hunt.js の choose<名前>/<名前>Step で数え、同じ数だけ新しい技を足す(上級は3倍。上級かどうかはクエスト名の【上級】、questHp と同じ見分け方)。
   新しい技は必ず tele で予告、AR で範囲をそろえる、飛ぶ物は回さない、大技は ULT_NAME に入れる(無敵・1.5倍)。
   防具の描き直し(11章)はまだ届いていない。
