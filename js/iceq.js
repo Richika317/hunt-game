@@ -14,6 +14,26 @@ const STANCE = { dx: 0, dy: 0, float: 40, torso: 0, head: 0, aArm: 0, aElb: 0, s
 const KEYS = Object.keys(STANCE);
 const kf = (p, t, keys) => poseKF(p, t, keys, KEYS);
 
+// ---- 追加の技のポーズ(2.18)。spin 1 で一回り ----
+const QXP = {
+  qshards: (p, t, w) => { const T = .7 * w; kf(p, t, [[T, { aArm: 2.2, staff: -.4, torso: -.15, glow: 1, hair: .3 }, 'i'], [T + .12, { aArm: .9, staff: .8, torso: .25, hair: -.2, dx: -10 }, 'o'], [T + .9, 'base']]); },
+  qflower: (p, t, w) => { const T = .6 * w; kf(p, t, [[T, { aArm: 1.6, staff: .3, sArm: 1.4, glow: 1, float: 55 }], [T + .9, { aArm: 1.7 }], [T + 1.2, 'base']]); },
+  qspin: (p, t, w) => { const T = .6 * w; kf(p, t, [[T, { aArm: 1.2, sArm: 1.2, skirt: .3, float: 50 }, 'i'], [T + .35, { skirt: .6, hair: .6 }], [T + .8, 'base']]); if (t > T && t < T + .35) p.spin = (t - T) / .35; },
+  qlance: (p, t, w) => { const T = .7 * w; kf(p, t, [[T, { aArm: .3, aElb: 1.3, staff: 1.2, torso: -.1, dx: 12, glow: 1 }, 'i'], [T + .08, { aArm: 1.4, aElb: 0, staff: .82, torso: .35, dx: -24, hair: -.3 }, 'o'], [T + .8, 'base']]); },
+  qmist: (p, t, w) => { const T = .8 * w; kf(p, t, [[T, { sArm: 1.6, sElb: 0, torso: .15, hair: .3, glow: .5 }, 'i'], [T + .5, { sArm: 1.5 }], [T + 1.0, 'base']]); if (t > T && t < T + .5) p.hair += Math.sin(t * 20) * .1; },
+  qicicles: (p, t, w) => { const T = .8 * w; kf(p, t, [[T, { aArm: 2.6, staff: -.3, sArm: 2.2, head: -.4, glow: 1, float: 60 }], [T + 1.0, {}], [T + 1.3, 'base']]); },
+  qflake: (p, t, w) => { const T = .7 * w; kf(p, t, [[T, { aArm: -.6, staff: -.6, torso: -.1, glow: 1 }, 'i'], [T + .12, { aArm: 1.8, staff: .6, torso: .2, dx: -12 }, 'o'], [T + 1.1, 'base']]); },
+  qcrossf: (p, t, w) => { const T = .8 * w; kf(p, t, [[T, { aArm: 2.4, staff: -.5, torso: -.2, glow: 1 }, 'i'], [T + .15, { aArm: .3, staff: -1.0, torso: .4, float: 25 }, 'o'], [T + .9, {}], [T + 1.3, 'base']]); },
+  qhail: (p, t, w) => { const T = .9 * w; kf(p, t, [[T, { aArm: 2.6, sArm: 2.4, head: -.5, glow: 1, hair: .5, float: 65 }], [T + 1.2, {}], [T + 1.6, 'base']]); if (t > T && t < T + 1.1) p.dx += shake(2); },
+  qstatues: (p, t, w) => { const T = .7 * w; kf(p, t, [[T, { aArm: 1.5, staff: .2, sArm: 1.5, glow: 1 }], [T + 1.2, { aArm: 1.6 }], [T + 1.35, { sArm: -.4, aArm: .6, torso: -.15 }, 'o'], [T + 1.7, 'base']]); },
+  qspiral: (p, t, w) => { const T = .8 * w; kf(p, t, [[T, { aArm: 1.0, sArm: 1.0, skirt: .5, glow: 1 }, 'i'], [T + .7, { skirt: .6 }], [T + 1.4, 'base']]); if (t > T && t < T + .7) p.spin = (t - T) / .35; },
+  qcomet: (p, t, w) => { const T = 1.0 * w; kf(p, t, [[T * .8, { aArm: 2.8, staff: -.2, sArm: 2.6, head: -.6, glow: 1, float: 70 }], [T, { aArm: 2.9 }, 'i'], [T + .15, { aArm: .8, staff: .7, sArm: .5, torso: .35, float: 30 }, 'o'], [T + 1.5, 'base']]); },
+  qwave3: (p, t, w) => { const T = .8 * w; kf(p, t, [[T, { aArm: 2.2, aElb: .8, staff: -1.3, torso: -.1, glow: 1 }, 'i'], [T + .1, { aArm: .5, aElb: .5, staff: -1.0, torso: .4, float: 20 }, 'o'], [T + 1.2, {}], [T + 1.6, 'base']]); },
+  qtriangle: (p, t, w) => { const T = .6 * w; kf(p, t, [[T, { torso: .3, aArm: -.4, staff: .5, hair: .7, skirt: .6, glow: 1 }], [T + 1.5, {}], [T + 2.2, 'base']]); p.fade = t > T - .1 && t < T + .05 ? .7 : 0; },
+  qaurora: (p, t) => { kf(p, t, [[1.0, { aArm: 2.8, staff: -.2, sArm: 2.6, head: -.6, glow: 1, hair: .6, float: 80 }], [3.8, {}], [4.2, 'base']]); },
+  qheart: (p, t) => { kf(p, t, [[1.0, { aArm: 1.2, aElb: .2, staff: .5, sArm: 1.3, torso: .1, glow: 1, float: 70 }], [4.0, {}], [4.4, 'base']]); if (t > 1 && t < 4) { const b = (t - 1.6 + 10) % .8; if (b < .1) p.dx += shake(5); } },
+};
+
 export function iceqPose(m, now) {
   const p = { ...STANCE, flip: 1 }, A = m.atk, w = m.enr > 0 ? .72 : 1;
   p.float += Math.sin(now / 800) * 8; p.hair = Math.sin(now / 700) * .08; p.skirt = Math.sin(now / 600) * .06; p.lN = Math.sin(now / 900) * .05; p.lF = -p.lN; p.glow = .2 + .1 * Math.sin(now / 400);
@@ -56,6 +76,7 @@ export function iceqPose(m, now) {
       kf(p, t, [[T, { aArm: 1.2, aElb: .1, staff: .9, sArm: 1.3, sElb: .1, torso: .2, hair: .4, glow: 1, float: 60 }, 'o'], [T + 2.4, { aArm: 1.3 }], [T + 2.8, 'base']]);
       if (t > T && t < T + 2.4) p.dx += shake(2);
     }
+    else if (QXP[k]) QXP[k](p, t, w);
   }
   return p;
 }

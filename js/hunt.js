@@ -1795,6 +1795,37 @@ skDef('eagle', {
     hits: (A, w) => { if (A.lx == null) return []; const out = []; for (let i = 0; i < 3; i++) { const at = 2.0 + i; out.push({ at, lead: .55, k: 'hit', x: A.lx, y: A.ly, r: 150 * AR, dm: 42, kb: 500, fx: 'bolt', sn: 'explode', sh: 16 }); for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2 + i * .4; out.push({ at: at + .12, lead: .3, k: 'hit', ...skCl(A.lx + Math.cos(a) * 330, A.ly + Math.sin(a) * 330), r: 70 * AR, dm: 26, kb: 360, fx: 'bolt', sn: 'thunder', sh: 4 }); } } return out; } },
 });
 MDEF.eagle.nOld = 7;
+// ===== 氷の女王の追加の技(2.18) =====
+const QIC = '#9adfff';
+skDef('iceq', {
+  qshards: { r: [150, 750], T: .7, end: .9, hits: (A, w) => [-.35, 0, .35].map((o, i) => { const a = M.a + o, p = skFront(80, 0, a), q = skFront(700, 0, a); return { at: .7 * w + .1 + i * .06, lead: .7 * w + .1, k: 'seg', x: p.x, y: p.y, x2: q.x, y2: q.y, r: 30 * AR, dm: 24, kb: 320, fx: 'line', c: 'ice', sn: 'stone', sh: 3 }; }) }, // 氷の礫: 杖を振って、氷のかけらを3本の線にして飛ばす
+  qflower: { r: [150, 1000], T: .6, end: 1.2, step: (A, t, H) => { if (t < H.T + .1) { A.lx = cl(H.tx, 100, W - 100); A.ly = cl(H.ty, 100, FH - 100); } }, // 氷の花: 相手の足元に大きな氷の花が咲き、凍らせる
+    hits: (A, w) => A.lx == null ? [] : [{ at: .6 * w + 1.0, lead: .9, k: 'hit', as: 'freeze', x: A.lx, y: A.ly, r: 110 * AR, fx: 'ice', sn: 'cast' }] },
+  qspin: { r: [0, 320], T: .6, end: .8, hits: (A, w) => [{ at: .6 * w + .15, k: 'hit', x: M.x, y: M.y, r: 180 * AR, dm: 28, kb: 420, fx: 'ice', sn: 'bigswing' }] }, // 氷の舞い: くるりと回って、まわりを氷で払う
+  qlance: { r: [0, 480], T: .7, end: .8, step: (A, t, H) => { if (t >= H.T - .04 && t < H.T + .08) H.fwd(600); }, hits: (A, w) => { const p = skFront(60), q = skFront(460); return [{ at: .7 * w + .06, lead: .7 * w + .06, k: 'seg', x: p.x, y: p.y, x2: q.x, y2: q.y, r: 45 * AR, dm: 30, kb: 420, fx: 'line', c: 'ice', sn: 'pierce' }]; } }, // 氷槍の突き: 杖の先に氷の槍をつくり、まっすぐ突く
+  qmist: { r: [0, 600], T: .8, end: 1.0, hits: (A, w) => [{ at: .8 * w + .1, k: 'cone', x: M.x, y: M.y, a: M.a, R: 330 * AR, arc: .5, dm: 22, kb: 260, fx: 'cone', c: QIC, sn: 'cast' }] }, // 冷気の霧: 前へ冷たい霧を吹きつける
+  qicicles: { r: [150, 1000], T: .8, end: 1.3, step: (A, t, H) => { if (t < H.T) { A.lx = cl(H.tx, 150, W - 150); A.ly = cl(H.ty, 150, FH - 150); } }, // 氷柱の雨: 相手のまわりに氷柱が6本降る
+    hits: (A, w) => A.lx == null ? [] : Array.from({ length: 6 }, (_, i) => ({ at: .8 * w + .3 + i * .09, lead: .7, k: 'hit', ...skCl(A.lx + Math.cos(i * 2.4) * (i ? 80 + 30 * i : 0), A.ly + Math.sin(i * 2.4) * (i ? 80 + 30 * i : 0)), r: 60 * AR, dm: 26, kb: 360, fx: 'ice', sn: 'stone', sh: 3 })) },
+  qflake: { r: [150, 900], T: .7, end: 1.1, hits: (A, w) => [200, 480, 760].map((D, i) => ({ at: .7 * w + .1 + i * .18, lead: .7 * w + .1, k: 'hit', ...skFront(D), r: 80 * AR, dm: 26, kb: 380, fx: 'ice', sn: 'swing', sh: 4 })) }, // 雪の結晶の刃: 回る大きな雪の結晶を前へ飛ばす
+  // --- 上級だけ ---
+  qcrossf: { hard: 1, r: [150, 1000], T: .8, end: 1.3, step: (A, t, H) => { if (t < H.T) { A.lx = cl(H.tx, 100, W - 100); A.ly = cl(H.ty, 100, FH - 100); } }, // 凍結の十字線: 相手を通る十字の氷の線が走る
+    hits: (A, w) => A.lx == null ? [] : [[1, 0], [0, 1]].map(([dx, dy], i) => ({ at: .8 * w + .4 + i * .25, lead: .8 * w + .4, k: 'seg', x: A.lx - dx * 520, y: A.ly - dy * 520, x2: A.lx + dx * 520, y2: A.ly + dy * 520, r: 45 * AR, dm: 30, kb: 400, fx: 'line', c: 'ice', sn: 'stone', sh: 6 })) },
+  qhail: { hard: 1, r: [150, 1100], T: .9, end: 1.6, step: (A, t, H) => { if (t < H.T) { A.lx = cl(H.tx, 200, W - 200); A.ly = cl(H.ty, 200, FH - 200); } }, // 雹の嵐: 相手のまわりに大粒の雹が10回降る
+    hits: (A, w) => A.lx == null ? [] : Array.from({ length: 10 }, (_, i) => ({ at: .9 * w + .3 + i * .08, lead: .7, k: 'hit', ...skCl(A.lx + Math.cos(i * 2.4 + 1) * (50 + 30 * i), A.ly + Math.sin(i * 2.4 + 1) * (50 + 30 * i)), r: 60 * AR, dm: 24, kb: 340, fx: 'ice', sn: 'stone', sh: 2 })) },
+  qstatues: { hard: 1, r: [150, 1000], T: .7, end: 1.7, step: (A, t, H) => { if (t < H.T) { A.lx = cl(H.tx, 220, W - 220); A.ly = cl(H.ty, 220, FH - 220); } }, // 氷像の兵: 相手を囲んで氷の兵が3体立ち、少しして砕け散る
+    hits: (A, w) => A.lx == null ? [] : [0, 1, 2].map(i => ({ at: .7 * w + 1.3, lead: 1.2, k: 'hit', ...skCl(A.lx + Math.cos(i * TAU / 3 + .5) * 220, A.ly + Math.sin(i * TAU / 3 + .5) * 220), r: 100 * AR, dm: 32, kb: 440, fx: 'iceb', sn: 'explode', sh: 8 })) },
+  qspiral: { hard: 1, r: [0, 800], T: .8, tr: 1, end: 1.4, hits: (A, w) => { const out = []; for (let s = 0; s < 2; s++) for (let k = 0; k < 6; k++) out.push({ at: .8 * w + .1 + k * .1, lead: .8 * w + .1, k: 'hit', ...skFront(150 + k * 110, 0, M.a + s * Math.PI + k * .45), r: 65 * AR, dm: 26, kb: 360, fx: 'ice', sn: k % 2 ? 'stone' : null, sh: 3 }); return out; } }, // 氷の渦: 2本の氷の腕がうずを巻いて広がる
+  qcomet: { hard: 1, r: [200, 1100], T: 1.0, end: 1.5, step: (A, t, H) => { if (t < H.T) { A.lx = cl(H.tx, 150, W - 150); A.ly = cl(H.ty, 150, FH - 150); } }, // 氷の彗星: 空から大きな氷の塊を落とし、氷の輪が広がる
+    hits: (A, w) => A.lx == null ? [] : [{ at: 1.0 * w + .45, lead: 1.0 * w + .45, k: 'hit', x: A.lx, y: A.ly, r: 140 * AR, dm: 42, kb: 520, fx: 'iceb', sn: 'explode', sh: 16 }, { at: 1.0 * w + .85, lead: .4, k: 'ring', x: A.lx, y: A.ly, r: 330, dm: 24, kb: 380, fx: 'ring', c: QIC, sn: 'stone' }] },
+  qwave3: { hard: 1, r: [0, 800], T: .8, tr: 1, end: 1.6, hits: (A, w) => [280, 500, 720].map((r, i) => ({ at: .8 * w + .1 + i * .35, lead: i ? .35 : .8 * w + .1, k: 'ring', x: M.x, y: M.y, r, dm: 24, kb: 360, fx: 'ring', c: QIC, sn: 'cast', sh: 5 })) }, // 凍てつく波: 杖を突き立て、冷気の輪を3回広げる
+  qtriangle: { hard: 1, r: [150, 1000], T: .6, tr: 0, end: 2.2, step: (A, t, H) => { if (t < H.T) { H.turn(H.toP, 3); A.lx = cl(H.tx, 350, W - 350); A.ly = cl(H.ty, 350, FH - 350); return; } A.fade = 0; // 吹雪の舞踏: 相手を囲む三角形をなぞって3回すべり抜ける
+      const i = Math.min(2, Math.floor((t - H.T) / .5)), u = cl((t - H.T - i * .5) / .3, 0, 1), P0 = q => ({ x: A.lx + Math.cos(q * TAU / 3 + 1.57) * 320, y: A.ly + Math.sin(q * TAU / 3 + 1.57) * 320 }), a = P0(i), b = P0(i + 1); M.x = a.x + (b.x - a.x) * u; M.y = a.y + (b.y - a.y) * u; M.a = Math.atan2(b.y - a.y, b.x - a.x); },
+    hits: (A, w) => { if (A.lx == null) return []; const P0 = q => ({ x: A.lx + Math.cos(q * TAU / 3 + 1.57) * 320, y: A.ly + Math.sin(q * TAU / 3 + 1.57) * 320 }); return [0, 1, 2].map(i => { const a = P0(i), b = P0(i + 1); return { at: .6 * w + i * .5 + .2, lead: .6 * w + .2, k: 'seg', x: a.x, y: a.y, x2: b.x, y2: b.y, r: 55 * AR, dm: 28, kb: 400, fx: 'line', c: 'ice', sn: 'swing', sh: 4 }; }); } },
+  // --- 上級だけの必殺 ---
+  qaurora: { hard: 1, ult: 1, name: '必殺 オーロラの扇', T: 1.0, tr: 0, end: 4.2, hits: () => { const out = []; for (let k = 0; k < 3; k++) for (let i = 0; i < 4; i++) out.push({ at: 1.8 + k * .8, lead: .75, k: 'cone', x: M.x, y: M.y, a: M.a + i * Math.PI / 2 + k * Math.PI / 4, R: 950, arc: .5, dm: 32, kb: 400, fx: 'cone', c: QIC, sn: i ? null : 'cast', sh: 6 }); return out; } }, // オーロラの扇: オーロラが4方向の扇になって3回降りる(1回ごとに少し回る。扇のすき間へ)
+  qheart: { hard: 1, ult: 1, name: '必殺 氷河の心臓', T: 1.0, tr: 0, end: 4.4, hits: () => { const out = []; [[350, 650, 950], [500, 800], [350, 650, 950]].forEach((g, i) => g.forEach(r => out.push({ at: 1.6 + i * .8, lead: .65, k: 'ring', x: M.x, y: M.y, r, dm: 28, kb: 380, fx: 'ring', c: QIC, sn: 'cast', sh: 5 }))); out.push({ at: 4.0, lead: .7, k: 'hit', as: 'freeze', x: M.x, y: M.y, r: 160 * AR, fx: 'iceb', sn: 'explode' }); return out; } }, // 氷河の心臓: 胸の前に氷の心臓をつくり、鼓動のたびに冷気の輪が広がる。最後に足元が凍る
+});
+MDEF.iceq.nOld = 7;
 // オーク族長の攻撃の選び方: 近くは振り下ろし・なぎ払い・三連打ち、中くらいは肩当て突進と跳躍叩きつけ、遠くは跳躍で一気に迫る。後ろは向き直る
 function chooseOrc(d, toP) {
   const r = Math.random(), back = Math.abs(ad(toP, M.a)) > 1.9;
