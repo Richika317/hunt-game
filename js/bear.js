@@ -14,6 +14,26 @@ const STANCE = { dx: 0, dy: 6, rise: 0, pitch: .04, head: .12, jaw: .1, tail: 0,
 const KEYS = Object.keys(STANCE);
 const kf = (p, t, keys) => poseKF(p, t, keys, KEYS);
 
+// ---- 追加の技のポーズ(2.16)。flip で体を回す ----
+const BXP = {
+  broll: (p, t, w) => { const T = .8 * w; if (t < T) kf(p, t, [[T, { pitch: .5, head: .8, low: .4, fN: .6, bN: .5, dy: 16 }]]); else if (t < T + .6) { Object.assign(p, { pitch: .5, head: .9, low: .5, fN: .8, fF: .8, bN: .7, bF: .7, dy: 18 }); p.rot = -(t - T) * 14; } else kf(p, t - T - .6, [[0, { pitch: .5, low: .4, dy: 16 }], [.4, 'base']]); },
+  bclap: (p, t, w) => { const T = .8 * w; kf(p, t, [[T * .8, { rise: .55, head: -.3, paw: 1, jaw: .6 }], [T, { rise: .6 }, 'i'], [T + .08, { rise: .15, paw: .2, pitch: .3, head: .3, dy: 12, dx: -16 }, 'o'], [T + .5, {}], [T + .9, 'base']]); },
+  bfan: (p, t, w) => { const T = .85 * w; kf(p, t, [[T * .8, { rise: .45, paw: .9, head: -.2 }], [T, { rise: .5 }, 'i'], [T + .1, { rise: -.05, paw: 0, pitch: .35, dy: 14 }, 'o'], [T + 1.0, 'base']]); },
+  bswipe2: (p, t, w) => { const T = .65 * w; kf(p, t, [[T, { rise: .3, fN: 1.2, head: -.1 }, 'i'], [T + .1, { rise: .1, fN: -.4, fF: 1.0, pitch: .2, dx: -14 }, 'o'], [T + .35, { fF: 1.2 }, 'i'], [T + .48, { fF: -.4, fN: .2, dx: -18 }, 'o'], [T + 1.0, 'base']]); },
+  bbelly: (p, t, w) => { const T = .9 * w; kf(p, t, [[T * .8, { rise: .7, head: -.4, paw: .8, jaw: .7 }], [T, { rise: .75 }, 'i'], [T + .12, { rise: -.15, low: 1, pitch: .2, head: .3, fN: 1.1, fF: 1.0, dy: 22, dx: -30 }, 'o'], [T + .8, { low: 1 }], [T + 1.2, 'base']]); },
+  bfrostball: (p, t, w) => { const T = .75 * w; kf(p, t, [[T, { head: -.45, jaw: .4, pitch: -.15, dx: 10 }, 'i'], [T + .12, { head: .25, jaw: 1, pitch: .2, dx: -12 }, 'o'], [T + .6, {}], [T + 1.1, 'base']]); },
+  bshake: (p, t, w) => { const T = .9 * w; kf(p, t, [[T, { pitch: .15, low: .2, dy: 10 }], [T + .4, {}], [T + 1.0, 'base']]); if (t < T + .2) { p.dx += shake(6); p.head += Math.sin(t * 40) * .1; } },
+  bavalanche: (p, t, w) => { const T = 1.3 * w; kf(p, t, [[T * .6, { rise: .7, head: -.7, jaw: 1.1, paw: .7 }], [T, { rise: .75 }, 'i'], [T + .12, { rise: -.05, pitch: .35, head: .3, paw: 0, fN: .9, dy: 16 }, 'o'], [T + .7, {}], [T + 1.1, 'base']]); if (t > T * .3 && t < T) p.dx += shake(4); },
+  bleap: (p, t, w) => { const T = .8 * w; kf(p, t, [[T * .8, { low: .5, pitch: .3, dy: 20, bN: .5, bF: .5 }], [T, { dy: 24 }, 'i'], [T + .15, { rise: .4, paw: 1, fN: .9, fF: .8, bN: -.6, bF: -.6, dy: -6 }, 'o'], [T + .62, {}], [T + .7, { rise: -.1, paw: 0, pitch: .4, dy: 20, dx: -20 }, 'o'], [T + 1.3, 'base']]); },
+  bzigzag: (p, t, w) => { const T = .8 * w; kf(p, t, [[T * .8, { rise: .5, paw: .9 }], [T, { rise: .55 }, 'i'], [T + .1, { rise: 0, pitch: .4, paw: 0, dy: 16 }, 'o'], [T + 1.0, {}], [T + 1.4, 'base']]); },
+  bclaws: (p, t, w) => { const T = .8 * w; if (t < T || t > T + .7) { kf(p, t, [[T, { rise: .35, fN: 1.0, head: -.2 }], [T + .7, {}], [T + 1.3, 'base']]); return; } const u = (t - T) % .1 / .1, alt = Math.floor((t - T) / .1) % 2; Object.assign(p, { rise: .25, fN: alt ? -.3 + u : 1 - 1.3 * u, fF: alt ? 1 - 1.3 * u : -.3 + u, pitch: .2, dy: 6 }); },
+  bfreezer: (p, t, w) => { const T = .8 * w; kf(p, t, [[T, { rise: .45, head: -.6, jaw: 1, paw: .4 }], [T + .8, { rise: .5, paw: .9 }], [T + 1.0, { rise: 0, pitch: .3, paw: 0, dy: 14 }, 'o'], [T + 1.6, 'base']]); },
+  bsnowball: (p, t, w) => { const T = .9 * w; kf(p, t, [[T * .8, { pitch: .5, low: .3, fN: .9, fF: .8, head: .5, dy: 12 }], [T, { pitch: .55 }, 'i'], [T + .12, { pitch: -.1, fN: -.6, fF: -.5, dx: -20 }, 'o'], [T + 1.5, 'base']]); },
+  bquake3: (p, t, w) => { const T = .7 * w, u = t - T; if (u < 0) { kf(p, t, [[T, { rise: .5, paw: .8 }]]); return; } if (u > 1.0) { kf(p, u - 1.0, [[0, { pitch: .3, dy: 12 }], [.4, 'base']]); return; } const v = u % .45, q = v < .1 ? v / .1 : v < .3 ? 1 : 0; Object.assign(p, { rise: .5 - .5 * Math.min(1, v / .1) + (v > .3 ? (v - .3) / .15 * .5 : 0), paw: .8 * (1 - q), pitch: .3 * q, dy: 12 * q }); },
+  biceberg: (p, t) => { kf(p, t, [[1.0, { rise: .6, head: -.8, jaw: 1.1, paw: .8 }], [3.6, { rise: .55 }], [4.0, 'base']]); if (t > 1 && t < 3.6) p.dx += shake(3); },
+  bsilver: (p, t) => { kf(p, t, [[1.0, { rise: .4, head: -.7, jaw: 1.1, paw: .5 }, 'o'], [4.0, { rise: .35 }], [4.4, 'base']]); if (t > 1 && t < 4) p.dx += shake(3); },
+};
+
 export function bearPose(m, now) {
   const p = { ...STANCE }, A = m.atk, w = m.enr > 0 ? .72 : 1, br = Math.sin(now / 700);
   p.dy += br * 2; p.head += br * .03; p.tail = Math.sin(now / 500) * .08; p.jaw += Math.max(0, Math.sin(now / 1300)) * .15; // 白い息を吐くように口が少し動く
@@ -62,6 +82,7 @@ export function bearPose(m, now) {
       kf(p, t, [[T, { rise: .4, head: -.7, jaw: 1.1, paw: .5 }, 'o'], [T + 3.2, { rise: .35 }], [T + 3.7, 'base']]);
       if (t > T && t < T + 3.2) p.dx += shake(3);
     }
+    else if (BXP[k]) BXP[k](p, t, w);
   }
   return p;
 }
@@ -79,7 +100,7 @@ export function drawBear(x, y, m, now) {
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,.32)'; ell(x, y, 190, 40);
   if (enr && !dead) { ctx.fillStyle = 'rgba(120,200,255,' + (.16 + .06 * Math.sin(now / 100)) + ')'; ell(x, y, 220, 48); }
-  ctx.translate(x, y); ctx.scale(m.face > 0 ? -1 : 1, 1); ctx.translate(p.dx, p.dy - Math.max(0, p.rise) * 75);
+  ctx.translate(x, y); ctx.scale((m.face > 0 ? -1 : 1) * (p.flip || 1), 1); ctx.translate(p.dx, p.dy - Math.max(0, p.rise) * 75); if (p.rot) { ctx.translate(0, -90); ctx.rotate(p.rot); ctx.translate(0, 90); } // 転がる
   const hx = HIND * SC; ctx.translate(hx, 0); ctx.rotate(p.rise + (p.roll || 0)); ctx.translate(-hx, 0); // 後ろ足を中心に起こす
   if (dead) ctx.globalAlpha = Math.max(0, 1 - Math.max(0, (m.deadT || 0) - 1.6) * .8);
   if (m.hitT > 0) ctx.translate((Math.random() - .5) * 4, 0);

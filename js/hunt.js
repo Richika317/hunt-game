@@ -1730,6 +1730,37 @@ skDef('dknight', {
     hits: (A, w) => { if (A.lx == null) return []; const out = []; for (let k = 0; k < 7; k++) { const g = (k + 1) % 5; for (let j = 0; j < 5; j++) { if (j === g) continue; out.push({ at: 1.4 + k * .4, lead: .55, k: 'hit', ...skCl(A.lx - 540 + 180 * k, A.ly - 360 + 180 * j), r: 70 * AR, dm: 30, kb: 380, fx: 'burst', c: RED, sn: 'stone', sh: 3 }); } } return out; } },
 });
 MDEF.dknight.nOld = 6;
+// ===== 氷の巨大熊の追加の技(2.16)。as:'freeze' は当たると凍る =====
+const ICE = '#9ae8ff';
+SKFX.iceb = d => { iceBurst(d.x, d.y, (d.r || 100) / 120); };
+skDef('bear', {
+  broll: { r: [250, 900], T: .8, end: 1.0, step: (A, t, H) => { const L = 650; if (t < H.T) { A.lx = M.x + Math.cos(M.a) * L; A.ly = M.y + Math.sin(M.a) * L; } else if (t < H.T + .6) H.fwd(L / .6); }, // 丸まり転がり: 体を丸めて、まっすぐ転がってくる
+    hits: (A, w) => { if (A.lx == null) return []; const L = 650, c = Math.cos(M.a), s = Math.sin(M.a), sx = A.lx - c * L, sy = A.ly - s * L, T = .8 * w; return [0, 1, 2].map(i => ({ at: T + (i + .5) / 3 * .6, lead: T + (i + .5) / 3 * .6, k: 'seg', x: sx + c * L * i / 3, y: sy + s * L * i / 3, x2: sx + c * L * (i + 1) / 3, y2: sy + s * L * (i + 1) / 3, r: 90 * AR, dm: 30, kb: 460, sn: 'roll', sh: 6 })); } },
+  bclap: { r: [0, 340], T: .8, end: .9, hits: (A, w) => [{ at: .8 * w + .08, k: 'hit', ...skFront(200), r: 100 * AR, dm: 34, kb: 440, fx: 'iceb', sn: 'crash', sh: 10 }] }, // 両腕挟み: 立ち上がって、両方の前脚で前を挟み潰す
+  bfan: { r: [150, 650], T: .85, end: 1.0, hits: (A, w) => [-.6, -.3, 0, .3, .6].map((o, i) => ({ at: .85 * w + .15 + Math.abs(i - 2) * .08, lead: .85 * w + .15, k: 'hit', ...skFront(320, 0, M.a + o), r: 65 * AR, dm: 28, kb: 380, fx: 'iceb', sn: 'stone', sh: 5 })) }, // 氷柱の扇: 地面を叩くと、前に扇の形で氷柱が5本突き出る
+  bswipe2: { r: [0, 360], T: .65, end: 1.0, hits: (A, w) => [-.3, .3].map((o, i) => ({ at: .65 * w + .06 + i * .4, lead: i ? .35 : .65 * w + .06, k: 'cone', x: M.x, y: M.y, a: M.a + o, R: 230 * AR, arc: .9, dm: 26, kb: 380, fx: 'slash', c: ICE, sn: 'bigswing' })) }, // 往復なぎ払い: 前脚で左から右、右から左へ2回払う
+  bbelly: { r: [100, 380], T: .9, end: 1.2, hits: (A, w) => [{ at: .9 * w + .12, k: 'hit', ...skFront(160), r: 150 * AR, dm: 36, kb: 500, fx: 'dust', c: '#e8f6ff', sn: 'crash', sh: 16 }] }, // 腹打ち: 立ち上がって、前へ腹から倒れ込む
+  bfrostball: { r: [200, 900], T: .75, end: 1.1, step: (A, t, H) => { if (t < H.T) { A.lx = cl(H.tx, 100, W - 100); A.ly = cl(H.ty, 100, FH - 100); } }, // 凍てつく吐息弾: 冷気の玉を吐きつける(当たると凍る)
+    hits: (A, w) => A.lx == null ? [] : [{ at: .75 * w + .35, lead: .75 * w + .35, k: 'hit', as: 'freeze', x: A.lx, y: A.ly, r: 90 * AR, fx: 'ice', sn: 'cast' }] },
+  bshake: { r: [0, 500], T: .9, tr: 0, end: 1.0, hits: (A, w) => Array.from({ length: 8 }, (_, i) => ({ at: .9 * w + .1, lead: .9 * w + .1, k: 'hit', ...skFront(280, 0, M.a + i / 8 * TAU), r: 60 * AR, dm: 24, kb: 360, fx: 'iceb', sn: i ? 'stone' : 'crash', sh: 6 })) }, // 体震い: 体をぶるぶる震わせ、背中の氷のかけらを8方向へ飛ばす
+  // --- 上級だけ ---
+  bavalanche: { hard: 1, r: [100, 800], T: 1.3, end: 1.1, hits: (A, w) => [{ at: 1.3 * w + .1, lead: 1.3 * w + .1, k: 'cone', x: M.x, y: M.y, a: M.a, R: 420 * AR, arc: .6, dm: 42, kb: 560, fx: 'cone', c: '#e8f6ff', sn: 'explode', sh: 16 }] }, // 雪崩: 立ち上がって吠え、前に雪崩を起こす
+  bleap: { hard: 1, r: [250, 1000], T: .8, end: 1.3, step: (A, t, H) => { const J = .7; if (t < H.T) { A.lx = cl(H.tx, 150, W - 150); A.ly = cl(H.ty, 150, FH - 150); A.sx = M.x; A.sy = M.y; } else if (t < H.T + J) { const u = (t - H.T) / J; M.x = A.sx + (A.lx - A.sx) * u; M.y = A.sy + (A.ly - A.sy) * u; M.jz = Math.sin(u * Math.PI) * 220; M.air = M.jz > 150 ? 1 : 0; } else { M.jz = 0; M.air = 0; } }, // 跳び叩き: 跳んで両腕で叩きつけ、氷の輪が広がる
+    hits: (A, w) => A.lx == null ? [] : [{ at: .8 * w + .7, lead: .8 * w + .7, k: 'hit', x: A.lx, y: A.ly, r: 140 * AR, dm: 38, kb: 500, fx: 'iceb', sn: 'crash', sh: 16 }, { at: .8 * w + 1.05, lead: .4, k: 'ring', x: A.lx, y: A.ly, r: 320, dm: 24, kb: 380, fx: 'ring', c: ICE, sn: 'stone' }] },
+  bzigzag: { hard: 1, r: [200, 1000], T: .8, end: 1.4, step: (A, t, H) => { if (t < H.T) { A.lx = H.tx; A.ly = H.ty; } }, // 氷柱の道: ジグザグに氷柱が相手の方へ走る
+    hits: (A, w) => { if (A.lx == null) return []; const D = cl(Math.hypot(A.lx - M.x, A.ly - M.y), 350, 950), a = Math.atan2(A.ly - M.y, A.lx - M.x); return Array.from({ length: 8 }, (_, i) => ({ at: .8 * w + .2 + i * .1, lead: .6 + i * .1, k: 'hit', ...skFront(140 + i * (D - 40) / 7, (i % 2 ? 1 : -1) * 110, a), r: 70 * AR, dm: 28, kb: 400, fx: 'iceb', sn: 'stone', sh: 4 })); } },
+  bclaws: { hard: 1, r: [150, 800], T: .8, end: 1.3, hits: (A, w) => [[150, -1], [300, 1], [450, -1], [220, 1], [380, -1], [520, 1]].map(([D, s], i) => { const c = skFront(D), a = M.a + s * .9, ca = Math.cos(a), sa = Math.sin(a); return { at: .8 * w + .1 + i * .1, lead: .8 * w + .1, k: 'seg', x: c.x - ca * 160, y: c.y - sa * 160, x2: c.x + ca * 160, y2: c.y + sa * 160, r: 30 * AR, dm: 24, kb: 340, fx: 'line', c: ICE, sn: 'swing', sh: 3 }; }) }, // 氷の爪の嵐: 前の地面に、氷の爪あとが6本、次々と刻まれる
+  bfreezer: { hard: 1, r: [200, 1000], T: .8, end: 1.6, step: (A, t, H) => { if (t < H.T) { A.lx = cl(H.tx, 220, W - 220); A.ly = cl(H.ty, 220, FH - 220); } }, // 凍結の輪: 相手を囲む8つの冷気が凍らせ、最後に真ん中を叩く
+    hits: (A, w) => A.lx == null ? [] : Array.from({ length: 8 }, (_, i) => ({ at: .8 * w + .4, lead: .8 * w + .4, k: 'hit', as: 'freeze', ...skCl(A.lx + Math.cos(i / 8 * TAU) * 210, A.ly + Math.sin(i / 8 * TAU) * 210), r: 60 * AR, fx: 'ice', sn: 'cast' })).concat([{ at: .8 * w + 1.0, lead: .55, k: 'hit', x: A.lx, y: A.ly, r: 100 * AR, dm: 36, kb: 460, fx: 'iceb', sn: 'crash', sh: 12 }]) },
+  bsnowball: { hard: 1, r: [150, 1000], T: .9, end: 1.5, hits: (A, w) => Array.from({ length: 8 }, (_, i) => ({ at: .9 * w + .1 + i * .1, lead: .9 * w + .1 + i * .1, k: 'hit', ...skFront(140 + i * 110), r: 100 * AR, dm: 30, kb: 460, sn: i ? 'roll' : 'heavy', sh: 4, fx: i % 2 ? 'dust' : null, c: '#e8f6ff' })) }, // 大雪玉: 大きな雪玉を作って、前へ転がす
+  bquake3: { hard: 1, r: [0, 750], T: .7, tr: 1, end: 1.4, hits: (A, w) => [250, 450, 650].map((r, i) => ({ at: .7 * w + .1 + i * .45, lead: i ? .45 : .7 * w + .1, k: 'ring', x: M.x, y: M.y, r, dm: 26, kb: 400, fx: 'ring', c: ICE, sn: 'crash', sh: 10 })) }, // 地響き: 立ち上がって3回踏み鳴らし、だんだん大きな揺れの輪
+  // --- 上級だけの必殺 ---
+  biceberg: { hard: 1, ult: 1, name: '必殺 氷山落とし', T: 1.0, tr: 1, end: 4.0, step: (A, t, H) => { if (t < 1.0) { A.lx = cl(H.tx, 400, W - 400); A.ly = cl(H.ty, 400, FH - 400); } }, // 氷山落とし: 空から大きな氷山が、相手のまわりの4か所に落ち、最後に真ん中へ
+    hits: (A, w) => A.lx == null ? [] : [[-1, -1], [1, 1], [1, -1], [-1, 1], [0, 0]].map(([i, j], k) => ({ at: 1.6 + k * .5, lead: .8, k: 'hit', ...skCl(A.lx + i * 300, A.ly + j * 300), r: 150 * AR, dm: 42, kb: 520, fx: 'iceb', sn: 'explode', sh: 14 })) },
+  bsilver: { hard: 1, ult: 1, name: '必殺 白銀の嵐', T: 1.0, tr: 0, end: 4.4, step: (A, t, H) => { if (t < 1.0) { A.lx = H.tx; A.ly = H.ty; } }, // 白銀の嵐: 横一直線の吹雪の帯が5回、ずれながら吹き抜ける(帯のすき間へ)
+    hits: (A, w) => { if (A.lx == null) return []; const out = []; for (let k = 0; k < 5; k++) for (let j = -3; j <= 3; j++) { const y = A.ly + j * 300 + (k % 2) * 150; if (y < 40 || y > FH - 40) continue; out.push({ at: 1.6 + k * .55, lead: .5, k: 'seg', x: A.lx - 1000, y, x2: A.lx + 1000, y2: y, r: 55 * AR, dm: 26, kb: 340, fx: 'line', c: 'ice', sn: 'swing', sh: 3 }); } return out; } },
+});
+MDEF.bear.nOld = 7;
 // オーク族長の攻撃の選び方: 近くは振り下ろし・なぎ払い・三連打ち、中くらいは肩当て突進と跳躍叩きつけ、遠くは跳躍で一気に迫る。後ろは向き直る
 function chooseOrc(d, toP) {
   const r = Math.random(), back = Math.abs(ad(toP, M.a)) > 1.9;
