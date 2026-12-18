@@ -2,7 +2,7 @@
 // tools/cuts/dknight.json で切った部品(胴・兜・マント2節・剣の腕(上・下・大剣)・空いた腕・脚は各3つ)を js/rig.js で描く。
 // ポーズの項目(絵は左向き。+ は前へ・上へ): torso 前かがみ / head うつむく / aArm・aElb 剣の腕 / sword 剣先を前へ起こす
 //   sArm・sElb 空いた手 / fLeg・bLeg 脚 / cape マント / glow 0〜1 剣に紅い力 / fade 0〜1 闇に消える / dx + 後ろ・dy + 下
-import { ctx, ell, cl, spr } from './core.js';
+import { ctx, ell, cl, spr, TAU } from './core.js';
 import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig } from './rig.js';
 import RIG from '../assets/dknight/rig.js';
@@ -13,6 +13,28 @@ const SC = .3;
 const STANCE = { dx: 0, dy: 10, torso: .1, head: .08, aArm: .25, aElb: .2, sword: .25, sArm: .3, sElb: .3, fLeg: .25, bLeg: -.2, cape: 0, glow: 0, fade: 0 };
 const KEYS = Object.keys(STANCE);
 const kf = (p, t, keys) => poseKF(p, t, keys, KEYS);
+
+// ---- 追加の技のポーズ(2.15) ----
+const NXP = {
+  nkcleave: (p, t, w) => { const T = .95 * w; kf(p, t, [[T * .6, { aArm: 2.9, aElb: .7, sword: 1.2, sArm: 2.5, torso: -.3, head: -.2, dx: 18, glow: .8 }], [T, { aArm: 3.0, torso: -.35 }, 'i'],
+      [T + .09, { aArm: .3, aElb: 0, sword: .1, sArm: .5, torso: .8, head: .3, dy: 40, dx: -34, fLeg: .6, bLeg: -.45 }, 'o'], [T + .6, {}], [T + 1.0, 'base']]); if (t > T * .6 && t < T) p.dx += shake(4); },
+  nkspin: (p, t, w) => { const T = .8 * w; if (t < T) kf(p, t, [[T, { aArm: -1.2, aElb: .2, sword: 1.0, torso: -.1, dx: 14, cape: .4, dy: 20 }, 'i']]);
+    else if (t < T + .35) { const c = Math.cos((t - T) / .35 * TAU); p.flip = (c < 0 ? -1 : 1) * Math.max(.35, Math.abs(c)); Object.assign(p, { aArm: 1.3, aElb: 0, sword: .2, torso: .1, cape: .8, dy: 18, glow: .6 }); } else kf(p, t - T - .35, [[0, { aArm: 1.3, dy: 18 }], [.5, 'base']]); },
+  nkcrescent: (p, t, w) => { const T = .85 * w; kf(p, t, [[T * .7, { aArm: 2.6, aElb: .5, sword: 1.0, torso: -.25, dx: 16, glow: 1 }], [T, { aArm: 2.7 }, 'i'], [T + .1, { aArm: .3, sword: .2, torso: .6, dy: 30, dx: -26 }, 'o'], [T + .25, { aArm: 1.8, sword: .4, torso: .3, dy: 20 }, 'o'], [T + 1.0, 'base']]); },
+  nkstep: (p, t, w) => { const T = .5 * w; kf(p, t, [[T, { torso: .4, dy: 26, aArm: -.5, aElb: .8, sword: .8, glow: 1 }], [T + .42, {}], [T + .7, { aArm: -.8, sword: .9, torso: .1 }], [T + .82, { aArm: 2.0, sword: .3, torso: .5, dy: 24, dx: -26 }, 'o'], [T + 1.0, 'base']]); p.fade = t > T && t < T + .5 ? (t < T + .1 ? (t - T) / .1 : t > T + .4 ? 1 - (t - T - .4) / .1 : 1) : 0; },
+  nkgrip: (p, t, w) => { const T = .7 * w; kf(p, t, [[T, { sArm: 1.8, sElb: .1, torso: .1, glow: .6 }], [T + .9, { sArm: 1.5, aArm: -.4, sword: .9, torso: -.1, dx: 12 }, 'i'], [T + 1.0, { aArm: 1.5, aElb: 0, sword: .4, torso: .5, dy: 24, dx: -30 }, 'o'], [T + 1.2, 'base']]); },
+  nkback: (p, t, w) => { const T = .55 * w; kf(p, t, [[T, { aArm: 2.4, sword: 1.0, torso: -.2, cape: .5 }, 'i'], [T + .1, { aArm: -1.0, sword: .5, torso: .3, dy: 20, cape: -.4 }, 'o'], [T + .8, 'base']]); if (t > T && t < T + .3) p.flip = -1; },
+  nkfour: (p, t, w) => { const T = .6 * w; kf(p, t, [[T, { aArm: 2.4, sword: 1.0, torso: -.2, dx: 14 }, 'i'], [T + .08, { aArm: .6, sword: .3, torso: .5, dy: 24, dx: -24 }, 'o'], [T + .4, { aArm: .3, aElb: 1.2, sword: .9, torso: .1 }], [T + .52, { aArm: 1.2, aElb: 0, sword: .82, torso: .45, dx: -30 }, 'o'],
+      [T + .8, { aArm: -1.2, sword: 1.0, dy: 18 }], [T + 1.15, { aArm: 1.3, sword: .2, dy: 18 }], [T + 1.3, { aArm: 2.9, sword: 1.2, torso: -.3, dy: 4 }], [T + 1.52, { aArm: .3, sword: .1, torso: .8, dy: 40, dx: -30 }, 'o'], [T + 2.0, 'base']]);
+    if (t > T + .8 && t < T + 1.15) { const c = Math.cos((t - T - .8) / .35 * TAU); p.flip = (c < 0 ? -1 : 1) * Math.max(.35, Math.abs(c)); } },
+  nkrift: (p, t, w) => { const T = .8 * w; kf(p, t, [[T, { aArm: 1.8, sword: .4, torso: -.1, glow: 1 }, 'i'], [T + .2, { aArm: -.4, sword: .8, torso: .3, dy: 20 }, 'o'], [T + .9, {}], [T + 1.3, 'base']]); },
+  nkclones: (p, t, w) => { const T = .7 * w; kf(p, t, [[T, { torso: .4, dy: 30, aArm: -.5, aElb: .8, sword: .8, cape: .7, glow: 1 }], [T + 1.0, {}], [T + 1.3, 'base']]); p.fade = t > T && t < T + .9 ? .85 : 0; },
+  nkblood: (p, t, w) => { const T = .8 * w; kf(p, t, [[T * .7, { aArm: 2.7, aElb: 1.0, sword: -1.6, torso: -.2, glow: 1 }], [T, { aArm: 2.8 }, 'i'], [T + .12, { aArm: .35, aElb: .6, sword: -1.1, torso: .7, dy: 48, fLeg: .6 }, 'o'], [T + 1.0, {}], [T + 1.5, 'base']]); },
+  nkvoid: (p, t, w) => { const T = .8 * w; kf(p, t, [[T, { sArm: 1.7, sElb: 0, torso: .1, glow: .6, dx: 6 }], [T + .9, { sArm: 1.6 }], [T + 1.0, { sArm: .8, torso: -.1, dx: 12 }, 'o'], [T + 1.3, 'base']]); },
+  nkjudge: (p, t, w) => { const T = .8 * w; kf(p, t, [[T * .8, { dy: 50, torso: .45, aArm: 2.4, aElb: .6, sword: 1.2, fLeg: .55 }], [T, { dy: 54 }, 'i'], [T + .15, { dy: -10, torso: -.2, aArm: 2.9, cape: .8 }, 'o'], [T + .62, {}], [T + .7, { aArm: .3, sword: .1, torso: .8, dy: 44, dx: -26 }, 'o'], [T + 1.6, 'base']]); p.glow = t < T + 1.1 ? 1 : 0; },
+  nkredmoon: (p, t) => { kf(p, t, [[1.0, { aArm: 2.9, aElb: .1, sword: .9, sArm: 2.6, torso: -.25, head: -.5, cape: .5, glow: 1 }], [3.9, {}], [4.2, 'base']]); if (t > 1 && t < 3.9) p.dx += shake(3); },
+  nkblades: (p, t) => { kf(p, t, [[1.0, { aArm: 2.9, aElb: .1, sword: .9, torso: -.25, head: -.5, cape: .5, glow: 1 }], [1.3, { aArm: .4, sword: .2, torso: .6, dy: 30 }, 'o'], [4.1, {}], [4.4, 'base']]); },
+};
 
 export function dknightPose(m, now) {
   const p = { ...STANCE, flip: 1 }, A = m.atk, w = m.enr > 0 ? .72 : 1, br = Math.sin(now / 600);
@@ -66,6 +88,7 @@ export function dknightPose(m, now) {
       else if (t < T + 6 * .55) { const u = ((t - T) % .55) / .55; Object.assign(p, { aArm: u < .7 ? -.4 : 2.0, aElb: .2, sword: u < .7 ? .9 : .3, torso: .5, dy: 22, dx: -20, cape: .9, glow: 1, fade: u < .25 ? 1 - u / .25 : u > .8 ? (u - .8) / .2 : 0 }); }
       else kf(p, t - T - 6 * .55, [[.5, 'base']]);
     }
+    else if (NXP[k]) NXP[k](p, t, w);
   }
   return p;
 }
