@@ -16,6 +16,27 @@ const STANCE = { dx: 0, dy: 6, torso: .08, head: .08, nArm: .15, nElb: 0, staff:
 const KEYS = Object.keys(STANCE);
 const kf = (p, t, keys) => poseKF(p, t, keys, KEYS);
 
+// ---- 追加の技のポーズ(2.12)。spin は 1 で一回り ----
+const SXP = {
+  skbash: (p, t, w) => { const T = .7 * w; kf(p, t, [[T * .8, { nArm: -1.3, nElb: .3, staff: -.6, torso: -.2, dx: 16, cape: .3 }], [T, { nArm: -1.45 }, 'i'], [T + .1, { nArm: 2.0, nElb: 0, staff: .6, torso: .4, dx: -24, dy: 18 }, 'o'], [T + .8, 'base']]); },
+  skcurse: (p, t, w) => { const T = .7 * w; kf(p, t, [[T, { nArm: 2.5, staff: -.2, torso: -.2, head: -.4, glow: 1, cape: .5 }], [T + 1.0, { nArm: 2.4 }], [T + 1.2, 'base']]); },
+  skskull: (p, t, w) => { const T = .8 * w; kf(p, t, [[T, { nArm: 1.4, nElb: .1, staff: .9, torso: -.1, glow: 1 }], [T + .9, { nArm: 1.3 }], [T + 1.3, 'base']]); if (t > T && t < T + .8) p.staff += Math.sin(t * 30) * .08; },
+  skwall: (p, t, w) => { const T = .85 * w; kf(p, t, [[T * .8, { nArm: 2.2, nElb: .5, staff: -.3, torso: -.2, glow: .8 }], [T, { nArm: 2.3 }, 'i'], [T + .1, { nArm: .5, nElb: 0, staff: -.9, torso: .5, dy: 24, glow: 1 }, 'o'], [T + .9, 'base']]); },
+  skdrain: (p, t, w) => { const T = .8 * w; kf(p, t, [[T, { nArm: 1.5, nElb: 0, staff: 1.0, torso: .15, head: .1, glow: 1, cape: .4 }], [T + .9, {}], [T + 1.2, 'base']]); if (t > T && t < T + .9) p.dx += shake(2); },
+  skcleave2: (p, t, w) => { const T = .8 * w; kf(p, t, [[T * .6, { aArm: 2.9, aElb: .9, sword: 1.2, torso: -.3, dx: 18 }], [T, { aArm: 3.05 }, 'i'], [T + .09, { aArm: .35, aElb: -.1, sword: -.15, torso: .4, dx: -34, dy: 24, fLeg: .5 }, 'o'],
+      [T + .45, { aArm: 2.8, sword: 1.1, torso: -.25, dy: 8 }, 'i'], [T + .64, { aArm: .3, sword: -.2, torso: .45, dx: -36, dy: 26 }, 'o'], [T + 1.0, 'base']]); },
+  sktomb: (p, t, w) => { const T = .8 * w; kf(p, t, [[T, { nArm: 2.6, staff: -.3, aArm: 2.0, torso: -.25, head: -.5, glow: 1, cape: .6 }], [T + 1.0, {}], [T + 1.4, 'base']]); },
+  skstorm: (p, t, w) => { const T = .7 * w; if (t < T) kf(p, t, [[T, { nArm: -1.2, aArm: 1.6, aElb: 0, sword: .6, torso: .1, dy: 12 }, 'i']]); else if (t < T + 1.05) { Object.assign(p, { nArm: -1.3, aArm: 1.6, aElb: 0, sword: .6, torso: .1, cape: .8, dy: 12 }); p.spin = (t - T) / .35; } else kf(p, t - T - 1.05, [[0, { dy: 12 }], [.35, 'base']]); },
+  skhandx: (p, t, w) => { const T = .8 * w; kf(p, t, [[T, { nArm: .4, staff: -1.0, torso: .4, head: .2, glow: 1, dy: 20 }], [T + 1.1, {}], [T + 1.5, 'base']]); },
+  skwalls3: (p, t, w) => { const T = .9 * w; kf(p, t, [[T, { nArm: 1.8, staff: .4, aArm: 1.6, torso: -.15, glow: 1, cape: .5 }], [T + 1.0, {}], [T + 1.4, 'base']]); },
+  skgrasp: (p, t, w) => { const T = .8 * w; kf(p, t, [[T, { nArm: 2.4, nElb: .2, staff: -.2, torso: -.2, glow: 1 }], [T + .5, { nArm: 2.5 }], [T + .6, { nArm: .6, staff: -.8, torso: .5, dy: 20 }, 'o'], [T + 1.0, { nArm: -.6, torso: -.1, dx: 14 }], [T + 1.6, 'base']]); },
+  sksouls: (p, t, w) => { const T = .7 * w; kf(p, t, [[T, { nArm: 2.2, aArm: 2.0, torso: -.2, head: -.4, glow: 1, cape: .6 }], [T + 1.1, {}], [T + 1.5, 'base']]); },
+  skleap: (p, t, w) => { const T = .8 * w; kf(p, t, [[T * .8, { dy: 34, torso: .4, aArm: 2.6, aElb: .6, sword: 1.0, fLeg: .5, bLeg: -.4 }], [T, { dy: 38 }, 'i'], [T + .15, { dy: -8, torso: -.2, aArm: 2.9, cape: .8 }, 'o'], [T + .62, {}], [T + .7, { aArm: .3, sword: -.2, torso: .5, dy: 30, dx: -24 }, 'o'], [T + 1.3, 'base']]); },
+  skrain: (p, t, w) => { const T = .9 * w; kf(p, t, [[T, { nArm: 2.7, staff: -.4, torso: -.25, head: -.55, glow: 1, cape: .7 }], [T + 1.2, {}], [T + 1.6, 'base']]); },
+  skspokes: (p, t) => { kf(p, t, [[1.0, { nArm: 2.6, staff: -.3, aArm: 2.4, torso: -.25, head: -.55, glow: 1, cape: .9 }], [1.6, { nArm: .5, staff: -1.0, aArm: .4, torso: .5, dy: 26 }, 'o'], [3.9, {}], [4.2, 'base']]); if (t > 1.6 && t < 3.9) p.dx += shake(3); },
+  skpyre: (p, t) => { kf(p, t, [[.5, { nArm: 2.6, staff: -.2, aArm: 2.2, aElb: .3, torso: -.25, head: -.55, glow: 1, fLeg: -.3, bLeg: .3, cape: .9 }, 'i'], [4.2, {}], [4.8, 'base']]); },
+};
+
 export function skelPose(m, now) {
   const p = { ...STANCE, flip: 1 }, A = m.atk, w = m.enr > 0 ? .72 : 1, br = Math.sin(now / 650);
   p.dy += br * 2; p.head += Math.sin(now / 900) * .05; p.cape += Math.sin(now / 700) * .12; p.aArm += br * .04;
@@ -72,6 +93,7 @@ export function skelPose(m, now) {
       kf(p, t, [[T, { nArm: 2.6, staff: -.2, aArm: 2.2, aElb: .3, sword: .4, torso: -.25, head: -.55, glow: 1, fLeg: -.3, bLeg: .3, cape: .9 }, 'i'], [T + 3.0, {}], [T + 3.6, 'base']]);
       if (t > T && t < T + 3) p.dy -= 0; // 浮かぶ高さは hunt.js の jz
     }
+    else if (SXP[k]) SXP[k](p, t, w);
   }
   return p;
 }

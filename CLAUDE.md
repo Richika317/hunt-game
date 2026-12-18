@@ -111,7 +111,9 @@
   **オーク族長は 2.09 で済み**(ポーズは orc.js の OXP): 通常 地団駄 ostomp2・骨つぶて obone・振り上げ oupper・回転振り下ろし ospinslam・戦太鼓 owar、上級 暴れ打ち orampage・地割れ叩き ocrackline・大跳躍の連撃 oleap2・怒りの三連突進 otackle3・大地返し osmash、上級の必殺 血の狂乱 obloodrage・族長の落石 oboulder。
   **影狼は 2.10 で済み**(ポーズは wolf.js の WXP): 通常 三連噛み wsnap・後ろ蹴り wkick・回り込み噛み wcircle・影の爪痕 wclawline・咆哮波 whowlw・影分身 wclone、上級 月影の爪 wxclaw・影の十字 wcross・尾の竜巻 wtornado・二段跳びかかり wpounce2・影牙の雨 wfangrain・大顎 wjaws、上級の必殺 月蝕の輪 wmooneclipse・影の群れ wpack。
   **堕ちた騎士は 2.11 で済み**(ポーズは knight.js の KXP): 通常 斬り上げ kupper・盾突進 kscharge・回転斬り kspin・地を這う斬撃 kcrawl・剣を突き立てる kstab・踏み込み二段斬り kstep2、上級 十字斬り kcross・盾の衝撃 kshock・闇の玉 korbs・跳び突き二連 kjump2・五連斬り kfive・処刑の一撃 kexec、上級の必殺 墓標の剣 kgrave・深淵の門 kabyss。
-  **引き継ぎ**: 次は骸骨王(→毒の大蜘蛛→砂の大ワーム→闇の騎士→氷の巨大熊→雷の大鷲→氷の女王→雷獣)。
+  **骸骨王は 2.12 で済み**(ポーズは skel.js の SXP、骨の棘のエフェクト SKFX.bones): 通常 杖打ち払い skbash・呪いの輪 skcurse・髑髏の群れ skskull・骨の壁 skwall・魂吸い skdrain・王剣二連 skcleave2・墓石落とし sktomb、上級 骨の嵐 skstorm・亡者の手の列 skhandx・紫炎の三重壁 skwalls3・冥界の握り skgrasp・魂の環 sksouls・骨王の跳躍 skleap・骨の雨 skrain、上級の必殺 死者の軍勢 skspokes・滅びの紫炎 skpyre。
+  ※ 骸骨王から後(骸骨王・大蜘蛛・ワーム・闇の騎士・熊・大鷲・女王・雷獣)は、まだ【上級】クエストが無いので上級の技は出ない(持ち主に足すか聞く)。
+  **引き継ぎ**: 次は毒の大蜘蛛(→砂の大ワーム→闇の騎士→氷の巨大熊→雷の大鷲→氷の女王→雷獣)。
   やり方: 今の技を hunt.js の choose<名前>/<名前>Step で数え、同じ数だけ新しい技を足す(上級は3倍。上級かどうかはクエスト名の【上級】、questHp と同じ見分け方)。
   新しい技は必ず tele で予告、AR で範囲をそろえる、飛ぶ物は回さない、大技は ULT_NAME に入れる(無敵・1.5倍)。
   防具の描き直し(11章)はまだ届いていない。
