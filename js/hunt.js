@@ -1044,10 +1044,10 @@ function checkStrike0(m) {
   else if (m.kind === 'zero') { if (!(m.sp || []).some(q => Math.hypot(px - q.x, py - q.y) < m.r)) hurt(75, 300, M.x, M.y); } // 絶対零度: 雪の結晶の印の上だけ無事
   else if (m.kind === 'gas') { if (d < m.r) { hurt(3, 0, m.x, m.y, 1); P.pz = Math.max(P.pz || 0, 4); } } // 毒の霧(浴びている間少しずつ)
   // 2.06〜: どのモンスターでも使える当たり(dm=ダメージ、kb=吹き飛ばし)。hit=円、seg=線(x,y→x2,y2、太さ r)、cone=扇(向き a、半分の開き arc)
-  else if (m.kind === 'hit') { if (d < m.r) hurt(m.dm || 30, m.kb ?? 380, m.x, m.y); }
-  else if (m.kind === 'seg') { const vx = m.x2 - m.x, vy = m.y2 - m.y, L2 = vx * vx + vy * vy || 1, u0 = ((px - m.x) * vx + (py - m.y) * vy) / L2, u = cl(u0, 0, 1); if (!(m.flat && (u0 < 0 || u0 > 1)) && Math.hypot(px - m.x - vx * u, py - m.y - vy * u) < m.r) hurt(m.dm || 30, m.kb ?? 380, m.x + vx * u, m.y + vy * u); }
-  else if (m.kind === 'cone') { const da = Math.abs(ad(Math.atan2(py - m.y, px - m.x), m.a)); if (d < m.r && da < (m.arc || .6)) hurt(m.dm || 30, m.kb ?? 380, m.x, m.y); }
-  else if (m.kind === 'ring') { if (Math.abs(d - m.r) < 70) hurt(40, 420, m.x, m.y); }
+  else if (m.kind === 'hit') { if (d < m.r) { hurt(m.dm || 30, m.kb ?? 380, m.x, m.y); if (m.pz) P.pz = Math.max(P.pz || 0, m.pz); } } // pz: 当たると毒(秒)
+  else if (m.kind === 'seg') { const vx = m.x2 - m.x, vy = m.y2 - m.y, L2 = vx * vx + vy * vy || 1, u0 = ((px - m.x) * vx + (py - m.y) * vy) / L2, u = cl(u0, 0, 1); if (!(m.flat && (u0 < 0 || u0 > 1)) && Math.hypot(px - m.x - vx * u, py - m.y - vy * u) < m.r) { hurt(m.dm || 30, m.kb ?? 380, m.x + vx * u, m.y + vy * u); if (m.pz) P.pz = Math.max(P.pz || 0, m.pz); } }
+  else if (m.kind === 'cone') { const da = Math.abs(ad(Math.atan2(py - m.y, px - m.x), m.a)); if (d < m.r && da < (m.arc || .6)) { hurt(m.dm || 30, m.kb ?? 380, m.x, m.y); if (m.pz) P.pz = Math.max(P.pz || 0, m.pz); } }
+  else if (m.kind === 'ring') { if (Math.abs(d - m.r) < 70) { hurt(m.dm || 40, m.kb ?? 420, m.x, m.y); if (m.pz) P.pz = Math.max(P.pz || 0, m.pz); } }
   else if (m.kind === 'roar') { sfx('roar'); const pa = P.act; if (d < 430 * AR && P.hp > 0 && P.inv <= 0) {
       // 咆哮もジャストできる: 波紋が縁に届く瞬間に回避・ガード・カウンター
       if (pa && !pa.spam && (pa.k === 'roll' && pa.t < .2 * JWF && ['db', 'bw', 'rp', 'kt'].includes(P.wt) || pa.k === 'jg' && pa.t < .2 * JWF || jIn(pa.t, pa.just) || jIn(pa.t, pa.counter) || jIn(pa.t, pa.parry))) {
@@ -1423,7 +1423,7 @@ function skStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
   if (s.step) s.step(A, t, { w, f, dt, d, toP, tx, ty, turn, fwd, T });
   const hs = skHits(A); A.fired = A.fired || [];
   hs.forEach((h, i) => { if (A.fired[i] || t < h.at) return; A.fired[i] = 1;
-    strike(h.k, h.x, h.y, h.k === 'cone' ? h.R : h.r, h.a || 0, { dm: h.dm || 30, kb: h.kb ?? 380, x2: h.x2, y2: h.y2, flat: 1, arc: h.arc });
+    strike(h.as || h.k, h.x, h.y, h.k === 'cone' ? h.R : h.r, h.a || 0, { dm: h.dm || 30, kb: h.kb ?? 380, x2: h.x2, y2: h.y2, flat: 1, arc: h.arc, pz: h.pz }); // as: 円の形のまま別の当たり(web 糸・gas 霧・freeze 凍結)
     if (h.k === 'ring') { /* ring の当たりは checkStrike0 の 'ring'(帯の太さ ±70) */ }
     if (h.fx) mfx('skfx', { n: h.fx, x: h.x, y: h.y, x2: h.x2, y2: h.y2, a: h.a || M.a, r: h.k === 'cone' ? h.R : h.r, c: h.c });
     FX.shake = Math.max(FX.shake || 0, h.sh ?? 8); sfx(h.sn || 'heavy'); });
@@ -1637,6 +1637,38 @@ skDef('skel', {
       out.push({ at: 4.5, lead: .6, k: 'ring', x: M.x, y: M.y, r: 600, dm: 32, kb: 420, fx: 'ring', c: PUR, sn: 'explode', sh: 14 }); return out; } },
 });
 MDEF.skel.nOld = 7;
+// ===== 毒の大蜘蛛の追加の技(2.13)。pz = 当たると毒の秒数 =====
+const VEN = '#9aff3a';
+skDef('spider', {
+  pfangs: { r: [0, 320], T: .6, end: .9, step: (A, t, H) => { const u = t - H.T; if ((u > -.05 && u < .05) || (u > .35 && u < .45)) H.fwd(700); }, // 毒牙二連: 2回すばやく噛みつく(毒)
+    hits: (A, w) => [0, .4].map(o => ({ at: .6 * w + .05 + o, lead: o ? .35 : .6 * w + .05, k: 'hit', ...skFront(160), r: 85 * AR, dm: 22, kb: 280, pz: 5, fx: 'burst', c: VEN, sn: 'heavy', sh: 5 })) },
+  pwebshot: { r: [150, 800], T: .75, end: 1.0, hits: (A, w) => [250, 450, 650].map((D, i) => ({ at: .75 * w + .1 + i * .12, lead: .75 * w + .1, k: 'hit', as: 'web', ...skFront(D), r: 70 * AR, fx: 'burst', c: '#f0f0f0', sn: 'swing', sh: 3 })) }, // 糸の弾: 前へまっすぐ糸の玉を3つ(当たると動けない)
+  pbackspit: { r: [0, 450], T: .5, end: 1.0, step: (A, t, H) => { const u = t - H.T; if (u > 0 && u < .3) H.fwd(-800); }, // 跳び退き吐き: 後ろへ跳び退いて、毒を扇の形に吐く
+    hits: (A, w) => [{ at: .5 * w + .4, lead: .5 * w + .4, k: 'cone', x: M.x, y: M.y, a: M.a, R: 300 * AR, arc: .4, dm: 22, kb: 300, pz: 6, fx: 'cone', c: VEN, sn: 'cast' }] },
+  pstomp: { r: [0, 320], T: .8, end: .9, hits: (A, w) => [{ at: .8 * w + .08, k: 'hit', x: M.x, y: M.y, r: 180 * AR, dm: 30, kb: 420, fx: 'dust', c: '#a8a080', sn: 'crash', sh: 12 }] }, // 八脚の踏み鳴らし: 低くかがんで、8本の脚で一度に地面を叩く
+  pspin: { r: [0, 420], T: .7, end: .8, hits: (A, w) => [{ at: .7 * w + .2, k: 'ring', x: M.x, y: M.y, r: 250, dm: 26, kb: 380, fx: 'ring', c: '#f0f0f0', sn: 'bigswing' }] }, // 糸車: その場で回って、まわりに糸の輪を張る(体のそばは当たらない)
+  pspray: { r: [100, 500], T: .7, end: .9, hits: (A, w) => [{ at: .7 * w + .1, k: 'hit', as: 'gas', ...skFront(260), r: 120 * AR, fx: 'burst', c: VEN, sn: 'cast' }] }, // 毒霧吹き: 前へ毒の霧を吹きかける(浴びている間減る)
+  ppierce: { r: [0, 450], T: .65, end: .8, hits: (A, w) => [-70, 70].map((sd, i) => { const p = skFront(60, sd), q = skFront(400, sd); return { at: .65 * w + .06 + i * .1, lead: .65 * w + .06, k: 'seg', x: p.x, y: p.y, x2: q.x, y2: q.y, r: 40 * AR, dm: 26, kb: 360, fx: 'line', c: VEN, sn: 'pierce' }; }) }, // 突き刺し: 前の2本の脚を、まっすぐ長く突き出す
+  // --- 上級だけ ---
+  ptrap: { hard: 1, r: [150, 1000], T: .7, end: 1.3, step: (A, t, H) => { if (t < H.T) { A.lx = cl(H.tx, 150, W - 150); A.ly = cl(H.ty, 150, FH - 150); } }, // 糸の罠: 相手のまわり5か所に糸の網が落ちる
+    hits: (A, w) => A.lx == null ? [] : [[0, 0], [170, 0], [-170, 0], [0, 130], [0, -130]].map(([ox, oy], i) => ({ at: .7 * w + .4 + i * .1, lead: .7 * w + .4, k: 'hit', as: 'web', ...skCl(A.lx + ox, A.ly + oy), r: 70 * AR, fx: 'burst', c: '#f0f0f0', sn: 'swing', sh: 2 })) },
+  peggs: { hard: 1, r: [0, 600], T: .8, end: 2.2, hits: (A, w) => [1.6, 2.2, 2.8].map((a, i) => ({ at: .8 * w + 1.4, lead: 1.4, k: 'hit', ...skFront(240, 0, M.a + a), r: 100 * AR, dm: 30, kb: 400, pz: 6, fx: 'burst', c: VEN, sn: 'explode', sh: 8 })) }, // 卵爆弾: 後ろと横に卵を3つ産み、少しして毒をまき散らして弾ける
+  pdash: { hard: 1, r: [250, 1000], T: .7, end: .9, step: (A, t, H) => { const L = 700; if (t < H.T) { A.lx = M.x + Math.cos(M.a) * L; A.ly = M.y + Math.sin(M.a) * L; } else if (t < H.T + .55) H.fwd(L / .55); }, // 毒の突進: 低く伏せて、まっすぐ駆け抜ける(毒)
+    hits: (A, w) => { if (A.lx == null) return []; const L = 700, c = Math.cos(M.a), s = Math.sin(M.a), sx = A.lx - c * L, sy = A.ly - s * L, T = .7 * w;
+      return [0, 1, 2].map(i => ({ at: T + (i + .5) / 3 * .55, lead: T + (i + .5) / 3 * .55, k: 'seg', x: sx + c * L * i / 3, y: sy + s * L * i / 3, x2: sx + c * L * (i + 1) / 3, y2: sy + s * L * (i + 1) / 3, r: 80 * AR, dm: 28, kb: 440, pz: 5, sn: 'swing', sh: 5 })); } },
+  pacid: { hard: 1, r: [200, 1100], T: .8, end: 1.6, step: (A, t, H) => { if (t < H.T) { A.lx = cl(H.tx, 200, W - 200); A.ly = cl(H.ty, 200, FH - 200); } }, // 酸の雨: 空へ酸を噴き上げ、相手のまわりに8つ降らせる
+    hits: (A, w) => A.lx == null ? [] : Array.from({ length: 8 }, (_, i) => ({ at: .8 * w + .4 + i * .1, lead: .8, k: 'hit', ...skCl(A.lx + Math.cos(i * 2.4) * (i ? 70 + 30 * i : 0), A.ly + Math.sin(i * 2.4) * (i ? 70 + 30 * i : 0)), r: 70 * AR, dm: 24, kb: 300, pz: 5, fx: 'burst', c: VEN, sn: 'cast', sh: 3 })) },
+  pclaw4: { hard: 1, r: [0, 400], T: .55, end: 1.6, step: (A, t, H) => { const u = t - H.T; if (u > 0 && u < 1.2 && u % .3 < .06) H.fwd(500); if (u > 0 && u % .3 > .18) H.turn(H.toP, 2.5); }, // 四連脚撃: 左右の前脚で4回、交互に払う
+    hits: (A, w) => [0, 1, 2, 3].map(i => ({ at: .55 * w + .06 + i * .3, lead: i ? .26 : .55 * w + .06, k: 'cone', x: M.x, y: M.y, a: M.a + (i % 2 ? .5 : -.5), R: 200 * AR, arc: .6, dm: 22, kb: 320, fx: 'slash', c: VEN, sn: 'swing', sh: 4 })) },
+  plines: { hard: 1, r: [150, 900], T: .85, end: 1.0, hits: (A, w) => [-.3, 0, .3].map((o, i) => { const a = M.a + o, p = skFront(80, 0, a), q = skFront(780, 0, a); return { at: .85 * w + .1 + i * .1, lead: .85 * w + .1, k: 'seg', x: p.x, y: p.y, x2: q.x, y2: q.y, r: 40 * AR, dm: 24, kb: 340, pz: 5, fx: 'line', c: VEN, sn: 'cast' }; }) }, // 毒の線: 毒液を3本の線にして扇の形に吐く
+  pnet: { hard: 1, r: [200, 1100], T: .6, end: 1.6, step: (A, t, H) => { if (t < H.T + .3) { A.lx = cl(H.tx, 150, W - 150); A.ly = cl(H.ty, 150, FH - 150); } }, // 大きな網: 相手の頭の上に大きな網を広げて落とし、少しして毒の牙で襲う
+    hits: (A, w) => A.lx == null ? [] : [{ at: .6 * w + 1.0, lead: .7, k: 'hit', as: 'web', x: A.lx, y: A.ly, r: 160 * AR, fx: 'burst', c: '#f0f0f0', sn: 'swing' }, { at: .6 * w + 1.45, lead: .45, k: 'hit', x: A.lx, y: A.ly, r: 80 * AR, dm: 32, kb: 380, pz: 6, fx: 'burst', c: VEN, sn: 'heavy', sh: 8 }] },
+  // --- 上級だけの必殺 ---
+  pswarm: { hard: 1, ult: 1, name: '必殺 子蜘蛛の大群', T: 1.0, tr: 0, end: 3.6, step: (A, t, H) => { if (t < 1.0) { A.lx = cl(H.tx, 200, W - 200); A.ly = cl(H.ty, 200, FH - 200); } }, // 子蜘蛛の大群: 子蜘蛛の群れが4方向から、相手のいた所へ向かって押し寄せる
+    hits: (A, w) => { if (A.lx == null) return []; const out = []; for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2 + Math.PI / 4; for (let k = 0; k < 4; k++) { const r = 650 - k * 170; out.push({ at: 1.5 + k * .4 + q * .05, lead: .45, k: 'hit', ...skCl(A.lx + Math.cos(a) * r, A.ly + Math.sin(a) * r), r: 80 * AR, dm: 24, kb: 300, pz: 5, fx: 'burst', c: VEN, sn: 'swing', sh: 2 }); } } return out; } },
+  pplague: { hard: 1, ult: 1, name: '必殺 毒の大波', T: .8, tr: 0, end: 3.8, hits: () => [300, 550, 800].map((r, i) => ({ at: 1.6 + i * .6, lead: .6, k: 'ring', x: M.x, y: M.y, r, dm: 28, kb: 380, pz: 6, fx: 'ring', c: VEN, sn: 'cast', sh: 6 })).concat([{ at: 3.5, lead: .8, k: 'hit', as: 'gas', x: M.x, y: M.y, r: 150 * AR, fx: 'burst', c: VEN, sn: 'explode' }]) }, // 毒の大波: 毒の輪が3回広がり、最後に足元から毒の霧
+});
+MDEF.spider.nOld = 7;
 // オーク族長の攻撃の選び方: 近くは振り下ろし・なぎ払い・三連打ち、中くらいは肩当て突進と跳躍叩きつけ、遠くは跳躍で一気に迫る。後ろは向き直る
 function chooseOrc(d, toP) {
   const r = Math.random(), back = Math.abs(ad(toP, M.a)) > 1.9;

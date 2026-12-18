@@ -2,7 +2,7 @@
 // tools/cuts/spider.json で切った部品(胴・腹・頭・牙・脚8本×2〜3節。脚は「いちばん近い骨の線」で切り分け)を js/rig.js で描く。
 // ポーズの項目(絵は左向き): pitch + で前のめり(− で前を持ち上げる) / abd + で腹を持ち上げる / head + でうつむく / fang 0〜1 牙を開く
 //   front + で前の4本の脚を振り上げる / reach + で前脚を前へ伸ばす / crouch 0〜1 で8本の脚を曲げて低く / gait 歩きの位相(秒) / dx + 後ろ・dy + 下
-import { ctx, ell, cl, spr } from './core.js';
+import { ctx, ell, cl, spr, TAU } from './core.js';
 import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig, rigPoint } from './rig.js';
 import RIG from '../assets/spider/rig.js';
@@ -13,6 +13,28 @@ const STANCE = { dx: 0, dy: 0, pitch: .04, abd: 0, head: 0, fang: 0, front: 0, r
 const KEYS = Object.keys(STANCE).filter(k => k !== 'gait' && k !== 'walk');
 const kf = (p, t, keys) => poseKF(p, t, keys, KEYS);
 const LEGS = ['F1', 'N1', 'F2', 'N2', 'F3', 'N3', 'F4', 'N4'];
+
+// ---- 追加の技のポーズ(2.13) ----
+const PXP = {
+  pfangs: (p, t, w) => { const T = .6 * w; if (t < T) { kf(p, t, [[T, { pitch: -.2, head: -.2, fang: 1, crouch: .4, dx: 10 }]]); return; } if (t > T + .8) { kf(p, t - T - .8, [[0, { pitch: .2 }], [.1, 'base']]); return; }
+    const u = (t - T) % .4, q = u < .06 ? u / .06 : Math.max(0, 1 - (u - .06) / .3); Object.assign(p, { pitch: -.1 + .35 * q, head: .3 * q, fang: q > .6 ? .1 : 1, dx: 10 - 26 * q, reach: .4 * q, crouch: .3 }); },
+  pwebshot: (p, t, w) => { const T = .75 * w; kf(p, t, [[T * .8, { abd: .9, pitch: .25, crouch: .35, dx: 6 }], [T, { abd: 1.0 }, 'i'], [T + .1, { abd: .5, pitch: .1, dx: -10 }, 'o'], [T + .4, { abd: .6 }], [T + 1.0, 'base']]); },
+  pbackspit: (p, t, w) => { const T = .5 * w; kf(p, t, [[T, { crouch: .6, pitch: .2, dy: 6 }, 'i'], [T + .2, { crouch: 0, pitch: -.35, dy: -20, front: .5 }, 'o'], [T + .35, { crouch: .4, dy: 4, head: -.3, fang: 1, pitch: -.2 }, 'o'], [T + .6, { head: .1 }], [T + 1.0, 'base']]); },
+  pstomp: (p, t, w) => { const T = .8 * w; kf(p, t, [[T * .7, { crouch: 0, dy: -22, front: .7, pitch: -.15 }], [T, { dy: -26 }, 'i'], [T + .08, { crouch: .8, dy: 18, front: -.2, pitch: .15 }, 'o'], [T + .5, {}], [T + .9, 'base']]); if (t > T && t < T + .4) p.dx += shake(4); },
+  pspin: (p, t, w) => { const T = .7 * w; if (t < T) kf(p, t, [[T, { crouch: .5, abd: .6, front: .4 }, 'i']]); else if (t < T + .35) { const c = Math.cos((t - T) / .35 * TAU); p.flip = (c < 0 ? -1 : 1) * Math.max(.35, Math.abs(c)); Object.assign(p, { crouch: .4, abd: .7, front: .5 }); } else kf(p, t - T - .35, [[0, { crouch: .4 }], [.45, 'base']]); },
+  pspray: (p, t, w) => { const T = .7 * w; kf(p, t, [[T, { pitch: -.25, head: -.25, fang: 1, front: .4, dx: 8 }, 'i'], [T + .15, { pitch: .15, head: .2, dx: -10 }, 'o'], [T + .6, {}], [T + .9, 'base']]); },
+  ppierce: (p, t, w) => { const T = .65 * w; kf(p, t, [[T * .8, { front: .9, reach: -.4, pitch: -.25, dx: 14 }], [T, { front: 1.0 }, 'i'], [T + .08, { front: .2, reach: 1.2, pitch: .2, dx: -26 }, 'o'], [T + .35, { reach: 1.1 }], [T + .8, 'base']]); },
+  ptrap: (p, t, w) => { const T = .7 * w; kf(p, t, [[T, { abd: 1.0, pitch: .3, crouch: .4 }, 'i'], [T + .2, { abd: .4 }, 'o'], [T + .9, {}], [T + 1.3, 'base']]); },
+  peggs: (p, t, w) => { const T = .8 * w; kf(p, t, [[T, { abd: -.4, pitch: -.15, crouch: .5, dy: 8 }], [T + .9, { abd: -.5 }], [T + 1.5, {}], [T + 2.2, 'base']]); if (t > T && t < T + .9) p.dy += Math.sin(t * 18) * 2; },
+  pdash: (p, t, w) => { const T = .7 * w; if (t < T) kf(p, t, [[T, { crouch: .8, pitch: .2, dy: 10, fang: .8 }]]); else if (t < T + .55) { Object.assign(p, { crouch: .7, pitch: .15, dy: 8, fang: .9, walk: 1 }); p.gait = t * 3; } else kf(p, t - T - .55, [[0, { crouch: .7 }], [.35, 'base']]); },
+  pacid: (p, t, w) => { const T = .8 * w; kf(p, t, [[T, { pitch: -.45, head: -.45, abd: -.2, front: .7, fang: 1, crouch: .2 }, 'i'], [T + 1.0, {}], [T + 1.6, 'base']]); if (t > T && t < T + .9) p.dx += shake(3); },
+  pclaw4: (p, t, w) => { const T = .55 * w, u = t - T; if (u < 0) { kf(p, t, [[T, { front: 1.0, pitch: -.25, dx: 12 }]]); return; } if (u > 1.2) { kf(p, u - 1.2, [[0, { front: -.2 }], [.4, 'base']]); return; }
+    const v = u % .3, q = cl(v < .06 ? v / .06 : v < .15 ? 1 : 1 - (v - .15) / .15, 0, 1); Object.assign(p, { front: 1.0 - 1.3 * q, reach: .6 * q, pitch: -.2 + .4 * q, dx: 10 - 26 * q, dy: 10 * q }); },
+  plines: (p, t, w) => { const T = .85 * w; kf(p, t, [[T, { pitch: -.3, head: -.3, fang: 1, crouch: .3 }, 'i'], [T + .12, { pitch: .2, head: .2, dx: -10 }, 'o'], [T + .5, {}], [T + 1.0, 'base']]); },
+  pnet: (p, t, w) => { const T = .6 * w; kf(p, t, [[T, { abd: 1.0, pitch: .3, crouch: .3 }, 'i'], [T + .2, { abd: .4 }, 'o'], [T + 1.2, { pitch: -.2, fang: 1 }], [T + 1.6, 'base']]); },
+  pswarm: (p, t) => { kf(p, t, [[1.0, { abd: .8, pitch: .3, crouch: .5, dy: 8 }], [3.2, {}], [3.6, 'base']]); if (t < 3.2) p.dy += Math.sin(t * 20) * 2; },
+  pplague: (p, t) => { kf(p, t, [[.8, { crouch: .7, abd: .9, pitch: .2, fang: 1 }], [1.5, { crouch: 0, dy: -16, pitch: -.3, front: .7 }, 'o'], [3.4, {}], [3.8, 'base']]); if (t > 1.5 && t < 3.4) p.dx += shake(3); },
+};
 
 export function spiderPose(m, now) {
   const p = { ...STANCE, flip: 1 }, A = m.atk, w = m.enr > 0 ? .72 : 1, br = Math.sin(now / 520);
@@ -62,6 +84,7 @@ export function spiderPose(m, now) {
       kf(p, t, [[T, { pitch: -.45, head: -.4, abd: -.2, front: .8, fang: 1, crouch: .2 }, 'i'], [T + 2.2, {}], [T + 2.6, 'base']]);
       if (t > T && t < T + 2.2) { p.head = -.4 + Math.sin(t * 14) * .08; p.dx += shake(3); }
     }
+    else if (PXP[k]) PXP[k](p, t, w);
   }
   return p;
 }
