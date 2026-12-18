@@ -1045,7 +1045,7 @@ function checkStrike0(m) {
   else if (m.kind === 'gas') { if (d < m.r) { hurt(3, 0, m.x, m.y, 1); P.pz = Math.max(P.pz || 0, 4); } } // 毒の霧(浴びている間少しずつ)
   // 2.06〜: どのモンスターでも使える当たり(dm=ダメージ、kb=吹き飛ばし)。hit=円、seg=線(x,y→x2,y2、太さ r)、cone=扇(向き a、半分の開き arc)
   else if (m.kind === 'hit') { if (d < m.r) hurt(m.dm || 30, m.kb ?? 380, m.x, m.y); }
-  else if (m.kind === 'seg') { const vx = m.x2 - m.x, vy = m.y2 - m.y, L2 = vx * vx + vy * vy || 1, u = cl(((px - m.x) * vx + (py - m.y) * vy) / L2, 0, 1); if (Math.hypot(px - m.x - vx * u, py - m.y - vy * u) < m.r) hurt(m.dm || 30, m.kb ?? 380, m.x + vx * u, m.y + vy * u); }
+  else if (m.kind === 'seg') { const vx = m.x2 - m.x, vy = m.y2 - m.y, L2 = vx * vx + vy * vy || 1, u0 = ((px - m.x) * vx + (py - m.y) * vy) / L2, u = cl(u0, 0, 1); if (!(m.flat && (u0 < 0 || u0 > 1)) && Math.hypot(px - m.x - vx * u, py - m.y - vy * u) < m.r) hurt(m.dm || 30, m.kb ?? 380, m.x + vx * u, m.y + vy * u); }
   else if (m.kind === 'cone') { const da = Math.abs(ad(Math.atan2(py - m.y, px - m.x), m.a)); if (d < m.r && da < (m.arc || .6)) hurt(m.dm || 30, m.kb ?? 380, m.x, m.y); }
   else if (m.kind === 'ring') { if (Math.abs(d - m.r) < 70) hurt(40, 420, m.x, m.y); }
   else if (m.kind === 'roar') { sfx('roar'); const pa = P.act; if (d < 430 * AR && P.hp > 0 && P.inv <= 0) {
@@ -1304,7 +1304,7 @@ function golemStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
     const T = .9 * w;
     if (t < T * .6) turn(toP, 2.4 * f);
     if (t >= T && !A.st) { A.st = 1; impact(M.x + Math.cos(M.a) * 30, M.y + Math.sin(M.a) * 30, 1.2); FX.shake = 12; sfx('crash'); }
-    if (t >= T + .3 && !A.done) { A.done = 1; for (const o of [-.45, 0, .45]) { const a = M.a + o, x1 = M.x + Math.cos(a) * 60, y1 = M.y + Math.sin(a) * 60, x2 = M.x + Math.cos(a) * 580, y2 = M.y + Math.sin(a) * 580; strike('seg', x1, y1, 40 * AR, 0, { x2, y2, dm: 30, kb: 360 }); mfx('crack', { x: x1, y: y1, x2, y2 }); } FX.shake = 10; sfx('break'); }
+    if (t >= T + .3 && !A.done) { A.done = 1; for (const o of [-.45, 0, .45]) { const a = M.a + o, x1 = M.x + Math.cos(a) * 60, y1 = M.y + Math.sin(a) * 60, x2 = M.x + Math.cos(a) * 580, y2 = M.y + Math.sin(a) * 580; strike('seg', x1, y1, 40 * AR, 0, { x2, y2, flat: 1, dm: 30, kb: 360 }); mfx('crack', { x: x1, y: y1, x2, y2 }); } FX.shake = 10; sfx('break'); }
     if (t > T + 1.0) endA(); return true;
   }
   if (k === 'gpillar') { // 岩柱: 両拳を地面に突き立て、相手の足元から岩の柱を3回突き上げる
@@ -1338,9 +1338,9 @@ function golemStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
     const T = G_ROCKET.T * w, sx = r => M.x + Math.cos(M.a) * r, sy = r => M.y + Math.sin(M.a) * r;
     if (t < T * .75) turn(toP, 2.8 * f);
     if (t >= T && !A.fire) { A.fire = 1; sfx('bigswing'); sfx('cast'); FX.shake = 8; }
-    if (t >= T + .15 && !A.done) { A.done = 1; strike('seg', sx(60), sy(60), 50 * AR, 0, { x2: sx(60 + G_ROCKET.L), y2: sy(60 + G_ROCKET.L), dm: 38, kb: 480 }); }
+    if (t >= T + .15 && !A.done) { A.done = 1; strike('seg', sx(60), sy(60), 50 * AR, 0, { x2: sx(60 + G_ROCKET.L), y2: sy(60 + G_ROCKET.L), flat: 1, dm: 38, kb: 480 }); }
     if (t >= T + .3 && !A.far) { A.far = 1; const p = front(60 + G_ROCKET.L); impact(p.x, p.y, .7); }
-    if (t >= T + .8 && !A.back) { A.back = 1; strike('seg', sx(60), sy(60), 50 * AR, 0, { x2: sx(60 + G_ROCKET.L), y2: sy(60 + G_ROCKET.L), dm: 30, kb: 360 }); sfx('swing'); }
+    if (t >= T + .8 && !A.back) { A.back = 1; strike('seg', sx(60), sy(60), 50 * AR, 0, { x2: sx(60 + G_ROCKET.L), y2: sy(60 + G_ROCKET.L), flat: 1, dm: 30, kb: 360 }); sfx('swing'); }
     if (t >= T + 1.0 && !A.cat) { A.cat = 1; sfx('heavy'); }
     if (t > T + 1.45) endA(); return true;
   }
@@ -1356,7 +1356,7 @@ function golemStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
     const T = 1.1 * w;
     if (t < T * .6) turn(toP, 2.4 * f);
     if (t < T && Math.random() < .6) { const a = Math.random() * TAU; FX.p.push({ x: M.x + Math.cos(a) * 120, y: M.y + Math.sin(a) * 60, z: 150, vx: -Math.cos(a) * 150, vy: -Math.sin(a) * 80, vz: 0, t: 0, l: .5, c: '#e0a8ff' }); }
-    if (t >= T && t < T + 1.1) { if (!A.snd) { A.snd = 1; sfx('thunder'); sfx('cast'); } if (t - (A.lh || 0) > .06) { A.lh = t; const a = beamA(t, w); strike('seg', M.x, M.y, 34 * AR, 0, { x2: M.x + Math.cos(a) * 820, y2: M.y + Math.sin(a) * 820, dm: 30, kb: 380 }); crystalHit(60, M.x + Math.cos(a) * 500, M.y + Math.sin(a) * 500); } }
+    if (t >= T && t < T + 1.1) { if (!A.snd) { A.snd = 1; sfx('thunder'); sfx('cast'); } if (t - (A.lh || 0) > .06) { A.lh = t; const a = beamA(t, w); strike('cone', M.x, M.y, 820, a, { arc: .08, dm: 30, kb: 380 }); crystalHit(60, M.x + Math.cos(a) * 500, M.y + Math.sin(a) * 500); } }
     if (t > T + 1.1 + .6) endA(); return true;
   }
   if (k === 'ghop') { // 跳ね回り: 丸い体で3回跳ねて追いかけ、着地ごとに地面を揺らす
@@ -1387,7 +1387,7 @@ function golemStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
   if (k === 'gprism') { // 結晶光輪: 両拳を地面について結晶に力をため、4本の光線を出したまま、ゆっくり一回りさせる
     if (t < 1.8) { if (Math.random() < .8) { const a = Math.random() * TAU; FX.p.push({ x: M.x + Math.cos(a) * 200, y: M.y + Math.sin(a) * 110, z: 150, vx: -Math.cos(a) * 260, vy: -Math.sin(a) * 140, vz: 0, t: 0, l: .6, c: '#e0a8ff' }); } }
     else if (t < 5.0) { if (!A.snd) { A.snd = 1; sfx('thunder'); sfx('explode'); FX.shake = 14; FX.flash = .25; }
-      if (t - (A.lh || 0) > .07) { A.lh = t; for (let i = 0; i < 4; i++) { const a = prismA(t, i); strike('seg', M.x, M.y, 36 * AR, 0, { x2: M.x + Math.cos(a) * 900, y2: M.y + Math.sin(a) * 900, dm: 34, kb: 420 }); } } }
+      if (t - (A.lh || 0) > .07) { A.lh = t; for (let i = 0; i < 4; i++) { const a = prismA(t, i); strike('cone', M.x, M.y, 900, a, { arc: .07, dm: 34, kb: 420 }); } } }
     else if (!A.done) { A.done = 1; strike('hit', M.x, M.y, 170 * AR, 0, { dm: 40, kb: 460 }); fxs('explode', M.x, M.y, 60, 420, .7, { pop: 1, add: 0, hold: .4 }); FX.shake = 18; sfx('explode'); }
     if (t > 5.8) endA(); return true;
   }
@@ -1869,7 +1869,7 @@ function chooseTbeast(d, toP) {
 }
 const tZap = (x, y, R, big) => { strike(big ? 'cata' : 'slam', x, y, R * AR); skyBolt(x, y, (big ? 260 : 170) / 180); fxs('bw_spark', x, y, 20, R * 1.5, .4, { pop: 1, hold: .3, tint: '#ffe45a' }); FX.shake = big ? 16 : 8; sfx('thunder'); };
 // 線にそって当たりを並べる(雷柱のあいだを走る雷)
-const lineStrike = (x1, y1, x2, y2, r) => { const L = Math.hypot(x2 - x1, y2 - y1), n = Math.max(1, Math.round(L / 70)); for (let i = 0; i <= n; i++) { const u = i / n, x = x1 + (x2 - x1) * u, y = y1 + (y2 - y1) * u; strike('claw', x, y, r); if (i % 2 === 0) fxs('bw_spark', x, y, 40, 110, .35, { pop: 1, hold: .2, tint: '#ffe45a' }); } };
+const lineStrike = (x1, y1, x2, y2, r) => { const L = Math.hypot(x2 - x1, y2 - y1), n = Math.max(1, Math.round(L / 70)); strike('seg', x1, y1, r, 0, { x2, y2, flat: 1, dm: 36, kb: 380 }); for (let i = 0; i <= n; i++) { const u = i / n, x = x1 + (x2 - x1) * u, y = y1 + (y2 - y1) * u; if (i % 2 === 0) fxs('bw_spark', x, y, 40, 110, .35, { pop: 1, hold: .2, tint: '#ffe45a' }); } };
 // 雷獣だけの技の進み方(ホストが計算)
 function tbeastStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
   const k = A.k, t = A.t, front = r => ({ x: M.x + Math.cos(M.a) * r, y: M.y + Math.sin(M.a) * r });
@@ -1943,7 +1943,7 @@ function wormStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
   if (k === 'mslam') { const T = 1.1 * w; if (t < T) turn(toP, 2.5 * f); else { if (!A.done && t >= T + .14) { A.done = 1; for (let q = 140; q <= 520; q += 95) { const p = front(q); strike('claw', p.x, p.y, 70 * AR); } const p = front(320); impact(p.x, p.y, 1.6); sandBurst(front(200).x, front(200).y, 1); FX.shake = 18; sfx('crash'); } if (t > T + 1.2) endA(); } return true; }
   if (k === 'mcharge') { // 砂走り: うねりながら1秒突進(当たると吹き飛ぶ)
     const T = .7 * w; if (t < T) turn(toP, 3 * f);
-    else if (t < T + 1.0) { fwd(1250); turn(toP, .8); if (t - (A.lh || 0) > .22) { A.lh = t; const p = front(120); strike('claw', p.x, p.y, 95 * AR); if (Math.random() < .5) fxs('dust1', M.x, M.y, 10, 160, .8, { add: 0, grow: .5, alpha: .7, tint: '#e8c88a' }); } }
+    else if (t < T + 1.0) { fwd(1250); if (t - (A.lh || 0) > .22) { A.lh = t; const p = front(120); strike('claw', p.x, p.y, 95 * AR); if (Math.random() < .5) fxs('dust1', M.x, M.y, 10, 160, .8, { add: 0, grow: .5, alpha: .7, tint: '#e8c88a' }); } }
     else if (t > T + 1.5) endA();
     return true;
   }
@@ -2455,6 +2455,8 @@ function tele(path, p, alpha = .35) {
   ctx.strokeStyle = 'rgba(255,236,170,' + (.6 + .4 * p) + ')'; ctx.lineWidth = 3 + 3 * p; ctx.stroke(); // 広がる波紋
 }
 const ovl = (x, y, R) => k => ctx.ellipse(x, y * YS, R * k, R * k * YS, 0, 0, TAU);
+// 角の丸い帯(x0 から長さ D、太さの半分 R)。まっすぐ進みながら円で当たる技の予告(2.07)
+const capP = (x0, D, R) => k => { const r = R * k, e = x0 + D * k; ctx.moveTo(x0, -r); ctx.lineTo(e, -r); ctx.arc(e, 0, r, -Math.PI / 2, Math.PI / 2); ctx.lineTo(x0, r); ctx.arc(x0, 0, r, Math.PI / 2, Math.PI * 1.5); ctx.closePath(); };
 const sect = (r0, R, a0, a1) => k => { ctx.moveTo(r0 * k, 0); ctx.arc(0, 0, Math.max(r0 * k + 1, R * k), a0, a1); ctx.closePath(); };
 function drawTelegraph(now) {
   const A = M.atk; if (!A || M.mode !== 'atk') return;
@@ -2464,8 +2466,8 @@ function drawTelegraph(now) {
   if (A.k === 'roar' && t < .8) tele(ovl(M.x, M.y, 430 * AR), t / .8, .2);
   else if (A.k === 'bite' && t < .6 * w) tele(ovl(M.x + c * 110, M.y + s * 110, 64 * AR), t / (.6 * w));
   else if (A.k === 'tail' && t < .55 * w) tele(ovl(M.x, M.y, MD().tailR[M.broken.arm || M.broken.tail ? 1 : 0] * AR), t / (.55 * w));
-  else if (A.k === 'rush' && t < .85 * w) { rot(M.a); tele(k => ctx.rect(30, -75, 620 * k, 150), t / (.85 * w)); }
-  else if (A.k === 'dbite3' && t < .45 * w + .9) { rot(M.a); tele(k => ctx.rect(40, -60, 420 * k, 120), t / (.45 * w + .1)); }
+  else if (A.k === 'rush' && t < .85 * w) { rot(M.a); tele(capP(0, 725, (M.r + 15 + 14) * 1.5), t / (.85 * w)); } // 体当たりの当たり(rushContact)は体のまわり。走る距離 620×1.15+止まるまで
+  else if (A.k === 'dbite3' && t < .45 * w + .9) { rot(M.a); tele(capP(130, 100, 64 * AR), t / (.45 * w + .1)); }
   else if (A.k === 'dsweep' && t < .55 * w) { rot(M.a + Math.PI); tele(sect(0, 250 * AR, -1.35, 1.35), t / (.55 * w)); }
   else if (A.k === 'dwing' && t < .7 * w + .8) { rot(M.a); tele(sect(30, 380 * AR, -.65, .65), t / (.7 * w)); }
   else if (A.k === 'dpounce' && A.lx != null && t < .7 * w + .55) tele(ovl(A.lx, A.ly, 130 * AR), t / (.7 * w + .55));
@@ -2483,36 +2485,36 @@ function drawTelegraph(now) {
   else if (A.k === 'gscoop' && t < .85 * w + .05) { rot(M.a); tele(sect(0, 240 * AR, -.5, .5), t / (.85 * w + .05)); }
   else if (A.k === 'grocket') { const T = G_ROCKET.T * w; if (t < T + .15) { rot(M.a); tele(k => ctx.rect(60, -50 * AR, G_ROCKET.L * k, 100 * AR), t / (T + .15)); } else if (t > T + .5 && t < T + .8) { rot(M.a); tele(k => ctx.rect(60, -50 * AR, G_ROCKET.L * k, 100 * AR), (t - T - .5) / .3, .3); } }
   else if (A.k === 'ghammer') { const T = .7 * w, i = t < T ? 0 : Math.min(2, Math.floor((t - T + .05) / .5)), at = T + i * .5, st = i ? at - .45 : 0; if (t < at) tele(ovl(M.x + c * 150, M.y + s * 150, 80 * AR), (t - st) / (at - st)); }
-  else if (A.k === 'gbeam' && t < 1.1 * w) { rot(M.a); tele(sect(60, 820, -1.05, 1.05), t / (1.1 * w), .3); }
+  else if (A.k === 'gbeam' && t < 1.1 * w + 1.1) { rot(M.a); if (t < 1.1 * w) tele(sect(0, 820, -1.08, 1.08), t / (1.1 * w), .3); else { const r = beamA(t, w) - M.a; tele(sect(0, 820, r - .08, Math.min(1.08, r + .38)), .99, .2); } }
   else if (A.k === 'ghop' && A.lx != null && t >= .5 * w) { const u = ((t - .5 * w) % .62) / (.62 * .82); if (t < .5 * w + 3 * .62 && u < 1) tele(ovl(A.lx, A.ly, 90 * AR), u); }
   else if (A.k === 'glariat') { const T = .8 * w, R = MD().tailR[M.broken.arm ? 1 : 0] * AR * .75; if (t < T) tele(ovl(M.x, M.y, R), t / T); else if (t < T + 2.4) tele(ovl(M.x, M.y, R), ((t - T) % .3) / .3, .22); }
   else if (A.k === 'gavalanche' && t < 1.8) tele(ovl(M.x, M.y, 150 * AR), t / 1.8, .3);
-  else if (A.k === 'gprism' && t < 5.0) { for (let i = 0; i < 4; i++) { if (t < 1.8) { const a = prismA(1.8, i); tele(segPath(M.x, M.y, M.x + Math.cos(a) * 900, M.y + Math.sin(a) * 900, 36 * AR), t / 1.8, .3); } else { const a = prismA(t + .35, i); tele(segPath(M.x, M.y, M.x + Math.cos(a) * 900, M.y + Math.sin(a) * 900, 36 * AR), .99, .15); } } }
+  else if (A.k === 'gprism' && t < 5.0) { rot(M.a); for (let i = 0; i < 4; i++) { const r = prismA(Math.max(1.8, t), i) - M.a; if (t < 1.8) tele(sect(0, 900, r - .07, r + .07), t / 1.8, .3); else tele(sect(0, 900, r - .07, r + .42), .99, .2); } }
   // オーク族長
   else if (A.k === 'oslam' && t < 1.15 * w) tele(ovl(M.x + c * 140, M.y + s * 140, 110 * AR), t / (1.15 * w));
   else if (A.k === 'osweep' && t < 1.0 * w) { rot(M.a); tele(sect(0, 200 * AR, -1.35, 1.35), t / (1.0 * w)); }
-  else if (A.k === 'ocombo' && t < .6 * w + 1.1) { rot(M.a); tele(k => ctx.rect(40, -70, 400 * k, 140), t < .6 * w + .08 ? t / (.6 * w + .08) : ((t - .6 * w - .08) % .5) / .5); }
-  else if (A.k === 'otackle' && t < 1.0 * w) { rot(M.a); tele(k => ctx.rect(30, -80, 560 * k, 160), t / (1.0 * w)); }
+  else if (A.k === 'ocombo' && t < .6 * w + 1.1) { rot(M.a); tele(capP(130, 46, 105 * AR), t < .6 * w + .08 ? t / (.6 * w + .08) : ((t - .6 * w - .08) % .5) / .5); }
+  else if (A.k === 'otackle' && t < 1.0 * w) { rot(M.a); tele(capP(50, 540, 80 * AR), t / (1.0 * w)); }
   else if (A.k === 'oleap' && A.lx != null && t < .85 * w + .7) tele(ovl(A.lx, A.ly, 150 * AR), t / (.85 * w + .7));
   else if (A.k === 'ospin' && t < 3.5) tele(ovl(M.x, M.y, 190 * AR), t < 1.3 ? t / 1.3 : ((t - 1.3) % .4) / .4, .25);
   else if (A.k === 'oquake' && t < 2.9) { if (t < 2.0) tele(ovl(M.x + c * 80, M.y + s * 80, 200 * AR), t / 2.0, .3);
     for (const [at, r] of [[2.45, 360], [2.9, 540]]) { if (t > at) continue; const R2 = r * AR * .6; tele(k => { ctx.ellipse(M.x, M.y * YS, (R2 + 70) * k, (R2 + 70) * k * YS, 0, 0, TAU); if (k === 1) ctx.ellipse(M.x, M.y * YS, Math.max(1, R2 - 70), Math.max(1, R2 - 70) * YS, 0, 0, TAU, true); }, t / at, .25); } }
   // 堕ちた騎士
-  else if (A.k === 'kslash' && t < .95 * w) { rot(M.a); tele(sect(0, 210 * AR, -1.35, 1.35), t / (.95 * w)); }
-  else if (A.k === 'kthrust' && t < .9 * w + .08) { rot(M.a); tele(k => ctx.rect(40, -70, 520 * k, 140), t / (.9 * w + .08)); }
-  else if (A.k === 'kbash' && t < .55 * w + .08) tele(ovl(M.x + c * 210, M.y + s * 210, 85 * AR), t / (.55 * w + .08));
-  else if (A.k === 'kcombo' && t < .6 * w + .92) { if (t < .6 * w + .5) { rot(M.a); tele(sect(0, 190 * AR, -1.35, 1.35), t < .6 * w + .08 ? t / (.6 * w + .08) : (t - .6 * w - .08) / .42); } else tele(ovl(M.x + c * 150, M.y + s * 150, 115 * AR), (t - .6 * w - .5) / .42); }
+  else if (A.k === 'kslash' && t < .95 * w) { rot(M.a); tele(sect(0, 210 * AR + 30, -1.35, 1.35), t / (.95 * w)); } // 斬る瞬間に少し踏み込む分
+  else if (A.k === 'kthrust' && t < .9 * w + .08) { rot(M.a); tele(capP(120, 270, 62 * AR), t / (.9 * w + .08)); }
+  else if (A.k === 'kbash' && t < .55 * w + .08) tele(ovl(M.x + c * 120, M.y + s * 120, 85 * AR), t / (.55 * w + .08));
+  else if (A.k === 'kcombo' && t < .6 * w + .92) { if (t < .6 * w + .5) { rot(M.a); tele(sect(0, 190 * AR + 30, -1.35, 1.35), t < .6 * w + .08 ? t / (.6 * w + .08) : (t - .6 * w - .08) / .42); } else tele(ovl(M.x + c * 175, M.y + s * 175, 115 * AR), (t - .6 * w - .5) / .42); }
   else if (A.k === 'kleap' && A.lx != null && t < .8 * w + .65) tele(ovl(A.lx, A.ly, 140 * AR), t / (.8 * w + .65));
   else if (A.k === 'kguard' && t > .4 && t < 1.3) { rot(M.a); tele(sect(0, 230 * AR, -1.35, 1.35), (t - .4) / .9, .25); }
-  else if (A.k === 'kdark' && t < 2.95) { const i = t < 1.9 ? 0 : t < 2.45 ? 1 : 2, at = 1.9 + i * .55; rot(M.a); tele(k => ctx.rect(40, -80, (470 + i * 140) * k, 160), cl(1 - (at - t) / (i ? .55 : 1.9), 0, 1), .3); }
+  else if (A.k === 'kdark' && t < 2.95) { const i = t < 1.9 ? 0 : t < 2.45 ? 1 : 2, at = 1.9 + i * .55; rot(M.a); tele(capP(100, [270, 450, 540][i], 62 * AR), cl(1 - (at - t) / (i ? .55 : 1.9), 0, 1), .3); }
   else if (A.k === 'kfall' && A.lx != null && t < 2.8) { if (t < 2.2) tele(ovl(A.lx, A.ly, 160 * AR), t / 2.2, .3); else for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; tele(ovl(A.lx + Math.cos(a) * 300, A.ly + Math.sin(a) * 300, 75 * AR), (t - 2.2) / .6, .3); } }
   // 雷獣
   else if (A.k === 'tbite' && t < .55 * w + .08) tele(ovl(M.x + c * 200, M.y + s * 200, 95 * AR), t / (.55 * w + .08));
-  else if (A.k === 'tcharge' && t < .9 * w + .9) { if (t < .9 * w) { rot(M.a); tele(q => ctx.rect(30, -100, 1150 * q, 200), t / (.9 * w)); } else if (A.ex != null) tele(segPath(A.sx, A.sy, A.ex, A.ey, 80 * AR), cl((t - .9 * w - .4) / .5, 0, 1), .3); }
+  else if (A.k === 'tcharge' && t < .9 * w + .9) { if (t < .9 * w) { rot(M.a); tele(capP(120, 1040, 100 * AR), t / (.9 * w)); } else if (A.ex != null) tele(segPath(A.sx, A.sy, A.ex, A.ey, 80 * AR), cl((t - .9 * w - .4) / .5, 0, 1), .3); }
   else if (A.k === 'tdischarge' && t < 1.0 * w + .1) tele(ovl(M.x, M.y, 230 * AR), t / (1.0 * w + .1));
   else if (A.k === 'tleap' && t > .45 * w && t < .45 * w + 1.26) { const i = Math.min(2, Math.floor((t - .45 * w) / .42)), u = t - .45 * w - i * .42; if (A.vx != null) { const lx = M.x + A.vx * 1400 * Math.max(0, .38 - Math.max(.2, u)), ly = M.y + A.vy * 1400 * Math.max(0, .38 - Math.max(.2, u)); tele(ovl(lx, ly, 120 * AR), u / .38, .3); } }
   else if (A.k === 'tspin' && t < .6 * w + .2) tele(ovl(M.x, M.y, 250 * AR), t / (.6 * w + .2));
-  else if (A.k === 'tball' && t < .8 * w + .4) { rot(A.a0 ?? M.a); tele(q => ctx.rect(100, -85, 900 * q, 170), cl(t / (.8 * w + .3), 0, 1)); }
+  else if (A.k === 'tball' && t < .8 * w + .4) { rot(A.a0 ?? M.a); tele(capP(140, 720, 85 * AR), cl(t / (.8 * w + .3), 0, 1)); }
   else if (A.k === 'tpylon' && A.ps && t < .8 * w + 1.6) { if (t < .8 * w + 1.2) for (let i = 0; i < 3; i++) { const a = A.ps[i], b = A.ps[(i + 1) % 3]; tele(segPath(a.x, a.y, b.x, b.y, 50 * AR), (t - .8 * w) / 1.2, .3); } else for (const q of A.ps) tele(ovl(q.x, q.y, 110 * AR), (t - .8 * w - 1.2) / .4, .3); }
   else if (A.k === 'tthunder' && A.ps) { for (const q of A.ps) if (!q.done) tele(ovl(q.x, q.y, (q.big ? 170 : 105) * AR), 1 - (q.at - t) / .8, .3); }
   else if (A.k === 'tcage' && A.lx != null && t < .8 + 1.6) tele(ovl(A.lx, A.ly, 350), cl((t - .3) / 2.1, 0, 1), .3);
@@ -2521,7 +2523,7 @@ function drawTelegraph(now) {
   else if (A.k === 'qwhirl' && t < .7 * w + .3) tele(ovl(M.x, M.y, 200 * AR), t / (.7 * w + .3));
   else if (A.k === 'qspear' && A.lx != null && t < .8 * w + 1.15) { if (t < .8 * w + .75) tele(ovl(A.lx, A.ly, 120 * AR), t / (.8 * w + .75)); else { const r = 200 * AR * .6; tele(q => { ctx.ellipse(A.lx, A.ly * YS, (r + 70) * q, (r + 70) * q * YS, 0, 0, TAU); if (q === 1) { ctx.moveTo(A.lx + Math.max(1, r - 70), A.ly * YS); ctx.ellipse(A.lx, A.ly * YS, Math.max(1, r - 70), Math.max(1, r - 70) * YS, 0, 0, TAU, true); } }, (t - .8 * w - .75) / .4); } }
   else if (A.k === 'qmirror' && A.lx != null && t < .7 * w + 1.4) tele(ovl(A.lx, A.ly, 165 * AR), t / (.7 * w + 1.4));
-  else if (A.k === 'qpath' && t < .65 * w + .6) { rot(A.a0 ?? M.a); tele(q => ctx.rect(60, -75, 860 * q, 150), cl(t / (.65 * w + .25), 0, 1)); }
+  else if (A.k === 'qpath' && t < .65 * w + .6) { rot(A.a0 ?? M.a); tele(capP(90, 750, 75 * AR), cl(t / (.65 * w + .25), 0, 1)); }
   else if (A.k === 'qblink' && A.mv && t < .5 * w + .85) tele(ovl(A.ox, A.oy, 150 * AR), (t - .5 * w - .5) / .35);
   else if (A.k === 'qorbit' && t > .5 * w && t < .7 * w + 2.4) tele(q => { const r = 240 + 55 * AR; ctx.ellipse(M.x, M.y * YS, r * q, r * q * YS, 0, 0, TAU); if (q === 1) { ctx.moveTo(M.x + 95, M.y * YS); ctx.ellipse(M.x, M.y * YS, 95, 95 * YS, 0, 0, TAU, true); } }, cl((t - .5 * w) / (.2 * w), 0, 1), .2);
   else if (A.k === 'qzero' && A.sp && t < 3.7) { tele(q => { ctx.rect(-99999, -99999, 199998, 199998); for (const p of A.sp) { ctx.moveTo(p.x + 95 * AR, p.y * YS); ctx.ellipse(p.x, p.y * YS, 95 * AR, 95 * AR * YS, 0, 0, TAU, true); } }, cl((t - 1.0) / 2.7, 0, 1), .25); for (const p of A.sp) spr('mg_iceflower', p.x, p.y * YS, 120, { a: .9 }); }
@@ -2529,9 +2531,9 @@ function drawTelegraph(now) {
   // 雷の大鷲
   else if (A.k === 'epeck' && t < .6 * w + .07) tele(ovl(M.x + c * 190, M.y + s * 190, 75 * AR), t / (.6 * w + .07));
   else if (A.k === 'edive' && A.lx != null && t < .5 * w + .9) tele(ovl(A.lx, A.ly, 120 * AR), t / (.5 * w + .9));
-  else if (A.k === 'egust' && t < .9 * w + .12) { rot(M.a); tele(sect(0, 480 * AR, -.65, .65), t / (.9 * w + .12)); }
+  else if (A.k === 'egust' && t < .9 * w + .12) { tele(ovl(M.x + c * 160, M.y + s * 160, 110 * AR), t / (.9 * w + .12)); rot(M.a); tele(sect(0, 480 * AR, -.65, .65), t / (.9 * w + .12)); }
   else if (A.k === 'ebolt' && A.ps) { for (const q of A.ps) if (!q.done) tele(ovl(q.x, q.y, 105 * AR), 1 - (q.at - t) / .75, .3); }
-  else if (A.k === 'erake' && t < .6 * w) { rot(M.a); tele(k => ctx.rect(30, -85, 1200 * k, 170), t / (.6 * w)); }
+  else if (A.k === 'erake' && t < .6 * w) { rot(M.a); tele(capP(110, 1200, 95 * AR), t / (.6 * w)); }
   else if (A.k === 'etail' && t < .55 * w + .12) { rot(M.a + Math.PI); tele(sect(0, 240 * AR, -1.35, 1.35), t / (.55 * w + .12)); }
   else if (A.k === 'estorm' && A.ps) { for (const q of A.ps) if (!q.done) { const u = 1 - (q.at - t) / .8; if (q.v) tele(k => ctx.rect(q.x - 85 * AR * k, (q.y - 640) * YS, 170 * AR * k, 1280 * YS), u, .3); else tele(k => ctx.rect(q.x - 800, (q.y - 85 * AR * k) * YS, 1600, 170 * AR * k * YS), u, .3); } }
   else if (A.k === 'ezenith' && A.lx != null && t < 3.5) { if (t < 2.6) tele(ovl(A.lx, A.ly, 190 * AR), cl((t - 1.0) / 1.6, 0, 1), .3); else for (let i = 0; i < 2; i++) { const r = (260 + i * 220) * AR * .6, at = 3.0 + i * .45; if (t > at) continue; tele(q => { ctx.ellipse(A.lx, A.ly * YS, (r + 70) * q, (r + 70) * q * YS, 0, 0, TAU); if (q === 1) { ctx.moveTo(A.lx + Math.max(1, r - 70), A.ly * YS); ctx.ellipse(A.lx, A.ly * YS, Math.max(1, r - 70), Math.max(1, r - 70) * YS, 0, 0, TAU, true); } }, (t - 2.6) / (at - 2.6), .3); } }
@@ -2539,7 +2541,7 @@ function drawTelegraph(now) {
   else if (A.k === 'bswipe' && t < .8 * w + .1) { rot(M.a); tele(sect(0, 250 * AR, -1.35, 1.35), t / (.8 * w + .1)); }
   else if (A.k === 'bslam' && t < 1.15 * w + .76) { if (t < 1.15 * w + .15) tele(ovl(M.x + c * 210, M.y + s * 210, 140 * AR), t / (1.15 * w + .15)); for (let i = 0; i < 3; i++) { const at = 1.15 * w + .4 + i * .18; if (t < at) tele(ovl(M.x + c * (380 + i * 150), M.y + s * (380 + i * 150), 80 * AR), t / at); } }
   else if (A.k === 'bbite' && t < .7 * w + .1) tele(ovl(M.x + c * 220, M.y + s * 220, 100 * AR), t / (.7 * w + .1));
-  else if (A.k === 'bslide' && t < .6 * w) { rot(M.a); tele(k => ctx.rect(30, -95, 1000 * k, 190), t / (.6 * w)); }
+  else if (A.k === 'bslide' && t < .6 * w) { rot(M.a); tele(capP(150, 940, 105 * AR), t / (.6 * w)); }
   else if (A.k === 'bbreath' && t < .9 * w + 1.4) { rot((A.a0 ?? M.a)); tele(sect(0, 420 * AR, -.6 - .55, .6 + .55), t < .9 * w ? t / (.9 * w) : 1, .25); }
   else if (A.k === 'bicicle' && A.ps) { for (const q of A.ps) if (!q.done) tele(ovl(q.x, q.y, 90 * AR), 1 - (q.at - t) / .7, .3); }
   else if (A.k === 'bhip' && t < .6 * w + .32) tele(ovl(M.x - c * 230, M.y - s * 230, 150 * AR), t / (.6 * w + .32));
@@ -2548,18 +2550,18 @@ function drawTelegraph(now) {
   // 闇の騎士
   else if (A.k === 'dvslash' && t < .85 * w + .1) { rot(M.a); tele(sect(0, 230 * AR, -1.35, 1.35), t / (.85 * w + .1)); }
   else if (A.k === 'drend' && t < .5 * w + 1.0) { const i = t < .5 * w ? 0 : Math.min(3, Math.floor((t - .5 * w) / .32) + 1), at = .5 * w + Math.min(i, 3) * .32, st = i ? at - .32 : 0, R2 = (i === 3 ? 130 : 100) * AR, q = (i === 3 ? 180 : 165) + 40 * (i + 1);
-    if (i <= 3) tele(ovl(M.x + c * (i ? 205 : 205), M.y + s * 205, R2), cl((t - st) / (at - st), 0, 1)); }
-  else if (A.k === 'dwave' && t < 1.0 * w + .3) { rot(A.a0 ?? M.a); tele(k => ctx.rect(100, -80, 760 * k, 160), t / (1.0 * w + .3)); }
+    if (i <= 3) tele(ovl(M.x + c * (i === 3 ? 220 : 205), M.y + s * (i === 3 ? 220 : 205), R2), cl((t - st) / (at - st), 0, 1)); }
+  else if (A.k === 'dwave' && t < 1.0 * w + .3) { rot(A.a0 ?? M.a); tele(capP(140, 630, 80 * AR), t / (1.0 * w + .3)); }
   else if (A.k === 'dblink' && A.px != null && t > .6 * w + .3 && t < .6 * w + .95) tele(ovl(A.px, A.py, 130 * AR), (t - .6 * w - .3) / .65);
-  else if (A.k === 'dpierce' && t < .8 * w) { rot(M.a); tele(k => ctx.rect(40, -75, 1000 * k, 150), t / (.8 * w)); }
+  else if (A.k === 'dpierce' && t < .8 * w) { rot(M.a); tele(capP(140, 960, 90 * AR), t / (.8 * w)); }
   else if (A.k === 'dstomp' && t < .7 * w + .08) tele(ovl(M.x, M.y, 170 * AR), t / (.7 * w + .08));
   else if (A.k === 'dmoon' && A.lx != null && t < 3.0) { if (t < 2.4) tele(ovl(A.lx, A.ly, 200 * AR), t / 2.4, .3); else for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; tele(ovl(A.lx + Math.cos(a) * 330, A.ly + Math.sin(a) * 330, 85 * AR), (t - 2.4) / .6, .3); } }
-  else if (A.k === 'dslay' && A.lx != null && t > 1.2 && t < 1.2 + 6 * .55) { const u = (t - 1.2) % .55; if (u < .35 + .07) { rot(M.a); tele(k => ctx.rect(0, -60, 640 * k, 120), u / .42, .3); } }
+  else if (A.k === 'dslay' && A.lx != null && t > 1.2 && t < 1.2 + 6 * .55) { const u = (t - 1.2) % .55; if (u < .35 + .07) tele(ovl(A.lx, A.ly, 110 * AR), u / .42, .3); }
   // 砂の大ワーム
   else if (A.k === 'mbite' && t < .85 * w + .1) tele(ovl(M.x + c * 200, M.y + s * 200, 110 * AR), t / (.85 * w + .1));
   else if (A.k === 'msweep' && t < .7 * w + .1) { rot(M.a + Math.PI); tele(sect(0, 260 * AR, -1.35, 1.35), t / (.7 * w + .1)); }
-  else if (A.k === 'mslam' && t < 1.1 * w + .14) { rot(M.a); tele(k => ctx.rect(70, -75, 520 * k, 150), t / (1.1 * w + .14)); }
-  else if (A.k === 'mcharge' && t < .7 * w) { rot(M.a); tele(k => ctx.rect(30, -85, 1250 * k, 170), t / (.7 * w)); }
+  else if (A.k === 'mslam' && t < 1.1 * w + .14) { rot(M.a); tele(capP(140, 380, 70 * AR), t / (1.1 * w + .14)); }
+  else if (A.k === 'mcharge' && t < .7 * w) { rot(M.a); tele(capP(120, 1250, 95 * AR), t / (.7 * w)); }
   else if (A.k === 'mdive' && A.lx != null && t > .6 * w + 1.3 && t < .6 * w + 1.75) tele(ovl(A.lx, A.ly, 150 * AR), (t - .6 * w - 1.3) / .45);
   else if ((A.k === 'mquake' || A.k === 'mstorm') && A.ps) { for (const q of A.ps) if (!q.done) tele(ovl(q.x, q.y, (A.k === 'mstorm' ? 95 : q.big ? 210 : 140) * AR), 1 - (q.at - t) / (A.k === 'mstorm' ? .65 : .8), .3); }
   // 毒の大蜘蛛
@@ -2573,7 +2575,7 @@ function drawTelegraph(now) {
   // 骸骨王
   else if (A.k === 'skcleave' && t < 1.0 * w + .09) tele(ovl(M.x + c * 170, M.y + s * 170, 120 * AR), t / (1.0 * w + .09));
   else if (A.k === 'skspin' && t < .8 * w + .75) tele(ovl(M.x, M.y, 230 * AR), t < .8 * w + .25 ? t / (.8 * w + .25) : (t - .8 * w - .25) / .5);
-  else if (A.k === 'skbone' && t < .9 * w + .7) { rot(A.a0 ?? M.a); tele(k => ctx.rect(90, -60, 560 * k, 120), t / (.9 * w + .12)); }
+  else if (A.k === 'skbone' && t < .9 * w + .7) { rot(A.a0 ?? M.a); tele(capP(130, 475, 62 * AR), t / (.9 * w + .12)); }
   else if (A.k === 'skhands' && A.hs) { for (const h of A.hs) if (!h.done) tele(ovl(h.x, h.y, 80 * AR), 1 - (h.at - t) / .6); }
   else if (A.k === 'skjab' && t < .5 * w + .08) tele(ovl(M.x + c * 190, M.y + s * 190, 70 * AR), t / (.5 * w + .08));
   else if (A.k === 'skstep' && t < .55 * w + .2) { rot(M.a); tele(sect(0, 210 * AR, -1.35, 1.35), t / (.55 * w + .2)); }
@@ -2582,7 +2584,7 @@ function drawTelegraph(now) {
   else if (A.k === 'skjudge' && A.ps) { for (const q of A.ps) if (!q.done) tele(ovl(q.x, q.y, (q.big ? 160 : 105) * AR), 1 - (q.at - t) / .6, .3); }
   // 影狼
   else if (A.k === 'wbite' && t < .55 * w + .15) tele(ovl(M.x + c * (A.t < .55 * w ? 180 + 165 : 180), M.y + s * (A.t < .55 * w ? 180 + 165 : 180), 90 * AR), t / (.55 * w + .15));
-  else if (A.k === 'wclaw' && t < .7 * w + .4) { rot(M.a); tele(sect(0, 190 * AR, -1.35, 1.35), t < .7 * w ? t / (.7 * w) : (t - .7 * w) / .4); }
+  else if (A.k === 'wclaw' && t < .7 * w + .4) { rot(M.a); tele(sect(0, 190 * AR + 30, -1.35, 1.35), t < .7 * w ? t / (.7 * w) : (t - .7 * w) / .4); }
   else if (A.k === 'wtail' && t < .5 * w + .2) tele(ovl(M.x, M.y, MD().tailR[M.broken.tail ? 1 : 0] * AR), t / (.5 * w + .2));
   else if (A.k === 'wpounce' && A.lx != null && t < .6 * w + .55) tele(ovl(A.lx, A.ly, 120 * AR), t / (.6 * w + .55));
   else if ((A.k === 'wdash' || A.k === 'wmoon') && A.lx != null) { const T = A.k === 'wmoon' ? 1.4 : .8 * w, per = A.k === 'wmoon' ? .75 : .8, n = A.k === 'wmoon' ? 5 : 3, aim = A.k === 'wmoon' ? .4 : .42, u = (t - T) % per;
