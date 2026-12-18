@@ -1107,7 +1107,10 @@ function upP(dt) {
   if (P.buffs.stam) P.st = 100; // スタミナポーション
   if (P.pz > 0) { P.pz -= dt; if (P.hp > 1) P.hp = Math.max(1, P.hp - 2.2 * dt); } // 毒: 少しずつ体力が減る(1より下がらない)
   if (P.red > 0 && P.hp > 0) { const g = Math.min(P.red, 3.5 * dt); P.red -= g; P.hp = Math.min(P.maxHp, P.hp + g); }
-  if (P.wt === 'mg') P.mp = Math.min(100, P.mp + 5 * dt * (1 + .05 * SL('mpregen'))); // 魔力回復(宝石): 自然回復 +5%/Lv
+  if (P.wt === 'mg') { // MPを使ったら(魔法を撃ったら)1秒は自然回復しない。宝石「MP自然回復高速化」で 0.1秒/Lv 短く(Lv10で待ちなし)
+    if (P.mpLast != null && P.mp < P.mpLast - 1e-6) P.mpWait = Math.max(0, 1 - .1 * SL('mpfast'));
+    if (P.mpWait > 0) P.mpWait -= dt; else P.mp = Math.min(100, P.mp + 5 * dt * (1 + .05 * SL('mpregen'))); // 魔力回復(宝石): 自然回復 +5%/Lv
+    P.mpLast = P.mp; }
   const turnTo = r => { const am = aimFrom(P.x, P.y), ta = am != null ? am : v.l > .2 ? Math.atan2(v.y, v.x) : null; if (ta != null) P.a += cl(ad(ta, P.a), -r * dt, r * dt); };
   P.moving = false;
   if (!A) {
