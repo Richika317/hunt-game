@@ -3,7 +3,7 @@
 //   pitch + で前かがみ(鼻先が下がる)/ − で後ろ足立ち、neck・head + でうつむく、jaw + で口を開く、
 //   tail + でしっぽを上げる、tw しっぽのうねり、fN/fF(手前・奥の前脚)・bN/bF(後ろ脚)+ で脚を前へ。
 //   dx + は後ろ、dy + は下(体が下がるとひざを曲げる)。fade 0〜1 で影に溶ける(影走りなど)。
-import { ctx, ell, cl, spr } from './core.js';
+import { ctx, ell, cl, spr, TAU } from './core.js';
 import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig, rigPoint } from './rig.js';
 import RIG from '../assets/wolf/rig.js';
@@ -20,6 +20,27 @@ function run(p, ph, k = 1) {
   const s = Math.sin(ph), c = Math.cos(ph);
   Object.assign(p, { fN: .75 * s * k, fF: .75 * Math.sin(ph + .6) * k, bN: -.7 * s * k, bF: -.7 * Math.sin(ph + .6) * k, pitch: .1 + c * .08 * k, dy: 12 - Math.abs(c) * 10 * k, neck: .05, head: -.05, tail: .1 + s * .1, tw: s * .3 });
 }
+
+// ---- 追加の技のポーズ(2.10) ----
+const WXP = {
+  wsnap: (p, t, w) => { const T = .5 * w; if (t < T) { kf(p, t, [[T, { pitch: .2, neck: -.3, jaw: .6, dy: 18, dx: 10 }]]); return; } if (t > T + .84) { kf(p, t - T - .84, [[0, { pitch: .25 }], [.16, 'base']]); return; }
+    const u = (t - T) % .28, q = u < .06 ? u / .06 : Math.max(0, 1 - (u - .06) / .2); Object.assign(p, { pitch: .1 + .25 * q, neck: -.3 + .7 * q, jaw: q > .6 ? .15 : .9, dx: 10 - 26 * q, fN: .5 * q, dy: 14 }); },
+  wkick: (p, t, w) => { const T = .55 * w; kf(p, t, [[T * .8, { pitch: .45, neck: .3, bN: .5, bF: .45, dy: 20, tail: .6 }], [T, { pitch: .5, dy: 22 }, 'i'], [T + .08, { pitch: .7, bN: -1.4, bF: -1.2, neck: .5, dy: 6, dx: -10, tail: .9 }, 'o'], [T + .4, { bN: -1.2 }], [T + .8, 'base']]); },
+  wcircle: (p, t, w) => { const T = .3 * w, u = t - T; if (u > .8 && u < .95) Object.assign(p, { pitch: -.3, neck: -.3, jaw: .9, fN: 1.2, fF: 1.0, bN: -1, bF: -.9, dy: -6 }); else if (u >= .95) kf(p, u - .95, [[0, { pitch: .35, neck: .4, jaw: .2, dy: 30 }], [.6, 'base']]); else p.pitch += .1; },
+  wclawline: (p, t, w) => { const T = .7 * w; kf(p, t, [[T * .8, { pitch: -.35, fN: 1.3, fF: .4, neck: -.3, jaw: .6, dy: 0 }], [T, { fN: 1.45 }, 'i'], [T + .1, { pitch: .35, fN: -.6, neck: .3, dy: 26, dx: -18 }, 'o'], [T + .8, 'base']]); },
+  whowlw: (p, t, w) => { const T = .8 * w; kf(p, t, [[T * .8, { pitch: .3, neck: .5, head: .3, jaw: .1, dy: 22 }], [T, { neck: .6 }, 'i'], [T + .08, { pitch: -.2, neck: -.4, head: -.3, jaw: 1, dy: 4, dx: -12 }, 'o'], [T + .6, {}], [T + .9, 'base']]); if (t > T && t < T + .6) p.dx += shake(5); },
+  wclone: (p, t, w) => { const T = .5 * w; kf(p, t, [[T, { pitch: -.4, neck: -.8, jaw: 1, dy: 0, tail: .5 }], [T + 1.0, { neck: -.7 }], [T + 1.2, 'base']]); p.fade = t > T && t < T + .9 ? .45 : 0; },
+  wxclaw: (p, t, w) => { const T = .8 * w; kf(p, t, [[T * .6, { dy: 40, pitch: .3, bN: .6, bF: .55 }], [T - .2, { dy: -6, pitch: -.5, fN: 1.4, fF: 1.3, neck: -.3, jaw: .8 }, 'o'], [T + .1, { pitch: .4, fN: -.6, fF: .9, dy: 20 }, 'o'], [T + .22, { fF: -.6, fN: .2, dy: 30 }, 'o'], [T + .9, 'base']]); },
+  wcross: (p, t, w) => { const T = .8 * w; kf(p, t, [[T * .8, { pitch: .4, neck: .6, head: .4, fN: .6, dy: 22 }], [T, { neck: .7 }, 'i'], [T + .1, { pitch: .55, neck: .8, fN: -.3, fF: -.2, dy: 30 }, 'o'], [T + 1.0, {}], [T + 1.4, 'base']]); },
+  wtornado: (p, t, w) => { const T = .6 * w; if (t < T) kf(p, t, [[T, { pitch: .15, tail: .6, tw: -.6, dy: 18 }]]); else if (t < T + 1.05) { const u = (t - T) / .35, c = Math.cos(u * TAU); p.flip = (c < 0 ? -1 : 1) * Math.max(.35, Math.abs(c)); Object.assign(p, { dy: 16, pitch: .1, tail: .4, tw: -.8 * Math.sin(u * 6.28), fN: .4, bN: -.4 }); }
+    else kf(p, t - T - 1.05, [[0, { dy: 16 }], [.35, 'base']]); },
+  wpounce2: (p, t, w) => { const T = .55 * w, u = t - T; if (u < 0) { kf(p, t, [[T, { dy: 46, pitch: .3, jaw: .5, bN: .6, bF: .55, fN: -.4 }]]); return; } if (u > 1.4) { kf(p, u - 1.4, [[0, { dy: 30 }], [.4, { pitch: -.3, neck: -.8, jaw: 1, dy: 0 }, 'o'], [.6, {}]]); return; }
+    const v = u < .7 ? u : u - .7; if (v < .5) Object.assign(p, { dy: -8, pitch: -.35, neck: -.3, jaw: .9, fN: 1.3, fF: 1.15, bN: -1.1, bF: -1, tail: .4, tw: .5 }); else Object.assign(p, { dy: 36, pitch: .35, neck: .4, jaw: .2, fN: -.2, bN: .5, dx: -16 }); },
+  wfangrain: (p, t, w) => { const T = .9 * w; kf(p, t, [[T * .8, { pitch: -.5, neck: -.9, jaw: 1, dy: 0, tail: .5 }], [T + .7, { neck: -.85 }], [T + 1.3, 'base']]); if (t > T * .8 && t < T + .7) p.dx += shake(4); },
+  wjaws: (p, t, w) => { const T = .4 * w; kf(p, t, [[T, { pitch: .3, neck: .5, head: .3, dy: 20 }], [T + 1.2, { pitch: .35, neck: .55, jaw: .9 }], [T + 1.35, { jaw: .05, neck: .3 }, 'o'], [T + 1.6, 'base']]); },
+  wmooneclipse: (p, t) => { kf(p, t, [[.6, { pitch: -.45, neck: -.85, jaw: 1, dy: 0 }], [3.4, { pitch: -.4 }], [3.8, 'base']]); p.fade = t > .6 && t < 3.4 ? .85 : 0; },
+  wpack: (p, t, w) => { const T = 1.0 * w; kf(p, t, [[.5, { pitch: .3, neck: .5, dy: 18 }], [T, { pitch: -.5, neck: -.95, jaw: 1, dy: 0, tail: .6 }, 'o'], [3.6, { neck: -.85 }], [4.0, 'base']]); if (t > T && t < 2.2) p.dx += shake(4); },
+};
 
 export function wolfPose(m, now) {
   const p = { ...STANCE, flip: 1 }, A = m.atk, w = m.enr > 0 ? .72 : 1, br = Math.sin(now / 520);
@@ -72,6 +93,7 @@ export function wolfPose(m, now) {
       else if (t < T + per * 3) { const u = (t - T) % per; if (u < .75) Object.assign(p, { pitch: .55, neck: .45, jaw: .9, fN: .9, fF: .8, bN: -.9, bF: -.8, tail: .5, tw: .6, dy: -10 }); else kf(p, u - .75, [[0, { pitch: .55, fN: .9, fF: .8 }], [.06, { dy: 40, pitch: .35, neck: .4, jaw: .3, fN: -.2, fF: -.1, bN: .5, bF: .4 }, 'o']]); }
       else kf(p, t - T - per * 3, [[0, { dy: 40, pitch: .35 }], [.6, 'base']]);
     }
+    else if (WXP[k]) WXP[k](p, t, w);
   }
   return p;
 }

@@ -1531,6 +1531,45 @@ skDef('orc', {
         skStones(list, M.x, M.y); } } },
 });
 MDEF.orc.nOld = 5;
+// ===== 影狼の追加の技(2.10) =====
+const SHD = '#a070ff';
+skDef('wolf', {
+  wsnap: { r: [0, 320], T: .5, end: 1.0, step: (A, t, H) => { const u = t - H.T; if (u >= 0 && u < .8 && u % .28 < .07) H.fwd(600); if (u > 0 && u % .28 > .15) H.turn(H.toP, 3); }, // 三連噛み: その場で向きを変えながら3回すばやく噛む
+    hits: (A, w) => [0, 1, 2].map(i => ({ at: .5 * w + .06 + i * .28, lead: i ? .25 : .5 * w + .06, k: 'hit', ...skFront(170), r: 80 * AR, dm: 22, kb: 300, fx: 'burst', c: SHD, sn: 'heavy', sh: 5 })) },
+  wkick: { r: [0, 360], T: .55, tr: 0, end: .8, step: (A, t, H) => { if (t < H.T * .8) H.turn(H.toP + Math.PI, 3 * H.f); }, // 後ろ蹴り: 背を向けて、後ろ脚で思いきり蹴り飛ばす
+    hits: (A, w) => [{ at: .55 * w + .08, k: 'hit', ...skFront(-180), r: 110 * AR, dm: 32, kb: 580, fx: 'dust', c: SHD, sn: 'crash', sh: 10 }] },
+  wcircle: { r: [150, 600], T: .3, tr: 0, end: .8, step: (A, t, H) => { const u = t - H.T; if (u < 0) return; if (u < .8) { const a = Math.atan2(M.y - H.ty, M.x - H.tx) + H.dt * 2.2 * (A.sd || (A.sd = Math.random() < .5 ? 1 : -1)), r = Math.max(190, Math.hypot(M.x - H.tx, M.y - H.ty) - H.dt * 260); M.x = cl(H.tx + Math.cos(a) * r, 80, W - 80); M.y = cl(H.ty + Math.sin(a) * r, 80, FH - 80); M.a = Math.atan2(H.ty - M.y, H.tx - M.x); M.legT += H.dt * 8; M.moving = true; } else if (u < .9) H.fwd(800); }, // 回り込み噛み: 横へ回り込んでから飛びつく
+    hits: (A, w) => [{ at: .3 * w + .95, lead: .45, k: 'hit', ...skFront(180), r: 90 * AR, dm: 30, kb: 420, fx: 'burst', c: SHD, sn: 'heavy' }] },
+  wclawline: { r: [100, 700], T: .7, end: .8, hits: (A, w) => [-110, 0, 110].map((sd, i) => { const p = skFront(80, sd), q = skFront(700, sd); return { at: .7 * w + .1 + i * .06, lead: .7 * w + .1, k: 'seg', x: p.x, y: p.y, x2: q.x, y2: q.y, r: 35 * AR, dm: 28, kb: 360, fx: 'line', c: SHD, sn: 'swing' }; }) }, // 影の爪痕: 前脚を振ると、地面を3本の影の爪が走る
+  whowlw: { r: [0, 650], T: .8, end: .9, hits: (A, w) => [{ at: .8 * w + .05, k: 'cone', x: M.x, y: M.y, a: M.a, R: 420 * AR, arc: .5, dm: 24, kb: 520, fx: 'cone', c: SHD, sn: 'howl' }] }, // 咆哮波: 前へ吠えて、扇の形の衝撃を飛ばす
+  wclone: { r: [200, 1000], T: .5, end: 1.2, step: (A, t, H) => { if (t < H.T) { A.lx = H.tx; A.ly = H.ty; } }, // 影分身: 影の分身2体が、相手の左右から交差して駆け抜ける
+    hits: (A, w) => { if (A.lx == null) return []; const b = Math.atan2(A.ly - M.y, A.lx - M.x); return [b + 1.2, b - 1.2].map((a, i) => ({ at: .5 * w + .55 + i * .3, lead: .5 * w + .55, k: 'seg', x: A.lx + Math.cos(a) * 600, y: A.ly + Math.sin(a) * 600, x2: A.lx - Math.cos(a) * 600, y2: A.ly - Math.sin(a) * 600, r: 60 * AR, dm: 30, kb: 420, fx: 'line', c: SHD, sn: 'swing' })); } },
+  // --- 上級だけ ---
+  wxclaw: { hard: 1, r: [100, 700], T: .8, end: .9, step: (A, t, H) => { M.jz = t > H.T - .3 && t < H.T + .15 ? Math.sin((t - H.T + .3) / .45 * Math.PI) * 130 : 0; }, // 月影の爪: 跳び上がって、前に大きな影の×を斬りつける
+    hits: (A, w) => { const c = skFront(300); return [.8, -.8].map((o, i) => { const a = M.a + o; return { at: .8 * w + .1 + i * .12, lead: .8 * w + .1, k: 'seg', x: c.x - Math.cos(a) * 260, y: c.y - Math.sin(a) * 260, x2: c.x + Math.cos(a) * 260, y2: c.y + Math.sin(a) * 260, r: 45 * AR, dm: 34, kb: 440, fx: 'line', c: SHD, sn: 'bigswing' }; }); } },
+  wcross: { hard: 1, r: [150, 1000], T: .8, end: 1.4, step: (A, t, H) => { if (t < H.T) { A.lx = cl(H.tx, 100, W - 100); A.ly = cl(H.ty, 100, FH - 100); } }, // 影の十字: 相手の足元から十字の形に、影が中から外へ噴き出す
+    hits: (A, w) => { if (A.lx == null) return []; const out = [{ at: .8 * w + .2, lead: .8 * w + .2, k: 'hit', x: A.lx, y: A.ly, r: 70 * AR, dm: 30, kb: 400, fx: 'burst', c: SHD, sn: 'heavy' }];
+      for (let j = 1; j <= 2; j++) for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2 + Math.PI / 4; out.push({ at: .8 * w + .2 + j * .2, lead: .8 * w + .2, k: 'hit', ...skCl(A.lx + Math.cos(a) * 150 * j, A.ly + Math.sin(a) * 150 * j), r: 70 * AR, dm: 30, kb: 400, fx: 'burst', c: SHD, sn: 'heavy', sh: 5 }); } return out; } },
+  wtornado: { hard: 1, r: [0, 500], T: .6, end: 1.4, step: (A, t, H) => { const u = t - H.T; if (u > 0 && u < 1.05) { const a = Math.atan2(H.ty - M.y, H.tx - M.x); M.x += Math.cos(a) * 200 * H.dt; M.y += Math.sin(a) * 200 * H.dt; M.legT += H.dt * 6; M.moving = true; } }, // 尾の竜巻: しっぽを伸ばして3回転しながら迫ってくる
+    hits: (A, w) => [0, 1, 2].map(i => ({ at: .6 * w + .1 + i * .35, lead: i ? .3 : .6 * w + .1, k: 'hit', x: M.x, y: M.y, r: 150 * AR, dm: 24, kb: 380, fx: 'ring', c: SHD, sn: 'bigswing', sh: 5 })) },
+  wpounce2: { hard: 1, r: [200, 900], T: .55, end: 1.6, step: (A, t, H) => { const u = t - H.T, J = .5; if (u < 0) { A.lx = cl(H.tx, 100, W - 100); A.ly = cl(H.ty, 100, FH - 100); A.sx = M.x; A.sy = M.y; return; } // 二段跳びかかり: 2回跳びかかってから、遠吠えの衝撃
+      const i = u < .7 ? 0 : 1, v = u - i * .7; if (A.ci !== i) { A.ci = i; A.sx = M.x; A.sy = M.y; if (i) { A.lx = cl(H.tx, 100, W - 100); A.ly = cl(H.ty, 100, FH - 100); } }
+      if (v < J) { const q = v / J; M.x = A.sx + (A.lx - A.sx) * q; M.y = A.sy + (A.ly - A.sy) * q; M.jz = Math.sin(q * Math.PI) * 150; M.a = Math.atan2(A.ly - A.sy, A.lx - A.sx); } else M.jz = 0; },
+    hits: (A, w) => A.lx == null ? [] : [0, 1].map(i => ({ at: .55 * w + i * .7 + .5, lead: i ? .55 : .55 * w + .5, k: 'hit', x: A.lx, y: A.ly, r: 110 * AR, dm: 30, kb: 420, fx: 'dust', c: SHD, sn: 'crash', sh: 9 })).concat([{ at: .55 * w + 1.75, lead: .4, k: 'ring', x: M.x, y: M.y, r: 280, dm: 22, kb: 380, fx: 'ring', c: SHD, sn: 'howl' }]) },
+  wfangrain: { hard: 1, r: [200, 1000], T: .9, end: 1.3, step: (A, t, H) => { if (t < H.T) { A.lx = H.tx; A.ly = H.ty; } }, // 影牙の雨: 影の牙が3列、こちらから向こうへ順に降ってくる
+    hits: (A, w) => { if (A.lx == null) return []; const b = Math.atan2(A.ly - M.y, A.lx - M.x), D = Math.hypot(A.lx - M.x, A.ly - M.y), out = [];
+      for (let k = 0; k < 3; k++) for (let j = -2; j <= 2; j++) out.push({ at: .9 * w + .2 + k * .22, lead: .7, k: 'hit', ...skCl(M.x + Math.cos(b) * (D - 150 + k * 150) - Math.sin(b) * j * 150, M.y + Math.sin(b) * (D - 150 + k * 150) + Math.cos(b) * j * 150), r: 65 * AR, dm: 28, kb: 360, fx: 'burst', c: SHD, sn: 'stone', sh: 4 }); return out; } },
+  wjaws: { hard: 1, r: [150, 1100], T: .4, end: 1.6, step: (A, t, H) => { if (t < H.T + .5) { A.lx = cl(H.tx, 100, W - 100); A.ly = cl(H.ty, 100, FH - 100); } }, // 大顎: 相手の足元に影の大きな顎が現れ、閉じる
+    hits: (A, w) => A.lx == null ? [] : [{ at: .4 * w + 1.35, lead: .85, k: 'hit', x: A.lx, y: A.ly, r: 150 * AR, dm: 46, kb: 520, fx: 'burst', c: SHD, sn: 'crash', sh: 14 }] },
+  // --- 上級だけの必殺 ---
+  wmooneclipse: { hard: 1, ult: 1, name: '必殺 月蝕の輪', T: .6, tr: 1, end: 3.8, step: (A, t, H) => { if (t < .6) { A.lx = cl(H.tx, 200, W - 200); A.ly = cl(H.ty, 200, FH - 200); } A.fade = t > .6 && t < 3.4 ? 1 : 0; }, // 月蝕の輪: 影に消え、相手を囲む影の輪が4回、外から内へ縮んでくる。最後は真ん中が弾ける
+    hits: (A, w) => { if (A.lx == null) return []; const out = [800, 620, 440, 260].map((r, i) => ({ at: 1.3 + i * .6, lead: .7, k: 'ring', x: A.lx, y: A.ly, r, dm: 28, kb: 360, fx: 'ring', c: SHD, sn: 'swing', sh: 5 }));
+      out.push({ at: 3.6, lead: .7, k: 'hit', x: A.lx, y: A.ly, r: 120 * AR, dm: 46, kb: 520, fx: 'burst', c: SHD, sn: 'explode', sh: 16 }); return out; } },
+  wpack: { hard: 1, ult: 1, name: '必殺 影の群れ', T: 1.0, tr: 1.5, end: 4.0, step: (A, t, H) => { if (t < H.T) { A.lx = H.tx; A.ly = H.ty; } }, // 影の群れ: 遠吠えで影の狼の群れを呼び、横一列の道を交互に駆け抜けさせる(道と道のすき間が安全)
+    hits: (A, w) => { if (A.lx == null) return []; const b = Math.atan2(A.ly - M.y, A.lx - M.x), c = Math.cos(b), s = Math.sin(b), out = [];
+      for (let k = 0; k < 6; k++) for (let j = -3; j <= 3; j++) { if ((j + 3) % 2 !== k % 2) continue; const ox = A.lx + c * j * 260, oy = A.ly + s * j * 260; out.push({ at: 1.6 + k * .45, lead: k ? .42 : .8, k: 'seg', x: ox - s * 900, y: oy + c * 900, x2: ox + s * 900, y2: oy - c * 900, r: 70 * AR, dm: 30, kb: 380, fx: 'line', c: SHD, sn: 'swing', sh: 4 }); } return out; } },
+});
+MDEF.wolf.nOld = 6;
 // オーク族長の攻撃の選び方: 近くは振り下ろし・なぎ払い・三連打ち、中くらいは肩当て突進と跳躍叩きつけ、遠くは跳躍で一気に迫る。後ろは向き直る
 function chooseOrc(d, toP) {
   const r = Math.random(), back = Math.abs(ad(toP, M.a)) > 1.9;

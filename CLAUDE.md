@@ -109,7 +109,8 @@
   選び方は choose の頭の skPick(新しい技の数 ÷ (新しい技 + MDEF.nOld)の割合)、上級の必殺は matk の skUlt。ポーズは各モンスターの js の DXP(紅蓮竜は dragon.js、_jaw で口)。図鑑は `python3 tools/addatk.py 図鑑の最初の技 "通常,…" "上級,…"`。
   **紅蓮竜は 2.08 で済み**: 通常 尾の大回転 dtspin・低空突進 dglide・溶岩吐き dlava・角突き上げ dhorn・炎の壁 dfwall・爪の二連 dclaw2・尾の叩きつけ dtslam、上級 火球の雨 dmeteor・薙ぎ払いの息 dsweepb・火柱の連鎖 dchain・急降下 ddive・翼の刃 dxblade・宙返り尾撃 dflip・溶岩噴出 dgeyser、上級の必殺 紅蓮の檻 dcage・紅蓮の太陽 dsun。
   **オーク族長は 2.09 で済み**(ポーズは orc.js の OXP): 通常 地団駄 ostomp2・骨つぶて obone・振り上げ oupper・回転振り下ろし ospinslam・戦太鼓 owar、上級 暴れ打ち orampage・地割れ叩き ocrackline・大跳躍の連撃 oleap2・怒りの三連突進 otackle3・大地返し osmash、上級の必殺 血の狂乱 obloodrage・族長の落石 oboulder。
-  **引き継ぎ**: 次は影狼(→堕ちた騎士→骸骨王→毒の大蜘蛛→砂の大ワーム→闇の騎士→氷の巨大熊→雷の大鷲→氷の女王→雷獣)。
+  **影狼は 2.10 で済み**(ポーズは wolf.js の WXP): 通常 三連噛み wsnap・後ろ蹴り wkick・回り込み噛み wcircle・影の爪痕 wclawline・咆哮波 whowlw・影分身 wclone、上級 月影の爪 wxclaw・影の十字 wcross・尾の竜巻 wtornado・二段跳びかかり wpounce2・影牙の雨 wfangrain・大顎 wjaws、上級の必殺 月蝕の輪 wmooneclipse・影の群れ wpack。
+  **引き継ぎ**: 次は堕ちた騎士(→骸骨王→毒の大蜘蛛→砂の大ワーム→闇の騎士→氷の巨大熊→雷の大鷲→氷の女王→雷獣)。
   やり方: 今の技を hunt.js の choose<名前>/<名前>Step で数え、同じ数だけ新しい技を足す(上級は3倍。上級かどうかはクエスト名の【上級】、questHp と同じ見分け方)。
   新しい技は必ず tele で予告、AR で範囲をそろえる、飛ぶ物は回さない、大技は ULT_NAME に入れる(無敵・1.5倍)。
   防具の描き直し(11章)はまだ届いていない。
