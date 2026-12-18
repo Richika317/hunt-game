@@ -4,7 +4,7 @@
 //   tail + でしっぽを上げる、tw しっぽのうねり、fN/fF(手前・奥の前脚)・bN/bF(後ろ脚)+ で脚を前へ。
 //   dx + は後ろ、dy + は下(体が下がるとひざを曲げる)。fade 0〜1 で影に溶ける(影走りなど)。
 import { ctx, ell, cl, spr } from './core.js';
-import { poseKF, shake } from './mpose.js';
+import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig, rigPoint } from './rig.js';
 import RIG from '../assets/wolf/rig.js';
 
@@ -28,7 +28,7 @@ export function wolfPose(m, now) {
   if (m.mode === 'flinch') Object.assign(p, { pitch: -.35, neck: -.5, head: -.3, jaw: .6, dx: 26, fN: .5, fF: .4, bN: .2, tail: .4 });
   if (m.mode === 'stun') { p.head = .3 + Math.sin(now / 150) * .25; p.neck = .5; p.pitch = .15; p.dy = 20; p.jaw = .3; p.tail = -.3; }
   if (m.mode === 'para') { Object.assign(p, { neck: .1, jaw: .4, tail: .3 }); p.dx = shake(4); }
-  if (m.mode === 'sleep') Object.assign(p, { pitch: .05, neck: .7, head: .35, jaw: 0, tail: -.25, tw: 0, dy: 60 + Math.sin(now / 700) * 2, fN: .9, fF: .9, bN: -.7, bF: -.7 });
+  if (m.mode === 'sleep') sleepPose(p, m, { pitch: .05, neck: .7, head: .35, jaw: 0, tail: -.25, tw: 0, dy: 60 + Math.sin(now / 700) * 2, fN: .9, fF: .9, bN: -.7, bF: -.7 });
   if (m.mode === 'dead') { Object.assign(p, { neck: .4, head: .3, jaw: .5, tail: -.4 }); p.rot = cl(m.deadT / 1.1, 0, 1) * 1.45; }
   if (A) {
     const t = A.t, k = A.k;

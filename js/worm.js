@@ -4,7 +4,7 @@
 //   lift + で体を起こす(頭が上がる) / reach + で体を前へ伸ばす / head + でうつむく / wave 体のうねりの大きさ / ph うねりの位相
 //   tail + でしっぽを持ち上げる / sink 0〜1 で砂に潜る(地面から下は見えない) / dx + 後ろ・dy + 下
 import { ctx, ell, cl, spr } from './core.js';
-import { poseKF, shake } from './mpose.js';
+import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig, rigPoint } from './rig.js';
 import RIG from '../assets/worm/rig.js';
 
@@ -22,7 +22,7 @@ export function wormPose(m, now) {
   if (m.mode === 'flinch') Object.assign(p, { lift: .35, head: -.4, dx: 26, wave: .2, tail: .3 });
   if (m.mode === 'stun') { p.head = .5 + Math.sin(now / 150) * .2; p.lift = -.3; p.wave = .02; }
   if (m.mode === 'para') { p.dx = shake(4); p.wave = .02; }
-  if (m.mode === 'sleep') Object.assign(p, { lift: -.45, head: .5, wave: .01, dy: 30 });
+  if (m.mode === 'sleep') sleepPose(p, m, { lift: -.45, head: .5, wave: .01, dy: 30 });
   if (m.mode === 'dead') { Object.assign(p, { lift: -.5, head: .6, wave: 0, tail: -.2 }); p.dy = cl(m.deadT, 0, 1) * 30; }
   if (A) {
     const t = A.t, k = A.k;

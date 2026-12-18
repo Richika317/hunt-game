@@ -4,7 +4,7 @@
 //   torso 前かがみ / head うつむく / nArm・nElb 杖の腕(手前) / staff 杖を前へ倒す / aArm・aElb 剣の腕(奥) / sword 剣先を前へ起こす
 //   fLeg・bLeg 脚を前へ / cape マントが持ち上がる / dx + 後ろ・dy + 下 / glow 0〜1 杖と目に紫の力がたまる / spin 回転(1 で一回り)
 import { ctx, ell, cl, spr } from './core.js';
-import { poseKF, shake } from './mpose.js';
+import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig, rigPoint } from './rig.js';
 import RIG from '../assets/skel/rig.js';
 
@@ -26,7 +26,7 @@ export function skelPose(m, now) {
   if (m.mode === 'flinch') Object.assign(p, { torso: -.35, head: -.45, nArm: -.2, aArm: -.4, sword: -.3, dx: 24, fLeg: -.15, bLeg: .3, cape: .35 });
   if (m.mode === 'stun') { p.head = .5 + Math.sin(now / 140) * .3; p.torso = .35; p.nArm = .5; p.staff = .5; p.aArm = 0; p.dy = 30; }
   if (m.mode === 'para') { Object.assign(p, { head: -.2, nArm: .4, aArm: .7 }); p.dx = shake(5); }
-  if (m.mode === 'sleep') Object.assign(p, { torso: .5, head: .7, nArm: .3, staff: .4, aArm: 0, aElb: 0, sword: -.4, dy: 70 + Math.sin(now / 700) * 2, fLeg: .7, bLeg: -.5 });
+  if (m.mode === 'sleep') sleepPose(p, m, { torso: .5, head: .7, nArm: .3, staff: .4, aArm: 0, aElb: 0, sword: -.4, dy: 70 + Math.sin(now / 700) * 2, fLeg: .7, bLeg: -.5 });
   if (m.mode === 'dead') { Object.assign(p, { head: .6, nArm: -.3, staff: -.6, aArm: -.3, sword: -.5 }); p.rot = cl(m.deadT / 1.2, 0, 1) * 1.35; }
   if (A) {
     const t = A.t, k = A.k;

@@ -17,3 +17,10 @@ export function poseKF(p, t, keys, KEYS) {
 }
 // 小刻みな震え(ため・咆哮)
 export const shake = k => (Math.random() - .5) * k;
+// 眠りに落ちるしぐさ(持ち主の希望): 眠り始めの3秒(m.drz が 3→0)で、構えから寝姿へだんだん移る。少しうとうと首が揺れる
+export function sleepPose(p, m, S) {
+  const u = m.drz > 0 ? EASE.s(cl(1 - m.drz / 3, 0, 1)) : 1;
+  for (const k in S) { const a = p[k] || 0; p[k] = a + (S[k] - a) * u; }
+  if (m.drz > 0 && 'head' in p) p.head += Math.sin(m.drz * 5) * .12 * (1 - u);
+  return p;
+}

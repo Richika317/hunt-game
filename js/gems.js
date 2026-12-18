@@ -32,6 +32,7 @@ export const SKILLS = [
   { id: 'sprint', name: '俊足', desc: 'ダッシュの速さ +2%/Lv', color: '#7ae0ff' },
   { id: 'revive', name: '蘇生術', desc: '仲間を起こす速さ +5%/Lv', color: '#a0ffb0' },
   { id: 'revarmor', name: '蘇生硬化', desc: '起こしている間に受けるダメージ -5%/Lv、吹き飛ばず起こすのを続ける', color: '#c0e0a0' },
+  { id: 'mpregen', name: '魔力回復', desc: '魔力(MP)の自然回復の速さ +5%/Lv', color: '#6ab4ff' },
   { id: 'motiv', name: 'モチベーション', desc: '仲間が奥義を使うと30秒 攻撃と防御 +1%/Lv', color: '#ffb0e0' },
 ];
 export const skill = id => SKILLS.find(s => s.id === id);

@@ -3,7 +3,7 @@
 // ポーズの項目(絵は左向き): wing 翼の打ち下ろし(+ 下へ、− 上へ) / tip 翼の先 / far 奥の翼のずれ / pitch 前かがみ(+ 頭が下)
 //   head・tail / lA・lB 脚の振り(+ 前へ) / tuck 脚をたたむ(0〜1) / claw 爪を前へ突き出す(0〜1) / dx + 後ろ・dy + 下 / flap 自動の羽ばたきの強さ
 import { ctx, ell, cl, spr } from './core.js';
-import { poseKF, shake } from './mpose.js';
+import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig } from './rig.js';
 import RIG from '../assets/eagle/rig.js';
 
@@ -21,7 +21,7 @@ export function eaglePose(m, now) {
   if (m.mode === 'flinch') Object.assign(p, { wing: -.6, tip: -.3, pitch: -.35, head: -.4, dx: 26, tail: .3 });
   if (m.mode === 'stun') { Object.assign(p, { wing: .9, tip: .5, far: .3, pitch: .35, dy: 20 }); p.head = .4 + Math.sin(now / 150) * .3; }
   if (m.mode === 'para') { Object.assign(p, { wing: -.4, head: -.2 }); p.dx = shake(4); }
-  if (m.mode === 'sleep') Object.assign(p, { wing: 1.1, tip: .6, far: .4, pitch: .25, head: .55, dy: 30 + Math.sin(now / 900) * 2, tuck: .8 });
+  if (m.mode === 'sleep') sleepPose(p, m, { wing: 1.1, tip: .6, far: .4, pitch: .25, head: .55, dy: 30 + Math.sin(now / 900) * 2, tuck: .8 });
   if (m.mode === 'dead') { Object.assign(p, { wing: 1.2, tip: .7, head: .6, tuck: 1 }); p.rot = cl(m.deadT / 1.1, 0, 1) * .5; p.dy = 30; }
   if (A) {
     const t = A.t, k = A.k;

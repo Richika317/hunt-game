@@ -3,7 +3,7 @@
 // ポーズの項目(絵は左向き): pitch + で前のめり(− で前を持ち上げる) / abd + で腹を持ち上げる / head + でうつむく / fang 0〜1 牙を開く
 //   front + で前の4本の脚を振り上げる / reach + で前脚を前へ伸ばす / crouch 0〜1 で8本の脚を曲げて低く / gait 歩きの位相(秒) / dx + 後ろ・dy + 下
 import { ctx, ell, cl, spr } from './core.js';
-import { poseKF, shake } from './mpose.js';
+import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig, rigPoint } from './rig.js';
 import RIG from '../assets/spider/rig.js';
 
@@ -21,7 +21,7 @@ export function spiderPose(m, now) {
   if (m.mode === 'flinch') Object.assign(p, { pitch: -.18, head: -.2, abd: -.1, front: .4, dx: 26, crouch: 0, fang: .6 });
   if (m.mode === 'stun') { p.head = .25 + Math.sin(now / 150) * .1; p.pitch = .2; p.crouch = .7; p.dy = 30; }
   if (m.mode === 'para') { p.dx = shake(4); p.fang = .6; p.front = .2 + Math.random() * .1; }
-  if (m.mode === 'sleep') Object.assign(p, { pitch: .12, head: .2, crouch: 1, dy: 46 + Math.sin(now / 700) * 2, abd: -.06 });
+  if (m.mode === 'sleep') sleepPose(p, m, { pitch: .12, head: .2, crouch: 1, dy: 46 + Math.sin(now / 700) * 2, abd: -.06 });
   if (m.mode === 'dead') { Object.assign(p, { crouch: 1, front: 1.2, fang: .8, head: .3 }); p.rot = cl(m.deadT / 1.1, 0, 1) * Math.PI * .95; p.dy = 10 + cl(m.deadT, 0, 1) * 40; } // ひっくり返って脚を縮める
   if (A) {
     const t = A.t, k = A.k;

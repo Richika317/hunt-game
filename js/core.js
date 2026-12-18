@@ -21,6 +21,10 @@ const OUT = {}; // 大きさごとの下書きキャンバス
 export const EDGE_COLORS = [['white', '白', '#ffffff'], ['red', '赤', '#ff3b3b'], ['blue', '青', '#3b8bff'], ['yellow', '黄', '#ffe03b'], ['green', '緑', '#3bd66a'], ['purple', '紫', '#b45cff'], ['orange', 'オレンジ', '#ff9a2a']];
 let edgeCol = '#ffffff';
 export function setEdge(k) { edgeCol = (EDGE_COLORS.find(c => c[0] === k) || EDGE_COLORS[0])[2]; }
+// 状態異常の色(姉妹作メニー・フェイツと同じ色): 体に薄く重ねる。描く前に setTint、描いたら setTint(null)
+export const ST_COL = { para: '#ffe85b', frz: '#67eaff', sleep: '#c7afff', poison: '#c3ff58' };
+let tintCol = null, tintA = 0;
+export function setTint(c, a = .42) { tintCol = c; tintA = a; }
 // 動かない物(村の人の絵・看板など)は、ふちを付けた絵を1回だけ作ってしまっておく(ck: しまう名前)。毎回作るより軽い
 const OCACHE = new Map();
 export function outlined(draw, x0, y0, x1, y1, px = 1.3, white = 0, ck) {
@@ -49,6 +53,7 @@ export function outlined(draw, x0, y0, x1, y1, px = 1.3, white = 0, ck) {
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.drawImage(O.b, 0, 0, w, h, bx + Math.cos(a) * r, by + Math.sin(a) * r, w, h); }
   ctx.drawImage(O.a, 0, 0, w, h, bx, by, w, h);
+  if (tintCol) { tc.globalCompositeOperation = 'source-in'; tc.fillStyle = tintCol; tc.fillRect(0, 0, w, h); tc.globalCompositeOperation = 'source-over'; ctx.globalAlpha = tintA; ctx.drawImage(O.b, 0, 0, w, h, bx, by, w, h); ctx.globalAlpha = 1; } // 状態異常の色
   if (white > 0) { tc.globalCompositeOperation = 'source-in'; tc.fillStyle = '#fff'; tc.fillRect(0, 0, w, h); tc.globalCompositeOperation = 'source-over'; ctx.globalAlpha = white; ctx.drawImage(O.b, 0, 0, w, h, bx, by, w, h); } // 少し白く(無敵のあいだ)
   ctx.restore();
 }
@@ -180,7 +185,7 @@ export function burst(x, y, z, n, c, s) {
 }
 export function num(x, y, z, v, weak, big) { FX.nums.push({ x: x + (Math.random() - .5) * 24, y, z, v, t: 0, w: weak, big }); }
 export function stepFX(dt) {
-  for (const p of FX.p) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z = Math.max(0, p.z + p.vz * dt); p.vz -= 500 * dt; p.vx *= .94; p.vy *= .94; }
+  for (const p of FX.p) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z = Math.max(0, p.z + p.vz * dt); p.vz -= 500 * (p.g ?? 1) * dt; p.vx *= .94; p.vy *= .94; } // g: 重さ(粉は軽く、ふわっと)
   FX.p = FX.p.filter(p => p.t < p.l);
   for (const a of FX.arcs) a.t += dt; FX.arcs = FX.arcs.filter(a => a.t < .2);
   for (const r of FX.rings) r.t += dt; FX.rings = FX.rings.filter(r => r.t < (r.l || .9));
@@ -246,7 +251,8 @@ export function drawFXAir() {
     const s = n.t < .12 ? 2.6 - n.t / .12 * 1.4 : 1.2, y = n.y * YS - n.z - Math.min(n.t, .3) * 60;
     ctx.globalAlpha = 1 - Math.max(0, n.t - 1.2) / .4; ctx.save(); ctx.translate(n.x, y); ctx.scale(s, s);
     ctx.font = '400 40px "Dela Gothic One",sans-serif'; ctx.lineJoin = 'round'; ctx.lineWidth = 11; ctx.strokeStyle = '#fff'; ctx.strokeText(n.v, 0, 0); ctx.lineWidth = 8; ctx.strokeStyle = '#3a0a00'; ctx.strokeText(n.v, 0, 0);
-    const g = ctx.createLinearGradient(0, -34, 0, 4); g.addColorStop(0, '#fffbe0'); g.addColorStop(.5, '#ffd040'); g.addColorStop(1, '#ff7a1a'); ctx.fillStyle = g; ctx.fillText(n.v, 0, 0);
+    if (n.c) { ctx.fillStyle = n.c; ctx.fillText(n.v, 0, 0); } else { // 状態異常の名前は、その色で(姉妹作と同じ)
+    const g = ctx.createLinearGradient(0, -34, 0, 4); g.addColorStop(0, '#fffbe0'); g.addColorStop(.5, '#ffd040'); g.addColorStop(1, '#ff7a1a'); ctx.fillStyle = g; ctx.fillText(n.v, 0, 0); }
     ctx.restore();
   }
   ctx.globalAlpha = 1;
@@ -303,6 +309,14 @@ export function rankTag(x, y, text, hr, wt, color) {
     if (ic && ic.width) { const h = 16, ww = ic.width / ic.height * h; ctx.drawImage(ic, ccx - ww / 2, ccy - h / 2, ww, h); } } cx += iw + 4;
   ctx.fillStyle = '#ffcf5a'; ctx.fillText(rk, cx, y - 3); cx += rw + 6;
   ctx.fillStyle = color || '#fff'; ctx.fillText(text, cx, y - 3); ctx.textAlign = 'center';
+}
+// クエストを受けている印(頭の上。持ち主の希望)。ready: 準備完了
+export function questMark(x, y, ready) {
+  const t = ready ? '✓ 準備完了' : '📜 クエスト受注中', b = 1 + Math.sin(performance.now() / 260) * .04;
+  ctx.save(); ctx.translate(x, y); ctx.scale(b, b); ctx.font = '700 12px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center';
+  const w = ctx.measureText(t).width + 18; ctx.fillStyle = ready ? '#2f6b2a' : '#7a4a10'; ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.roundRect(-w / 2, -16, w, 20, 10); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-5, 4); ctx.lineTo(5, 4); ctx.lineTo(0, 9); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#fff4d8'; ctx.fillText(t, 0, -2); ctx.restore();
 }
 export function bubble(x, y, text) {
   ctx.font = '700 13px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center';

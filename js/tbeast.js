@@ -3,7 +3,7 @@
 // ポーズの項目(絵は左向き): pitch 前かがみ(− で後ろ足立ち) / mane たてがみ(首)を起こす / head・jaw / tail・tw しっぽ
 //   fN・fF・bN・bF 脚の振り(+ 前へ) / dy + 下(体を沈める) / dx + 後ろ / spin 体ごと回る(0〜1) / volt 体の雷(0〜1) / fade 雷になって消える(0〜1)
 import { ctx, ell, cl, spr } from './core.js';
-import { poseKF, shake } from './mpose.js';
+import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig } from './rig.js';
 import RIG from '../assets/tbeast/rig.js';
 
@@ -21,7 +21,7 @@ export function tbeastPose(m, now) {
   if (m.mode === 'flinch') Object.assign(p, { pitch: -.3, mane: -.3, head: -.4, jaw: .8, dx: 30, fN: .5, fF: .4, tail: .4 });
   if (m.mode === 'stun') { p.head = .5 + Math.sin(now / 150) * .3; p.dy = 30; p.pitch = .2; p.jaw = .6; p.volt = 0; }
   if (m.mode === 'para') { Object.assign(p, { head: -.2, jaw: .7, mane: .2 }); p.dx = shake(4); }
-  if (m.mode === 'sleep') Object.assign(p, { dy: 70 + Math.sin(now / 900) * 3, pitch: .1, mane: .3, head: .5, jaw: 0, fN: 1.2, fF: 1.1, bN: -1.1, bF: -1.0, tail: -.3, volt: 0 });
+  if (m.mode === 'sleep') sleepPose(p, m, { dy: 70 + Math.sin(now / 900) * 3, pitch: .1, mane: .3, head: .5, jaw: 0, fN: 1.2, fF: 1.1, bN: -1.1, bF: -1.0, tail: -.3, volt: 0 });
   if (m.mode === 'dead') { Object.assign(p, { head: .6, jaw: .7, mane: .3, volt: 0 }); p.rot = cl(m.deadT / 1.1, 0, 1) * .6; p.dy = 40; }
   if (A) {
     const t = A.t, k = A.k;

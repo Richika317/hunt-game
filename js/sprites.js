@@ -13,7 +13,7 @@ import { ctx, TAU, ell, cl, gfx, spr, cachedImg, outlined } from './core.js';
 //   武器   assets/gear/<武器ID>.png(刃を右、柄を左に向けた横長の画像)
 import { WEAPONS, ARMORS } from './data.js';
 import { ACTS } from './weapons.js';
-import { poseKF, shake } from './mpose.js';
+import { poseKF, shake, sleepPose } from './mpose.js';
 function img(path) { return cachedImg(path); } // 画像は core.js の置き場から(最初に全部読み込み済み)
 export function loadFrames() { /* 互換のため残す(画像は必要になったときに読む) */ }
 const LEN = { thigh: 17, shin: 17, upper: 13, fore: 13 };
@@ -695,7 +695,7 @@ function golemPose(m, now) {
   if (m.mode === 'flinch') Object.assign(p, { torso: -.35, head: -.4, nArm: -.6, nElb: .3, fArm: .9, fElb: .3, nLeg: .1, fLeg: -.45, dx: 14, dy: 2 }); // のけぞる
   if (m.mode === 'stun') { p.head = .25 + Math.sin(now / 150) * .3; p.torso = .35 + Math.sin(now / 300) * .12; p.nArm = .1; p.fArm = -.1; p.nElb = .3; p.fElb = .3; p.dy = 10; p.dx = Math.sin(now / 300) * 6; } // ふらふら
   if (m.mode === 'para') { Object.assign(p, { torso: .1, head: .15, nArm: .8, nElb: .2, fArm: -.4, fElb: .2 }); p.dx = shake(4); }
-  if (m.mode === 'sleep') Object.assign(p, { torso: .45, head: .6, nArm: .2, nElb: .4, fArm: .1, fElb: .4, nLeg: .6, fLeg: .1, dy: 16 + Math.sin(now / 700) * 2 });
+  if (m.mode === 'sleep') sleepPose(p, m, { torso: .45, head: .6, nArm: .2, nElb: .4, fArm: .1, fElb: .4, nLeg: .6, fLeg: .1, dy: 16 + Math.sin(now / 700) * 2 });
   if (m.mode === 'dead') { Object.assign(p, { head: .4, nArm: .8, nElb: .3, torso: 0 }); p.rot = cl(m.deadT / 1, 0, 1) * 1.45; }
   if (A) {
     const t = A.t;

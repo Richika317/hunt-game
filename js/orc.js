@@ -4,7 +4,7 @@
 //   cArm/cElb(棍棒を持つ奥の腕・ひじ)+ で前へ振り上げる(2.5 くらいで頭の上)、club + で棍棒の先を前へ、
 //   fLeg/bLeg(前脚・後ろ脚)+ で脚を前へ、cape + でマントがなびく。dx + は後ろ、dy + は下(体が下がるとひざを曲げる)。
 import { ctx, ell, cl, spr } from './core.js';
-import { poseKF, shake } from './mpose.js';
+import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig, rigPoint } from './rig.js';
 import RIG from '../assets/orc/rig.js';
 
@@ -27,7 +27,7 @@ export function orcPose(m, now) {
   if (m.mode === 'flinch') Object.assign(p, { torso: -.3, head: -.4, nArm: -.4, cArm: 1.1, club: .6, dx: 18, fLeg: -.1, bLeg: .2, cape: .3 });
   if (m.mode === 'stun') { p.head = .45 + Math.sin(now / 150) * .25; p.torso = .25; p.cArm = .05; p.club = -.2; p.nArm = .05; p.dy = 14; }
   if (m.mode === 'para') { Object.assign(p, { head: .2, nArm: .4, cArm: .8 }); p.dx = shake(4); }
-  if (m.mode === 'sleep') Object.assign(p, { torso: .35, head: .6, nArm: 0, nElb: 0, cArm: 0, cElb: 0, club: -.3, dy: 40 + Math.sin(now / 700) * 2 });
+  if (m.mode === 'sleep') sleepPose(p, m, { torso: .35, head: .6, nArm: 0, nElb: 0, cArm: 0, cElb: 0, club: -.3, dy: 40 + Math.sin(now / 700) * 2 });
   if (m.mode === 'dead') { Object.assign(p, { head: .5, nArm: -.2, cArm: -.1, club: -.6 }); p.rot = cl(m.deadT / 1.1, 0, 1) * 1.45; }
   if (A) {
     const t = A.t, k = A.k;

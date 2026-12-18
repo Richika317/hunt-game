@@ -3,7 +3,7 @@
 // ポーズの項目(絵は左向き): rise 後ろ足で立ち上がる角度(後ろ足を中心に体ごと起こす) / pitch 前かがみ / head・jaw / tail
 //   fN・fF・bN・bF 脚の振り(+ 前へ) / paw 前脚を頭の上へ振り上げる量 / dx + 後ろ・dy + 下 / low 腹ばい(0〜1)
 import { ctx, ell, cl, spr } from './core.js';
-import { poseKF, shake } from './mpose.js';
+import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig } from './rig.js';
 import RIG from '../assets/bear/rig.js';
 
@@ -21,7 +21,7 @@ export function bearPose(m, now) {
   if (m.mode === 'flinch') Object.assign(p, { rise: .18, head: -.4, jaw: .8, dx: 26, fN: .4, fF: .3 });
   if (m.mode === 'stun') { p.head = .5 + Math.sin(now / 150) * .2; p.dy = 30; p.low = .4; p.jaw = .5; }
   if (m.mode === 'para') { Object.assign(p, { head: -.2, jaw: .6, rise: .05 }); p.dx = shake(4); }
-  if (m.mode === 'sleep') Object.assign(p, { low: 1, head: .45, jaw: 0, dy: 40 + Math.sin(now / 900) * 3, tail: .2 });
+  if (m.mode === 'sleep') sleepPose(p, m, { low: 1, head: .45, jaw: 0, dy: 40 + Math.sin(now / 900) * 3, tail: .2 });
   if (m.mode === 'dead') { Object.assign(p, { head: .5, jaw: .6, low: 1 }); p.roll = cl(m.deadT / 1.2, 0, 1) * .5; }
   if (A) {
     const t = A.t, k = A.k;

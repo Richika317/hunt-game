@@ -4,7 +4,7 @@
 //   sArm/sElb(盾の腕。絵では後ろへ下げている)+ で前へ、shield + で盾を起こす、fLeg/bLeg + で脚を前へ、cape + でマントが持ち上がる。
 //   dx + は後ろ、dy + は下(体が下がるとひざを曲げる)。glow 0〜1 で剣に黒い力がたまる。
 import { ctx, ell, cl, spr } from './core.js';
-import { poseKF, shake } from './mpose.js';
+import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig, rigPoint } from './rig.js';
 import RIG from '../assets/knight/rig.js';
 
@@ -26,7 +26,7 @@ export function knightPose(m, now) {
   if (m.mode === 'flinch') Object.assign(p, { torso: -.3, head: -.35, aArm: -.3, sword: .2, sArm: .1, dx: 22, fLeg: -.1, bLeg: .25, cape: .3 });
   if (m.mode === 'stun') { p.head = .4 + Math.sin(now / 150) * .25; p.torso = .3; p.aArm = .05; p.sword = -.2; p.sArm = .1; p.dy = 24; }
   if (m.mode === 'para') { Object.assign(p, { head: .2, aArm: .6, sArm: .9 }); p.dx = shake(4); }
-  if (m.mode === 'sleep') Object.assign(p, { torso: .45, head: .55, aArm: 0, aElb: 0, sword: -.5, sArm: .2, sElb: 0, dy: 60 + Math.sin(now / 700) * 2, fLeg: .6, bLeg: -.4 });
+  if (m.mode === 'sleep') sleepPose(p, m, { torso: .45, head: .55, aArm: 0, aElb: 0, sword: -.5, sArm: .2, sElb: 0, dy: 60 + Math.sin(now / 700) * 2, fLeg: .6, bLeg: -.4 });
   if (m.mode === 'dead') { Object.assign(p, { head: .5, aArm: -.2, sword: -.6, sArm: -.1 }); p.rot = cl(m.deadT / 1.1, 0, 1) * 1.45; }
   if (A) {
     const t = A.t, k = A.k;

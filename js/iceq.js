@@ -3,7 +3,7 @@
 // いつも少し宙に浮いている。ポーズの項目(絵は左向き): float 浮く高さ / torso 前かがみ / head / aArm・aElb 杖の腕(+ 前・上へ) / staff 杖の傾き
 //   sArm・sElb 空いた手 / lN・lF 脚 / hair 髪のなびき / skirt すそ / spin くるりと回る(0〜1) / glow 杖の光 / fade 雪になって消える(0〜1) / dx・dy
 import { ctx, ell, cl, spr } from './core.js';
-import { poseKF, shake } from './mpose.js';
+import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig, rigPoint } from './rig.js';
 import RIG from '../assets/iceq/rig.js';
 
@@ -21,7 +21,7 @@ export function iceqPose(m, now) {
   if (m.mode === 'flinch') Object.assign(p, { torso: -.3, head: -.35, aArm: -.3, sArm: .8, dx: 26, hair: -.2, float: 25 });
   if (m.mode === 'stun') { p.float = 10; p.torso = .35; p.head = .4 + Math.sin(now / 150) * .25; p.aArm = -.3; p.staff = -.4; }
   if (m.mode === 'para') { Object.assign(p, { head: -.2, sArm: .9 }); p.dx = shake(4); }
-  if (m.mode === 'sleep') Object.assign(p, { float: 10, torso: .25, head: .5, aArm: -.2, staff: -.3, sArm: -.2, lN: .4, lF: .3 });
+  if (m.mode === 'sleep') sleepPose(p, m, { float: 10, torso: .25, head: .5, aArm: -.2, staff: -.3, sArm: -.2, lN: .4, lF: .3 });
   if (m.mode === 'dead') { Object.assign(p, { float: 0, head: .5, aArm: -.4, staff: -.9 }); p.rot = cl(m.deadT / 1.2, 0, 1) * 1.3; }
   if (A) {
     const t = A.t, k = A.k;

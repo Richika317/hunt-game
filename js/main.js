@@ -222,10 +222,11 @@ function equipPanel() {
       '<p class="note">保存は最大100件(今 ' + ps.filter(Boolean).length + ' 件)。名前の欄に入れてから「名前を変える」を押すと付け直せます</p><ul class="list one">' +
       (ps.some(Boolean) ? ps.map((p, i) => p ? '<li class="gear"><div class="eqtx"><b>' + esc(p.n || 'プリセット' + (i + 1)) + '</b><small>' + ['w', 'g', 'b', 'k', 'f'].map(k => p.e[k] ? esc(gear(p.e[k]).name) : '—').join(' / ') + '</small></div><div class="bcol"><button class="sbtn" data-pre="load" data-i="' + i + '">呼び出す</button><button class="sbtn" data-pre="over" data-i="' + i + '">上書き</button><button class="sbtn" data-pre="name" data-i="' + i + '">名前を変える</button><button class="sbtn" data-pre="del" data-i="' + i + '">消す</button></div></li>' : '').join('') : '<li class="note">まだありません</li>') + '</ul>';
   } else if (eqTab === 'gem') {
-    const gs = st.gems.slice().sort((a, b) => (used.has(a.u) - used.has(b.u)) || b.r - a.r || a.s.localeCompare(b.s));
+    const cur = u => { const o = gemOn(st, u); return o ? (o.cur ? 0 : 1) : 2; }; // 今の装備にはまっている宝石 → ほかの装備 → はまっていない宝石 の順
+    const gs = st.gems.slice().sort((a, b) => cur(a.u) - cur(b.u) || b.r - a.r || a.s.localeCompare(b.s));
     right = '<p class="note">' + (gemPick ? '光っているスロット(◇)を押すと、はめられます' : '下の宝石を選んでから、光ったスロットを押してはめます。はまっている宝石(◆)を押すと外れます') + '</p>' +
       '<div class="eqgems">' + ['w', 'g', 'b', 'k', 'f'].map(slotRow).join('') + '</div>' +
-      (gs.length ? rTabs(gs, 'eq') + gemGrid(gs, g => gemBtn(g, (gemPick === g.u ? 'on' : '') + (used.has(g.u) ? ' used' : ''), 'data-gpick="' + g.u + '"', false, used.has(g.u) ? '(装着中)' : '')) : '<p class="note">宝石を持っていません。宝石鑑定士で鑑定しよう</p>');
+      (gs.length ? rTabs(gs, 'eq') + gemGrid(gs, g => gemBtn(g, (gemPick === g.u ? 'on' : '') + (used.has(g.u) ? ' used' : '') + (cur(g.u) === 0 ? ' curg' : ''), 'data-gpick="' + g.u + '"', false, gemOnTail(st, g.u))) : '<p class="note">宝石を持っていません。宝石鑑定士で鑑定しよう</p>');
   } else {
     const wt = eqWType || gear(st.equip.w).type;
     const list = (eqTab === 'w' ? WEAPONS.filter(w => w.type === wt) : ARMORS.filter(a => a.slot === eqTab)).filter(x => st.owned.includes(x.id));
@@ -494,6 +495,7 @@ function lobbyHost(t, m, from) { // 部屋主だけが受け付ける
   else if (t === 'lgo') { if (from !== L.by || !lobbyReady()) return; const q = L.q, mem = Object.keys(L.mem), by = L.by; LOBBY = LOBBY0(); lobbyPush(); departFromBoard(q, mem, by); return; }
   lobbyPush();
 }
+town.qmark = id => net && LOBBY.q && LOBBY.mem[id] != null ? LOBBY.mem[id] : null; // 頭の上のクエスト受注中の印
 const lobbyReady = () => LOBBY.q && Object.values(LOBBY.mem).every(v => v); // 全員が準備完了(モンスターの計算は注文した人がする)
 const pname = id => esc((net.players.get(id) || {}).name || 'ハンター');
 function boardPanel() {
@@ -600,9 +602,11 @@ function showResult(r) {
     if (r.clear && q && (q.rank === st.hr || net && q.rank <= st.hr)) { if (q.urgent && q.rank === st.hr) { st.hr = Math.min(10, st.hr + 1); st.hn = 0; setTimeout(refreshLook, 0); rkMsg = 'ハンターランクが ' + st.hr + ' に上がった! 新しいクエストを受けられます'; }
       else if (st.hn < URGENT_NEED) { st.hn++; if (st.hn >= URGENT_NEED && QUESTS.some(x => x.urgent && x.rank === st.hr)) rkMsg = '緊急クエストが出ました!(' + (RANK_BOSS[st.hr] || '') + ')'; else rkMsg = 'HR' + st.hr + 'のクエスト ' + st.hn + ' / ' + URGENT_NEED; } } }
   const stats = '<dl><dt>経過時間</dt><dd>' + fmt(r.time) + '</dd>' + Object.entries((MONSTERS[r.mon] || MONSTERS.golem).parts).filter(([, pt]) => pt.brk).map(([k, pt]) => '<dt>' + esc(pt.name) + '破壊</dt><dd>' + ((r.broken || {})[k] ? '成功' : '—') + '</dd>').join('') + '<dt>倒れた回数</dt><dd>' + r.carts + ' / 3</dd><dt>回避成功</dt><dd>' + r.dodge + '回</dd></dl>';
+  // マルチの貢献率(与えたダメージの割合。持ち主の希望)
+  const cb = r.contrib && r.contrib.length ? '<h3 class="cbh">貢献率</h3><ul class="contrib">' + r.contrib.map((c, i) => '<li' + (i === 0 ? ' class="top"' : '') + '><span class="cn">' + (i === 0 ? '👑 ' : '') + esc(c.n) + '</span><span class="cbar"><i style="width:' + c.p + '%"></i></span><b>' + c.p + '%</b></li>').join('') + '</ul>' : '';
   const back = '<button class="btn" data-act="back">' + (net ? 'ギルド酒場へ戻る' : '村へ戻る') + '</button>';
-  if (r.clear) show('<img class="qimg qclear" src="assets/ui/quest_clear.png" alt="QUEST CLEAR"><p class="sub">討伐タイム ' + fmt(r.time) + ' / 報酬 ' + r.zenny + ' G</p>' + (rkMsg ? '<p class="rkup">' + esc(rkMsg) + '</p>' : '') + stats + '<ul class="chips">' + r.items.map(([k, n]) => '<li' + (k === '地脈の宝玉' ? ' class="rare"' : '') + '>' + esc(k) + ' ×' + n + '</li>').join('') + '</ul><p class="sv" id="sv">セーブ中…</p>' + back);
-  else { show('<div class="qfail"><img class="qft qimg" src="assets/ui/quest_failed.png" alt="QUEST FAILED"><p class="qfs">' + esc(r.why) + '</p>' + back + '<p class="sv" id="sv">セーブ中…</p></div>'); ov.classList.add('fail'); } // 失敗: 後ろが見えるくらいの暗転にカタカナの大きな文字。戻るボタンはそれぞれが押す
+  if (r.clear) show('<img class="qimg qclear" src="assets/ui/quest_clear.png" alt="QUEST CLEAR"><p class="sub">討伐タイム ' + fmt(r.time) + ' / 報酬 ' + r.zenny + ' G</p>' + (rkMsg ? '<p class="rkup">' + esc(rkMsg) + '</p>' : '') + stats + cb + '<ul class="chips">' + r.items.map(([k, n]) => '<li' + (k === '地脈の宝玉' ? ' class="rare"' : '') + '>' + esc(k) + ' ×' + n + '</li>').join('') + '</ul><p class="sv" id="sv">セーブ中…</p>' + back);
+  else { show('<div class="qfail"><img class="qft qimg" src="assets/ui/quest_failed.png" alt="QUEST FAILED"><p class="qfs">' + esc(r.why) + '</p>' + cb + back + '<p class="sv" id="sv">セーブ中…</p></div>'); ov.classList.add('fail'); } // 失敗: 後ろが見えるくらいの暗転にカタカナの大きな文字。戻るボタンはそれぞれが押す
   S.recordHunt({ ...r, broken: r.broken }).then(() => { const e = $('sv'); if (e) e.textContent = S.state().status.text; }); // 帰還後に自動セーブ
 }
 function backFromHunt() {
@@ -716,6 +720,9 @@ const gemTip = g => esc(gemName(g) + '\n' + RARITY[g.r - 1].name + ' / ' + skill
 const rTabs = (gs, attr, pf) => '<div class="tabs sub rtabs">' + [[0, 'すべて', '#d8c8a8'], ...RARITY.map(r => [r.r, r.name, r.color])].map(([k, n, c]) => '<button class="tab' + (gemRTab === k ? ' on' : '') + '" data-grt="' + k + '" data-for="' + attr + '"' + (pf ? ' data-pf="' + pf + '"' : '') + ' style="--rc:' + c + '">' + n + ' <small>' + gs.filter(g => !k || g.r === k).length + '</small></button>').join('') + '</div>';
 const gemBtn = (g, cls, data, dis, tail) => { const r = RARITY[g.r - 1];
   return '<button class="gpick ' + cls + '" ' + data + (dis ? ' disabled' : '') + ' style="--c:' + r.color + '" data-tip="' + gemTip(g) + '"><span class="rr">' + r.name + '</span><b>' + esc(r.gem) + '</b><small>' + esc(skill(g.s).name) + ' Lv' + gemLv(g) + (tail || '') + '</small></button>'; };
+// 宝石がはまっている装備(持ち主の希望: 装備名を出す・今の装備にはまっている物は分かるように)
+const gemOn = (st, u) => { const id = Object.keys(st.sock).find(k => (st.sock[k] || []).includes(u)); return id ? { id, it: gear(id), cur: Object.values(st.equip).includes(id) } : null; };
+const gemOnTail = (st, u) => { const o = gemOn(st, u); return o ? '<em class="gon' + (o.cur ? ' cur' : '') + '">' + (o.cur ? '★装備中: ' : '装着: ') + esc(o.it ? o.it.name : '') + '</em>' : ''; };
 const gemGrid = (gs, fn) => { const list = gs.filter(g => !gemRTab || g.r === gemRTab); return list.length ? '<div class="glist g3">' + list.map(fn).join('') + '</div>' : '<p class="note">このレア度の宝石はありません</p>'; };
 const gemChip = g => '<span class="gchip" style="--c:' + RARITY[g.r - 1].color + '">' + esc(gemName(g)) + '</span>';
 function gemShop() {

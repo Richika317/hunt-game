@@ -4,7 +4,7 @@
 //   tail + でしっぽを上げる(4節。先ほど遅れて揺れる)、flN/flF/hlN/hlF(前脚・後脚、N=手前 F=奥)+ で脚を前へ、
 //   rear + で後脚を軸に前を持ち上げる(立ち上がる)、jaw + で口を開ける。dx + は後ろ、dy + は下。
 import { ctx, ell, cl, spr } from './core.js';
-import { poseKF, shake } from './mpose.js';
+import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig, rigPoint } from './rig.js';
 import RIG from '../assets/dragon3/rig.js';
 
@@ -28,7 +28,7 @@ export function dragonPose(m, now) {
   if (m.mode === 'flinch') Object.assign(p, { torso: -.25, neck: -.5, wingN: .5, wingF: .45, tail: .35, dx: 14, flN: -.2, hlN: .25 });
   if (m.mode === 'stun') { p.neck = .5 + Math.sin(now / 150) * .25; p.torso = .15; p.wingN = -.15; p.wingF = -.2; p.dy = 8; }
   if (m.mode === 'para') { Object.assign(p, { neck: .3, wingN: .3, wingF: .2, tail: .2 }); p.dx = shake(4); }
-  if (m.mode === 'sleep') Object.assign(p, { torso: .1, neck: .9, wingN: -.25, wingF: -.3, tail: -.2, flN: .5, flF: .4, hlN: .5, hlF: .4, dy: 34 + Math.sin(now / 700) * 2 });
+  if (m.mode === 'sleep') sleepPose(p, m, { torso: .1, neck: .9, wingN: -.25, wingF: -.3, tail: -.2, flN: .5, flF: .4, hlN: .5, hlF: .4, dy: 34 + Math.sin(now / 700) * 2 });
   if (m.mode === 'dead') { Object.assign(p, { neck: .9, wingN: -.3, wingF: -.35, tail: -.3 }); p.rot = cl(m.deadT / 1.2, 0, 1) * 1.5; }
   if (A) {
     const t = A.t;

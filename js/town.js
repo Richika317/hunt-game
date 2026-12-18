@@ -1,6 +1,6 @@
 // 村とギルド酒場。歩き回って施設や人に話しかける。ギルド酒場では他のハンターと同じ部屋にいる。
 import { settings } from './controls.js';
-import { ctx, TAU, YS, cl, ell, seeded, inp, running, follow, beginWorld, view, nameTag, rankTag, bubble, outlined, warpFx, stepFX, drawFXAir, cachedImg, setEdge } from './core.js';
+import { ctx, TAU, YS, cl, ell, seeded, inp, running, follow, beginWorld, view, nameTag, rankTag, bubble, outlined, warpFx, stepFX, drawFXAir, cachedImg, setEdge, questMark } from './core.js';
 import { drawHunter } from './sprites.js';
 // 村の建物と人の絵(assets/town, assets/npc。持ち主が描いた絵)
 function tImg(p) { return cachedImg('assets/' + p + '.png'); }
@@ -44,7 +44,7 @@ import { lookOf, CROPS, PLOTS } from './data.js';
 import { scatterDeco, drawDeco } from './deco.js';
 
 let map = null, T = null, net = null, remotes = new Map(), bubbles = new Map(), sendT = 0, near = null;
-export const town = { onInteract: () => {}, farm: () => [], hr: () => 1 }; // farm: 畑の状態(main.js が入れる)
+export const town = { onInteract: () => {}, farm: () => [], hr: () => 1, qmark: () => null }; // qmark(id): クエストを受けている人は 0(準備中)/1(準備完了)、受けていなければ null // farm: 畑の状態(main.js が入れる)
 
 // ---------- 地図 ----------
 const rnd = seeded(5);
@@ -391,8 +391,8 @@ export function drawTown() {
     if (s.npc && !(s.pic && tImg('npc/' + s.pic))) { drawNPC(s); return; }
     const y = s.y * YS; if (s.chest) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(s.x + 3, y + 2, 32, 9); } // 影はふちの外
     setEdge('white'); NOSH = true; try { outlined(() => drawNPC(s), s.x - 170, y - 240, s.x + 260, y + 50, 1.1, 0, s.plot ? null : map.id + ':' + s.id + ':' + (s.chest && near === s ? 1 : 0) + ':' + (tImg('npc/' + s.pic) ? 1 : 0)); } finally { NOSH = false; } } }); // 畑は育つので毎回、ほかはしまった絵を使う
-  for (const r of remotes.values()) list.push({ y: r.y, d: () => { setEdge(settings.edge.ally); drawHunter(r.x, r.y * YS, r, r.look); rankTag(r.x, r.y * YS - 104, r.name, r.hr, String(r.look.w || 'gs').slice(0, 2)); const b = bubbles.get(r.id); if (b && b.until > now) bubble(r.x, r.y * YS - 122, b.text); } });
-  list.push({ y: T.y, d: () => { setEdge(settings.edge.me); drawHunter(T.x, T.y * YS, T, T.look); if (net) rankTag(T.x, T.y * YS - 104, T.name, town.hr(), String(T.look.w || 'gs').slice(0, 2), '#ffd98a'); const b = net && bubbles.get(net.myId); if (b && b.until > now) bubble(T.x, T.y * YS - 122, b.text); } });
+  for (const r of remotes.values()) list.push({ y: r.y, d: () => { setEdge(settings.edge.ally); drawHunter(r.x, r.y * YS, r, r.look); rankTag(r.x, r.y * YS - 104, r.name, r.hr, String(r.look.w || 'gs').slice(0, 2)); { const q = town.qmark(r.id); if (q != null) questMark(r.x, r.y * YS - 130, q); } const b = bubbles.get(r.id); if (b && b.until > now) bubble(r.x, r.y * YS - 122, b.text); } });
+  list.push({ y: T.y, d: () => { setEdge(settings.edge.me); drawHunter(T.x, T.y * YS, T, T.look); if (net) rankTag(T.x, T.y * YS - 104, T.name, town.hr(), String(T.look.w || 'gs').slice(0, 2), '#ffd98a'); { const q = net && town.qmark(net.myId); if (q != null && q !== false) questMark(T.x, T.y * YS - 130, q); } const b = net && bubbles.get(net.myId); if (b && b.until > now) bubble(T.x, T.y * YS - 122, b.text); } });
   list.sort((a, b) => a.y - b.y); for (const o of list) o.d();
   // 頭の上に役割(白いふちの札。持ち主の希望)
   for (const s of map.spots) { if (!s.label || s.plot || s.sign || WARPS.includes(s.id) || !(s.npc || s.pic || s.table || s.chest || s.board)) continue;

@@ -3,7 +3,7 @@
 // ポーズの項目(絵は左向き。+ は前へ・上へ): torso 前かがみ / head うつむく / aArm・aElb 剣の腕 / sword 剣先を前へ起こす
 //   sArm・sElb 空いた手 / fLeg・bLeg 脚 / cape マント / glow 0〜1 剣に紅い力 / fade 0〜1 闇に消える / dx + 後ろ・dy + 下
 import { ctx, ell, cl, spr } from './core.js';
-import { poseKF, shake } from './mpose.js';
+import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig } from './rig.js';
 import RIG from '../assets/dknight/rig.js';
 
@@ -21,7 +21,7 @@ export function dknightPose(m, now) {
   if (m.mode === 'flinch') Object.assign(p, { torso: -.3, head: -.4, aArm: -.2, sword: 0, sArm: .8, dx: 24, fLeg: -.1, bLeg: .3, cape: .35 });
   if (m.mode === 'stun') { p.head = .45 + Math.sin(now / 150) * .25; p.torso = .3; p.sword = -.3; p.dy = 26; }
   if (m.mode === 'para') { Object.assign(p, { head: .2, aArm: .5, sArm: 1.0 }); p.dx = shake(4); }
-  if (m.mode === 'sleep') Object.assign(p, { torso: .4, head: .6, aArm: 0, sword: -.4, sArm: .1, dy: 60 + Math.sin(now / 700) * 2, fLeg: .6, bLeg: -.4 });
+  if (m.mode === 'sleep') sleepPose(p, m, { torso: .4, head: .6, aArm: 0, sword: -.4, sArm: .1, dy: 60 + Math.sin(now / 700) * 2, fLeg: .6, bLeg: -.4 });
   if (m.mode === 'dead') { Object.assign(p, { head: .5, aArm: -.2, sword: -.6, sArm: -.2 }); p.rot = cl(m.deadT / 1.1, 0, 1) * 1.45; }
   if (A) {
     const t = A.t, k = A.k;

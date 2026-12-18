@@ -2,7 +2,7 @@
 // マルチでは部屋主(ホスト)がモンスターを計算し、他の人にはその状態を送る。
 // 自分のハンターの当たり判定は各自のブラウザで行う。
 import { $, ctx, TAU, YS, V, cl, ad, ell, fmt, seeded, inp, running, K, say as sayCore, clearLog, FX, resetFX, burst, num as numCore, stepFX,
-  drawFXGround, drawFXAir, drawFXLines, setEdge, follow, beginWorld, view, nameTag, bubble, gfx, spr, fxs, fxImg, FXA, fxAlpha, tagFX, cachedImg, cam, outlined, warpFx, useCtx } from './core.js';
+  drawFXGround, drawFXAir, drawFXLines, setEdge, follow, beginWorld, view, nameTag, bubble, gfx, spr, fxs, fxImg, FXA, fxAlpha, tagFX, cachedImg, cam, outlined, warpFx, useCtx, setTint, ST_COL } from './core.js';
 import { drawSkel, skelHitParts, SKEL_PARTS, skelStaffTip } from './skel.js';
 import { drawSpider, spiderHitParts, SPIDER_PARTS, spiderMouth } from './spider.js';
 import { drawDknight, dknightHitParts, DKNIGHT_PARTS } from './dknight.js';
@@ -75,6 +75,17 @@ const ATK = k => !!(ACTS[k] && (ACTS[k].hit != null || ACTS[k].hits)); // 当た
 let P, M, G, MON, net = null, rocks = [], tufts = [], patches = [], trees = [], remotes = new Map();
 let onEnd = () => {}, onCamp = () => {};
 const auth = () => !net || net.isHost; // モンスターを計算する側か
+// モンスターの体力は★の数で決める(持ち主の希望 2026-12-18: 普通は前の2倍、★ごとに大きく増える。★11の氷の女王が前の5倍の 18000 くらい)
+// 上級はさらに1.15倍。前の hpMul は使わない(緊急・上級の差は★で付いている)
+const HP_STAR = s => 4800 * Math.pow(1.141, Math.max(0, (s || 1) - 1));
+function questHp(q, mon) { if (!q || !q.stars) return mon.hp * (q && q.hpMul || 1); return Math.round(HP_STAR(q.stars) * (/【上級】/.test(q.name || '') ? 1.15 : 1)); }
+// 氷のモンスター(凍らない・攻撃で凍らせてくる)と雷のモンスター(攻撃で麻痺させてくる)
+const ICE_MON = { bear: 1, iceq: 1 }, THUNDER_MON = { eagle: 1, tbeast: 1 };
+// ジャスト系(ジャスト回避・ガード・カウンター・相殺)の受付は少しだけ短く(持ち主の希望: 前の 85%)
+const JWF = .85, jIn = (t, w) => !!w && t >= w[0] && t < w[0] + (w[1] - w[0]) * JWF;
+// 技ゲージのたまり方(持ち主の希望: 前の半分、技ごとに調整)。重い一撃・溜めはたまりやすく、手数の多い技・飛び道具は控えめ
+const GW_WT = { gs: 1.25, ax: 1.2, kt: 1, sp: 1, rp: .95, db: .8, bw: .85, mg: .9 };
+const gaugeW = (k, lv) => (GW_WT[P.wt] || 1) * (1 + .12 * Math.min(5, lv || 0)) * (SWING_BIG[k] ? 1.1 : 1);
 
 // ---------- 開始 ----------
 export function startHunt(o) {
@@ -117,12 +128,12 @@ export function startHunt(o) {
     pot: s.pouch['ポーション'] || 0, potG: s.pouch['ハイポーション'] || 0, pouch: { ...s.pouch }, act: null, inv: 0, buf: null, walk: 0, moving: false,
     atk: atkOf(wpn, s.lv[wpn.id]) * (1 + .02 * L('atk')), def: Math.min(.75, totalDef(s) + .01 * L('def')), sk, maxHp: 100 + 10 * L('hp'), name: o.name, look: lookOf(s.ap, gearOf(s)),
     wt: typeOf(wpn.id), gauge: 0, skillCD: 0, buffs: {}, sel: s.sel || '', elem: wpn.elem, stat: wpn.stat, mp: 100, stock: 0, bwc: 0, bwcT: 0, comboI: -1, comboT: 0, spOut: 0, spT: 0, jbuf: 0 };
-  M = { x: 1400, y: 850, r: (MDEF[MON.id] || MDEF.golem).r, a: Math.PI, face: -1, hp: MON.hp * (o.quest.hpMul || 1) * (net && o.party > 1 ? .9 * o.party : 1) /* マルチは人数×0.9倍(2人1.8・3人2.7・4人3.6。持ち主の希望) */, max: 0, mode: 'idle', t: 1, atk: null, atkId: 0,
+  M = { x: 1400, y: 850, r: (MDEF[MON.id] || MDEF.golem).r, a: Math.PI, face: -1, hp: questHp(o.quest, MON) * (net && o.party > 1 ? .9 * o.party : 1) /* マルチは人数×0.9倍(2人1.8・3人2.7・4人3.6。持ち主の希望) */, max: 0, mode: 'idle', t: 1, atk: null, atkId: 0,
     fl: 0, stun: 0, enr: 0, calm: 0, limp: 0, seen: 0, legT: 0, wa: Math.PI, moving: false, hitT: 0, deadT: 0,
     dmg: Object.fromEntries(Object.keys(MON.parts).filter(k => MON.parts[k].brk).map(k => [k, 0])), broken: Object.fromEntries(Object.keys(MON.parts).filter(k => MON.parts[k].brk).map(k => [k, 0])),
-    sb: {}, sthr: Object.fromEntries(Object.entries(MON.status).map(([k, v]) => [k, v ? STATUS_THR[v] : 0])), poisonT: 0 };
+    sb: {}, sthr: Object.fromEntries(Object.entries({ freeze: ICE_MON[MON.id] ? 0 : 2, ...MON.status }).map(([k, v]) => [k, v ? STATUS_THR[v] : 0])), poisonT: 0, poisonD: 0, imm: {}, flCD: 0, drz: 0, slpS: 0 };
   M.max = M.hp; P.hp = P.maxHp;
-  G = { proj: [], bolts: [], state: 'play', time: 0, limit: o.quest.limit, quest: o.quest, carts: 0, stones: [], drops: [], dodge: 0, carved: [],
+  G = { cdmg: {}, proj: [], bolts: [], state: 'play', time: 0, limit: o.quest.limit, quest: o.quest, carts: 0, stones: [], drops: [], dodge: 0, carved: [],
     endT: 0, ult: null, sendT: 0, mTarget: null, struck: -1, result: null };
   remotes = new Map(); { const hb = $('hlog'); if (hb) hb.innerHTML = ''; } // 記録は狩りごとに消す
   resetFX(); clearLog();
@@ -137,6 +148,8 @@ function bindNet() {
     net.on('snap', m => { if (!net.isHost) applySnap(m); });
     net.on('hit', (m, from) => { if (net.isHost) applyHit(m.k, m.d, m.lv, m.sk, from, m.pd, m.sv); });
     net.on('strike', m => { if (!net.isHost) checkStrike(m); });
+    net.on('sbolt', m => { if (!net.isHost) skyBolt(m.x, m.y, m.s, 1); });
+    net.on('stpop', m => { if (!net.isHost && ST_NAME[m.k]) FX.nums.push({ x: M.x, y: M.y, z: 190, v: ST_NAME[m.k], t: 0, w: 1, c: ST_COL[m.k], big: 1 }); });
     net.on('stones', m => { if (!net.isHost) addStones(m); });
     net.on('rockbreak', m => { if (!net.isHost) breakRock(m.id); });
     net.on('cbreak', m => { if (!net.isHost) breakCrystal(m.i | 0); });
@@ -450,7 +463,8 @@ function lineBest(x1, y1, x2, y2, w) {
 }
 // 部位にダメージを与える(近接も弾も共通)
 function hitPart(best, dmg, lv, k, weak, melee) {
-  const sm = melee ? 1.1 : 1; // 近接はいつでも全力(鋭さの仕組みはなし)
+  if (M.atk && ULT_NAME[M.atk.k]) { FX.nums.push({ x: best.x, y: best.y, z: 90, v: '無効', t: 0, w: 1 }); sfx('clang'); return; } // モンスターの大技(必殺)の間は無敵(持ち主の希望)
+  const sm = (melee ? 1.1 : 1) * (melee && P.wt === 'mg' ? 1 / 3 : 1); // 近接はいつでも全力(鋭さの仕組みはなし)。杖で直接殴るのは1/3(持ち主の希望)
   const part = MON.parts[best.k];
   let mul = part.hz[DMG_OF[P.wt]] / 50 * (M.mode === 'stun' || M.mode === 'para' ? 1.15 : 1); // 通りやすさ(50が基準)
   if (P.jbuf > 0) mul *= 1 + .05 * (P.sk.just || 0);
@@ -460,9 +474,9 @@ function hitPart(best, dmg, lv, k, weak, melee) {
   if (!melee) mul *= 1 + .02 * (P.sk.range || 0);
   if (P.buffs.atk) mul *= 1.1; // アタックポーション
   if (MON.id === 'knight' && M.atk && M.atk.k === 'kguard' && M.atk.t > .25 && M.atk.t < 1.3) { mul *= .25; fxs('gs_guard', best.x, best.y, 80, 120, .25, { pop: 1, hold: .3 }); sfx('clang'); } // 盾構えの間はほとんど通らない
-  const el = P.elem ? Math.round(P.elem[1] * (1 + .1 * (P.atk - 1) * 2) * (part.el[P.elem[0]] || 0) / 100 * EMOT[P.wt] * 5 * (1 + .05 * (P.sk.elem || 0))) : 0; // 属性ダメージ
+  const el = P.elem ? Math.round(P.elem[1] * (1 + .1 * (P.atk - 1) * 2) * (part.el[P.elem[0]] || 0) / 100 * EMOT[P.wt] * 5 * (1 + .05 * (P.sk.elem || 0)) / 3) : 0; // 属性ダメージ(持ち主の希望で前の1/3)
   const d = Math.round(dmg * P.atk * sm * mul * (.92 + Math.random() * .16)) + el;
-  if (!P.gaugeLock) P.gauge = Math.min(100, P.gauge + d / 9 * (1 + .1 * (P.sk.gauge || 0))); // 技ゲージ(奥義に使う)
+  if (!P.gaugeLock) P.gauge = Math.min(100, P.gauge + d / 18 * gaugeW(k, lv) * (1 + .1 * (P.sk.gauge || 0))); // 技ゲージ(奥義に使う。前の半分、技ごとに重みを変える)
   num(best.x, best.y, 90, d, best.k === 'head' || el > 6, k === 'ultF');
   FX.hitstop = melee ? .045 + lv * .03 : .02; FX.shake = Math.max(FX.shake, (melee ? 3 : 1) + lv * 3);
   burst(best.x, best.y, 90, 6 + lv * 3, el > 0 ? (P.elem[0] === 'fire' ? '#ff7a3a' : '#ffe04a') : best.k === 'head' ? '#ffb347' : '#f4ead6', 220);
@@ -473,7 +487,11 @@ function hitPart(best, dmg, lv, k, weak, melee) {
   if (el > 0 && P.elem[0] === 'thunder' && performance.now() - (G.thT || 0) > 600) { G.thT = performance.now(); sfx('thunder'); }
   const sk = k === 'gsR' || k === 'axR' || k === 'mgB' || k === 'bwL' || k === 'ktU' ? 'chop' : k === 'gs1' || k === 'gs2' || k === 'ax1' || k === 'ktCs' || k === 'gsO' || k === 'axO' ? 's3' : k;
   const pd = Math.round(d * (1 + .1 * (P.sk.break || 0))); // 部位へのダメージ
-  const sv = P.stat && Math.random() < .5 ? { [P.stat[0]]: Math.round(P.stat[1] * EMOT[P.wt] * (lv ? 1.5 : 1)) } : null; // 状態異常の蓄積
+  // 状態異常の蓄積(毎回たまる。1回の量は武器の手数で変える EMOT)。雷の武器は麻痺を1/10、氷の武器は凍結を1/5だけためる(持ち主の希望)
+  const sv = {}, hv = EMOT[P.wt] * .5 * (lv ? 1.4 : 1);
+  if (P.stat) sv[P.stat[0]] = Math.round(P.stat[1] * hv);
+  if (P.elem && P.elem[0] === 'thunder') sv.para = (sv.para || 0) + P.elem[1] * hv / 10;
+  if (P.elem && P.elem[0] === 'ice') sv.freeze = (sv.freeze || 0) + P.elem[1] * hv / 5;
   if (auth()) applyHit(best.k, d, lv, sk, null, pd, sv);
   else net.send({ t: 'hit', k: best.k, d, lv, sk, pd, sv });
 }
@@ -619,7 +637,7 @@ function ultHit(final) {
     sfx('explode'); sfx('crash'); if (w === 'mg' || w === 'sp' || w === 'kt') sfx('thunder'); // モンスターを止めないので、スローはなし
   }
   const best = M.mode !== 'dead' && (U.near && !M.air ? bestIn(M.x, M.y, final ? 260 : 190) : bestIn(x, y, final ? 260 : 190)); // モンスターは止まらないので、狙った相手には動いていても当たる
-  if (best) { P.gaugeLock = 1; const per = 150 / (U.plan.length - 1); hitPart(best, (final ? 130 + (U.plan.length === 1 ? 150 : 0) : per) * (1 + .03 * SL('ultdmg')), 3, final ? 'ultF' : 'ult', 0, false); P.gaugeLock = 0; }
+  if (best) { P.gaugeLock = 1; const per = 150 / (U.plan.length - 1); hitPart(best, (final ? 130 + (U.plan.length === 1 ? 150 : 0) : per) * .5 /* 奥義のダメージは前の半分(持ち主の希望) */ * (1 + .03 * SL('ultdmg')), 3, final ? 'ultF' : 'ult', 0, false); P.gaugeLock = 0; }
 }
 // 描画(layer: 'ground' 地面に貼るもの / 'air' 上に重ねるもの)
 // 色から絵の色を選ぶ(赤・金・青・緑・紫)
@@ -783,8 +801,9 @@ function announce(msg) { hlog(msg); if (/破壊/.test(msg)) sfx('break'); if (/�
 function applyHit(k, d, lv, sk, from, pd, sv) {
   if (M.mode === 'dead' || !MON.parts[k]) return;
   d = cl(d | 0, 0, 3000);
-  if (M.mode === 'sleep') { d *= 2; M.mode = 'idle'; M.t = .5; announce(MD().name + 'が目を覚ました!(睡眠中の一撃は2倍)'); }
+  if (M.mode === 'sleep' && M.drz <= 0) { d *= 2; M.mode = 'idle'; M.t = .5; announce(MD().name + 'が目を覚ました!(睡眠中の一撃は2倍)'); } // 眠り始めの3秒(drz)は起きない
   M.hp -= d; M.hitT = .08;
+  if (G.cdmg) G.cdmg[from || (net ? net.myId : 'me')] = (G.cdmg[from || (net ? net.myId : 'me')] || 0) + d; // 貢献率(与えたダメージ)
   if (!M.seen) { M.seen = 1; matk('roar'); }
   const part = MON.parts[k], pl = MD().parts[k];
   if (part.brk && !M.broken[k]) {
@@ -797,21 +816,55 @@ function applyHit(k, d, lv, sk, from, pd, sv) {
   // 状態異常の蓄積
   if (sv && typeof sv === 'object') for (const [id, v0] of Object.entries(sv)) {
     if (!(id in M.sthr) || !M.sthr[id] || id === 'stun') continue;
+    if ((M.imm[id] || 0) > 0) continue; // 同じ状態異常は、かかってから1分はかからない(持ち主の希望)
+    if (id === 'poison' && M.poisonT > 0) continue; // 毒は重ねない(切れたらまたかかる)
     M.sb[id] = (M.sb[id] || 0) + cl(+v0 || 0, 0, 60);
     if (M.sb[id] >= M.sthr[id]) {
-      M.sb[id] = 0; M.sthr[id] = Math.round(M.sthr[id] * 1.4);
-      if (id === 'poison') { M.poisonT = 12; announce(MD().name + 'が毒状態になった!'); }
-      else if (id === 'para' && M.mode !== 'dead') { M.mode = 'para'; M.t = 5; M.atk = null; announce(MD().name + 'が麻痺した!'); }
-      else if (id === 'sleep' && M.mode !== 'dead') { M.mode = 'sleep'; M.t = 25; M.atk = null; announce(MD().name + 'が眠った!'); }
+      M.sb[id] = 0; M.sthr[id] = Math.round(M.sthr[id] * 1.25);
+      if (id === 'poison') { M.poisonT = 20; M.poisonD = M.max * .05 / 20; announce(MD().name + 'が毒状態になった!'); stPop('poison'); } // 毒: 体力の5%を20秒かけて
+      else if (M.mode === 'dead') continue;
+      else if (id === 'para') { M.mode = 'para'; M.t = 5; M.atk = null; M.jz = 0; M.air = 0; M.imm.para = 60; announce(MD().name + 'が麻痺した!'); stPop('para'); }
+      else if (id === 'freeze') { M.mode = 'frz'; M.t = 3; M.atk = null; M.jz = 0; M.air = 0; M.imm.freeze = 60; announce(MD().name + 'が凍りついた!'); stPop('frz'); sfx('ice'); }
+      else if (id === 'sleep') { M.mode = 'sleep'; M.drz = 3; M.t = 13; M.atk = null; M.jz = 0; M.air = 0; M.imm.sleep = 60; M.slpS = 0; announce(MD().name + 'が眠りに落ちていく…'); stPop('sleep'); sfx('sleep'); } // 眠りのしぐさ3秒(起きない)→ 10秒眠る(当たると起きる)
     }
   }
   if (k === 'head' && M.sthr.stun) { M.stun += sk === 'chop' ? lv * 12 : sk === 's3' ? 6 : 2; if (M.stun >= M.sthr.stun && M.mode !== 'stun') { M.stun = 0; M.sthr.stun = Math.round(M.sthr.stun * 1.4); M.mode = 'stun'; M.t = 5; M.atk = null; announce(MD().name + 'が気絶した!'); } }
-  if (M.mode !== 'sleep' && sk !== 'ult' && sk !== 'ultF') { M.fl += d; if (M.fl >= 300) { M.fl = 0; if (M.mode !== 'stun' && M.mode !== 'para') stagger(1); } } // 奥義ではひるませない
+  if (M.mode !== 'sleep' && M.mode !== 'frz' && sk !== 'ult' && sk !== 'ultF') { M.fl += d; if (M.fl >= 650) { M.fl = 0; if (M.mode !== 'stun' && M.mode !== 'para') stagger(1); } } // 奥義ではひるませない。ひるみにくく(前の300 → 650)
   if (M.enr <= 0) { M.calm += d; if (M.calm >= 750 && M.mode !== 'stun' && M.mode !== 'para') { M.calm = 0; M.enr = 28; matk('roar'); announce(MD().name + 'が激昂した!'); } }
   if (M.hp <= 0) { M.hp = 0; M.mode = 'dead'; M.atk = null; announce(MD().name + 'を討伐した!'); G.endT = 3.2; FX.shake = 12; G.stones = []; }
   else if (!M.limp && M.hp < M.max * .2) { M.limp = 1; announce(MD().name + 'が足を引きずっている…'); }
 }
-function stagger(t) { if (M.mode === 'dead') return; M.mode = 'flinch'; M.t = t; M.atk = null; M.jz = 0; M.air = 0; sfx('flinch'); }
+function stagger(t) { if (M.mode === 'dead' || M.flCD > 0) return; M.flCD = 20; /* ひるんだら20秒はひるまない(持ち主の希望) */ M.mode = 'flinch'; M.t = t; M.atk = null; M.jz = 0; M.air = 0; sfx('flinch'); }
+// 倒したモンスター(ゴーレム以外)は倒れずに、灰色の粉になって崩れて消える(持ち主の希望)。0.25秒から2.2秒かけて
+const dusting = () => M.mode === 'dead' && MON.id !== 'golem';
+const DUST_T = [.25, 2.2], dustU = () => cl((M.deadT - DUST_T[0]) / (DUST_T[1] - DUST_T[0]), 0, 1);
+function drawDust(now) {
+  const u = dustU(); if (u >= 1) return;
+  ctx.save(); ctx.globalAlpha = 1 - u * u; setTint('#6a625a', Math.min(.85, u * 1.6)); // だんだん灰色に、薄く
+  MD().draw(M.x, M.y * YS - u * 18, { ...M, mode: 'idle', moving: false, atk: null, deadT: 0, t: 1 }, M.dustNow || (M.dustNow = now)); setTint(null); ctx.restore(); // 倒れた瞬間の姿のまま止める
+}
+function dustStep(dt) {
+  if (!dusting()) return; const u = dustU(); if (u <= 0 || u >= 1) return;
+  const n = Math.round(90 * dt * (1.2 - u)), r = M.r || 80;
+  for (let i = 0; i < n; i++) { const c = ['#8a8178', '#b5aca0', '#5e564e', '#d8cfc2'][i % 4];
+    FX.p.push({ x: M.x + (Math.random() - .5) * r * 2.2, y: M.y + (Math.random() - .5) * 30, z: 20 + Math.random() * 200 * (1 - u * .7), vx: 30 + Math.random() * 60, vy: (Math.random() - .5) * 20, vz: 40 + Math.random() * 90, g: -.12, t: 0, l: .9 + Math.random() * .8, c }); } // 風に流れる粉
+  if (Math.random() < dt * 6) fxs('dust1', M.x + (Math.random() - .5) * r * 1.6, M.y, 30 + Math.random() * 120, 90 + Math.random() * 60, .9, { add: 0, alpha: .5, grow: .6 });
+}
+// 状態異常にかかった瞬間、姉妹作と同じ色で名前を大きく出す(麻痺=黄・氷結=水色・睡眠=薄紫・毒=黄緑)
+const ST_NAME = { para: '麻痺', frz: '氷結', sleep: '睡眠', poison: '毒' };
+function stPop(k) { FX.nums.push({ x: M.x, y: M.y, z: 190, v: ST_NAME[k], t: 0, w: 1, c: ST_COL[k], big: 1 }); if (net && net.isHost) net.broadcast({ t: 'stpop', k }); }
+// モンスターの体に重ねる色(今かかっている状態異常)
+function monTint() { return M.mode === 'para' ? ST_COL.para : M.mode === 'frz' ? ST_COL.frz : M.mode === 'sleep' ? ST_COL.sleep : M.pz ? ST_COL.poison : null; }
+// 凍っている間は氷のかけら、眠り始めはうとうと(どのモンスターでも)
+function monStatusFx(now) {
+  if (M.mode === 'frz') { for (let i = 0; i < 3; i++) spr('ice', M.x + Math.sin(now / 300 + i * 2.1) * M.r * .7, M.y * YS - 60 - i * 40, 90, { a: .5, add: 1 }); }
+  if (M.mode === 'sleep' && M.drz > 0) { const z = (now / 900) % 1; spr('st_sleep', M.x, M.y * YS - 170 - z * 30, 34 + z * 10, { a: (1 - z) * .8 }); }
+}
+// 貢献率: 与えたダメージの割合(マルチの最後に出す)。部屋主が数える
+function contribList() {
+  if (!net) return null; const sum = Object.values(G.cdmg).reduce((a, b) => a + b, 0) || 1, nm = id => id === net.myId ? P.name : (remotes.get(id) || {}).name || '仲間';
+  return Object.entries(G.cdmg).map(([id, d]) => ({ n: nm(id), p: Math.round(d / sum * 100), d: Math.round(d) })).sort((a, b) => b.d - a.d);
+}
 function matk(k) { M.mode = 'atk'; M.atk = { k, t: 0, done: 0 }; M.atkId++; monSound(k); }
 const ULT_NAME = { meteor: 1, cata: 1, dsky: 1, dnova: 1, ospin: 1, oquake: 1, wmoon: 1, weclipse: 1, kdark: 1, kfall: 1, skdoom: 1, skjudge: 1, pnest: 1, prain: 1, mquake: 1, mstorm: 1, dmoon: 1, dslay: 1, bglacier: 1, bblizzard: 1, estorm: 1, ezenith: 1, qzero: 1, qprison: 1, tthunder: 1, tcage: 1 }; // 必殺技(名前はモンスターごと: MD().ult)
 // 攻撃の始まりの声(ホストもほかの人も鳴らす)
@@ -828,22 +881,22 @@ function hurt(d, kb, sx, sy, tick) { // tick: 続けて当たるブレス(よろ
   const front = Math.abs(ad(Math.atan2(sy - P.y, sx - P.x), P.a)) < 1.2;
   const stockUp = () => { if (MOVES[P.wt].stock === '回避') { P.stock = Math.min(STOCK_MAX, P.stock + (A && A.k === 'rpE' ? 2 : 1) + stB()); FX.nums.push({ x: P.x, y: P.y, z: 110, v: '回避ストック ' + P.stock, t: 0, w: 1 }); } }; // レイピアの右長押し(戻り突き)・弓の右(飛び退き撃ち)でのジャスト回避は2個
   // ジャスト回避: 回避の出始め(短剣・弓・レイピアは回避ストックが1つたまる)、飛び退き撃ち・戻り突きの出始め
-  const justEv = A && !A.spam && (A.k === 'roll' && A.t < .12 && ['db', 'bw', 'rp', 'kt'].includes(P.wt) || A.just && A.t >= A.just[0] && A.t < A.just[1]);
+  const justEv = A && !A.spam && (A.k === 'roll' && A.t < .12 * JWF && ['db', 'bw', 'rp', 'kt'].includes(P.wt) || jIn(A.t, A.just));
   if (justEv) { if (!A.ev) { A.ev = 1; G.dodge++; justOK('ジャスト回避!'); stockUp(); } return; }
   if (A && (A.k === 'roll' && A.t < (A.spam ? .08 : .18) + .03 * (P.sk.evade || 0) || A.k === 'ult' || A.iframe && A.t >= A.iframe[0] && A.t < A.iframe[1] || A.k === 'blink' || A.seq && !superArmor(A) || A.k === 'spW')) { if (!A.ev) { A.ev = 1; G.dodge++; } return; }
   // 相殺(大剣・斧): 振りかぶりの間に受けると、カキンと弾いてノーダメージ。そのまま強い一撃になる
-  if (A && !A.spam && A.parry && A.t >= A.parry[0] && A.t < A.parry[1] && front) {
+  if (A && !A.spam && jIn(A.t, A.parry) && front) {
     if (!A.boost) { A.boost = 1.6; clang('相殺!'); }
     return;
   }
   // 受け流し(刀): 構えから右を合わせると、弾いてカウンター。カウンターストックが1つたまる
-  if (A && !A.spam && A.counter && A.t >= A.counter[0] && A.t < A.counter[1]) {
+  if (A && !A.spam && jIn(A.t, A.counter)) {
     P.stock = Math.min(STOCK_MAX, P.stock + 1 + stB()); clang('カウンター! (ストック ' + P.stock + ')'); P.inv = Math.max(P.inv, JUST_INV); justBuf(); startMove('ktCs'); P.defT = G.time; return;
   }
   if (tick && A && A.k === 'jg' && front) { P.st -= stFix(2); return; } // ブレスをガード: スタミナが少し減るだけ
   // ガード(大剣・斧): 押した直後に受けるとジャストガード(ノーダメージで強化)
   if (A && A.k === 'jg' && front) {
-    if (A.t < .2 && !A.spam) { justOK('ジャストガード!'); clang(); A.t = .26; A.brace = .5; A.dur = Math.max(A.dur, A.t + .5); P.inv = Math.max(P.inv, JUST_INV); const a = Math.atan2(P.y - sy, P.x - sx); P.x += Math.cos(a) * 16; P.y += Math.sin(a) * 16; return; } // モンスターはのけぞらせない(止めない) // 踏ん張って受け止めた姿のまま
+    if (A.t < .2 * JWF && !A.spam) { justOK('ジャストガード!'); clang(); A.t = .26; A.brace = .5; A.dur = Math.max(A.dur, A.t + .5); P.inv = Math.max(P.inv, JUST_INV); const a = Math.atan2(P.y - sy, P.x - sx); P.x += Math.cos(a) * 16; P.y += Math.sin(a) * 16; return; } // モンスターはのけぞらせない(止めない) // 踏ん張って受け止めた姿のまま
     A.brace = .4; A.dur = Math.max(A.dur, A.t + .4);
     P.st -= stFix(20); P.hp -= Math.round(d * .3 * (1 - P.def) * (1 - .05 * SL('guard'))); /* 鉄壁 */ P.inv = .5; sfx('hit'); FX.shake = Math.max(FX.shake, 5); const a = Math.atan2(P.y - sy, P.x - sx); P.x += Math.cos(a) * 40; P.y += Math.sin(a) * 40; return;
   }
@@ -956,6 +1009,19 @@ const CH_TINT = (k, lv) => k === 'gsC' || k === 'bwC' || k === 'spC' ? GS_TINT[l
 // ボスの攻撃範囲の倍率(約2倍)。当たり判定と赤い予告の範囲は必ずこれでそろえる
 const AR = 1.8;
 function checkStrike(m) {
+  const hp0 = P.hp; checkStrike0(m);
+  // 氷のモンスターの攻撃は凍らせ、雷のモンスターの攻撃は麻痺させることがある(持ち主の希望)。同じものは15秒はかからない
+  if (P.hp < hp0 && P.hp > 0 && m.kind !== 'roar' && m.kind !== 'cold' && m.kind !== 'gas' && m.kind !== 'breath' && m.kind !== 'freeze') {
+    if (ICE_MON[MON.id] && Math.random() < .35) playerLock('frz', 3, '凍りついた!(3秒動けない)');
+    else if (THUNDER_MON[MON.id] && Math.random() < .3) playerLock('para', 5, '麻痺した!(5秒動けない)');
+  }
+}
+// ハンターが凍る・麻痺する: その場で動けない(凍結3秒・麻痺5秒)。回避中・奥義中・スーパーアーマー中はかからない
+function playerLock(st, dur, msg) {
+  const pa = P.act; if (P.hp <= 0 || (P.stImm || {})[st] > G.time || pa && (pa.k === 'roll' || pa.k === 'dead' || pa.k === 'down' || pa.ult || pa.k === 'ult' || superArmor(pa))) return;
+  P.stImm = P.stImm || {}; P.stImm[st] = G.time + 15; P.act = { k: 'ears', t: 0, dur, st }; P.buf = null; say(msg); sfx(st === 'frz' ? 'ice' : 'thunder');
+}
+function checkStrike0(m) {
   crystalHit(m.kind === 'roar' ? 0 : m.r || 64 * AR, m.x, m.y, m.a, m.kind === 'tailsw' ? 1.35 : m.kind === 'breath' ? 1.35 : m.kind === 'gust' ? .65 : 0);
   // ジャスト回避の出始めなら、動き出す前の位置で当たったかを見る(避けた瞬間に届いていた攻撃をジャストにする)
   const A = P.act, jw = A && A.sx != null && (A.k === 'roll' && A.t < .16 || A.just && A.t < A.just[1]), px = jw ? A.sx : P.x, py = jw ? A.sy : P.y;
@@ -971,13 +1037,13 @@ function checkStrike(m) {
   else if (m.kind === 'venom') { if (d < m.r) { hurt(16, 220, m.x, m.y); P.pz = Math.max(P.pz || 0, 6); } } // 毒(しばらく体力が減る)
   else if (m.kind === 'web') { if (d < m.r && P.hp > 0 && P.inv <= 0) { hurt(6, 0, m.x, m.y); const pa = P.act; if (!(pa && (pa.k === 'roll' || pa.k === 'dead' || pa.ult || pa.k === 'ult' || superArmor(pa)))) { P.act = { k: 'ears', t: 0, dur: 1.5 }; P.buf = null; say('糸にからまった!'); } } } // 蜘蛛の糸: 少しの間動けない
   else if (m.kind === 'cold') { if (d > m.r) hurt(2, 0, m.x, m.y, 1); } // 吹雪: 範囲の外側で浴びている間少しずつ
-  else if (m.kind === 'freeze') { if (d < m.r && P.hp > 0 && P.inv <= 0) { hurt(14, 0, m.x, m.y); const pa = P.act; if (P.hp > 0 && !(pa && (pa.k === 'roll' || pa.k === 'dead' || pa.ult || pa.k === 'ult' || superArmor(pa)))) { P.act = { k: 'ears', t: 0, dur: 1.2 }; P.buf = null; say('凍りついた!'); } } } // 凍結: 少しの間動けない
+  else if (m.kind === 'freeze') { if (d < m.r && P.hp > 0 && P.inv <= 0) { hurt(14, 0, m.x, m.y); const pa = P.act; if (P.hp > 0 && !(pa && (pa.k === 'roll' || pa.k === 'dead' || pa.ult || pa.k === 'ult' || superArmor(pa)))) { P.act = { k: 'ears', t: 0, dur: 3, st: 'frz' }; P.buf = null; say('凍りついた!(3秒動けない)'); } } } // 凍結: 少しの間動けない
   else if (m.kind === 'zero') { if (!(m.sp || []).some(q => Math.hypot(px - q.x, py - q.y) < m.r)) hurt(75, 300, M.x, M.y); } // 絶対零度: 雪の結晶の印の上だけ無事
   else if (m.kind === 'gas') { if (d < m.r) { hurt(3, 0, m.x, m.y, 1); P.pz = Math.max(P.pz || 0, 4); } } // 毒の霧(浴びている間少しずつ)
   else if (m.kind === 'ring') { if (Math.abs(d - m.r) < 70) hurt(40, 420, m.x, m.y); }
   else if (m.kind === 'roar') { sfx('roar'); const pa = P.act; if (d < 430 * AR && P.hp > 0 && P.inv <= 0) {
       // 咆哮もジャストできる: 波紋が縁に届く瞬間に回避・ガード・カウンター
-      if (pa && !pa.spam && (pa.k === 'roll' && pa.t < .2 && ['db', 'bw', 'rp', 'kt'].includes(P.wt) || pa.k === 'jg' && pa.t < .2 || pa.just && pa.t >= pa.just[0] && pa.t < pa.just[1] || pa.counter && pa.t >= pa.counter[0] && pa.t < pa.counter[1] || pa.parry && pa.t >= pa.parry[0] && pa.t < pa.parry[1])) {
+      if (pa && !pa.spam && (pa.k === 'roll' && pa.t < .2 * JWF && ['db', 'bw', 'rp', 'kt'].includes(P.wt) || pa.k === 'jg' && pa.t < .2 * JWF || jIn(pa.t, pa.just) || jIn(pa.t, pa.counter) || jIn(pa.t, pa.parry))) {
         G.dodge++; justOK(pa.k === 'jg' ? 'ジャストガード!' : pa.counter ? 'カウンター!' : pa.parry ? '相殺!' : 'ジャスト回避!'); P.inv = Math.max(P.inv, JUST_INV); // ジャスト回避はジャスト回避を持つ武器(短剣・弓・レイピア・刀)だけ
         if (!pa.k.startsWith('jg') && !pa.counter && !pa.parry && MOVES[P.wt].stock === '回避') P.stock = Math.min(STOCK_MAX, P.stock + (pa.k === 'rpE' ? 2 : 1) + stB());
       } else if (!(pa && (pa.k === 'roll' || pa.k === 'down' || pa.k === 'dead' || pa.seq || pa.ult || pa.k === 'ult' || superArmor(pa)))) { P.act = { k: 'ears', t: 0, dur: 1.3 }; P.buf = null; } } } // 技の途中(スーパーアーマー・乱舞・奥義)は咆哮で止まらない
@@ -1039,7 +1105,7 @@ function upP(dt) {
   if (P.buffs.stam) P.st = 100; // スタミナポーション
   if (P.pz > 0) { P.pz -= dt; if (P.hp > 1) P.hp = Math.max(1, P.hp - 2.2 * dt); } // 毒: 少しずつ体力が減る(1より下がらない)
   if (P.red > 0 && P.hp > 0) { const g = Math.min(P.red, 3.5 * dt); P.red -= g; P.hp = Math.min(P.maxHp, P.hp + g); }
-  if (P.wt === 'mg') P.mp = Math.min(100, P.mp + 5 * dt);
+  if (P.wt === 'mg') P.mp = Math.min(100, P.mp + 5 * dt * (1 + .05 * SL('mpregen'))); // 魔力回復(宝石): 自然回復 +5%/Lv
   const turnTo = r => { const am = aimFrom(P.x, P.y), ta = am != null ? am : v.l > .2 ? Math.atan2(v.y, v.x) : null; if (ta != null) P.a += cl(ad(ta, P.a), -r * dt, r * dt); };
   P.moving = false;
   if (!A) {
@@ -1166,7 +1232,7 @@ function pushOut(e, m) {
 }
 
 // ---------- 更新: モンスター(ホストのみ) ----------
-function endA() { M.mode = 'idle'; M.atk = null; M.t = (M.enr > 0 ? .35 : .8) + Math.random() * .7; }
+function endA() { M.mode = 'idle'; M.atk = null; M.t = M.enr > 0 ? .12 + Math.random() * .3 : .8 + Math.random() * .7; } // 激昂中は次の攻撃までが短い
 function choose(d, toP) {
   if (MON.id === 'dragon') return chooseDragon(d, toP);
   if (MON.id === 'orc') return chooseOrc(d, toP);
@@ -1383,7 +1449,7 @@ function skelStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
     const T = 1.3; M.jz = t < T ? 90 * cl(t / T, 0, 1) : t < T + 3 ? 90 : Math.max(0, 90 * (1 - (t - T - 3) / .4));
     if (t < T) turn(toP, 2);
     else { A.ps = A.ps || []; for (let i = 0; i < 5; i++) if (A.ps.length === i && t >= T + i * .55) A.ps.push({ x: cl(tx + (i < 4 ? (Math.random() - .5) * 120 : 0), 80, W - 80), y: cl(ty + (i < 4 ? (Math.random() - .5) * 80 : 0), 80, H - 80), at: T + i * .55 + .6, big: i === 4, done: 0 });
-      for (const q of A.ps) if (!q.done && t >= q.at) { q.done = 1; const R = q.big ? 160 : 105; strike(q.big ? 'cata' : 'slam', q.x, q.y, R * AR); fxs('mg_bolt', q.x, q.y, 200, q.big ? 260 : 170, .45, { pop: 1, hold: .3, tint: '#c890ff' }); fxs('db_burst', q.x, q.y, 30, R * 2, .45, { pop: 1, hold: .3 }); FX.shake = q.big ? 20 : 11; FX.flash = q.big ? .25 : .1; sfx('thunder'); }
+      for (const q of A.ps) if (!q.done && t >= q.at) { q.done = 1; const R = q.big ? 160 : 105; strike(q.big ? 'cata' : 'slam', q.x, q.y, R * AR); skyBolt(q.x, q.y, (q.big ? 260 : 170) / 180); fxs('db_burst', q.x, q.y, 30, R * 2, .45, { pop: 1, hold: .3 }); FX.shake = q.big ? 20 : 11; FX.flash = q.big ? .25 : .1; sfx('thunder'); }
       if (t > T + 3.4) { M.jz = 0; endA(); } }
     return true;
   }
@@ -1553,7 +1619,8 @@ function chooseEagle(d, toP) {
   else if (d < 620) { if (r < .3) matk('edive'); else if (r < .55) matk('erake'); else if (r < .8) matk('eorb'); else matk('ebolt'); }
   else { if (r < .4) matk('ebolt'); else if (r < .7) matk('eorb'); else matk('edive'); }
 }
-const zap = (x, y, R, big) => { strike(big ? 'cata' : 'slam', x, y, R * AR); fxs('mg_bolt', x, y, 200, big ? 280 : 180, .45, { pop: 1, hold: .3, tint: '#ffe45a' }); fxs('bw_spark', x, y, 20, R * 1.6, .4, { pop: 1, hold: .3, tint: '#ffe45a' }); FX.shake = big ? 18 : 9; FX.flash = big ? .2 : .06; sfx('thunder'); };
+const skyBolt = (x, y, s, net0) => { G.bolts.push({ x, y, t: 0, s, tint: '#ffe45a' }); if (!net0 && net && net.isHost) net.broadcast({ t: 'sbolt', x, y, s }); }; // 空から1本の雷が落ちる(雷の絵 bolt を1枚で。持ち主の希望)
+const zap = (x, y, R, big) => { strike(big ? 'cata' : 'slam', x, y, R * AR); skyBolt(x, y, big ? 1.4 : 1); fxs('bw_spark', x, y, 20, R * 1.6, .4, { pop: 1, hold: .3, tint: '#ffe45a' }); FX.shake = big ? 18 : 9; FX.flash = big ? .2 : .06; sfx('thunder'); };
 // 雷の大鷲だけの技の進み方(ホストが計算)
 function eagleStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
   const k = A.k, t = A.t, front = r => ({ x: M.x + Math.cos(M.a) * r, y: M.y + Math.sin(M.a) * r }), ang = Math.atan2(Math.sin(M.a) * YS, Math.cos(M.a));
@@ -1581,7 +1648,7 @@ function eagleStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
     const T = 1.2; M.jz = t < T ? 260 * t / T : t < T + 3.4 ? 260 : 260 * Math.max(0, 1 - (t - T - 3.4) / .5);
     if (t < T) turn(toP, 2);
     else { A.ps = A.ps || []; for (let i = 0; i < 4; i++) if (A.ps.length === i && t >= T + i * .75) A.ps.push({ x: cl(tx, 80, W - 80), y: cl(ty, 80, H - 80), v: i % 2, at: T + i * .75 + .8 });
-      for (const q of A.ps) if (!q.done && t >= q.at) { q.done = 1; for (let j = -5; j <= 5; j++) { const x = q.v ? q.x : q.x + j * 140, y = q.v ? q.y + j * 110 : q.y; if (x < 40 || x > W - 40 || y < 40 || y > H - 40) continue; strike('claw', x, y, 85 * AR); fxs('mg_bolt', x, y, 200, 150, .4, { pop: 1, hold: .25, tint: '#ffe45a' }); } FX.shake = 12; FX.flash = .1; sfx('thunder'); }
+      for (const q of A.ps) if (!q.done && t >= q.at) { q.done = 1; for (let j = -5; j <= 5; j++) { const x = q.v ? q.x : q.x + j * 140, y = q.v ? q.y + j * 110 : q.y; if (x < 40 || x > W - 40 || y < 40 || y > H - 40) continue; strike('claw', x, y, 85 * AR); skyBolt(x, y, .8); } FX.shake = 12; FX.flash = .1; sfx('thunder'); }
       if (t > T + 3.9) { M.jz = 0; endA(); } }
     return true; }
   if (k === 'ezenith') { // 必殺 天雷墜とし: 見えないほど高く昇り、ハンターの所へ落ちて雷の輪を2重に広げる
@@ -1589,7 +1656,7 @@ function eagleStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
     if (t < T) { turn(toP, 2); M.jz = 1200 * (t / T) * (t / T); }
     else if (t < T + U) { M.jz = t < T + U - .2 ? 1400 : 1400 * (T + U - t) / .2; if (t < T + U - .5) { A.lx = cl(tx, 120, W - 120); A.ly = cl(ty, 120, H - 120); } else { M.x = A.lx; M.y = A.ly; } }
     else { M.jz = 0; if (!A.done) { A.done = 1; zap(A.lx, A.ly, 190, 1); impact(A.lx, A.ly, 2.2); }
-      A.n = A.n || 0; for (let i = 0; i < 2; i++) if (A.n === i && t >= T + U + .4 + i * .45) { A.n = i + 1; const r = (260 + i * 220) * AR * .6; strike('ring', A.lx, A.ly, r); for (let j = 0; j < 12; j++) { const a = j / 12 * TAU; fxs('mg_bolt', A.lx + Math.cos(a) * r, A.ly + Math.sin(a) * r, 200, 120, .35, { pop: 1, hold: .2, tint: '#ffe45a' }); } FX.shake = 12; sfx('thunder'); }
+      A.n = A.n || 0; for (let i = 0; i < 2; i++) if (A.n === i && t >= T + U + .4 + i * .45) { A.n = i + 1; const r = (260 + i * 220) * AR * .6; strike('ring', A.lx, A.ly, r); for (let j = 0; j < 12; j++) { const a = j / 12 * TAU; skyBolt(A.lx + Math.cos(a) * r, A.ly + Math.sin(a) * r, .7); } FX.shake = 12; sfx('thunder'); }
       if (t > T + U + 1.5) endA(); }
     return true; }
   return false;
@@ -1663,7 +1730,7 @@ function chooseTbeast(d, toP) {
   else if (d < 650) { if (r < .3) matk('tcharge'); else if (r < .55) matk('tleap'); else if (r < .8) matk('tball'); else matk('tpylon'); }
   else { if (r < .4) matk('tcharge'); else if (r < .75) matk('tpylon'); else matk('tball'); }
 }
-const tZap = (x, y, R, big) => { strike(big ? 'cata' : 'slam', x, y, R * AR); fxs('mg_bolt', x, y, 200, big ? 260 : 170, .45, { pop: 1, hold: .3, tint: Math.random() < .5 ? '#ffe45a' : '#d8a0ff' }); fxs('bw_spark', x, y, 20, R * 1.5, .4, { pop: 1, hold: .3, tint: '#ffe45a' }); FX.shake = big ? 16 : 8; sfx('thunder'); };
+const tZap = (x, y, R, big) => { strike(big ? 'cata' : 'slam', x, y, R * AR); skyBolt(x, y, (big ? 260 : 170) / 180); fxs('bw_spark', x, y, 20, R * 1.5, .4, { pop: 1, hold: .3, tint: '#ffe45a' }); FX.shake = big ? 16 : 8; sfx('thunder'); };
 // 線にそって当たりを並べる(雷柱のあいだを走る雷)
 const lineStrike = (x1, y1, x2, y2, r) => { const L = Math.hypot(x2 - x1, y2 - y1), n = Math.max(1, Math.round(L / 70)); for (let i = 0; i <= n; i++) { const u = i / n, x = x1 + (x2 - x1) * u, y = y1 + (y2 - y1) * u; strike('claw', x, y, r); if (i % 2 === 0) fxs('bw_spark', x, y, 40, 110, .35, { pop: 1, hold: .2, tint: '#ffe45a' }); } };
 // 雷獣だけの技の進み方(ホストが計算)
@@ -1708,7 +1775,7 @@ function tbeastStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
   if (k === 'tcage') { // 必殺 雷の檻: ハンターのまわりを1.6秒で一周。閉じたら輪の中すべてに雷
     const T = .8, U = 1.6, RC = 380; if (t < T) { turn(toP, 2); A.lx = cl(tx, RC + 40, W - RC - 40); A.ly = cl(ty, RC * .8, H - RC * .8); A.a0 = Math.atan2(M.y - A.ly, M.x - A.lx); }
     else if (t < T + U) { A.fade = 1; const u = (t - T) / U, a = A.a0 + u * TAU; M.x = A.lx + Math.cos(a) * RC; M.y = A.ly + Math.sin(a) * RC; M.a = a + Math.PI / 2; if (t - (A.lh || 0) > .05) { A.lh = t; fxs('bw_spark', M.x, M.y, 40, 130, .9, { hold: .7, tint: '#ffe45a' }); } }
-    else { A.fade = 0; if (!A.done) { A.done = 1; strike('cata', A.lx, A.ly, (RC - 30)); for (let i = 0; i < 9; i++) { const a = Math.random() * TAU, r = Math.random() * (RC - 80); fxs('mg_bolt', A.lx + Math.cos(a) * r, A.ly + Math.sin(a) * r, 200, 200, .5, { pop: 1, hold: .3, tint: i % 2 ? '#ffe45a' : '#d8a0ff' }); } FX.shake = 22; FX.flash = .3; sfx('explode'); }
+    else { A.fade = 0; if (!A.done) { A.done = 1; strike('cata', A.lx, A.ly, (RC - 30)); for (let i = 0; i < 9; i++) { const a = Math.random() * TAU, r = Math.random() * (RC - 80); skyBolt(A.lx + Math.cos(a) * r, A.ly + Math.sin(a) * r, (200) / 180); } FX.shake = 22; FX.flash = .3; sfx('explode'); }
       if (t > T + U + 1.6) endA(); }
     return true; }
   return false;
@@ -1942,7 +2009,7 @@ function target() {
 function upM(dt) {
   if (M.hitT > 0) M.hitT -= dt;
   if (!M.air) fieldDeco.forEach((o, i) => { if (!o.gone && BREAKS[o.d.n] && Math.hypot(o.x - M.x, o.y - M.y) < M.r + 24) { breakCrystal(i); if (net && net.isHost) net.broadcast({ t: 'cbreak', i }); } }); // モンスターの体が当たった結晶も砕ける
-  if (M.mode === 'dead') { M.deadT += dt; return; }
+  if (M.mode === 'dead') { M.deadT += dt; dustStep(dt); return; }
   if (M.enr > 0) M.enr -= dt;
   const f = M.enr > 0 ? 1.3 : 1, sp = f * (M.limp ? .8 : 1), w = M.enr > 0 ? .72 : 1;
   const T = target(), tx = T ? T.x : M.x + Math.cos(M.wa) * 100, ty = T ? T.y : M.y + Math.sin(M.wa) * 100;
@@ -1951,8 +2018,11 @@ function upM(dt) {
   const fwd = s => { M.x += Math.cos(M.a) * s * dt; M.y += Math.sin(M.a) * s * dt; M.legT += dt * s / 40; M.moving = true; };
   M.moving = false;
   M.pz = M.poisonT > 0 ? 1 : 0;
-  if (M.poisonT > 0 && M.mode !== 'dead') { M.poisonT -= dt; M.hp -= 15 * dt; if (Math.random() < dt * 6) FX.p.push({ x: M.x + (Math.random() - .5) * 80, y: M.y, z: 150 + Math.random() * 40, vx: 0, vy: 0, vz: 40, t: 0, l: .8, c: '#b45aff' }); if (M.hp <= 0) applyHit('body', 1, 0, ''); }
-  if (M.mode === 'flinch' || M.mode === 'stun' || M.mode === 'para' || M.mode === 'sleep') { M.jz = 0; M.air = 0; /* 跳んでいる途中でひるんだら地面に下ろす */ M.t -= dt; if (M.t <= 0) { if (M.mode === 'sleep') announce(MD().name + 'が目を覚ました'); M.mode = 'idle'; M.t = .3; } }
+  if (M.flCD > 0) M.flCD -= dt; for (const k in M.imm) if (M.imm[k] > 0) M.imm[k] -= dt;
+  if (M.poisonT > 0 && M.mode !== 'dead') { M.poisonT -= dt; M.hp -= (M.poisonD || 15) * dt; if (Math.random() < dt * 6) FX.p.push({ x: M.x + (Math.random() - .5) * 80, y: M.y, z: 150 + Math.random() * 40, vx: 0, vy: 0, vz: 40, t: 0, l: .8, c: '#b45aff' }); if (M.hp <= 0) applyHit('body', 1, 0, ''); }
+  if (M.mode === 'flinch' || M.mode === 'stun' || M.mode === 'para' || M.mode === 'sleep' || M.mode === 'frz') { M.jz = 0; M.air = 0; /* 跳んでいる途中でひるんだら地面に下ろす */ M.t -= dt;
+    if (M.mode === 'sleep') { if (M.drz > 0) { M.drz -= dt; if (M.drz <= 0) announce(MD().name + 'が眠った!'); } else { M.slpS -= dt; if (M.slpS <= 0) { M.slpS = 2.2; sfx('sleep'); } } } // 眠っている間も寝息の音
+    if (M.t <= 0) { if (M.mode === 'sleep') announce(MD().name + 'が目を覚ました'); M.mode = 'idle'; M.t = .3; M.drz = 0; } }
   else if (M.mode === 'idle') {
     if (!M.seen || !T) { M.t -= dt; if (M.t <= 0) { M.wa = Math.random() * TAU; M.t = 2 + Math.random() * 2; } turn(M.wa, 1); fwd(45); if (!M.seen && T && d < 460) { M.seen = 1; matk('roar'); } }
     else { turn(toP, 2 * f); M.t -= dt; if (M.t <= 0) choose(d, toP); }
@@ -2054,12 +2124,12 @@ function snapshot() {
   for (const r of remotes.values()) ps.push({ id: r.id, x: Math.round(r.tx), y: Math.round(r.ty), a: r.a, f: r.face, k: r.act ? r.act.k : '', at: r.act ? r.act.t : 0, lv: r.act ? r.act.lv : 0, hp: r.hp, mv: r.moving ? (r.run ? 2 : 1) : 0, so: r.spOut ? 1 : 0, zn: r.zn || 0, lk: r.lk || 0, dn: r.dn || 0 });
   return { t: 'snap', time: +G.time.toFixed(1), carts: G.carts, ps,
     m: { x: Math.round(M.x), y: Math.round(M.y), a: +M.a.toFixed(2), f: M.face, mode: M.mode, ak: A ? A.k : '', at: A ? +A.t.toFixed(2) : 0, id: M.atkId, air: M.air ? 1 : 0, jz: Math.round(M.jz || 0), lx: A && A.lx != null ? Math.round(A.lx) : null, ly: A && A.ly != null ? Math.round(A.ly) : null,
-      enr: +M.enr.toFixed(1), br: M.broken, pz: M.poisonT > 0 ? 1 : 0, hr: +(M.hp / M.max).toFixed(3), mv: M.moving ? 1 : 0, hp: M.hp > 0 ? 1 : 0, dt: +M.deadT.toFixed(1) } };
+      enr: +M.enr.toFixed(1), br: M.broken, pz: M.poisonT > 0 ? 1 : 0, dz: M.drz > 0 ? +M.drz.toFixed(1) : 0, hr: +(M.hp / M.max).toFixed(3), mv: M.moving ? 1 : 0, hp: M.hp > 0 ? 1 : 0, dt: +M.deadT.toFixed(1) } };
 }
 function applySnap(s) {
   G.time = s.time; G.carts = s.carts;
   const m = s.m;
-  M.tx = m.x; M.ty = m.y; M.ta = m.a; M.face = m.f; M.mode = m.mode; M.enr = m.enr; M.broken = m.br; M.pz = m.pz; M.moving = !!m.mv; M.deadT = m.dt;
+  M.tx = m.x; M.ty = m.y; M.ta = m.a; M.face = m.f; M.mode = m.mode; M.enr = m.enr; M.broken = m.br; M.pz = m.pz; M.drz = m.dz || 0; M.moving = !!m.mv; M.deadT = m.dt;
   if (m.mode === 'flinch' && M.mode !== 'flinch') sfx('flinch');
   M.air = m.air; M.jz = m.jz || 0; M.hpR = m.hr;
   if (m.ak) { if (!M.atk || M.atkId !== m.id) { M.atk = { k: m.ak, t: m.at }; monSound(m.ak); } else M.atk.t = Math.max(M.atk.t, m.at); M.atkId = m.id; if (m.lx != null) { M.atk.lx = m.lx; M.atk.ly = m.ly; } } else M.atk = null;
@@ -2096,7 +2166,7 @@ function syncStep(dt) {
     const d = Math.hypot(M.tx - M.x, M.ty - M.y);
     if (d > 400) { M.x = M.tx; M.y = M.ty; } else { M.x += (M.tx - M.x) * Math.min(1, dt * 10); M.y += (M.ty - M.y) * Math.min(1, dt * 10); }
     M.a += ad(M.ta, M.a) * Math.min(1, dt * 10);
-    if (M.moving) M.legT += dt * 3.5; if (M.atk) M.atk.t += dt; if (M.mode === 'dead') M.deadT += dt;
+    if (M.moving) M.legT += dt * 3.5; if (M.atk) M.atk.t += dt; if (M.mode === 'dead') { M.deadT += dt; dustStep(dt); }
     if (M.hitT > 0) M.hitT -= dt;
   }
 }
@@ -2104,7 +2174,7 @@ function syncStep(dt) {
 // ---------- 終了 ----------
 function endQuest(clear, why) {
   if (G.result) return;
-  const m = { t: 'end', clear, why: why || '', time: +G.time.toFixed(1), br: M.broken, carts: G.carts };
+  const m = { t: 'end', clear, why: why || '', time: +G.time.toFixed(1), br: M.broken, carts: G.carts, cb: contribList() };
   if (net && net.isHost) net.broadcast(m);
   finish(m);
 }
@@ -2118,7 +2188,7 @@ function finish(m) {
     for (const it of G.carved) rw.push([it, 1]);
     const q = G.quest; if (q.gems && Math.random() < (q.gemP || 0)) rw.push([UNKNOWN, q.gems[0] + Math.floor(Math.random() * (q.gems[1] - q.gems[0] + 1))]);
   }
-  G.result = { mon: MON.id, clear: m.clear, why: m.why, time: m.time, broken: m.br, carts: m.carts, dodge: G.dodge,
+  G.result = { mon: MON.id, clear: m.clear, why: m.why, time: m.time, broken: m.br, carts: m.carts, dodge: G.dodge, contrib: m.cb || null,
     items: rw.filter(r => r[1] > 0), zenny: m.clear ? G.quest.reward : 0, pouch: { ...P.pouch, 'ポーション': P.pot, 'ハイポーション': P.potG }, sel: P.sel };
   setTimeout(() => onEnd(G.result), m.clear ? 1500 : 600);
 }
@@ -2418,15 +2488,15 @@ export function drawHunt() {
   if (M.air && M.atk && (M.atk.k === 'meteor' || M.atk.k === 'dsky')) { // 跳び上がっている間は、上へ消えていく/落ちてくる
     const t = M.atk.t, z = t < .8 ? (t / .8) * 700 : t < 4.6 ? 9999 : Math.max(0, (4.8 - t) / .2 * 700), x = t >= 4.6 && M.atk.lx != null ? M.atk.lx : M.x, y = t >= 4.6 && M.atk.ly != null ? M.atk.ly : M.y;
     if (z < 2000) list.push({ y, d: () => { setEdge(settings.edge.foe); ctx.save(); ctx.translate(0, -z); MD().draw(x, y * YS, M, now); ctx.restore(); } });
-  } else list.push({ y: M.y, d: () => { setEdge(settings.edge.foe); if (M.jz) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(M.x, M.y * YS, 110, 26); } MD().draw(M.x, M.y * YS - (M.jz || 0), M, now); } }); // jz: 飛びかかりの高さ
+  } else list.push({ y: M.y, d: () => { setEdge(settings.edge.foe); if (M.jz) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(M.x, M.y * YS, 110, 26); } if (dusting()) { drawDust(now); return; } setTint(monTint()); MD().draw(M.x, M.y * YS - (M.jz || 0), M, M.mode === 'frz' ? (M.fzNow || (M.fzNow = now)) : (M.fzNow = 0, now)); /* 凍っている間は動きを止める */ setTint(null); monStatusFx(now); } }); // jz: 飛びかかりの高さ。状態異常は体に色を重ねる
   for (const b of G.bolts) list.push({ y: b.y + 1, d: () => { // 雷・流星
     const y = b.y * YS, a = 1 - b.t / .35;
-    if (spr('bolt', b.x, y + 20, 230, { h: 460, ay: 1, a, add: 1 })) return; ctx.strokeStyle = b.c || '#fff6a0'; ctx.globalAlpha = a; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(b.x + 30, y - 420);
+    if (spr('bolt', b.x, y + 20, 230 * (b.s || 1), { h: 460 * (b.s || 1), ay: 1, a, add: 1, tint: b.tint })) return; ctx.strokeStyle = b.c || '#fff6a0'; ctx.globalAlpha = a; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(b.x + 30, y - 420);
     for (let i = 1; i <= 6; i++) ctx.lineTo(b.x + (Math.random() - .5) * 30 * (1 - i / 6), y - 420 + i * 70); ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.globalAlpha = 1; } });
   }
   for (const r of remotes.values()) if ((r.zn || 0) === (camp ? 1 : 0)) list.push({ y: r.y, d: () => { setEdge(settings.edge.ally); drawHunter(r.x, r.y * YS, { ...r, alpha: r.hp <= 0 ? .5 : 1 }, r.look); nameTag(r.x, r.y * YS - 104, r.name); drawBubble(r.id, r.x, r.y * YS - 122); } });
   if (P.pz > 0 && P.hp > 0) list.push({ y: P.y + .1, d: () => { const t = (performance.now() / 900) % 1; spr('st_poison', P.x, P.y * YS - 120 - (P.z || 0) - t * 30, 30, { a: 1 - t * t }); } }); // 毒を受けている印
-  list.push({ y: P.y, d: () => { setEdge(settings.edge.me); if (P.z > 0) { ctx.fillStyle = 'rgba(0,0,0,.3)'; ell(P.x, P.y * YS, 18 * Math.max(.3, 1 - P.z / 900), 7 * Math.max(.3, 1 - P.z / 900)); } { const hh = { ...P, alpha: P.inv > 0 && P.act?.k !== 'dead' && Math.floor(P.inv * 16) % 2 ? .6 : 1, tip: null }; drawHunter(P.x, P.y * YS - (P.z || 0), hh, P.look); P.tip = hh.tip; }{ const A = P.act; if (A && ['gsC', 'axC', 'bwC', 'spC', 'mgT'].includes(A.k)) { const mx = { gsC: 1.65, axC: 2.5, bwC: 1.35, spC: 1.5, mgT: 1.1 }[A.k], q = Math.min(1, A.t / mx); spr('charge', P.x, P.y * YS - 45, 25 + 95 * q * q, { a: .5 + .45 * q, add: 1, tint: CH_TINT(A.k, A.lv || 0) }); // 溜めは全部: 回さず、小さい光がどんどん大きくなる。段階で色が変わる
+  list.push({ y: P.y, d: () => { setEdge(settings.edge.me); if (P.z > 0) { ctx.fillStyle = 'rgba(0,0,0,.3)'; ell(P.x, P.y * YS, 18 * Math.max(.3, 1 - P.z / 900), 7 * Math.max(.3, 1 - P.z / 900)); } { const hh = { ...P, alpha: P.inv > 0 && P.act?.k !== 'dead' && Math.floor(P.inv * 16) % 2 ? .6 : 1, tip: null }; const st = P.act && P.act.k === 'ears' && P.act.st; if (st) setTint(ST_COL[st], .5); drawHunter(P.x, P.y * YS - (P.z || 0), hh, P.look); setTint(null); P.tip = hh.tip; if (st === 'frz') spr('ice', P.x, P.y * YS - 50, 70, { a: .55, add: 1 }); if (st === 'para' && Math.random() < .5) spr('st_para', P.x + (Math.random() - .5) * 50, P.y * YS - 40 - Math.random() * 60, 46, { a: .9, add: 1 }); }{ const A = P.act; if (A && ['gsC', 'axC', 'bwC', 'spC', 'mgT'].includes(A.k)) { const mx = { gsC: 1.65, axC: 2.5, bwC: 1.35, spC: 1.5, mgT: 1.1 }[A.k], q = Math.min(1, A.t / mx); spr('charge', P.x, P.y * YS - 45, 25 + 95 * q * q, { a: .5 + .45 * q, add: 1, tint: CH_TINT(A.k, A.lv || 0) }); // 溜めは全部: 回さず、小さい光がどんどん大きくなる。段階で色が変わる
       } } // 溜めの光(だんだん大きく)
  if (P.act && P.act.k === 'tired') spr('st_tired', P.x + (P.face > 0 ? 18 : -18), P.y * YS - 108 + Math.sin(performance.now() / 200) * 3, 46, { flip: P.face < 0 }); if (net) { nameTag(P.x, P.y * YS - 104, P.name, '#ffd98a'); drawBubble(net.myId, P.x, P.y * YS - 122); } reviveMarks(); teleMark(); } });
   list.sort((a, b) => a.y - b.y); for (const o of list) o.d();
@@ -2509,8 +2579,8 @@ function roadBand(x0, x1, y, w) {
 // オークのとりでのまわり: 針葉樹と木の柵・門(持ち主の stage_orc)
 function drawRuin(t) { const n = ['kn_wall1', 'kn_pillar1', 'kn_wall2', 'kn_pillar2'][Math.floor(Math.abs(t.x * 7 + t.y * 13)) % 4], im = cachedImg('assets/town/' + n + '.png'); if (!im) return drawTree(t); const w = t.r * (n.includes('wall') ? 3.6 : 2), h = w * im.height / im.width; ctx.save(); ctx.translate(t.x, t.y * YS + 8); if ((t.x + t.y) % 2 < 1) ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); } // 城跡のまわりの崩れた城壁と柱
 function drawWolfTree(t) { const n = ['wf_tree1', 'wf_bluetree', 'wf_tree2'][Math.floor(Math.abs(t.x * 7 + t.y * 13)) % 3], im = cachedImg('assets/town/' + n + '.png'); if (!im) return drawTree(t); const w = t.r * 3.4, h = w * im.height / im.width; ctx.save(); ctx.translate(t.x, t.y * YS + 8); if ((t.x + t.y) % 2 < 1) ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); } // 月夜の森のまわりの木
-function drawGenBorder(t) { const B = STG.bimgs, n = B[Math.floor(Math.abs(t.x * 7 + t.y * 13)) % B.length], im = cachedImg('assets/town/' + n + '.png'); if (!im) return drawTree(t); const w = t.r * 3, h = w * im.height / im.width; ctx.save(); ctx.translate(t.x, t.y * YS + 8); if ((t.x + t.y) % 2 < 1) ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); } // 新しい土地のまわり(STAGES の bimgs)
-function drawPine(t) { const n = Math.floor(Math.abs(t.x * 7 + t.y * 13)) % 3 ? 'of_pine1' : 'of_pine2', im = cachedImg('assets/town/' + n + '.png'); if (!im) return drawTree(t); const w = t.r * 3, h = w * im.height / im.width; ctx.save(); ctx.translate(t.x, t.y * YS + 8); if ((t.x + t.y) % 2 < 1) ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); }
+function drawGenBorder(t) { const B = STG.bimgs, n = B[Math.floor(Math.abs(t.x * 7 + t.y * 13)) % B.length], im = cachedImg('assets/town/' + n + '.png'); if (!im) return drawTree(t); let w = t.r * 3, h = w * im.height / im.width; { const mh = t.y > H - 160 ? t.r * 2 : t.r * 4.2; if (h > mh) { w *= mh / h; h = mh; } } /* 背の高い絵(柱など)は低く。下のふちは特に低くして、狩り場が隠れないように(持ち主の希望) */ ctx.save(); ctx.translate(t.x, t.y * YS + 8); if ((t.x + t.y) % 2 < 1) ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); } // 新しい土地のまわり(STAGES の bimgs)
+function drawPine(t) { const n = Math.floor(Math.abs(t.x * 7 + t.y * 13)) % 3 ? 'of_pine1' : 'of_pine2', im = cachedImg('assets/town/' + n + '.png'); if (!im) return drawTree(t); let w = t.r * 3, h = w * im.height / im.width; { const mh = t.y > H - 160 ? t.r * 2 : t.r * 4.2; if (h > mh) { w *= mh / h; h = mh; } } /* 背の高い絵(柱など)は低く。下のふちは特に低くして、狩り場が隠れないように(持ち主の希望) */ ctx.save(); ctx.translate(t.x, t.y * YS + 8); if ((t.x + t.y) % 2 < 1) ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); }
 function drawFence(t) { const im = cachedImg('assets/town/' + t.fence + '.png'); if (!im) return; const w = t.fence === 'of_gate' ? 190 : 175, h = w * im.height / im.width; ctx.drawImage(im, t.x - w / 2, t.y * YS + 10 - h, w, h); }
 const CRAGS = ['v_crag1', 'v_crag2', 'v_wall'];
 function drawCrag(t) {
