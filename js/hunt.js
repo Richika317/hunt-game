@@ -1501,6 +1501,36 @@ skDef('dragon', {
     draw: (A, now) => { const t = A.t; if (t > 3.05) return; const R = 30 + 110 * Math.min(1, t / 2.6), x = M.x, y = M.y * YS - 230 - (M.jz || 0) + (t > 2.85 ? (t - 2.85) / .2 * 230 : 0); ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, y, 2, x, y, R * 1.6); g.addColorStop(0, 'rgba(255,250,210,1)'); g.addColorStop(.35, 'rgba(255,170,60,.9)'); g.addColorStop(.7, 'rgba(255,80,20,.45)'); g.addColorStop(1, 'rgba(255,40,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * 1.6, 0, TAU); ctx.fill(); ctx.restore(); } },
 });
 MDEF.dragon.nOld = 7;
+// ===== オーク族長の追加の技(2.09) =====
+const ORC = '#d8b070';
+skDef('orc', {
+  ostomp2: { r: [0, 300], T: .8, end: 1.0, hits: (A, w) => [0, .5].map(o => ({ at: .8 * w + o, lead: o ? .45 : .8 * w, k: 'hit', x: M.x, y: M.y, r: 160 * AR, dm: 26, kb: 360, fx: 'dust', c: ORC, sn: 'crash', sh: 10 })) }, // 地団駄: 片足ずつ2回、地面を踏み鳴らす
+  obone: { r: [150, 700], T: .75, end: .7, hits: (A, w) => [{ at: .75 * w + .05, k: 'cone', x: M.x, y: M.y, a: M.a, R: 300 * AR, arc: .35, dm: 28, kb: 340, fx: 'cone', c: '#f0e6c8', sn: 'stone' }] }, // 骨つぶて: 首飾りの骨を引きちぎって、前へばらまく
+  oupper: { r: [0, 320], T: .9, end: .9, step: (A, t, H) => { if (t >= H.T - .05 && t < H.T + .08) H.fwd(700); }, // 振り上げ: 棍棒を地面すれすれから上へ一気にかち上げる
+    hits: (A, w) => [{ at: .9 * w + .06, k: 'hit', ...skFront(170), r: 100 * AR, dm: 34, kb: 620, fx: 'slash', c: ORC, sn: 'bigswing', sh: 10 }] },
+  ospinslam: { r: [0, 340], T: .85, end: 1.0, hits: (A, w) => [{ at: .85 * w, k: 'hit', x: M.x, y: M.y, r: 170 * AR, dm: 26, kb: 380, fx: 'ring', c: ORC, sn: 'bigswing' }, { at: .85 * w + .45, lead: .45, k: 'hit', ...skFront(180), r: 110 * AR, dm: 34, kb: 460, fx: 'crack', c: ORC, sn: 'crash', sh: 14 }] }, // 回転振り下ろし: 一回転して払い、その勢いで前へ叩きつける
+  owar: { r: [0, 600], T: 1.0, tr: 1, end: 1.0, hits: (A, w) => [{ at: 1.0 * w + .3, lead: 1.0 * w + .3, k: 'ring', x: M.x, y: M.y, r: 300, dm: 26, kb: 380, fx: 'ring', c: ORC, sn: 'crash' }, { at: 1.0 * w + .65, lead: .6, k: 'ring', x: M.x, y: M.y, r: 520, dm: 26, kb: 380, fx: 'ring', c: ORC, sn: 'crash' }] }, // 戦太鼓: 胸を拳で叩いて、衝撃の輪を2つ広げる
+  // --- 上級だけ ---
+  orampage: { hard: 1, r: [0, 400], T: .6, end: 2.1, step: (A, t, H) => { const u = t - H.T; if (u > 0 && u < 1.75) { const ph = u % .35; if (ph < .08) H.fwd(700); else if (ph > .2) H.turn(H.toP, 2); } }, // 暴れ打ち: 踏み込みながら5回、めちゃくちゃに叩きつける
+    hits: (A, w) => Array.from({ length: 5 }, (_, i) => ({ at: .6 * w + .08 + i * .35, lead: i ? .3 : .6 * w + .08, k: 'hit', ...skFront(150), r: 90 * AR, dm: 24, kb: 320, fx: 'dust', c: ORC, sn: 'heavy', sh: 7 })) },
+  ocrackline: { hard: 1, r: [200, 900], T: 1.0, end: 1.0, hits: (A, w) => { const p = skFront(100), q = skFront(820); return [{ at: 1.0 * w + .25, lead: 1.0 * w + .25, k: 'seg', x: p.x, y: p.y, x2: q.x, y2: q.y, r: 60 * AR, dm: 34, kb: 460, fx: 'line', c: ORC, sn: 'crash', sh: 14 }]; } }, // 地割れ叩き: 棍棒で地面を割り、前へまっすぐ地割れを走らせる
+  oleap2: { hard: 1, r: [250, 1000], T: .9, end: 1.6, step: (A, t, H) => { const J = .75; // 大跳躍の連撃: 大きく跳んで叩きつけ、着地したまま一回転して払う
+      if (t < H.T) { A.lx = cl(H.tx, 120, W - 120); A.ly = cl(H.ty, 120, FH - 120); A.sx = M.x; A.sy = M.y; }
+      else if (t < H.T + J) { const u = (t - H.T) / J; if (A.sx == null) { A.sx = M.x; A.sy = M.y; } M.x = A.sx + (A.lx - A.sx) * u; M.y = A.sy + (A.ly - A.sy) * u; M.jz = Math.sin(u * Math.PI) * 260; M.air = M.jz > 150 ? 1 : 0; } else { M.jz = 0; M.air = 0; } },
+    hits: (A, w) => A.lx == null ? [] : [{ at: .9 * w + .75, lead: .9 * w + .75, k: 'hit', x: A.lx, y: A.ly, r: 130 * AR, dm: 36, kb: 480, fx: 'crack', c: ORC, sn: 'crash', sh: 16 }, { at: .9 * w + 1.2, lead: .45, k: 'hit', x: A.lx, y: A.ly, r: 200 * AR, dm: 28, kb: 420, fx: 'ring', c: ORC, sn: 'bigswing' }] },
+  otackle3: { hard: 1, r: [200, 1000], T: .5, tr: 0, end: 2.6, step: (A, t, H) => { const u = t - H.T; if (u < 0) { H.turn(H.toP, 3 * H.f); return; } // 怒りの三連突進: 向きを変えながら3回まっすぐ突っ込む
+      const i = Math.min(2, Math.floor(u / .8)), ph = u - i * .8; if (A.ci !== i) { A.ci = i; } if (ph < .35) { H.turn(H.toP, 6); A.lx = M.x + Math.cos(M.a) * 500; A.ly = M.y + Math.sin(M.a) * 500; } else if (ph < .7) H.fwd(500 / .35); },
+    hits: (A, w) => { const T = .5 * w, c = Math.cos(M.a), s = Math.sin(M.a); return [0, 1, 2].map(i => { const ok = A.lx != null, sx = ok ? A.lx - c * 500 : M.x, sy = ok ? A.ly - s * 500 : M.y; return { at: T + i * .8 + .55, lead: .55, k: 'seg', x: sx, y: sy, x2: ok ? A.lx : M.x, y2: ok ? A.ly : M.y, r: 80 * AR, dm: 30, kb: 480, fx: 'dust', c: ORC, sn: 'heavy', sh: 9 }; }); } },
+  osmash: { hard: 1, r: [100, 700], T: 1.1, end: 1.1, hits: (A, w) => { const out = []; for (let k = 0; k < 3; k++) for (const sd of [-140, 0, 140]) out.push({ at: 1.1 * w + .15 + k * .18, lead: 1.1 * w + .15 + k * .18, k: 'hit', ...skFront(180 + 150 * k, sd), r: 70 * AR, dm: 30, kb: 420, fx: 'dust', c: ORC, sn: k ? 'stone' : 'crash', sh: 9 }); return out; } }, // 大地返し: 叩きつけた所から、前へ3列の岩が順に跳ね上がる
+  // --- 上級だけの必殺 ---
+  obloodrage: { hard: 1, ult: 1, name: '必殺 血の狂乱', T: 1.2, tr: 1, end: 4.3, hits: (A, w) => { const out = Array.from({ length: 8 }, (_, i) => ({ at: 1.4 + i * .35, lead: .55, k: 'hit', ...skFront(230, 0, M.a + i * 1.9), r: 110 * AR, dm: 30, kb: 400, fx: 'crack', c: '#ff5040', sn: 'crash', sh: 10 })); // 血の狂乱: 真っ赤に怒り、まわりを8回叩き回り、最後に衝撃の大輪
+      out.push({ at: 4.3, lead: .7, k: 'ring', x: M.x, y: M.y, r: 450, dm: 36, kb: 460, fx: 'ring', c: '#ff5040', sn: 'explode', sh: 18 }); return out; } },
+  oboulder: { hard: 1, ult: 1, name: '必殺 族長の落石', T: 1.0, tr: 2, end: 5.0, step: (A, t, H) => { if (t < H.T) { A.lx = H.tx; A.ly = H.ty; } // 族長の落石: 雄叫びで崖を崩し、向こうからこちらへ岩の列が5回降ってくる(列ごとに逃げ道がある)
+      if (t >= H.T && !A.sp) { A.sp = 1; const a = Math.atan2(A.ly - M.y, A.lx - M.x), c = Math.cos(a), s = Math.sin(a), list = [];
+        for (let i = 0; i < 5; i++) { const D = 950 - i * 170, g = (i * 3 + 2) % 9; for (let j = 0; j < 9; j++) { if (j === g || j === g + 1) continue; const sd = (j - 4) * 140, x = M.x + c * D - s * sd, y = M.y + s * D + c * sd; if (x < 60 || x > W - 60 || y < 60 || y > FH - 60) continue; list.push({ x, y, sx: x, sy: y - 1, d: .3 + i * .6 }); } }
+        skStones(list, M.x, M.y); } } },
+});
+MDEF.orc.nOld = 5;
 // オーク族長の攻撃の選び方: 近くは振り下ろし・なぎ払い・三連打ち、中くらいは肩当て突進と跳躍叩きつけ、遠くは跳躍で一気に迫る。後ろは向き直る
 function chooseOrc(d, toP) {
   const r = Math.random(), back = Math.abs(ad(toP, M.a)) > 1.9;

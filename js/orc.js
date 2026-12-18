@@ -3,7 +3,7 @@
 //   torso + で前かがみ、head + でうなずく(下を向く)、nArm/nElb(手前の腕・ひじ)+ で前へ振り上げる、
 //   cArm/cElb(棍棒を持つ奥の腕・ひじ)+ で前へ振り上げる(2.5 くらいで頭の上)、club + で棍棒の先を前へ、
 //   fLeg/bLeg(前脚・後ろ脚)+ で脚を前へ、cape + でマントがなびく。dx + は後ろ、dy + は下(体が下がるとひざを曲げる)。
-import { ctx, ell, cl, spr } from './core.js';
+import { ctx, ell, cl, spr, TAU } from './core.js';
 import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig, rigPoint } from './rig.js';
 import RIG from '../assets/orc/rig.js';
@@ -16,6 +16,41 @@ export const OS = 1;
 const STANCE = { dx: 0, dy: 6, torso: .1, head: .05, nArm: .2, nElb: .3, cArm: .12, cElb: .15, club: -.05, fLeg: .18, bLeg: -.12, cape: 0 };
 const KEYS = Object.keys(STANCE);
 const kf = (p, t, keys) => poseKF(p, t, keys, KEYS);
+
+// ---- 追加の技のポーズ(2.09) ----
+const OXP = {
+  ostomp2: (p, t, w) => { const T = .8 * w; kf(p, t, [[T * .8, { fLeg: 1.0, torso: -.15, cArm: 1.4, cElb: .4, nArm: 1.0, dy: -2 }], [T, { fLeg: 1.1 }, 'i'], [T + .07, { fLeg: .05, torso: .3, dy: 20, cArm: .6 }, 'o'],
+      [T + .4, { bLeg: .9, fLeg: -.1, torso: -.1, dy: 0 }, 'i'], [T + .5, { bLeg: -.2, torso: .35, dy: 22 }, 'o'], [T + 1.0, 'base']]); },
+  obone: (p, t, w) => { const T = .75 * w; kf(p, t, [[T * .7, { nArm: -1.3, nElb: 1.2, torso: -.2, head: -.2, dx: 14, cArm: .4 }], [T, { nArm: -1.4 }, 'i'], [T + .1, { nArm: 1.9, nElb: .1, torso: .35, dx: -20, fLeg: .5 }, 'o'], [T + .7, 'base']]); },
+  oupper: (p, t, w) => { const T = .9 * w; kf(p, t, [[T * .6, { cArm: -.9, cElb: .2, club: .9, torso: .6, head: .3, dy: 28, dx: 10, fLeg: .5, bLeg: -.4 }], [T, { cArm: -1.0, dy: 32 }, 'i'],
+      [T + .1, { cArm: 2.7, cElb: 0, club: .3, torso: -.35, head: -.4, dy: -6, dx: -24, nArm: -.6 }, 'o'], [T + .5, { cArm: 2.6 }], [T + .9, 'base']]); if (t > T * .6 && t < T) p.dx += shake(4); },
+  ospinslam: (p, t, w) => { const T = .85 * w; if (t < T) kf(p, t, [[T, { cArm: -1.3, cElb: .4, club: -.4, torso: -.1, dx: 16, cape: .4 }, 'i']]);
+    else if (t < T + .3) { const u = (t - T) / .3, c = Math.cos(u * TAU); p.flip = (c < 0 ? -1 : 1) * Math.max(.35, Math.abs(c)); Object.assign(p, { cArm: 1.5, cElb: .1, club: .8, torso: .1, cape: .6, dy: 8 }); }
+    else kf(p, t - T - .3, [[0, { cArm: 2.5, cElb: .3, club: .6, torso: -.2, dy: 4 }], [.15, { cArm: -.45, cElb: 0, club: .5, torso: .7, head: .3, dy: 28, dx: -30 }, 'o'], [.4, {}], [.7, 'base']]); },
+  owar: (p, t, w) => { const T = 1.0 * w; if (t < T) { const s = Math.sin(t * 18); Object.assign(p, { nArm: .9 + s * .4, nElb: 2.2, torso: -.2, head: -.4, dy: 2 }); }
+    else kf(p, t - T, [[0, { nArm: .9, nElb: 2.2, torso: -.2, head: -.4 }], [.25, { torso: -.35, head: -.7, nArm: 1.6, nElb: .5, cArm: 2.3, cElb: .2, cape: .4 }, 'o'], [.8, {}], [1.0, 'base']]); if (t > T && t < T + .8) p.dx += shake(5); },
+  orampage: (p, t, w) => { const T = .6 * w; if (t < T) kf(p, t, [[T, { cArm: 2.3, cElb: .5, club: .5, torso: -.2, dx: 12 }]]);
+    else if (t < T + 1.75) { const i = Math.floor((t - T) / .35), u = (t - T) % .35, q = cl(u < .07 ? u / .07 : u < .18 ? 1 : 1 - (u - .18) / .17, 0, 1), alt = i % 2;
+      Object.assign(p, { cArm: (alt ? 1.6 : 2.4) - 2.8 * q, cElb: .5 - .45 * q, club: .5, torso: -.15 + .75 * q, head: .3 * q, dy: 6 + 18 * q, dx: 12 - 36 * q, fLeg: alt ? -.2 + .5 * q : .2 + .4 * q, nArm: .8 * q }); }
+    else kf(p, t - T - 1.75, [[0, { torso: .6, dy: 20 }], [.35, 'base']]); },
+  ocrackline: (p, t, w) => { const T = 1.0 * w; kf(p, t, [[T * .6, { cArm: 2.55, cElb: .3, club: .4, nArm: 2.4, nElb: .4, torso: -.25, head: -.4, dx: 16 }], [T, { cArm: 2.65, nArm: 2.55 }, 'i'],
+      [T + .1, { cArm: -.4, club: .5, nArm: .4, torso: .8, head: .35, dy: 34, dx: -30, fLeg: .55 }, 'o'], [T + .7, { dy: 30 }], [T + 1.0, 'base']]); if (t > T * .6 && t < T) p.dx += shake(5); },
+  oleap2: (p, t, w) => { const T = .9 * w, J = .75; if (t < T + J + .05) kf(p, t, [[T * .8, { dy: 44, torso: .5, cArm: 2.4, cElb: .5, club: .5, fLeg: .55, bLeg: -.4 }], [T, { dy: 48 }, 'i'],
+      [T + .15, { dy: -12, torso: -.25, cArm: 2.7, fLeg: .6, bLeg: .4, cape: .6 }, 'o'], [T + J - .08, { cArm: 2.6 }], [T + J, { cArm: -.45, club: .5, torso: .7, head: .3, dy: 34, dx: -22 }, 'o']]);
+    else if (t < T + J + .5) { const u = (t - T - J - .05) / .45, c = Math.cos(u * TAU); Object.assign(p, { cArm: 1.5, cElb: .1, club: .8, torso: .15, dy: 12, cape: .5 }); p.flip = (c < 0 ? -1 : 1) * Math.max(.35, Math.abs(c)); }
+    else kf(p, t - T - J - .5, [[0, { cArm: 1.5, torso: .3, dy: 14 }], [.4, 'base']]); },
+  otackle3: (p, t, w) => { const T = .5 * w; const u = t - T; if (u < 0) { kf(p, t, [[T, { torso: .5, head: .3, dy: 14, fLeg: .5 }]]); return; } const ph = u % .8;
+    if (u > 2.4) { kf(p, u - 2.4, [[0, { torso: .7, dy: 16 }], [.5, 'base']]); return; }
+    if (ph < .35) Object.assign(p, { torso: .5 + ph, head: .35, nArm: -.5, nElb: 1.1, cArm: .1, club: -.5, dy: 18, dx: 10, fLeg: .55, bLeg: -.5 });
+    else { const s = Math.sin(u * 24); Object.assign(p, { torso: .75, head: .4, nArm: -.5, nElb: 1.1, cArm: .1, club: -.5, dy: 14 - Math.abs(s) * 8, fLeg: .2 + s * .6, bLeg: -.1 - s * .6, cape: .6 }); } },
+  osmash: (p, t, w) => { const T = 1.1 * w; kf(p, t, [[T * .6, { cArm: 2.5, cElb: .6, club: .7, torso: -.25, head: -.35, dx: 18, fLeg: .45 }], [T, { cArm: 2.65, torso: -.3 }, 'i'],
+      [T + .09, { cArm: -.5, cElb: 0, club: .6, torso: .8, head: .35, dy: 32, dx: -34, fLeg: .6, bLeg: -.4 }, 'o'], [T + .8, { dy: 30 }], [T + 1.1, 'base']]); if (t > T * .6 && t < T) p.dx += shake(5); },
+  obloodrage: (p, t) => { if (t < 1.2) { kf(p, t, [[.4, { torso: .4, head: .4, dy: 18, cArm: .3 }], [.7, { torso: -.3, head: -.7, cArm: 2.5, nArm: 1.6, cape: .4, dy: 0 }, 'o'], [1.2, {}]]); p.dx += shake(6); return; }
+    if (t < 4.2) { const i = Math.floor((t - 1.4 + .25) / .35), u = (t - 1.4 + .25) % .35, q = cl(u < .25 ? u / .25 : 1 - (u - .25) / .1, 0, 1); p.flip = i % 2 ? -1 : 1;
+      Object.assign(p, { cArm: 2.4 - 2.9 * q, cElb: .4 - .35 * q, club: .5, torso: -.2 + .9 * q, head: .3 * q, dy: 6 + 22 * q, dx: 10 - 32 * q, fLeg: .2 + .4 * q, cape: .5 }); return; }
+    kf(p, t - 4.2, [[.1, { cArm: -.5, torso: .85, head: .4, dy: 36 }, 'o'], [.6, 'base']]); },
+  oboulder: (p, t, w) => { const T = 1.0 * w; kf(p, t, [[.6, { torso: .35, head: .4, dy: 16 }], [T, { torso: -.2, head: -.75, cArm: 2.6, cElb: .2, nArm: 1.5, nElb: .5, cape: .4, dy: 0 }, 'o'], [4.4, { head: -.6 }], [5.0, 'base']]); if (t > T && t < 4.4) p.dx += shake(4); },
+};
 
 export function orcPose(m, now) {
   const p = { ...STANCE, flip: 1 }, A = m.atk, w = m.enr > 0 ? .72 : 1, br = Math.sin(now / 650);
@@ -74,6 +109,7 @@ export function orcPose(m, now) {
         [T + .1, { cArm: -.45, club: .5, nArm: .3, torso: .75, head: .35, dy: 36, dx: -26 }, 'o'], [T + 1.1, { dy: 30 }], [T + 1.6, 'base']]);
       if (t < T) p.dx += shake(7 * cl(t / T, 0, 1));
     }
+    else if (OXP[k]) OXP[k](p, t, w);
   }
   return p;
 }

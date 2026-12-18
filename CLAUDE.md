@@ -108,7 +108,8 @@
   hits の1つ = { at(秒), k:'hit'|'seg'|'cone'|'ring', 位置と大きさ, dm, kb, lead(予告の秒), fx(SKFX の名前), c(色) }。予告と当たりは同じ hits から作るので、はみ出さない。仲間の画面でも同じになるよう、位置は M と A.lx/ly と時刻だけで決める(A.a0 などほかの値は仲間に届かない)。
   選び方は choose の頭の skPick(新しい技の数 ÷ (新しい技 + MDEF.nOld)の割合)、上級の必殺は matk の skUlt。ポーズは各モンスターの js の DXP(紅蓮竜は dragon.js、_jaw で口)。図鑑は `python3 tools/addatk.py 図鑑の最初の技 "通常,…" "上級,…"`。
   **紅蓮竜は 2.08 で済み**: 通常 尾の大回転 dtspin・低空突進 dglide・溶岩吐き dlava・角突き上げ dhorn・炎の壁 dfwall・爪の二連 dclaw2・尾の叩きつけ dtslam、上級 火球の雨 dmeteor・薙ぎ払いの息 dsweepb・火柱の連鎖 dchain・急降下 ddive・翼の刃 dxblade・宙返り尾撃 dflip・溶岩噴出 dgeyser、上級の必殺 紅蓮の檻 dcage・紅蓮の太陽 dsun。
-  **引き継ぎ**: 次はオーク族長(→影狼→堕ちた騎士→骸骨王→毒の大蜘蛛→砂の大ワーム→闇の騎士→氷の巨大熊→雷の大鷲→氷の女王→雷獣)。
+  **オーク族長は 2.09 で済み**(ポーズは orc.js の OXP): 通常 地団駄 ostomp2・骨つぶて obone・振り上げ oupper・回転振り下ろし ospinslam・戦太鼓 owar、上級 暴れ打ち orampage・地割れ叩き ocrackline・大跳躍の連撃 oleap2・怒りの三連突進 otackle3・大地返し osmash、上級の必殺 血の狂乱 obloodrage・族長の落石 oboulder。
+  **引き継ぎ**: 次は影狼(→堕ちた騎士→骸骨王→毒の大蜘蛛→砂の大ワーム→闇の騎士→氷の巨大熊→雷の大鷲→氷の女王→雷獣)。
   やり方: 今の技を hunt.js の choose<名前>/<名前>Step で数え、同じ数だけ新しい技を足す(上級は3倍。上級かどうかはクエスト名の【上級】、questHp と同じ見分け方)。
   新しい技は必ず tele で予告、AR で範囲をそろえる、飛ぶ物は回さない、大技は ULT_NAME に入れる(無敵・1.5倍)。
   防具の描き直し(11章)はまだ届いていない。
