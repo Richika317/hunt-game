@@ -119,7 +119,8 @@
   **氷の巨大熊は 2.16 で済み**(ポーズは bear.js の BXP。熊の絵に flip・rot(転がる)を足した): 通常 丸まり転がり broll・両腕挟み bclap・氷柱の扇 bfan・往復なぎ払い bswipe2・腹打ち bbelly・凍てつく吐息弾 bfrostball・体震い bshake、上級 雪崩 bavalanche・跳び叩き bleap・氷柱の道 bzigzag・氷の爪の嵐 bclaws・凍結の輪 bfreezer・大雪玉 bsnowball・地響き bquake3、上級の必殺 氷山落とし biceberg・白銀の嵐 bsilver。
   **雷の大鷲は 2.17 で済み**(ポーズは eagle.js の EXP。hits の sn: null で音なし): 通常 爪の連撃 etalon・翼の刃 ewingcut・雷の線 eline・羽根の雨 efeather・急降下かすめ eswoop・雷鳴 eclap・双雷 etwin、上級 雷の十字 ecross・三連急降下 edive3・帯電の羽ばたき estatic・連鎖雷 echain・雷の円陣 ering・竜巻 etornado・雷雲 estorm2、上級の必殺 天の雷網 ediag・天空の裁き ejudge。
   **氷の女王は 2.18 で済み**(ポーズは iceq.js の QXP): 通常 氷の礫 qshards・氷の花 qflower・氷の舞い qspin・氷槍の突き qlance・冷気の霧 qmist・氷柱の雨 qicicles・雪の結晶の刃 qflake、上級 凍結の十字線 qcrossf・雹の嵐 qhail・氷像の兵 qstatues・氷の渦 qspiral・氷の彗星 qcomet・凍てつく波 qwave3・吹雪の舞踏 qtriangle、上級の必殺 オーロラの扇 qaurora・氷河の心臓 qheart。
-  **引き継ぎ**: 次は雷獣(最後)。
+  **雷獣は 2.19 で済み**(ポーズは tbeast.js の TXP): 通常 雷爪 tclaw2・稲妻の突き抜け tblitz・放電の輪 tringc・三連落雷 tbolt3・跳び退き落雷 tback・角の突き上げ thorn・火花の扇 tsparks、上級 ジグザグ稲妻 tzig・雷吠え thowl2・分身突進 tdouble・雷の地雷 tmines・雷の波紋 trings2・帯電地帯 tfield・雷槍 tspears、上級の必殺 雷の豪雨 tdownpour・雷神降臨 tgod。
+  **これで13体すべて済み(2.19)**。新しいモンスターを入れるときも、最初から技の数を同じ考え方(通常は今まで並みの数、上級はその3倍と必殺2つ多め)で SK に書く。
   やり方: 今の技を hunt.js の choose<名前>/<名前>Step で数え、同じ数だけ新しい技を足す(上級は3倍。上級かどうかはクエスト名の【上級】、questHp と同じ見分け方)。
   新しい技は必ず tele で予告、AR で範囲をそろえる、飛ぶ物は回さない、大技は ULT_NAME に入れる(無敵・1.5倍)。
   防具の描き直し(11章)はまだ届いていない。

@@ -14,6 +14,26 @@ const STANCE = { dx: 0, dy: 4, pitch: -.02, mane: .05, head: -.05, jaw: .2, tail
 const KEYS = Object.keys(STANCE);
 const kf = (p, t, keys) => poseKF(p, t, keys, KEYS);
 
+// ---- 追加の技のポーズ(2.19)。fade 雷になって消える ----
+const TXP = {
+  tclaw2: (p, t, w) => { const T = .5 * w; kf(p, t, [[T, { pitch: -.3, fN: 1.2, mane: .3, volt: 1 }, 'i'], [T + .08, { pitch: .2, fN: -.4, fF: 1.0, dx: -14 }, 'o'], [T + .25, { fF: 1.2 }, 'i'], [T + .38, { fF: -.4, fN: .2, dx: -16 }, 'o'], [T + .9, 'base']]); },
+  tblitz: (p, t, w) => { const T = .7 * w; kf(p, t, [[T, { dy: 30, pitch: .25, volt: 1, mane: -.2 }, 'i'], [T + .3, { pitch: .3, fN: 1, fF: .8, bN: -.9, bF: -.8, tail: .7 }], [T + .9, 'base']]); p.fade = t > T && t < T + .3 ? .7 : 0; },
+  tringc: (p, t, w) => { const T = .7 * w; kf(p, t, [[T, { dy: 20, pitch: .2, mane: .5, volt: 1, tail: .6 }, 'i'], [T + .1, { dy: 0, pitch: -.2, mane: .6, jaw: 1 }, 'o'], [T + .9, 'base']]); },
+  tbolt3: (p, t, w) => { const T = .7 * w; kf(p, t, [[T, { pitch: -.4, head: -.6, jaw: 1, mane: .5, volt: 1 }], [T + .8, {}], [T + 1.2, 'base']]); },
+  tback: (p, t, w) => { const T = .45 * w; kf(p, t, [[T, { dy: 24, pitch: .2, bN: .5, bF: .5 }, 'i'], [T + .15, { dy: -6, pitch: -.3, fN: 1, fF: .9, bN: -.6, volt: 1 }, 'o'], [T + .3, { dy: 20, pitch: .2 }, 'o'], [T + .5, { pitch: -.3, head: -.4, jaw: 1 }], [T + 1.0, 'base']]); },
+  thorn: (p, t, w) => { const T = .6 * w; kf(p, t, [[T, { pitch: .35, head: .5, mane: -.2, dy: 14, dx: 10 }, 'i'], [T + .08, { pitch: -.3, head: -.6, mane: .4, dx: -24, dy: 0 }, 'o'], [T + .8, 'base']]); },
+  tsparks: (p, t, w) => { const T = .7 * w; kf(p, t, [[T, { head: -.3, jaw: .4, pitch: -.1, volt: 1 }, 'i'], [T + .1, { head: .2, jaw: 1.1, pitch: .15, dx: -10 }, 'o'], [T + .9, 'base']]); },
+  tzig: (p, t, w) => { const T = .75 * w; kf(p, t, [[T, { pitch: -.35, fN: 1.0, fF: .9, mane: .4, volt: 1 }, 'i'], [T + .1, { pitch: .3, fN: -.2, fF: -.2, dy: 16 }, 'o'], [T + 1.0, 'base']]); },
+  thowl2: (p, t, w) => { const T = .8 * w; kf(p, t, [[T, { pitch: .2, head: .4, mane: .3, dy: 14 }, 'i'], [T + .08, { pitch: -.3, head: -.6, jaw: 1.2, mane: .6, volt: 1, dy: 0 }, 'o'], [T + .7, {}], [T + 1.0, 'base']]); if (t > T && t < T + .7) p.dx += shake(4); },
+  tdouble: (p, t, w) => { const T = .6 * w; kf(p, t, [[T, { dy: 30, pitch: .25, volt: 1 }, 'i'], [T + .7, {}], [T + 1.2, 'base']]); p.fade = t > T && t < T + .7 ? .85 : 0; },
+  tmines: (p, t, w) => { const T = .7 * w; kf(p, t, [[T, { pitch: -.2, mane: .5, volt: 1, tail: .7 }], [T + 1.4, {}], [T + 1.8, 'base']]); if (t > T && t < T + 1.4) p.dx += shake(2); },
+  trings2: (p, t, w) => { const T = .7 * w; kf(p, t, [[T, { pitch: -.4, head: -.6, jaw: 1, volt: 1 }], [T + 1.0, {}], [T + 1.4, 'base']]); },
+  tfield: (p, t, w) => { const T = .8 * w; kf(p, t, [[T, { dy: 24, pitch: .25, mane: .5, volt: 1, tail: .8 }], [T + 1.0, {}], [T + 1.5, 'base']]); if (t > T && t < T + .9) p.dx += shake(3); },
+  tspears: (p, t, w) => { const T = .8 * w; kf(p, t, [[T, { pitch: .25, head: .3, mane: .6, volt: 1, dy: 16 }, 'i'], [T + .1, { pitch: -.2, head: -.3, jaw: 1, dx: -14, dy: 0 }, 'o'], [T + 1.0, 'base']]); },
+  tdownpour: (p, t) => { kf(p, t, [[1.0, { pitch: -.45, head: -.8, jaw: 1.2, mane: .6, volt: 1, fN: .9 }, 'o'], [3.6, {}], [4.0, 'base']]); if (t > 1 && t < 3.6) p.dx += shake(3); },
+  tgod: (p, t) => { kf(p, t, [[1.0, { dy: 30, pitch: .25, volt: 1, mane: -.2 }, 'i'], [3.6, {}], [3.8, { pitch: -.45, head: -.8, jaw: 1.2, mane: .5 }, 'o'], [4.2, 'base']]); p.fade = t > 1.0 && t < 3.6 ? .9 : 0; },
+};
+
 export function tbeastPose(m, now) {
   const p = { ...STANCE }, A = m.atk, w = m.enr > 0 ? .72 : 1;
   p.dx += shake(.8); p.tail += Math.sin(now / 260) * .1; p.tw = Math.sin(now / 200) * .12; p.mane += Math.sin(now / 330) * .04; p.volt += Math.max(0, Math.sin(now / 170)) * .2;
@@ -63,6 +83,7 @@ export function tbeastPose(m, now) {
       else if (t < T + U) { const s = Math.sin(now / 45); Object.assign(p, { fade: .55, pitch: .3, fN: 1 + s * .3, fF: .8 - s * .3, bN: -.9 - s * .3, bF: -.8 + s * .3, tail: .7, volt: 1 }); }
       else kf(p, t - T - U, [[.15, { pitch: -.45, head: -.8, jaw: 1.2, mane: .5, fN: .9, volt: 1 }, 'o'], [1.2, {}], [1.6, 'base']]);
     }
+    else if (TXP[k]) TXP[k](p, t, w);
   }
   return p;
 }
