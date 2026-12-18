@@ -1570,6 +1570,39 @@ skDef('wolf', {
       for (let k = 0; k < 6; k++) for (let j = -3; j <= 3; j++) { if ((j + 3) % 2 !== k % 2) continue; const ox = A.lx + c * j * 260, oy = A.ly + s * j * 260; out.push({ at: 1.6 + k * .45, lead: k ? .42 : .8, k: 'seg', x: ox - s * 900, y: oy + c * 900, x2: ox + s * 900, y2: oy - c * 900, r: 70 * AR, dm: 30, kb: 380, fx: 'line', c: SHD, sn: 'swing', sh: 4 }); } return out; } },
 });
 MDEF.wolf.nOld = 6;
+// ===== 堕ちた騎士の追加の技(2.11) =====
+const DRK = '#9a5aff';
+skDef('knight', {
+  kupper: { r: [0, 320], T: .8, end: .9, step: (A, t, H) => { if (t >= H.T - .04 && t < H.T + .08) H.fwd(800); }, // 斬り上げ: 剣を地面すれすれに下げてため、下から上へ斬り上げる
+    hits: (A, w) => [{ at: .8 * w + .06, k: 'hit', ...skFront(180), r: 100 * AR, dm: 32, kb: 600, fx: 'slash', c: DRK, sn: 'bigswing', sh: 9 }] },
+  kscharge: { r: [200, 700], T: .8, end: .9, step: (A, t, H) => { if (t < H.T) { A.lx = M.x + Math.cos(M.a) * 450; A.ly = M.y + Math.sin(M.a) * 450; } else if (t < H.T + .35) H.fwd(450 / .35); }, // 盾突進: 盾を前に構えて、まっすぐ押し込む
+    hits: (A, w) => A.lx == null ? [] : [{ at: .8 * w + .2, lead: .8 * w + .2, k: 'seg', x: A.lx - Math.cos(M.a) * 450, y: A.ly - Math.sin(M.a) * 450, x2: A.lx + Math.cos(M.a) * 60, y2: A.ly + Math.sin(M.a) * 60, r: 85 * AR, dm: 30, kb: 520, fx: 'dust', c: DRK, sn: 'clang', sh: 9 }] },
+  kspin: { r: [0, 300], T: .75, end: .8, hits: (A, w) => [{ at: .75 * w + .15, k: 'hit', x: M.x, y: M.y, r: 190 * AR, dm: 30, kb: 420, fx: 'ring', c: DRK, sn: 'bigswing' }] }, // 回転斬り: 剣を水平に構え、一回転して周りを斬る
+  kcrawl: { r: [150, 800], T: .9, end: 1.1, hits: (A, w) => { const p = skFront(80), q = skFront(750); return [{ at: .9 * w + .1, lead: .9 * w + .1, k: 'seg', x: p.x, y: p.y, x2: q.x, y2: q.y, r: 45 * AR, dm: 28, kb: 360, fx: 'line', c: DRK, sn: 'swing' }, { at: .9 * w + .5, lead: .9 * w + .5, k: 'hit', ...q, r: 100 * AR, dm: 30, kb: 440, fx: 'burst', c: DRK, sn: 'explode', sh: 10 }]; } }, // 地を這う斬撃: 地面を斬ると、黒い斬撃が這って進み、先で弾ける
+  kstab: { r: [0, 380], T: .9, end: 1.1, hits: (A, w) => Array.from({ length: 8 }, (_, i) => ({ at: .9 * w + .2, lead: .9 * w + .2, k: 'hit', ...skFront(230, 0, M.a + i / 8 * TAU), r: 60 * AR, dm: 30, kb: 420, fx: 'burst', c: DRK, sn: i ? 'stone' : 'crash', sh: 8 })) }, // 剣を突き立てる: 地面に剣を刺すと、まわりの8か所から黒い棘が出る
+  kstep2: { r: [0, 360], T: .6, end: 1.0, step: (A, t, H) => { const u = t - H.T; if ((u > -.06 && u < .06) || (u > .39 && u < .51)) H.fwd(700); }, // 踏み込み二段斬り: 踏み込みながら2回、前を大きく斬る
+    hits: (A, w) => [0, .45].map(o => ({ at: .6 * w + .06 + o, lead: o ? .4 : .6 * w + .06, k: 'cone', x: M.x, y: M.y, a: M.a, R: 200 * AR, arc: 1.0, dm: 26, kb: 360, fx: 'slash', c: DRK, sn: 'bigswing' })) },
+  // --- 上級だけ ---
+  kcross: { hard: 1, r: [100, 600], T: .85, end: 1.0, hits: (A, w) => { const c = skFront(260), ca = Math.cos(M.a), sa = Math.sin(M.a); // 十字斬り: 縦と横に斬り、十字の黒い斬撃を残す
+      return [[ca, sa], [-sa, ca]].map(([dx, dy], i) => ({ at: .85 * w + .08 + i * .2, lead: .85 * w + .08, k: 'seg', x: c.x - dx * 250, y: c.y - dy * 250, x2: c.x + dx * 250, y2: c.y + dy * 250, r: 45 * AR, dm: 32, kb: 420, fx: 'line', c: DRK, sn: 'bigswing' })); } },
+  kshock: { hard: 1, r: [0, 650], T: .9, end: 1.1, hits: (A, w) => [0, .5].map(o => ({ at: .9 * w + o, lead: o ? .45 : .9 * w, k: 'cone', x: M.x, y: M.y, a: M.a, R: 380 * AR, arc: .7, dm: 26, kb: 520, fx: 'cone', c: DRK, sn: 'clang', sh: 8 })) }, // 盾の衝撃: 盾を地面に叩きつけ、前へ2回、衝撃の波を出す
+  korbs: { hard: 1, r: [250, 1100], T: .8, end: 1.4, step: (A, t, H) => { const u = t - H.T; for (let i = 0; i < 3; i++) if (u >= i * .3 && (A.n || 0) === i) { A.n = i + 1; const p = skFront(110); skStones([{ ...skCl(H.tx + (i - 1) * 60, H.ty + (i - 1) * 40), d: 0 }], p.x, p.y, { orb: 1 }); sfx('cast'); } } }, // 闇の玉: 剣先から闇の玉を3つ、相手めがけて撃つ
+  kjump2: { hard: 1, r: [200, 1000], T: .7, end: 1.9, step: (A, t, H) => { const u = t - H.T, J = .55; if (u < 0) { A.lx = cl(H.tx, 100, W - 100); A.ly = cl(H.ty, 100, FH - 100); A.sx = M.x; A.sy = M.y; return; } // 跳び突き二連: 2回跳んで真上から突き刺し、2回目は周りに黒い棘の輪
+      const i = u < .8 ? 0 : 1, v = u - i * .8; if (A.ci !== i) { A.ci = i; A.sx = M.x; A.sy = M.y; if (i) { A.lx = cl(H.tx, 100, W - 100); A.ly = cl(H.ty, 100, FH - 100); } }
+      if (v < J) { const q = v / J; M.x = A.sx + (A.lx - A.sx) * q; M.y = A.sy + (A.ly - A.sy) * q; M.jz = Math.sin(q * Math.PI) * 220; M.air = M.jz > 150 ? 1 : 0; M.a = Math.atan2(A.ly - A.sy, A.lx - A.sx); } else { M.jz = 0; M.air = 0; } },
+    hits: (A, w) => A.lx == null ? [] : [{ at: .7 * w + .55, lead: .7 * w + .55, k: 'hit', x: A.lx, y: A.ly, r: 90 * AR, dm: 32, kb: 440, fx: 'crack', c: DRK, sn: 'crash', sh: 10 }, { at: .7 * w + 1.35, lead: .55, k: 'hit', x: A.lx, y: A.ly, r: 90 * AR, dm: 32, kb: 440, fx: 'crack', c: DRK, sn: 'crash', sh: 12 }, { at: .7 * w + 1.7, lead: .35, k: 'ring', x: A.lx, y: A.ly, r: 260, dm: 26, kb: 400, fx: 'ring', c: DRK, sn: 'stone' }] },
+  kfive: { hard: 1, r: [0, 400], T: .55, end: 2.0, step: (A, t, H) => { const u = t - H.T; if (u > 0 && u < 1.75 && u % .35 < .07) H.fwd(600); if (u > 0 && u % .35 > .2) H.turn(H.toP, 2.5); }, // 五連斬り: 左右に斬り返しながら5回、前へ斬り進む
+    hits: (A, w) => Array.from({ length: 5 }, (_, i) => ({ at: .55 * w + .06 + i * .35, lead: i ? .3 : .55 * w + .06, k: 'cone', x: M.x, y: M.y, a: M.a + (i % 2 ? .4 : -.4), R: 190 * AR, arc: .7, dm: 22, kb: 320, fx: 'slash', c: DRK, sn: 'swing', sh: 5 })) },
+  kexec: { hard: 1, r: [100, 650], T: 1.5, tr: 1.5, end: 1.2, hits: (A, w) => { const p = skFront(40), q = skFront(650); return [{ at: 1.5 * w + .1, lead: 1.5 * w + .1, k: 'seg', x: p.x, y: p.y, x2: q.x, y2: q.y, r: 90 * AR, dm: 50, kb: 600, fx: 'line', c: DRK, sn: 'explode', sh: 20 }]; } }, // 処刑の一撃: 剣を天に掲げて黒い力をため、前へまっすぐ振り下ろす
+  // --- 上級だけの必殺 ---
+  kgrave: { hard: 1, ult: 1, name: '必殺 墓標の剣', T: 1.0, tr: 1, end: 3.4, step: (A, t, H) => { if (t < 1.0) { A.lx = cl(H.tx, 300, W - 300); A.ly = cl(H.ty, 300, FH - 300); } }, // 墓標の剣: 空から黒い剣が12本、相手を囲んで順に落ち、最後に真ん中へ大きな剣
+    hits: (A, w) => { if (A.lx == null) return []; const out = Array.from({ length: 12 }, (_, i) => ({ at: 1.5 + i * .1, lead: .8, k: 'hit', ...skCl(A.lx + Math.cos(i / 12 * TAU) * 260, A.ly + Math.sin(i / 12 * TAU) * 260), r: 60 * AR, dm: 30, kb: 400, fx: 'burst', c: DRK, sn: 'stone', sh: 4 }));
+      out.push({ at: 3.1, lead: .9, k: 'hit', x: A.lx, y: A.ly, r: 150 * AR, dm: 48, kb: 560, fx: 'crack', c: DRK, sn: 'explode', sh: 18 }); return out; } },
+  kabyss: { hard: 1, ult: 1, name: '必殺 深淵の門', T: .4, tr: 0, end: 4.9, // 深淵の門: 足元に深淵の門を開き、二組の輪が交互に広がる(輪と輪のすき間へ動き続ける)。最後に門が閉じて弾ける
+    hits: () => { const out = []; [[200, 500, 800], [350, 650, 950], [200, 500, 800], [350, 650, 950]].forEach((g, i) => g.forEach(r => out.push({ at: 1.6 + i * .8, lead: .7, k: 'ring', x: M.x, y: M.y, r, dm: 30, kb: 380, fx: 'ring', c: DRK, sn: 'swing', sh: 5 })));
+      out.push({ at: 4.6, lead: .8, k: 'hit', x: M.x, y: M.y, r: 150 * AR, dm: 46, kb: 560, fx: 'burst', c: DRK, sn: 'explode', sh: 18 }); return out; } },
+});
+MDEF.knight.nOld = 6;
 // オーク族長の攻撃の選び方: 近くは振り下ろし・なぎ払い・三連打ち、中くらいは肩当て突進と跳躍叩きつけ、遠くは跳躍で一気に迫る。後ろは向き直る
 function chooseOrc(d, toP) {
   const r = Math.random(), back = Math.abs(ad(toP, M.a)) > 1.9;

@@ -3,7 +3,7 @@
 //   torso + で前かがみ、head + でうつむく、aArm/aElb(剣の腕)+ で前へ振り上げる、sword + で剣先を上へ起こす、
 //   sArm/sElb(盾の腕。絵では後ろへ下げている)+ で前へ、shield + で盾を起こす、fLeg/bLeg + で脚を前へ、cape + でマントが持ち上がる。
 //   dx + は後ろ、dy + は下(体が下がるとひざを曲げる)。glow 0〜1 で剣に黒い力がたまる。
-import { ctx, ell, cl, spr } from './core.js';
+import { ctx, ell, cl, spr, TAU } from './core.js';
 import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig, rigPoint } from './rig.js';
 import RIG from '../assets/knight/rig.js';
@@ -15,6 +15,34 @@ const SC = .27; // 部品の絵 1px あたりのゲームの大きさ(背はハ�
 const STANCE = { dx: 0, dy: 14, torso: .12, head: .05, aArm: .45, aElb: .35, sword: .55, sArm: .55, sElb: .2, shield: 0, fLeg: .22, bLeg: -.15, cape: 0, glow: 0 };
 const KEYS = Object.keys(STANCE);
 const kf = (p, t, keys) => poseKF(p, t, keys, KEYS);
+
+// ---- 追加の技のポーズ(2.11) ----
+const KXP = {
+  kupper: (p, t, w) => { const T = .8 * w; kf(p, t, [[T * .6, { aArm: -.6, aElb: .2, sword: -.9, torso: .5, head: .25, dy: 32, dx: 10, fLeg: .5, bLeg: -.4 }], [T, { aArm: -.7, dy: 36 }, 'i'],
+      [T + .1, { aArm: 2.7, aElb: 0, sword: .4, torso: -.3, head: -.3, dy: 6, dx: -26 }, 'o'], [T + .5, { aArm: 2.6 }], [T + .9, 'base']]); if (t > T * .6 && t < T) p.dx += shake(4); },
+  kscharge: (p, t, w) => { const T = .8 * w; if (t < T) kf(p, t, [[T, { sArm: 1.5, sElb: .2, shield: .3, torso: .5, head: .3, aArm: .2, sword: -.3, dy: 22, fLeg: .5, bLeg: -.45 }, 'i']]);
+    else if (t < T + .35) { const s = Math.sin((t - T) * 26); Object.assign(p, { sArm: 1.5, sElb: .2, shield: .3, torso: .6, head: .3, aArm: .2, sword: -.3, dy: 18 - Math.abs(s) * 6, fLeg: .2 + s * .6, bLeg: -.1 - s * .6, cape: .6 }); }
+    else kf(p, t - T - .35, [[0, { sArm: 1.5, torso: .6, dy: 20 }], [.5, 'base']]); },
+  kspin: (p, t, w) => { const T = .75 * w; if (t < T) kf(p, t, [[T, { aArm: -1.2, aElb: .2, sword: 1.0, torso: -.1, dx: 14, cape: .3, dy: 20 }, 'i']]);
+    else if (t < T + .35) { const u = (t - T) / .35, c = Math.cos(u * TAU); p.flip = (c < 0 ? -1 : 1) * Math.max(.35, Math.abs(c)); Object.assign(p, { aArm: 1.3, aElb: 0, sword: .2, torso: .1, cape: .7, dy: 18 }); }
+    else kf(p, t - T - .35, [[0, { aArm: 1.3, sword: .2, dy: 18 }], [.45, 'base']]); },
+  kcrawl: (p, t, w) => { const T = .9 * w; kf(p, t, [[T * .6, { aArm: 2.5, aElb: .5, sword: 1.0, torso: -.25, dx: 18, fLeg: .4 }], [T, { aArm: 2.6 }, 'i'], [T + .1, { aArm: .1, aElb: 0, sword: .2, torso: .75, head: .3, dy: 36, dx: -30, fLeg: .6, bLeg: -.4 }, 'o'], [T + .7, {}], [T + 1.1, 'base']]); },
+  kstab: (p, t, w) => { const T = .9 * w; kf(p, t, [[T * .7, { aArm: 2.7, aElb: 1.0, sword: -1.6, torso: -.2, dy: 4, sArm: 1.2 }], [T, { aArm: 2.8 }, 'i'], [T + .12, { aArm: .35, aElb: .6, sword: -1.1, torso: .7, head: .3, dy: 50, fLeg: .6, bLeg: -.45 }, 'o'], [T + .8, {}], [T + 1.1, 'base']]); p.glow = t < T + .3 ? cl(t / T, 0, 1) : 0; },
+  kstep2: (p, t, w) => { const T = .6 * w; kf(p, t, [[T * .8, { aArm: 2.5, aElb: .6, sword: 1.1, torso: -.2, dx: 18 }], [T, { aArm: 2.6 }, 'i'], [T + .08, { aArm: .75, aElb: .05, sword: .3, torso: .5, dx: -30, dy: 28 }, 'o'],
+      [T + .4, { aArm: -1.2, aElb: .3, sword: 1.0, torso: -.1, dx: 10, dy: 18 }, 'i'], [T + .53, { aArm: 2.0, aElb: 0, sword: .5, torso: .45, dx: -30, dy: 26 }, 'o'], [T + 1.0, 'base']]); },
+  kcross: (p, t, w) => { const T = .85 * w; kf(p, t, [[T * .7, { aArm: 2.7, aElb: .4, sword: .9, torso: -.3, dx: 16 }], [T, { aArm: 2.8 }, 'i'], [T + .1, { aArm: .2, aElb: 0, sword: .1, torso: .7, dy: 34, dx: -26 }, 'o'],
+      [T + .2, { aArm: -1.2, aElb: .2, sword: 1.0, torso: .2, dy: 24 }, 'o'], [T + .32, { aArm: 1.6, sword: .3, torso: .35 }, 'o'], [T + 1.0, 'base']]); },
+  kshock: (p, t, w) => { const T = .9 * w; kf(p, t, [[T * .7, { sArm: 2.3, sElb: .3, shield: .6, torso: -.2, dy: 6 }], [T, { sArm: 2.4 }, 'i'], [T + .08, { sArm: 1.1, sElb: .1, shield: .2, torso: .55, dy: 34, fLeg: .55, bLeg: -.45 }, 'o'], [T + .5, { dy: 30 }], [T + .58, { dy: 38, torso: .6 }, 'o'], [T + 1.1, 'base']]); },
+  korbs: (p, t, w) => { const T = .8 * w; kf(p, t, [[T, { aArm: 1.6, aElb: .1, sword: .1, torso: -.1, head: -.1 }], [T + 1.0, { aArm: 1.55 }], [T + 1.4, 'base']]); p.glow = t < T + .9 ? cl(t / T, 0, 1) : 0; },
+  kjump2: (p, t, w) => { const T = .7 * w, u = t - T; if (u < 0) { kf(p, t, [[T, { dy: 56, torso: .45, aArm: 2.4, aElb: .6, sword: 1.2, fLeg: .55, bLeg: -.4 }]]); return; } if (u > 1.6) { kf(p, u - 1.6, [[0, { dy: 50, torso: .7 }], [.3, 'base']]); return; }
+    const v = u < .8 ? u : u - .8; if (v < .45) Object.assign(p, { dy: -10, torso: -.1, aArm: .6, aElb: 1.0, sword: -1.8, fLeg: .5, bLeg: .3, cape: .7 }); else Object.assign(p, { aArm: .3, aElb: .6, sword: -1.1, torso: .75, head: .35, dy: 56, dx: -10, fLeg: .7, bLeg: -.5, cape: -.3 }); },
+  kfive: (p, t, w) => { const T = .55 * w, u = t - T; if (u < 0) { kf(p, t, [[T, { aArm: 2.4, aElb: .6, sword: 1.0, torso: -.2, dx: 14 }]]); return; } if (u > 1.75) { kf(p, u - 1.75, [[0, { torso: .4, dy: 26 }], [.25, 'base']]); return; }
+    const i = Math.floor(u / .35), v = u % .35, q = cl(v < .07 ? v / .07 : v < .2 ? 1 : 1 - (v - .2) / .15, 0, 1); Object.assign(p, i % 2 ? { aArm: -1.2 + 2.6 * q, aElb: .2, sword: 1.0 - .7 * q, torso: .1 + .3 * q, dy: 18 + 10 * q, dx: 10 - 30 * q } : { aArm: 2.5 - 1.9 * q, aElb: .5 - .45 * q, sword: 1.0 - .7 * q, torso: -.2 + .6 * q, dy: 14 + 14 * q, dx: 14 - 34 * q }); },
+  kexec: (p, t, w) => { const T = 1.5 * w; kf(p, t, [[T * .6, { aArm: 2.9, aElb: .1, sword: .9, sArm: 2.6, sElb: .2, torso: -.3, head: -.4, dy: 4, dx: 10 }], [T, { aArm: 3.0, sArm: 2.7 }, 'i'],
+      [T + .1, { aArm: .4, aElb: 0, sword: .2, sArm: .5, torso: .85, head: .35, dy: 44, dx: -36, fLeg: .65, bLeg: -.5 }, 'o'], [T + .8, {}], [T + 1.2, 'base']]); p.glow = t < T + .2 ? cl(t / T, 0, 1) : cl(1 - (t - T - .2) / .6, 0, 1); if (t > T * .6 && t < T) p.dx += shake(5); },
+  kgrave: (p, t) => { kf(p, t, [[1.0, { aArm: 2.9, aElb: .1, sword: .9, torso: -.25, head: -.5, dy: 6, cape: .4 }], [2.9, { aArm: 2.95 }], [3.1, { aArm: .4, sword: .2, torso: .7, dy: 40, dx: -24 }, 'o'], [3.4, 'base']]); p.glow = t < 3.1 ? cl(t, 0, 1) : 0; if (t > 1 && t < 2.9) p.dx += shake(3); },
+  kabyss: (p, t) => { kf(p, t, [[.4, { aArm: 2.7, aElb: .8, sword: -1.6, torso: -.15, dy: 6 }], [.6, { aArm: .35, aElb: .6, sword: -1.1, torso: .7, head: .3, dy: 52, fLeg: .6, bLeg: -.45 }, 'o'], [4.5, {}], [4.9, 'base']]); p.glow = t > .4 && t < 4.6 ? 1 : 0; if (t > .6 && t < 4.6) p.dx += shake(2); },
+};
 
 export function knightPose(m, now) {
   const p = { ...STANCE, flip: 1 }, A = m.atk, w = m.enr > 0 ? .72 : 1, br = Math.sin(now / 700);
@@ -76,6 +104,7 @@ export function knightPose(m, now) {
         [T + J, { aArm: .3, aElb: .6, sword: -1.1, torso: .75, head: .35, dy: 60, dx: -10, fLeg: .7, bLeg: -.5, cape: -.3 }, 'o'], [T + J + 1.2, {}], [T + J + 1.7, 'base']]);
       p.glow = t < T + J ? cl(t / T, 0, 1) : cl(1 - (t - T - J) / 1.5, 0, 1);
     }
+    else if (KXP[k]) KXP[k](p, t, w);
   }
   return p;
 }
