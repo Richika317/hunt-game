@@ -75,6 +75,8 @@ const ATK = k => !!(ACTS[k] && (ACTS[k].hit != null || ACTS[k].hits)); // 当た
 let P, M, G, MON, net = null, rocks = [], tufts = [], patches = [], trees = [], remotes = new Map();
 let onEnd = () => {}, onCamp = () => {};
 const auth = () => !net || net.isHost; // モンスターを計算する側か
+// 飲む時間(秒)。回復は飲んでいる間に少しずつ(ポーション1.6秒・ハイポーション2.0秒・全回復の薬2.4秒)。ごくっの間隔 DRINK_GULP
+const DRINK_T = { pot: 1.6, hi: 2.0, full: 2.4 }, DRINK_GULP = .42;
 // モンスターの体力は★の数で決める(持ち主の希望 2026-12-18: 普通は前の2倍、★ごとに大きく増える。★11の氷の女王が前の5倍の 18000 くらい)
 // 上級はさらに1.15倍。前の hpMul は使わない(緊急・上級の差は★で付いている)
 const HP_STAR = s => 4800 * Math.pow(1.141, Math.max(0, (s || 1) - 1));
@@ -353,14 +355,14 @@ export function huntPress(k) {
   }
   if (k === 'itemNext' || k === 'itemPrev') { const L = itemList(), i = L.indexOf(P.sel); P.sel = L[((i < 0 ? 0 : i) + (k === 'itemNext' ? 1 : -1) + L.length) % L.length]; G.ibT = performance.now(); sfx('tick'); return; } // アイテムの切り替え(いつでも)
   if (A) return;
-  if (k === 'drink') { if (P.pot <= 0) { say('ポーションがない!'); return; } P.pot--; act('drink', { dur: 1.1, heal: 40, ic: 'potion' }); sfx('drink'); }
-  else if (k === 'drinkG') { if (P.potG <= 0) { say('ハイポーションがない!'); return; } P.potG--; act('drink', { dur: 1.1, heal: 75, ic: 'hipotion' }); sfx('drink'); }
+  if (k === 'drink') { if (P.pot <= 0) { say('ポーションがない!'); return; } P.pot--; act('drink', { dur: DRINK_T.pot, heal: 40, ic: 'potion' }); }
+  else if (k === 'drinkG') { if (P.potG <= 0) { say('ハイポーションがない!'); return; } P.potG--; act('drink', { dur: DRINK_T.hi, heal: 75, ic: 'hipotion' }); }
   else if (k === 'item') { // 右下のアイテム欄で選んでいる物を使う
     const L = itemList(); if (!L.includes(P.sel)) P.sel = L[0]; const n = P.sel;
     if (n === 'ポーション') huntPress('drink'); else if (n === 'ハイポーション') huntPress('drinkG');
     else if (!(P.pouch[n] > 0)) say(n + 'がない!');
     else if (itemInfo(n).tele) { if (P.zone === 'camp') { say('キャンプでは使えない'); return; } if (A && !free(A)) return; P.act = { k: 'tele', t: 0, dur: 999, need: itemInfo(n).tele, item: n }; P.buf = null; sfx('cast'); say('テレポートの詠唱…(回避でやめる)'); }
-    else { act('drink', { dur: 1.1, item: n, ic: itemInfo(n).key }); P.pouch[n]--; sfx('drink'); }
+    else { const it = itemInfo(n); if (it.heal) act('drink', { dur: DRINK_T.full, heal: it.heal >= 999 ? 9999 : it.heal, item: n, ic: it.key }); else { act('drink', { dur: 1.1, item: n, ic: it.key }); sfx('drink'); } P.pouch[n]--; }
   }
 }
 // 技の名前を画面に大きく出す
@@ -1185,8 +1187,12 @@ function upP(dt) {
     else if (k === 'ult') { /* 奥義の動きは ultStep で */ }
     else if (k === 'drink') {
       P.x += v.x * 55 * dt; P.y += v.y * 55 * dt;
-      if (A.t >= A.dur && A.item) { const it = itemInfo(A.item); if (it.heal) { P.hp = P.maxHp; P.red = 0; wideHeal(); } if (it.buff) { P.buffs[it.buff[0]] = it.buff[1]; say(A.item + ' の効果!'); } burst(P.x, P.y, 40, 14, '#ffd98a', 90); sfx(it.heal ? 'heal' : it.buff ? 'buff' : 'potion'); } // 強化系(アタック・ディフェンスなど)は姉妹作の能力アップの音
-      else if (A.t >= A.dur) { wideHeal(); P.hp = Math.min(P.maxHp, P.hp + A.heal * (1 + .1 * (P.sk.heal || 0))); P.red = Math.max(0, P.red - A.heal); burst(P.x, P.y, 40, 14, '#7fe07a', 90); sfx('heal'); } // 飲む音(se_drink)のあと、回復の音
+      // 回復の飲み物は、飲んでいる間ごくっごくっと少しずつ回復する(持ち主の希望。途中で攻撃を受けて止まると、そこまでの分だけ)
+      if (A.heal) { const a0 = .2, a1 = A.dur - .15, H = A.heal * (1 + .1 * (P.sk.heal || 0)), u0 = cl((A.t - dt - a0) / (a1 - a0), 0, 1), u1 = cl((A.t - a0) / (a1 - a0), 0, 1), h = H * (u1 - u0);
+        if (h > 0) { P.hp = Math.min(P.maxHp, P.hp + h); P.red = Math.max(0, P.red - h); }
+        A.ng = A.ng ?? a0; if (A.t >= A.ng && A.t < a1) { A.ng += DRINK_GULP; sfx('gulp'); for (let i = 0; i < 4; i++) FX.p.push({ x: P.x + (Math.random() - .5) * 30, y: P.y, z: 30 + Math.random() * 50, vx: 0, vy: 0, vz: 50 + Math.random() * 40, g: -.1, t: 0, l: .6, c: '#7fe07a' }); }
+        if (A.t >= A.dur && !A.fin) { A.fin = 1; wideHeal(); burst(P.x, P.y, 40, 14, '#7fe07a', 90); sfx('heal'); } }
+      else if (A.t >= A.dur && A.item) { const it = itemInfo(A.item); if (it.buff) { P.buffs[it.buff[0]] = it.buff[1]; say(A.item + ' の効果!'); } burst(P.x, P.y, 40, 14, '#ffd98a', 90); sfx(it.heal ? 'heal' : it.buff ? 'buff' : 'potion'); } // 強化系(アタック・ディフェンスなど)は姉妹作の能力アップの音
     } else if (k === 'tired') { P.st = Math.min(100, P.st + 34 * dt); if (P.st >= 100) { P.act = null; P.tired = 0; } } // 息切れ: 満タンまで止まる
     else if (k === 'down' || k === 'flinch') { const f = Math.pow(.02, dt); P.x += A.vx * dt; P.y += A.vy * dt; A.vx *= f; A.vy *= f; }
     else if (k === 'tele') { // テレポートクリスタル: 詠唱が終わるとキャンプへ
