@@ -868,7 +868,7 @@ function contribList() {
   if (!net) return null; const sum = Object.values(G.cdmg).reduce((a, b) => a + b, 0) || 1, nm = id => id === net.myId ? P.name : (remotes.get(id) || {}).name || '仲間';
   return Object.entries(G.cdmg).map(([id, d]) => ({ n: nm(id), p: Math.round(d / sum * 100), d: Math.round(d) })).sort((a, b) => b.d - a.d);
 }
-function matk(k) { M.mode = 'atk'; M.atk = { k, t: 0, done: 0 }; M.atkId++; monSound(k); }
+function matk(k) { k = skUlt(k); M.mode = 'atk'; M.atk = { k, t: 0, done: 0 }; M.atkId++; monSound(k); }
 const ULT_NAME = { meteor: 1, cata: 1, gavalanche: 1, gprism: 1, dsky: 1, dnova: 1, ospin: 1, oquake: 1, wmoon: 1, weclipse: 1, kdark: 1, kfall: 1, skdoom: 1, skjudge: 1, pnest: 1, prain: 1, mquake: 1, mstorm: 1, dmoon: 1, dslay: 1, bglacier: 1, bblizzard: 1, estorm: 1, ezenith: 1, qzero: 1, qprison: 1, tthunder: 1, tcage: 1 }; // 必殺技(名前はモンスターごと: MD().ult)
 // 攻撃の始まりの声(ホストもほかの人も鳴らす)
 // 必殺技は名前を出さず、声と赤い範囲で知らせる
@@ -1248,6 +1248,7 @@ function pushOut(e, m) {
 // ---------- 更新: モンスター(ホストのみ) ----------
 function endA() { M.mode = 'idle'; M.atk = null; M.t = M.enr > 0 ? .12 + Math.random() * .3 : .8 + Math.random() * .7; } // 激昂中は次の攻撃までが短い
 function choose(d, toP) {
+  if (MON.id !== 'golem' && skPick(d)) return;
   if (MON.id === 'dragon') return chooseDragon(d, toP);
   if (MON.id === 'orc') return chooseOrc(d, toP);
   if (MON.id === 'wolf') return chooseWolf(d, toP);
@@ -1393,6 +1394,113 @@ function golemStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
   }
   return false;
 }
+// ---------- 追加の技のしくみ(2.08〜): 技を「データ」で書く ----------
+// 1つの技 = SK[key] = { mon, hard(上級だけ), ult(上級の必殺), name, r:[近, 遠](選ぶ距離), T(ため秒、激昂で×.72), tr(ためる間の向き直しの速さ),
+//   end(終わる秒。T からの秒), step(A, t, H)(動き。H = { w, f, dt, d, toP, tx, ty, turn, fwd, front }),
+//   hits(A, w) → [{ at(技の始めからの秒), k:'hit'|'seg'|'cone'|'ring', x, y, r, x2, y2, a, R, arc, dm, kb, lead(予告の秒), fx, c, sn }] }
+// 予告(赤い範囲)と当たりは同じ hits から作るので、形も大きさも必ず同じになる(当たりは赤い範囲からはみ出さない)。
+// hits はホストと仲間の両方で、M の位置・向き・A.lx/ly と時刻だけから計算する(仲間の画面にも同じ予告が出る)。
+export const SK = {};
+const FH = H; // 狩り場の高さ(技の step では H が別の物なので)
+function skDef(mon, list) { for (const [k, s] of Object.entries(list)) { SK[k] = { mon, ...s }; if (s.ult) { ULT_NAME[k] = 1; if (MDEF[mon]) (MDEF[mon].ult = MDEF[mon].ult || {})[k] = s.name; } } }
+const skw = () => M.enr > 0 ? .72 : 1;
+const skFront = (r, side = 0, a = M.a) => ({ x: M.x + Math.cos(a) * r - Math.sin(a) * side, y: M.y + Math.sin(a) * r + Math.cos(a) * side });
+const skCl = (x, y) => ({ x: cl(x, 70, W - 70), y: cl(y, 70, H - 70) });
+function skHits(A) { const s = SK[A.k]; if (!s.hits) return []; if (!A._hc || A._hc.t !== A.t) A._hc = { t: A.t, v: s.hits(A, skw()) }; return A._hc.v; }
+// 上級の必殺: 今までの必殺を選ぶとき、上級ならこちらも同じくらいの割合で選ぶ
+function skUlt(k) { if (!ULT_NAME[k] || SK[k] || !HARD()) return k; const u = Object.keys(SK).filter(q => SK[q].mon === MON.id && SK[q].ult); return u.length && Math.random() < u.length / (u.length + 2) ? u[Math.floor(Math.random() * u.length)] : k; }
+// 新しい技をえらぶ(今までの技と合わせて、通常は約半分・上級は約3分の2が新しい技)
+function skPick(d) {
+  if (M.enr > 0 && M.hp < M.max * .5 && !M.ultDone) return false; // 体力半分を切った最初の必殺はいつもの選び方で
+  const hard = HARD(), all = Object.keys(SK).filter(k => SK[k].mon === MON.id && !SK[k].ult && (hard || !SK[k].hard)); if (!all.length) return false;
+  if (Math.random() > all.length / (all.length + (MDEF[MON.id].nOld || 7))) return false;
+  const ok = all.filter(k => { const r = SK[k].r || [0, 9999]; return d >= r[0] && d <= r[1] && k !== M.lastK; }); if (!ok.length) return false;
+  const k = ok[Math.floor(Math.random() * ok.length)]; M.lastK = k; matk(k); return true;
+}
+function skStep(A, dt, w, f, d, toP, tx, ty, turn, fwd) {
+  const s = SK[A.k], t = A.t, T = (s.T || .8) * w;
+  if (t < T * .8 && s.tr !== 0) turn(toP, (s.tr || 2.5) * f);
+  if (s.step) s.step(A, t, { w, f, dt, d, toP, tx, ty, turn, fwd, T });
+  const hs = skHits(A); A.fired = A.fired || [];
+  hs.forEach((h, i) => { if (A.fired[i] || t < h.at) return; A.fired[i] = 1;
+    strike(h.k, h.x, h.y, h.k === 'cone' ? h.R : h.r, h.a || 0, { dm: h.dm || 30, kb: h.kb ?? 380, x2: h.x2, y2: h.y2, flat: 1, arc: h.arc });
+    if (h.k === 'ring') { /* ring の当たりは checkStrike0 の 'ring'(帯の太さ ±70) */ }
+    if (h.fx) mfx('skfx', { n: h.fx, x: h.x, y: h.y, x2: h.x2, y2: h.y2, a: h.a || M.a, r: h.k === 'cone' ? h.R : h.r, c: h.c });
+    FX.shake = Math.max(FX.shake || 0, h.sh ?? 8); sfx(h.sn || 'heavy'); });
+  if (t > T + (typeof s.end === 'function' ? s.end(w) : s.end ?? 1)) { M.jz = 0; M.air = 0; A.fade = 0; endA(); }
+  return true;
+}
+// 赤い予告(drawTelegraph から)。まだ当たっていない物を、当たる lead 秒前から出す
+function skTele(A, tele, ovl, segPath, sect) {
+  const t = A.t; for (const h of skHits(A)) { if (t >= h.at) continue; const L = h.lead ?? Math.min(h.at, .9), p = 1 - (h.at - t) / L; if (p <= 0) continue;
+    ctx.save();
+    if (h.k === 'hit') tele(ovl(h.x, h.y, h.r), p, h.al);
+    else if (h.k === 'seg') tele(segPath(h.x, h.y, h.x2, h.y2, h.r), p, h.al);
+    else if (h.k === 'cone') { ctx.translate(h.x, h.y * YS); ctx.scale(1, YS); ctx.rotate(h.a); tele(sect(0, h.R, -h.arc, h.arc), p, h.al); }
+    else if (h.k === 'ring') { const r = h.r; tele(q => { ctx.ellipse(h.x, h.y * YS, (r + 70) * q, (r + 70) * q * YS, 0, 0, TAU); if (q === 1) { const ri = Math.max(1, r - 70); ctx.moveTo(h.x + ri, h.y * YS); ctx.ellipse(h.x, h.y * YS, ri, ri * YS, 0, 0, TAU, true); } }, p, h.al ?? .3); }
+    ctx.restore(); }
+}
+// 当たったときのエフェクト(仲間にも 'mfx' で出す)。c は色
+const SKFX = {
+  boom: d => { fxs('explode', d.x, d.y, 30, (d.r || 120) * 1.6, .6, { pop: 1, add: 0, hold: .35 }); impact(d.x, d.y, (d.r || 120) / 110); },
+  fire: d => { fxs('pillar', d.x, d.y, 0, (d.r || 100) * 1.1, .7, { hold: .4, tint: d.c }); fxs('explode', d.x, d.y, 20, (d.r || 100) * 1.3, .5, { pop: 1, add: 0, tint: d.c }); },
+  slash: d => { fxs('gs_sweep', d.x, d.y, 70, (d.r || 200) * 1.2, .35, { pop: 1, hold: .3, rot: Math.atan2(Math.sin(d.a) * YS, Math.cos(d.a)), tint: d.c }); },
+  burst: d => { fxs('db_burst', d.x, d.y, 40, (d.r || 100) * 1.5, .4, { pop: 1, hold: .3, tint: d.c }); },
+  dust: d => { fxs('dust2', d.x, d.y, 10, (d.r || 120) * 1.5, .7, { add: 0, grow: .5, hold: .25, alpha: .75, tint: d.c }); impact(d.x, d.y, (d.r || 120) / 130); },
+  crack: d => { fxs('crack', d.x, d.y, 0, (d.r || 120) * 2, 1.2, { g: 1, add: 0, hold: .5, tint: d.c }); impact(d.x, d.y, (d.r || 120) / 120); },
+  ice: d => { fxs('ice', d.x, d.y, 20, (d.r || 100) * 1.3, 1.2, { pop: 1, hold: .6, add: 0 }); fxs('mg_frost', d.x, d.y, 40, (d.r || 100) * 1.4, .5, { alpha: .7, grow: .5 }); },
+  bolt: d => { skyBolt(d.x, d.y); fxs('bw_spark', d.x, d.y, 30, (d.r || 100) * 1.4, .35, { pop: 1, hold: .2, tint: d.c || '#ffe45a' }); },
+  line: d => { const n = Math.max(2, Math.round(Math.hypot(d.x2 - d.x, d.y2 - d.y) / 110)); for (let i = 0; i <= n; i++) { const u = i / n, x = d.x + (d.x2 - d.x) * u, y = d.y + (d.y2 - d.y) * u; fxs(d.c === 'ice' ? 'ice' : 'db_burst', x, y, 30, (d.r || 60) * 1.8, .45, { pop: 1, hold: .25, tint: d.c === 'ice' ? undefined : d.c, add: d.c === 'ice' ? 0 : 1 }); } },
+  ring: d => { FX.rings.push({ x: d.x, y: d.y, t: 0, R: d.r, l: .45, c: d.c || '#ffb070', w: 16 }); },
+  cone: d => { for (let i = 0; i < 7; i++) { const a = d.a + (i / 6 - .5) * 1.4 * (d.arc || .6), q = (d.r || 300) * (.35 + .55 * Math.random()); fxs('db_burst', d.x + Math.cos(a) * q, d.y + Math.sin(a) * q, 40, 110, .4, { pop: 1, hold: .25, tint: d.c }); } },
+};
+MFX.skfx = d => { const f = SKFX[d.n]; if (f) f(d); };
+function skStones(list, sx, sy, o = {}) { const msg = { list, sx, sy, ...o }; addStones(msg); if (net && net.isHost) net.broadcast({ t: 'stones', ...msg }); }
+// ===== 紅蓮竜の追加の技(2.08) =====
+const FIRE = '#ff8a3a';
+skDef('dragon', {
+  // --- 通常から出る ---
+  dtspin: { r: [0, 280], T: .7, end: .8, hits: (A, w) => [{ at: .7 * w + .15, k: 'hit', x: M.x, y: M.y, r: 230 * AR, dm: 30, kb: 440, fx: 'ring', c: '#ffb070', sn: 'bigswing' }] }, // 尾の大回転: 体ごと一回転してまわりを尾で払う
+  dglide: { r: [250, 900], T: .8, end: .9, // 低空突進: 翼を広げて地面すれすれを一直線に飛ぶ
+    step: (A, t, H) => { const L = 770; if (t < H.T) { A.lx = M.x + Math.cos(M.a) * L; A.ly = M.y + Math.sin(M.a) * L; }
+      else if (t < H.T + .7) { H.fwd(1100); M.jz = 50; } else M.jz = Math.max(0, M.jz - H.dt * 300); },
+    hits: (A, w) => { if (A.lx == null) return []; const L = 770, c = Math.cos(M.a), s = Math.sin(M.a), sx = A.lx - c * L, sy = A.ly - s * L, T = .8 * w;
+      return [0, 1, 2, 3].map(i => ({ at: T + (i + .5) / 4 * .7, lead: T + (i + .5) / 4 * .7, k: 'seg', x: sx + c * L * i / 4, y: sy + s * L * i / 4, x2: sx + c * L * (i + 1) / 4, y2: sy + s * L * (i + 1) / 4, r: 85 * AR, dm: 30, kb: 460, sh: 6, sn: 'swing' })); } },
+  dlava: { r: [200, 900], T: .7, end: .8, step: (A, t, H) => { if (t >= H.T && !A.sp) { A.sp = 1; const dd = Math.min(620, Math.max(300, H.d)), mo = skFront(120);
+      skStones([-.5, -.25, 0, .25, .5].map((o, i) => ({ ...skCl(M.x + Math.cos(M.a + o) * dd, M.y + Math.sin(M.a + o) * dd), d: i * .06 })), mo.x, mo.y, { fire: 1, low: 1 }); sfx('fire'); } } }, // 溶岩吐き: 扇の形に溶岩の玉を5つ
+  dhorn: { r: [0, 330], T: .6, end: .75, step: (A, t, H) => { if (t >= H.T && t < H.T + .12) H.fwd(900); }, // 角突き上げ: 頭を低く突っ込み、角で上へはね上げる
+    hits: (A, w) => [{ at: .6 * w + .1, k: 'hit', ...skFront(200), r: 95 * AR, dm: 34, kb: 580, fx: 'burst', c: FIRE }] },
+  dfwall: { r: [150, 600], T: .9, end: .9, hits: (A, w) => { const c = skFront(300), px = -Math.sin(M.a) * 380, py = Math.cos(M.a) * 380; // 炎の壁: 前の地面に炎の線を吐き、横一列に燃え上がらせる
+    return [{ at: .9 * w + .25, lead: .9 * w + .25, k: 'seg', x: c.x - px, y: c.y - py, x2: c.x + px, y2: c.y + py, r: 55 * AR, dm: 32, kb: 400, fx: 'line', c: FIRE, sn: 'fire' }]; } },
+  dclaw2: { r: [0, 300], T: .55, end: 1.0, hits: (A, w) => [0, .4].map(o => ({ at: .55 * w + o, lead: o ? .4 : .55 * w, k: 'cone', x: M.x, y: M.y, a: M.a, R: 220 * AR, arc: .8, dm: 28, kb: 360, fx: 'slash', c: FIRE, sn: 'bigswing' })) }, // 爪の二連: 左右の前脚で2回引き裂く
+  dtslam: { r: [0, 420], T: .75, tr: 1.5, end: .9, hits: (A, w) => [{ at: .75 * w + .1, k: 'hit', ...skFront(-260), r: 115 * AR, dm: 34, kb: 420, fx: 'crack', c: FIRE, sn: 'crash', sh: 12 }] }, // 尾の叩きつけ: しっぽを背中の上へ振り上げ、後ろへ叩きつける
+  // --- 上級だけ ---
+  dmeteor: { hard: 1, r: [250, 1200], T: 1.0, end: 1.6, step: (A, t, H) => { M.jz = t < H.T ? 120 * t / H.T : Math.max(0, 120 - (t - H.T) * 200); if (t < H.T) { A.lx = cl(H.tx, 200, W - 200); A.ly = cl(H.ty, 200, FH - 200); }
+      if (t >= H.T && !A.sp) { A.sp = 1; const list = [{ x: A.lx, y: A.ly, d: 0 }]; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; list.push({ ...skCl(A.lx + Math.cos(a) * 210, A.ly + Math.sin(a) * 210), d: .12 + i * .1 }); } skStones(list, M.x, M.y - 1, { fire: 1 }); sfx('fire'); } } }, // 火球の雨: 舞い上がって、相手のまわりに火球を7つ降らせる
+  dsweepb: { hard: 1, r: [0, 700], T: 1.0, end: 1.5, hits: (A, w) => Array.from({ length: 12 }, (_, i) => ({ at: 1.0 * w + i * .1, lead: .5, k: 'cone', x: M.x, y: M.y, a: M.a - 1.1 + i * 2.2 / 11, R: 640, arc: .15, dm: 16, kb: 260, fx: 'cone', c: FIRE, sh: 3, sn: i % 3 ? 'swing' : 'fire' })) }, // 薙ぎ払いの息: 首を振って、前を右から左へ炎で払う
+  dchain: { hard: 1, r: [200, 1000], T: .8, end: 1.3, step: (A, t, H) => { if (t < H.T) { A.lx = cl(H.tx, 80, W - 80); A.ly = cl(H.ty, 80, FH - 120); } }, // 火柱の連鎖: 地面を伝って、相手の方へ火柱が7本つぎつぎ立つ
+    hits: (A, w) => { if (A.lx == null) return []; const dd = cl(Math.hypot(A.lx - M.x, A.ly - M.y), 350, 950), a = Math.atan2(A.ly - M.y, A.lx - M.x);
+      return Array.from({ length: 7 }, (_, i) => ({ at: .8 * w + .2 + i * .12, lead: .6 + i * .12, k: 'hit', ...skFront(130 + i * (dd - 30) / 6, 0, a), r: 80 * AR, dm: 30, kb: 420, fx: 'fire', c: FIRE, sh: 6, sn: 'fire' })); } },
+  ddive: { hard: 1, r: [150, 1100], T: 1.4, tr: 4, end: 1.3, step: (A, t, H) => { // 急降下: 高く舞い上がって狙いを定め、真上から爪で襲いかかる
+      if (t < H.T) { M.jz = 320 * Math.min(1, t / (H.T * .6)); M.air = M.jz > 150 ? 1 : 0; if (t < H.T * .55) { A.lx = cl(H.tx, 120, W - 120); A.ly = cl(H.ty, 120, FH - 120); A.sx = M.x; A.sy = M.y; } }
+      else if (t < H.T + .3) { const u = (t - H.T) / .3; if (A.sx == null) { A.sx = M.x; A.sy = M.y; } M.x = A.sx + (A.lx - A.sx) * u; M.y = A.sy + (A.ly - A.sy) * u; M.jz = 320 * (1 - u); M.air = 0; } else M.jz = 0; },
+    hits: (A, w) => A.lx == null ? [] : [{ at: 1.4 * w + .3, lead: .75, k: 'hit', x: A.lx, y: A.ly, r: 140 * AR, dm: 40, kb: 520, fx: 'boom', sn: 'crash', sh: 16 }, { at: 1.4 * w + .75, lead: .45, k: 'ring', x: A.lx, y: A.ly, r: 330, dm: 26, kb: 380, fx: 'ring', c: FIRE, sn: 'fire' }] },
+  dxblade: { hard: 1, r: [150, 800], T: .8, end: .9, hits: (A, w) => [-.28, .28].map((o, i) => { const a = M.a + o, p = skFront(80, 0, a), q = skFront(900, 0, a); return { at: .8 * w + .15 + i * .15, lead: .8 * w + .15, k: 'seg', x: p.x, y: p.y, x2: q.x, y2: q.y, r: 45 * AR, dm: 32, kb: 420, fx: 'line', c: FIRE, sn: 'bigswing' }; }) }, // 翼の刃: 両翼を振り下ろし、炎の刃を2本交差させて飛ばす
+  dflip: { hard: 1, r: [0, 360], T: .6, end: .9, step: (A, t, H) => { if (t >= H.T && t < H.T + .32) H.fwd(-500); M.jz = t >= H.T && t < H.T + .45 ? Math.sin((t - H.T) / .45 * Math.PI) * 110 : 0; }, // 宙返り尾撃: 後ろへ宙返りしながら、しっぽを頭の上から前へ叩きつける
+    hits: (A, w) => [{ at: .6 * w + .25, k: 'hit', ...skFront(230), r: 120 * AR, dm: 36, kb: 500, fx: 'crack', c: FIRE, sn: 'crash', sh: 12 }] },
+  dgeyser: { hard: 1, r: [100, 900], T: 1.0, end: 1.9, step: (A, t, H) => { if (t < H.T) { A.lx = cl(H.tx, 150, W - 150); A.ly = cl(H.ty, 150, FH - 120); } }, // 溶岩噴出: 前脚で地面を叩き割ると、相手のまわりから溶岩が9回噴き出す(渦の形に外へ)
+    hits: (A, w) => A.lx == null ? [] : Array.from({ length: 9 }, (_, i) => ({ at: 1.0 * w + .3 + i * .15, lead: .7, k: 'hit', ...skCl(A.lx + Math.cos(i * 2.4) * (i ? 60 + 34 * i : 0), A.ly + Math.sin(i * 2.4) * (i ? 60 + 34 * i : 0)), r: 75 * AR, dm: 30, kb: 420, fx: 'fire', c: FIRE, sh: 6, sn: 'fire' })) },
+  // --- 上級だけの必殺 ---
+  dcage: { hard: 1, ult: 1, name: '必殺 紅蓮の檻', T: .5, tr: 1, end: 5.3, step: (A, t, H) => { if (t < .5) { A.lx = cl(H.tx, 300, W - 300); A.ly = cl(H.ty, 300, FH - 120); } }, // 紅蓮の檻: 相手を炎の輪で囲み、輪の中を半分ずつ焼き払う(反対側へ逃げる)
+    hits: (A, w) => { if (A.lx == null) return []; const R = 430, b = Math.atan2(A.ly - M.y, A.lx - M.x), out = [];
+      for (let i = 0; i < 6; i++) out.push({ at: 1.3 + i * .6, lead: i ? .6 : 1.0, k: 'ring', x: A.lx, y: A.ly, r: R, dm: 22, kb: 300, al: .25, fx: 'ring', c: FIRE, sn: 'fire', sh: 4 });
+      for (let i = 0; i < 3; i++) out.push({ at: 2.4 + i * 1.0, lead: .9, k: 'cone', x: A.lx, y: A.ly, a: b + (i % 2 ? Math.PI : 0) + Math.PI / 2, R: R - 70, arc: Math.PI / 2, dm: 42, kb: 420, fx: 'cone', c: FIRE, sn: 'explode', sh: 14 });
+      return out; } },
+  dsun: { hard: 1, ult: 1, name: '必殺 紅蓮の太陽', T: .3, tr: 0, end: 4.6, step: (A, t) => { M.jz = t < 3 ? 160 * Math.min(1, t / 1) : Math.max(0, 160 - (t - 3) * 600); M.air = 0; }, // 紅蓮の太陽: 舞い上がって頭上に太陽をつくり、足元へ落として大爆発。熱の波が2回広がる
+    hits: () => [{ at: 3.0, lead: 3.0, k: 'hit', x: M.x, y: M.y, r: 300 * AR, dm: 55, kb: 600, fx: 'boom', sn: 'explode', sh: 22 }, { at: 3.5, lead: .5, k: 'ring', x: M.x, y: M.y, r: 700, dm: 30, kb: 400, fx: 'ring', c: FIRE }, { at: 4.0, lead: .5, k: 'ring', x: M.x, y: M.y, r: 950, dm: 30, kb: 400, fx: 'ring', c: FIRE }],
+    draw: (A, now) => { const t = A.t; if (t > 3.05) return; const R = 30 + 110 * Math.min(1, t / 2.6), x = M.x, y = M.y * YS - 230 - (M.jz || 0) + (t > 2.85 ? (t - 2.85) / .2 * 230 : 0); ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, y, 2, x, y, R * 1.6); g.addColorStop(0, 'rgba(255,250,210,1)'); g.addColorStop(.35, 'rgba(255,170,60,.9)'); g.addColorStop(.7, 'rgba(255,80,20,.45)'); g.addColorStop(1, 'rgba(255,40,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * 1.6, 0, TAU); ctx.fill(); ctx.restore(); } },
+});
+MDEF.dragon.nOld = 7;
 // オーク族長の攻撃の選び方: 近くは振り下ろし・なぎ払い・三連打ち、中くらいは肩当て突進と跳躍叩きつけ、遠くは跳躍で一気に迫る。後ろは向き直る
 function chooseOrc(d, toP) {
   const r = Math.random(), back = Math.abs(ad(toP, M.a)) > 1.9;
@@ -2179,6 +2287,7 @@ function upM(dt) {
     else if (MON.id === 'spider' && spiderStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 毒の大蜘蛛だけの技 */ }
     else if (MON.id === 'skel' && skelStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 骸骨王だけの技 */ }
     else if (MON.id === 'wolf' && wolfStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 影狼だけの技 */ }
+    else if (SK[A.k] && skStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* 追加の技(2.08〜) */ }
     else if (MON.id === 'golem' && golemStep(A, dt, w, f, d, toP, tx, ty, turn, fwd)) { /* ゴーレムの新しい技(2.06) */ }
     else if (A.k === 'bite') {
       const t0 = .6 * w;
@@ -2463,7 +2572,8 @@ function drawTelegraph(now) {
   const w = M.enr > 0 ? .72 : 1, c = Math.cos(M.a), s = Math.sin(M.a), t = A.t;
   const rot = a => { ctx.translate(M.x, M.y * YS); ctx.scale(1, YS); ctx.rotate(a); };
   ctx.save();
-  if (A.k === 'roar' && t < .8) tele(ovl(M.x, M.y, 430 * AR), t / .8, .2);
+  if (SK[A.k]) skTele(A, tele, ovl, segPath, sect);
+  else if (A.k === 'roar' && t < .8) tele(ovl(M.x, M.y, 430 * AR), t / .8, .2);
   else if (A.k === 'bite' && t < .6 * w) tele(ovl(M.x + c * 110, M.y + s * 110, 64 * AR), t / (.6 * w));
   else if (A.k === 'tail' && t < .55 * w) tele(ovl(M.x, M.y, MD().tailR[M.broken.arm || M.broken.tail ? 1 : 0] * AR), t / (.55 * w));
   else if (A.k === 'rush' && t < .85 * w) { rot(M.a); tele(capP(0, 725, (M.r + 15 + 14) * 1.5), t / (.85 * w)); } // 体当たりの当たり(rushContact)は体のまわり。走る距離 620×1.15+止まるまで
@@ -2631,6 +2741,7 @@ export function drawHunt() {
   for (const k of G.spikes) list.push({ y: k.y, d: () => { // 地面から突き出る岩の柱(持ち主の岩の絵を伸ばして使う)
     const u = k.t / k.l, h = u < .12 ? u / .12 : u < .7 ? 1 : 1 - (u - .7) / .3, im = rockImg('crag3'); if (!im) return;
     const w = k.w * .75, hh = w * im.height / im.width * 2.8 * h; ctx.save(); ctx.globalAlpha *= u > .7 ? 1 - (u - .7) / .3 : 1; ctx.drawImage(im, k.x - w / 2, k.y * YS + 10 - hh, w, hh); ctx.restore(); } });
+  if (M.atk && M.mode === 'atk' && SK[M.atk.k] && SK[M.atk.k].draw) { const A = M.atk; list.push({ y: M.y + 2, d: () => SK[A.k].draw(A, now) }); }
   if (MON.id === 'golem' && M.atk && M.mode === 'atk') { const A = M.atk, w = M.enr > 0 ? .72 : 1;
     if (A.k === 'grocket') { const u = rocketU(A.t, w); if (u > 0) { const r = 60 + G_ROCKET.L * u, x = M.x + Math.cos(M.a) * r, y = M.y + Math.sin(M.a) * r; // 飛んでいく前腕(回さない。向きは飛ぶ方向で固定)
       list.push({ y, d: () => { ctx.fillStyle = 'rgba(0,0,0,.22)'; ell(x, y * YS, 40, 12); setEdge(settings.edge.foe); drawGolemFist(x, y * YS - 95, Math.atan2(Math.sin(M.a) * YS, Math.cos(M.a)), A.t); } }); } }

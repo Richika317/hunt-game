@@ -3,7 +3,7 @@
 //   torso + で前かがみ(頭が下がる)、neck + で首を前・下へ振る(3節と頭に分けて曲げる)、wingN/wingF + で翼を上へ広げる、
 //   tail + でしっぽを上げる(4節。先ほど遅れて揺れる)、flN/flF/hlN/hlF(前脚・後脚、N=手前 F=奥)+ で脚を前へ、
 //   rear + で後脚を軸に前を持ち上げる(立ち上がる)、jaw + で口を開ける。dx + は後ろ、dy + は下。
-import { ctx, ell, cl, spr } from './core.js';
+import { ctx, ell, cl, spr, TAU } from './core.js';
 import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig, rigPoint } from './rig.js';
 import RIG from '../assets/dragon3/rig.js';
@@ -17,6 +17,40 @@ const HIP = [(680 * R.scale - R.center) * SC, 0]; // 立ち上がるときの軸
 const STANCE = { dx: 0, dy: 0, torso: .05, neck: .12, wingN: .1, wingF: .05, tail: .1, flN: .08, flF: -.12, hlN: .05, hlF: -.15, rear: 0, jaw: 0 };
 const KEYS = Object.keys(STANCE);
 const kf = (p, t, keys) => poseKF(p, t, keys, KEYS);
+
+// ---- 追加の技のポーズ(2.08)。_jaw を入れると口の開きを上書き ----
+const DXP = {
+  dtspin: (p, t, w) => { const T = .7 * w; kf(p, t, [[T * .8, { torso: .25, neck: .35, tail: 1.05, wingN: .45, wingF: .4, dy: 12, hlN: -.2 }], [T, { tail: 1.15 }, 'i'], [T + .35, { tail: .2, torso: .05, neck: .2, dy: 6 }], [T + .8, 'base']]);
+    if (t > T && t < T + .35) { const u = (t - T) / .35, c = Math.cos(u * TAU); p.flipX = (c < 0 ? -1 : 1) * Math.max(.35, Math.abs(c)); p.tail = 1.1 - .6 * u; } },
+  dglide: (p, t, w) => { const T = .8 * w; kf(p, t, [[T * .8, { torso: .3, neck: .4, wingN: 1.3, wingF: 1.2, flN: .4, hlN: .5, dy: 20 }], [T, { dy: 22 }, 'i'],
+      [T + .12, { torso: -.05, neck: .15, wingN: .35, wingF: .3, flN: -.7, flF: -.6, hlN: -.9, hlF: -.8, tail: .05, dy: 0 }, 'o'], [T + .7, { wingN: .3 }], [T + .85, { torso: .25, neck: .4, flN: .3, wingN: .6, dy: 12 }, 'o'], [T + .9 + .2, 'base']]);
+    if (t > T + .12 && t < T + .7) p.wingN += Math.sin(t * 30) * .08; },
+  dlava: (p, t, w) => { const T = .7 * w; kf(p, t, [[T * .85, { neck: -.8, torso: -.25, wingN: .55, wingF: .5, dx: 12 }], [T, { neck: -.9 }, 'i'], [T + .12, { neck: .45, torso: .12, dx: -14 }, 'o'], [T + .8, 'base']]); p._jaw = t > T * .6 && t < T + .4 ? (t < T ? .5 : 1) : null; },
+  dhorn: (p, t, w) => { const T = .6 * w; kf(p, t, [[T * .85, { neck: .85, torso: .3, flN: .35, hlN: .4, dy: 14, dx: 12 }], [T, { neck: .95 }, 'i'], [T + .1, { neck: -.7, torso: -.25, rear: .25, dx: -30, flN: -.2, dy: 0 }, 'o'], [T + .4, { neck: -.6 }], [T + .75, 'base']]); },
+  dfwall: (p, t, w) => { const T = .9 * w; kf(p, t, [[T * .8, { rear: .35, neck: -.85, torso: -.3, wingN: .9, wingF: .8, tail: .4 }], [T, { neck: -.95 }, 'i'], [T + .15, { rear: 0, neck: .95, torso: .3, dy: 10, dx: -10 }, 'o'], [T + .55, { neck: .9 }], [T + .9, 'base']]);
+    p._jaw = t > T * .6 && t < T + .6 ? .95 : null; },
+  dclaw2: (p, t, w) => { const T = .55 * w; kf(p, t, [[T * .85, { rear: .3, flN: 1.0, neck: -.3, wingN: .6, wingF: .5 }], [T, { flN: 1.1 }, 'i'], [T + .1, { rear: .05, flN: -.2, flF: .9, torso: .15, dx: -16 }, 'o'],
+      [T + .35, { flF: 1.1, rear: .2 }, 'i'], [T + .45, { flF: -.25, flN: .2, torso: .2, dx: -20 }, 'o'], [T + 1.0, 'base']]); },
+  dtslam: (p, t, w) => { const T = .75 * w; kf(p, t, [[T * .85, { tail: 1.4, torso: .35, neck: .5, hlN: -.3, dy: 10 }], [T, { tail: 1.5 }, 'i'], [T + .1, { tail: -.9, torso: -.15, neck: .1, hlN: .3, dx: 14 }, 'o'], [T + .5, { tail: -.8 }], [T + .9, 'base']]); },
+  dmeteor: (p, t, w) => { const T = 1.0 * w; kf(p, t, [[T * .6, { rear: .4, neck: -.85, wingN: 1.3, wingF: 1.2, tail: .5 }], [T, { neck: -1.0 }, 'i'], [T + .2, { neck: -.6, rear: .3 }, 'o'], [T + .9, { rear: .2 }], [T + 1.6, 'base']]);
+    if (t < T + .9) { const fl = Math.sin(t * 13); p.wingN = .2 + fl * .9; p.wingF = .15 + fl * .8; } p._jaw = t > T * .7 && t < T + .5 ? 1 : null; },
+  dsweepb: (p, t, w) => { const T = 1.0 * w; kf(p, t, [[T * .8, { neck: -.8, torso: -.3, rear: .2, wingN: .8, wingF: .7, dx: 12 }], [T, { neck: -.9 }, 'i'], [T + .15, { neck: .35, torso: .1, rear: 0, dx: -10 }, 'o'], [T + 1.2, { neck: .4 }], [T + 1.5, 'base']]);
+    if (t > T && t < T + 1.2) { p.dx += shake(3); p.neck += Math.sin((t - T) / 1.2 * Math.PI) * .15; } p._jaw = t > T * .7 && t < T + 1.25 ? 1 : null; },
+  dchain: (p, t, w) => { const T = .8 * w; kf(p, t, [[T * .8, { neck: -.7, torso: -.2, wingN: .6, wingF: .55, rear: .2 }], [T, { neck: -.8 }, 'i'], [T + .12, { neck: 1.0, torso: .35, rear: 0, dy: 12, dx: -12, flN: .3 }, 'o'], [T + .9, { neck: .95 }], [T + 1.3, 'base']]);
+    p._jaw = t > T * .6 && t < T + .9 ? .9 : null; },
+  ddive: (p, t, w) => { const T = 1.4 * w; kf(p, t, [[.25, { torso: .3, neck: .4, wingN: 1.2, wingF: 1.1, flN: .6, hlN: .6, dy: 20 }], [.45, { torso: -.2, neck: -.3, flN: -.4, hlN: -.6, flF: -.4, hlF: -.6, dy: 0 }, 'o'], [T, { torso: .1, neck: .2 }],
+      [T + .1, { torso: .5, neck: .7, wingN: -.3, wingF: -.35, flN: 1.0, flF: .9 }, 'o'], [T + .3, { torso: .4, neck: .8, flN: .2, flF: .1, dy: 16 }, 'o'], [T + .8, {}], [T + 1.3, 'base']]);
+    if (t > .45 && t < T) { const fl = Math.sin(t * 14); p.wingN = .3 + fl * .9; p.wingF = .25 + fl * .8; } },
+  dxblade: (p, t, w) => { const T = .8 * w; kf(p, t, [[T * .8, { wingN: 1.45, wingF: 1.35, rear: .3, neck: -.4, tail: .4 }], [T, { wingN: 1.55 }, 'i'], [T + .1, { wingN: -.6, wingF: 1.3, rear: .15, dx: -10 }, 'o'],
+      [T + .2, { wingF: -.6, rear: .05, neck: .2, dx: -16 }, 'o'], [T + .5, {}], [T + .9, 'base']]); },
+  dflip: (p, t, w) => { const T = .6 * w; kf(p, t, [[T, { torso: .3, neck: .4, tail: .6, flN: .4, hlN: .5, dy: 18 }, 'i'], [T + .45, { torso: 0, neck: .2, tail: -.3, dy: 0 }], [T + .6, { dy: 14, torso: .2 }, 'o'], [T + .9, 'base']]);
+    if (t > T && t < T + .45) { const u = (t - T) / .45; p.rot = -u * TAU; p.spin = 1; p.dy -= Math.sin(u * Math.PI) * 60; p.tail = .4 + Math.sin(u * Math.PI) * .9; } },
+  dgeyser: (p, t, w) => { const T = 1.0 * w; kf(p, t, [[T * .75, { rear: .48, neck: -.4, wingN: 1.0, wingF: .9, flN: 1.0, flF: .8, tail: -.2, dx: 6 }], [T, { rear: .52, flN: 1.1 }, 'i'],
+      [T + .1, { rear: -.06, neck: .5, wingN: .2, wingF: .15, flN: .15, flF: -.05, torso: .2, dy: 12, dx: -20 }, 'o'], [T + 1.5, { dy: 10 }], [T + 1.9, 'base']]); if (t > T + .1 && t < T + 1.6) p.dx += shake(2); },
+  dcage: (p, t) => { kf(p, t, [[.5, { rear: .3, neck: -.8, wingN: 1.25, wingF: 1.15, tail: .5 }], [1.2, { rear: .45, neck: -.95 }], [5.0, { rear: .4, neck: -.85 }], [5.3, 'base']]); if (t > .5 && t < 5) p.dx += shake(3); p._jaw = t > .4 && t < 1.8 ? 1 : null; },
+  dsun: (p, t) => { kf(p, t, [[.8, { rear: .4, neck: -.9, wingN: 1.4, wingF: 1.3, tail: .5, torso: -.2 }], [2.9, { rear: .45, neck: -1.0 }], [3.05, { rear: 0, neck: .8, torso: .35, wingN: -.3, wingF: -.35, dy: 14 }, 'o'], [3.9, { neck: .7 }], [4.6, 'base']]);
+    if (t < 2.9) { p.dx += shake(5 * t / 2.9); p.wingN += Math.sin(t * 10) * .12; } p._jaw = t > .5 && t < 2.95 ? .9 : null; },
+};
 
 export function dragonPose(m, now) {
   const p = { ...STANCE, flipX: 1 }, A = m.atk, w = m.enr > 0 ? .72 : 1, br = Math.sin(now / 600);
@@ -81,6 +115,7 @@ export function dragonPose(m, now) {
         [2.05, { rear: .3, wingN: 1.3, wingF: 1.2, neck: -.85, tail: .6 }, 'o'], [2.9, { neck: -.8 }], [3.4, 'base']]);
       if (t < 2) p.dx += shake(8 * cl(t / 2, 0, 1)); else if (t < 2.9) p.dx += shake(4);
     }
+    else if (DXP[A.k]) DXP[A.k](p, t, w);
   }
   // 口: 噛みつき・咆哮・ブレス・火球で開ける
   p.jaw = .08 + br * .04;
@@ -94,6 +129,7 @@ export function dragonPose(m, now) {
     else if (k === 'dnova' && t > 2 && t < 2.9) p.jaw = 1;
     else if (k === 'dpounce') { const T = .7 * w; if (t > T && t < T + .55) p.jaw = .9; }
   }
+  if (p._jaw != null) p.jaw = p._jaw;
   return p;
 }
 
@@ -126,7 +162,7 @@ export function drawDragon(x, y, m, now) {
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ell(x, y, 150 * DS, 34 * DS);
   if (enr && !dead) { ctx.fillStyle = 'rgba(255,60,20,' + (.14 + .06 * Math.sin(now / 100)) + ')'; ell(x, y, 190 * DS, 44 * DS); }
   ctx.translate(x, y); ctx.scale((m.face > 0 ? -1 : 1) * p.flipX * DS, DS); ctx.translate(p.dx, p.dy);
-  if (p.rot) ctx.rotate(p.rot);
+  if (p.rot) { if (p.spin) ctx.translate(0, -130); ctx.rotate(p.rot); if (p.spin) ctx.translate(0, 130); } // 宙返りは体の真ん中で回る
   if (dead) ctx.globalAlpha = Math.max(0, 1 - Math.max(0, (m.deadT || 0) - 1.6) * .8);
   if (m.hitT > 0) ctx.translate((Math.random() - .5) * 4, 0);
   ctx.translate(HIP[0], HIP[1]); ctx.rotate(p.rear); ctx.translate(-HIP[0], -HIP[1]); // 後脚を軸に前を持ち上げる(立ち上がり)
