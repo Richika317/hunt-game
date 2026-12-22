@@ -85,7 +85,9 @@ const isW = it => WEAPONS.includes(it);
 let smithSel = null;
 // 装備カードの数値: 武器は「攻撃 ×〇」の右に属性・状態異常、防具は「防御 +〇%」の横にスキル名。スロットの数はカードの右下
 const cardStat = (it, lv) => isW(it) ? '攻撃 ×' + atkOf(it, lv).toFixed(2) + (it.elem ? ' <span class="cel">' + ELN[it.elem[0]] + ' ' + it.elem[1] + '</span>' : '') + (it.stat ? ' <span class="cel">' + ELN[it.stat[0]] + ' ' + it.stat[1] + '</span>' : '')
-  : '防御 +' + (defOf(it, lv) * 100).toFixed(1) + '%' + (it.skill ? ' <span class="csk" style="--c:' + skill(it.skill).color + '">' + esc(skill(it.skill).name) + '</span>' : '');
+  : '防御 +' + (defOf(it, lv) * 100).toFixed(1) + '%' + (it.skills || []).map(([id, l]) => ' <span class="csk" style="--c:' + skill(id).color + '">' + esc(skill(id).name) + (l > 1 ? l : '') + '</span>').join('');
+// 防具のスキルの欄(2.20: 1つの防具にスキルが2つ・レベルつき)
+const armorSkHTML = it => (it.skills || []).length ? '<dt>スキル</dt><dd>' + it.skills.map(([id, l]) => '<span data-tip="' + esc(skill(id).name + ' Lv' + l + '\n' + skill(id).desc + '\n合計: ' + skillTotal(id, l)) + '" class="skv"><b>' + esc(skill(id).name) + '</b><small>Lv' + l + '</small></span>').join(' ') + '</dd>' : '';
 const cardSlot = it => { const n = slotsOf(it.id); return n ? '<span class="cslot">' + '◇'.repeat(n) + '</span>' : ''; };
 const ELN = { fire: '火', water: '水', thunder: '雷', ice: '氷', dragon: '龍', poison: '毒', para: '麻痺', sleep: '睡眠' };
 // 鍛冶屋に出る装備: 作るのに使うボスの素材を1つでも持っている(または、もう持っている・ボスの素材がいらない)物だけ(持ち主の希望)
@@ -105,7 +107,7 @@ function smithPanel() {
   const it = gear(smithSel), lv = st.lv[it.id] || 0, own = st.owned.includes(it.id), cur = gear(st.equip[slotK(it)]), clv = st.lv[cur.id] || 0;
   const cmp = (a, b, f) => { const d = a - b; return f(a) + (it.id === cur.id ? '' : d > 1e-6 ? ' <span class="upv">▲' + f(d) + '</span>' : d < -1e-6 ? ' <span class="dnv">▼' + f(-d) + '</span>' : ''); };
   const stat = isW(it) ? '<dt>攻撃</dt><dd>×' + cmp(atkOf(it, lv), atkOf(cur, clv), v => v.toFixed(2)) + '</dd>' + (it.elem ? '<dt>属性</dt><dd>' + ELN[it.elem[0]] + ' ' + it.elem[1] + '</dd>' : '') + (it.stat ? '<dt>状態異常</dt><dd>' + ELN[it.stat[0]] + ' ' + it.stat[1] + '</dd>' : '')
-    : '<dt>防御</dt><dd>+' + cmp(defOf(it, lv) * 100, defOf(cur, clv) * 100, v => v.toFixed(1) + '%') + '</dd>' + (it.skill ? '<dt>スキル</dt><dd><span data-tip="' + esc(skill(it.skill).name + ' Lv1\n' + skill(it.skill).desc + '\n合計: ' + skillTotal(it.skill, 1)) + '" class="skv"><b>' + esc(skill(it.skill).name) + '</b><small>Lv1</small></span></dd>' : '');
+    : '<dt>防御</dt><dd>+' + cmp(defOf(it, lv) * 100, defOf(cur, clv) * 100, v => v.toFixed(1) + '%') + '</dd>' + armorSkHTML(it);
   const sl = slotsOf(it.id);
   // 必要な物: 見出しの横にお金、下に素材(最大6種類。スクロールしない)
   const need = (title, c) => '<h4 class="needh">' + title + '<span class="' + (st.zenny >= c.z ? 'ok' : 'ng') + '">' + c.z + ' G</span></h4><ul class="need">' + Object.entries(c.cost).slice(0, 6).map(([k, n]) => '<li class="' + (have(k) >= n ? 'ok' : 'ng') + '">' + iconHTML(k) + '<span>' + esc(k) + '</span><b>' + have(k) + ' / ' + n + '</b></li>').join('') + '</ul>';
@@ -243,7 +245,7 @@ function equipPanel() {
     const slot = isW(it) ? 'w' : it.slot, lv = st.lv[it.id] || 0, cur = gear(st.equip[slot]), clv = st.lv[cur.id] || 0, eq = cur.id === it.id;
     const cmp = (a, b, f) => { const d = a - b; return f(a) + (eq ? '' : d > 1e-6 ? ' <span class="upv">▲' + f(d) + '</span>' : d < -1e-6 ? ' <span class="dnv">▼' + f(-d) + '</span>' : ''); };
     const stat = isW(it) ? '<dt>攻撃</dt><dd>×' + cmp(atkOf(it, lv), atkOf(cur, clv), v => v.toFixed(2)) + '</dd>' + (it.elem ? '<dt>属性</dt><dd>' + ELN[it.elem[0]] + ' ' + it.elem[1] + '</dd>' : '') + (it.stat ? '<dt>状態異常</dt><dd>' + ELN[it.stat[0]] + ' ' + it.stat[1] + '</dd>' : '')
-      : '<dt>防御</dt><dd>+' + cmp(defOf(it, lv) * 100, defOf(cur, clv) * 100, v => v.toFixed(1) + '%') + '</dd>' + (it.skill ? '<dt>スキル</dt><dd><span data-tip="' + esc(skill(it.skill).name + ' Lv1\n' + skill(it.skill).desc + '\n合計: ' + skillTotal(it.skill, 1)) + '" class="skv"><b>' + esc(skill(it.skill).name) + '</b><small>Lv1</small></span></dd>' : '');
+      : '<dt>防御</dt><dd>+' + cmp(defOf(it, lv) * 100, defOf(cur, clv) * 100, v => v.toFixed(1) + '%') + '</dd>' + armorSkHTML(it);
     info = '<div class="sinfo">' + gearHead(st, it, lv, 'eq', stat, eq ? '<span class="tag">装備中</span>' : '<button class="sbtn key" data-equip="' + it.id + '" data-from="eq">装備</button>') +
       '</div>';
   } else if (eqTab === 'gem') info = '<div class="sinfo"><h4 class="lh">発動中のスキル</h4>' + (skills ? '<ul class="chips">' + skills + '</ul>' : '<p class="note">まだありません</p>') + '</div>'; // 宝石タブ: 左下にスキルの一覧
@@ -358,6 +360,11 @@ function pvFrame() { cancelAnimationFrame(pvRaf); pvRaf = 0; setEdge(settings.ed
   if (anim) pvRaf = requestAnimationFrame(pvFrame);
 }
 // 受けられるクエスト: 今のHRまでの普通のクエストと、条件を満たした今のHRの緊急クエスト(終わった緊急クエストは出さない)
+// クエストの種類のタブ(2.20): 通常(緊急も)・上級・超級。受けられる物がある種類だけ出す
+let qTab = 'n';
+const qKind = q => /【超級】/.test(q.name || '') ? 'x' : /【上級】/.test(q.name || '') ? 'h' : 'n';
+function qTabs(list) { const ks = [['n', '通常'], ['h', '上級'], ['x', '超級']].filter(([k]) => list.some(q => qKind(q) === k)); if (!ks.some(([k]) => k === qTab)) qTab = 'n';
+  return { html: ks.length > 1 ? '<div class="tabs">' + ks.map(([k, n]) => '<button class="tab' + (qTab === k ? ' on' : '') + '" data-qtab="' + k + '">' + n + '</button>').join('') + '</div>' : '', list: list.filter(q => qKind(q) === qTab) }; }
 const questOpen = (q, st) => q.rank <= st.hr && (!q.urgent || q.rank === st.hr && st.hn >= URGENT_NEED);
 function questPanel(multi) {
   if (multi && net) return boardPanel();
@@ -365,7 +372,7 @@ function questPanel(multi) {
   const qli = q => '<li class="gear' + (q.urgent ? ' urgent' : '') + '"><div><b>' + (q.urgent ? '<span class="utag">緊急</span>' : '') + esc(q.name) + '</b> <small>HR' + q.rank + ' ' + '★'.repeat(q.stars) + '</small><div class="cost"><span>' + esc(q.desc) + '</span>' + (q.monster ? '<span>報酬 ' + q.reward + ' G</span>' : '') + '</div></div>' +
     (q.monster ? '<button class="sbtn" data-quest="' + q.id + '">出発</button>' : '<span class="tag">準備中</span>') + '</li>';
   const rk = '<div class="hrbar"><b>ハンターランク ' + st.hr + '</b><span>' + (QUESTS.some(q => q.urgent && q.rank === st.hr) ? (need ? 'HR' + st.hr + 'のクエストをあと ' + need + ' 回クリアすると、緊急クエスト(' + esc(RANK_BOSS[st.hr] || '') + ')が出ます' : '緊急クエストが出ています! クリアするとランクが上がります') : 'いちばん上のランクです') + '</span><i style="--p:' + Math.min(1, st.hn / URGENT_NEED) + '"></i></div>';
-  show('<h2>' + (multi ? '依頼掲示板' : '依頼受付') + '</h2><p class="sub">' + (multi ? '部屋の全員で出発します(' + net.players.size + '人)' : '「どのクエストに行きますか?」') + '</p>' + rk + '<ul class="list">' + list.map(qli).join('') +
+  show('<h2>' + (multi ? '依頼掲示板' : '依頼受付') + '</h2><p class="sub">' + (multi ? '部屋の全員で出発します(' + net.players.size + '人)' : '「どのクエストに行きますか?」') + '</p>' + rk + qTabs(list).html + '<ul class="list">' + qTabs(list).list.map(qli).join('') +
     '</ul><button class="btn sub2" data-act="close">閉じる</button>');
 }
 function hallMenu() {
@@ -502,7 +509,7 @@ function boardPanel() {
   const st = data().stats, L = LOBBY, me = net.myId;
   if (!L.q) { // まだ注文がない: 受けられるクエストを注文
     const list = QUESTS.filter(q => questOpen(q, st) && q.monster).sort((a, b) => (b.urgent | 0) - (a.urgent | 0) || b.rank - a.rank);
-    show('<h2 data-board="1">依頼掲示板</h2><p class="sub">クエストを注文すると、ほかの人が掲示板から参加できます</p><ul class="list">' + list.map(q => '<li class="gear' + (q.urgent ? ' urgent' : '') + '"><div><b>' + (q.urgent ? '<span class="utag">緊急</span>' : '') + esc(q.name) + '</b> <small>HR' + q.rank + ' ' + '★'.repeat(q.stars) + '</small><div class="cost"><span>' + esc(q.desc) + '</span><span>報酬 ' + q.reward + ' G</span></div></div><button class="sbtn" data-lorder="' + q.id + '">注文する</button></li>').join('') + '</ul><button class="btn sub2" data-act="close">閉じる</button>');
+    show('<h2 data-board="1">依頼掲示板</h2><p class="sub">クエストを注文すると、ほかの人が掲示板から参加できます</p>' + qTabs(list).html + '<ul class="list">' + qTabs(list).list.map(q => '<li class="gear' + (q.urgent ? ' urgent' : '') + '"><div><b>' + (q.urgent ? '<span class="utag">緊急</span>' : '') + esc(q.name) + '</b> <small>HR' + q.rank + ' ' + '★'.repeat(q.stars) + '</small><div class="cost"><span>' + esc(q.desc) + '</span><span>報酬 ' + q.reward + ' G</span></div></div><button class="sbtn" data-lorder="' + q.id + '">注文する</button></li>').join('') + '</ul><button class="btn sub2" data-act="close">閉じる</button>');
     return;
   }
   const q = quest(L.q), inq = L.mem[me] != null, low = st.hr < q.rank;
@@ -843,6 +850,7 @@ async function onButton(e) {
   else if (b.dataset.layer !== undefined) { const id = b.dataset.layer; // 1回目は選ぶ(試しに見る)、もう一度押すと重ね着する
     if (lySel !== id) { lySel = id; layerPanel(); }
     else { await S.update(d => { d.stats.layer = d.stats.layer || {}; if (id) d.stats.layer[lyTab] = id; else delete d.stats.layer[lyTab]; }); lySel = undefined; sfx('decide'); refreshLook(); layerPanel(); } }
+  else if (b.dataset.qtab) { qTab = b.dataset.qtab; questPanel(!!document.querySelector('[data-board]')); }
   else if (b.dataset.eqtab) { eqTab = b.dataset.eqtab; gemPick = null; eqWType = null; eqSel = null; equipPanel(); }
   else if (b.dataset.eqtry) { const eb = eqSel === b.dataset.eqtry && document.querySelector('[data-equip="' + b.dataset.eqtry + '"]'); if (eb) eb.click(); else { eqSel = b.dataset.eqtry; equipPanel(); } } // 選んでいるカードをもう一度押すと装備
   else if (b.dataset.ewt) { eqWType = b.dataset.ewt; eqSel = null; equipPanel(); }

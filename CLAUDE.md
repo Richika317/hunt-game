@@ -112,7 +112,6 @@
   **影狼は 2.10 で済み**(ポーズは wolf.js の WXP): 通常 三連噛み wsnap・後ろ蹴り wkick・回り込み噛み wcircle・影の爪痕 wclawline・咆哮波 whowlw・影分身 wclone、上級 月影の爪 wxclaw・影の十字 wcross・尾の竜巻 wtornado・二段跳びかかり wpounce2・影牙の雨 wfangrain・大顎 wjaws、上級の必殺 月蝕の輪 wmooneclipse・影の群れ wpack。
   **堕ちた騎士は 2.11 で済み**(ポーズは knight.js の KXP): 通常 斬り上げ kupper・盾突進 kscharge・回転斬り kspin・地を這う斬撃 kcrawl・剣を突き立てる kstab・踏み込み二段斬り kstep2、上級 十字斬り kcross・盾の衝撃 kshock・闇の玉 korbs・跳び突き二連 kjump2・五連斬り kfive・処刑の一撃 kexec、上級の必殺 墓標の剣 kgrave・深淵の門 kabyss。
   **骸骨王は 2.12 で済み**(ポーズは skel.js の SXP、骨の棘のエフェクト SKFX.bones): 通常 杖打ち払い skbash・呪いの輪 skcurse・髑髏の群れ skskull・骨の壁 skwall・魂吸い skdrain・王剣二連 skcleave2・墓石落とし sktomb、上級 骨の嵐 skstorm・亡者の手の列 skhandx・紫炎の三重壁 skwalls3・冥界の握り skgrasp・魂の環 sksouls・骨王の跳躍 skleap・骨の雨 skrain、上級の必殺 死者の軍勢 skspokes・滅びの紫炎 skpyre。
-  ※ 骸骨王から後(骸骨王・大蜘蛛・ワーム・闇の騎士・熊・大鷲・女王・雷獣)は、まだ【上級】クエストが無いので上級の技は出ない(持ち主に足すか聞く)。
   **毒の大蜘蛛は 2.13 で済み**(ポーズは spider.js の PXP。hits に pz(毒の秒)・as('web' 糸・'gas' 霧・'freeze' 凍結。形は円のまま)を足せる。輪 'ring' も dm を使うようにした): 通常 毒牙二連 pfangs・糸の弾 pwebshot・跳び退き吐き pbackspit・八脚の踏み鳴らし pstomp・糸車 pspin・毒霧吹き pspray・突き刺し ppierce、上級 糸の罠 ptrap・卵爆弾 peggs・毒の突進 pdash・酸の雨 pacid・四連脚撃 pclaw4・毒の線 plines・大きな網 pnet、上級の必殺 子蜘蛛の大群 pswarm・毒の大波 pplague。
   **砂の大ワームは 2.14 で済み**(ポーズは worm.js の MXP、SKFX.sand): 通常 吸い込み mgulp・地中の三連突き mburrow・大うねり mwide・しっぽ叩き mtailslam・流砂 mpit・叩きつけ二連 mslam2、上級 砂津波 mwaves・砂の間欠泉 mgeysers・砂弾の扇 mspit5・大口の丸のみ mswallow・地鳴り mtremor・尾の連打 mlash、上級の必殺 地中大回遊 mcircle・砂の竜巻 mtwister。
   **闇の騎士は 2.15 で済み**(ポーズは dknight.js の NXP。紅蓮竜と頭文字がかぶるので技の名前は nk〜): 通常 大剣の叩き割り nkcleave・紅の大回転 nkspin・紅の三日月 nkcrescent・影踏み斬り nkstep・闇の手 nkgrip・振り返り斬り nkback、上級 紅蓮四段 nkfour・次元の裂け目 nkrift・闇の分身斬り nkclones・血の柱の列 nkblood・虚無の球 nkvoid・紅月の断罪 nkjudge、上級の必殺 紅い月蝕 nkredmoon・千の紅刃 nkblades。
@@ -120,7 +119,15 @@
   **雷の大鷲は 2.17 で済み**(ポーズは eagle.js の EXP。hits の sn: null で音なし): 通常 爪の連撃 etalon・翼の刃 ewingcut・雷の線 eline・羽根の雨 efeather・急降下かすめ eswoop・雷鳴 eclap・双雷 etwin、上級 雷の十字 ecross・三連急降下 edive3・帯電の羽ばたき estatic・連鎖雷 echain・雷の円陣 ering・竜巻 etornado・雷雲 estorm2、上級の必殺 天の雷網 ediag・天空の裁き ejudge。
   **氷の女王は 2.18 で済み**(ポーズは iceq.js の QXP): 通常 氷の礫 qshards・氷の花 qflower・氷の舞い qspin・氷槍の突き qlance・冷気の霧 qmist・氷柱の雨 qicicles・雪の結晶の刃 qflake、上級 凍結の十字線 qcrossf・雹の嵐 qhail・氷像の兵 qstatues・氷の渦 qspiral・氷の彗星 qcomet・凍てつく波 qwave3・吹雪の舞踏 qtriangle、上級の必殺 オーロラの扇 qaurora・氷河の心臓 qheart。
   **雷獣は 2.19 で済み**(ポーズは tbeast.js の TXP): 通常 雷爪 tclaw2・稲妻の突き抜け tblitz・放電の輪 tringc・三連落雷 tbolt3・跳び退き落雷 tback・角の突き上げ thorn・火花の扇 tsparks、上級 ジグザグ稲妻 tzig・雷吠え thowl2・分身突進 tdouble・雷の地雷 tmines・雷の波紋 trings2・帯電地帯 tfield・雷槍 tspears、上級の必殺 雷の豪雨 tdownpour・雷神降臨 tgod。
-  **これで13体すべて済み(2.19)**。新しいモンスターを入れるときも、最初から技の数を同じ考え方(通常は今まで並みの数、上級はその3倍と必殺2つ多め)で SK に書く。
+  **これで13体すべて済み(2.19)**。
+- 2.20(持ち主 2026-12-22): 
+  【上級】クエストを骸骨王から後の8体にも足した(通常の1つ後のランク、★+2。雷獣と女王は HR8)。
+  【超級】クエスト(上級の上、13体すべて): data.js の q_<ID>_ex、名前は「【超級】<色の名前>の<モンスター>討伐」、tint で色ちがい(core.js setVar: 明るさはそのままで色だけ変える。暗いモンスターは白だと灰色にしか見えないので、はっきりした色にする)。
+  体力は通常の1.6倍(questHp。上級は1.15倍)、時間制限25分、上級の技・必殺をぜんぶ使う(hunt.js HARD は上級と超級、EXQ は超級だけ)。
+  超級だけの「余波」: 円の形の攻撃(hit・claw・slam・bite・cata・tail)のあと .6秒で、同じ所を中心に輪(半径 = その攻撃の半径、太さ ±70)がもう一度来る。予告つき(hunt.js strike → mfx('echo') → echoStep/drawEchoes)。
+  依頼受付と掲示板に「通常・上級・超級」のタブ(main.js qTabs)。
+  防具のスキル(data.js ARMOR_SKILL と armorSkills): 防具ごとに種類をばらけさせ(全29種から)、段階が高いほどレベルが上がる。1つ目 Lv = 1 + 段階/4、段階6から2つ目(6〜10 Lv1・11〜15 Lv2)。ARMORS の skills = [[id, Lv], …](skill は1つ目の id)。gems.js skillsOf で足す。鍛冶屋・装備の表示は main.js armorSkHTML。
+  バランスの見込み(ずっと攻撃した場合の時間、そのランクで作れる一番強い武器、強化なし): 通常 2〜4分・上級 2.5〜5.3分・超級 4.6〜9.7分(実際はよける時間で約2倍)。新しいモンスターを入れるときも、最初から技の数を同じ考え方(通常は今まで並みの数、上級はその3倍と必殺2つ多め)で SK に書く。
   やり方: 今の技を hunt.js の choose<名前>/<名前>Step で数え、同じ数だけ新しい技を足す(上級は3倍。上級かどうかはクエスト名の【上級】、questHp と同じ見分け方)。
   新しい技は必ず tele で予告、AR で範囲をそろえる、飛ぶ物は回さない、大技は ULT_NAME に入れる(無敵・1.5倍)。
   防具の描き直し(11章)はまだ届いていない。

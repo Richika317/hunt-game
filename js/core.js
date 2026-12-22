@@ -25,6 +25,9 @@ export function setEdge(k) { edgeCol = (EDGE_COLORS.find(c => c[0] === k) || EDG
 export const ST_COL = { para: '#ffe85b', frz: '#67eaff', sleep: '#c7afff', poison: '#c3ff58' };
 let tintCol = null, tintA = 0;
 export function setTint(c, a = .42) { tintCol = c; tintA = a; }
+// 色ちがい(【超級】のモンスター): 明るさ・陰はそのままで色だけ変える。描く前に setVar、描いたら setVar(null)
+let varCol = null, varA = 0;
+export function setVar(c, a = .85) { varCol = c; varA = a; }
 // 動かない物(村の人の絵・看板など)は、ふちを付けた絵を1回だけ作ってしまっておく(ck: しまう名前)。毎回作るより軽い
 const OCACHE = new Map();
 export function outlined(draw, x0, y0, x1, y1, px = 1.3, white = 0, ck) {
@@ -49,6 +52,7 @@ export function outlined(draw, x0, y0, x1, y1, px = 1.3, white = 0, ck) {
   const back = useCtx(oc); try { draw(); } finally { back(); }
   tc.setTransform(1, 0, 0, 1, 0, 0); tc.globalCompositeOperation = 'source-over'; tc.clearRect(0, 0, w, h); tc.drawImage(O.a, 0, 0, w, h, 0, 0, w, h);
   tc.globalCompositeOperation = 'source-in'; tc.fillStyle = edgeCol; tc.fillRect(0, 0, w, h); tc.globalCompositeOperation = 'source-over';
+  if (varCol) { oc.setTransform(1, 0, 0, 1, 0, 0); oc.globalAlpha = varA; oc.globalCompositeOperation = 'color'; oc.fillStyle = varCol; oc.fillRect(0, 0, w, h); oc.globalAlpha = 1; oc.globalCompositeOperation = 'destination-in'; oc.drawImage(O.b, 0, 0, w, h, 0, 0, w, h); oc.globalCompositeOperation = 'source-over'; } // 色ちがい(形は tc の写しで切り抜く)
   const r = Math.max(1, px * Math.hypot(T.a, T.b));
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.drawImage(O.b, 0, 0, w, h, bx + Math.cos(a) * r, by + Math.sin(a) * r, w, h); }

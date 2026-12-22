@@ -2,7 +2,7 @@
 // マルチでは部屋主(ホスト)がモンスターを計算し、他の人にはその状態を送る。
 // 自分のハンターの当たり判定は各自のブラウザで行う。
 import { $, ctx, TAU, YS, V, cl, ad, ell, fmt, seeded, inp, running, K, say as sayCore, clearLog, FX, resetFX, burst, num as numCore, stepFX,
-  drawFXGround, drawFXAir, drawFXLines, setEdge, follow, beginWorld, view, nameTag, bubble, gfx, spr, fxs, fxImg, FXA, fxAlpha, tagFX, cachedImg, cam, outlined, warpFx, useCtx, setTint, ST_COL } from './core.js';
+  drawFXGround, drawFXAir, drawFXLines, setEdge, follow, beginWorld, view, nameTag, bubble, gfx, spr, fxs, fxImg, FXA, fxAlpha, tagFX, cachedImg, cam, outlined, warpFx, useCtx, setTint, setVar, ST_COL } from './core.js';
 import { drawSkel, skelHitParts, SKEL_PARTS, skelStaffTip } from './skel.js';
 import { drawSpider, spiderHitParts, SPIDER_PARTS, spiderMouth } from './spider.js';
 import { drawDknight, dknightHitParts, DKNIGHT_PARTS } from './dknight.js';
@@ -80,7 +80,7 @@ const DRINK_T = { pot: 1.6, hi: 2.0, full: 2.4 }, DRINK_GULP = .42;
 // モンスターの体力は★の数で決める(持ち主の希望 2026-12-18: 普通は前の2倍、★ごとに大きく増える。★11の氷の女王が前の5倍の 18000 くらい)
 // 上級はさらに1.15倍。前の hpMul は使わない(緊急・上級の差は★で付いている)
 const HP_STAR = s => 4800 * Math.pow(1.141, Math.max(0, (s || 1) - 1));
-function questHp(q, mon) { if (!q || !q.stars) return mon.hp * (q && q.hpMul || 1); return Math.round(HP_STAR(q.stars) * (/【上級】/.test(q.name || '') ? 1.15 : 1)); }
+function questHp(q, mon) { if (!q || !q.stars) return mon.hp * (q && q.hpMul || 1); return Math.round(HP_STAR(q.stars) * (/【超級】/.test(q.name || '') ? 1.6 : /【上級】/.test(q.name || '') ? 1.15 : 1)); } // 超級は体力多め(持ち主の希望)
 // 氷のモンスター(凍らない・攻撃で凍らせてくる)と雷のモンスター(攻撃で麻痺させてくる)
 const ICE_MON = { bear: 1, iceq: 1 }, THUNDER_MON = { eagle: 1, tbeast: 1 };
 // ジャスト系(ジャスト回避・ガード・カウンター・相殺)の受付は少しだけ短く(持ち主の希望: 前の 85%)
@@ -135,7 +135,7 @@ export function startHunt(o) {
     dmg: Object.fromEntries(Object.keys(MON.parts).filter(k => MON.parts[k].brk).map(k => [k, 0])), broken: Object.fromEntries(Object.keys(MON.parts).filter(k => MON.parts[k].brk).map(k => [k, 0])),
     sb: {}, sthr: Object.fromEntries(Object.entries({ freeze: ICE_MON[MON.id] ? 0 : 2, ...MON.status }).map(([k, v]) => [k, v ? STATUS_THR[v] : 0])), poisonT: 0, poisonD: 0, imm: {}, flCD: 0, drz: 0, slpS: 0 };
   M.max = M.hp; P.hp = P.maxHp;
-  G = { cdmg: {}, proj: [], bolts: [], spikes: [], state: 'play', time: 0, limit: o.quest.limit, quest: o.quest, carts: 0, stones: [], drops: [], dodge: 0, carved: [],
+  G = { cdmg: {}, proj: [], bolts: [], spikes: [], echoes: [], state: 'play', time: 0, limit: o.quest.limit, quest: o.quest, carts: 0, stones: [], drops: [], dodge: 0, carved: [],
     endT: 0, ult: null, sendT: 0, mTarget: null, struck: -1, result: null };
   remotes = new Map(); { const hb = $('hlog'); if (hb) hb.innerHTML = ''; } // 記録は狩りごとに消す
   resetFX(); clearLog();
@@ -1058,7 +1058,12 @@ function checkStrike0(m) {
 function strike(kind, x, y, r, a, ex) {
   const m = { kind, x, y, r, a, ...ex }; checkStrike(m);
   if (net && net.isHost) net.broadcast({ t: 'strike', ...m });
+  if (EXQ() && !m.echo && r && ECHO_K[kind] && (!net || net.isHost)) mfx('echo', { x, y, r: kind === 'bite' ? 64 * AR : r }); // 超級: 円の攻撃のあとに余波の輪
 }
+// 【超級】の余波: 円の形の攻撃が当たった所のまわりに、少しして輪がもう一度来る(輪の内側・外側どちらに逃げてもよい。予告つき)
+const ECHO_K = { hit: 1, claw: 1, slam: 1, bite: 1, cata: 1, tail: 1 }, ECHO_T = .6;
+function echoStep(dt) { for (const e of G.echoes) { e.t += dt; if (!e.f && e.t >= ECHO_T) { e.f = 1; if (!net || net.isHost) strike('ring', e.x, e.y, e.r, 0, { dm: 22, kb: 320, echo: 1 }); FX.rings.push({ x: e.x, y: e.y, t: 0, R: e.r + 70, l: .4, c: (G.quest && G.quest.tint) || '#ffffff', w: 14 }); } } G.echoes = G.echoes.filter(e => e.t < ECHO_T + .1); }
+function drawEchoes() { for (const e of G.echoes) if (!e.f) { const r = e.r; ctx.save(); tele(q => { ctx.ellipse(e.x, e.y * YS, (r + 70) * q, (r + 70) * q * YS, 0, 0, TAU); if (q === 1) { const ri = Math.max(1, r - 70); ctx.moveTo(e.x + ri, e.y * YS); ctx.ellipse(e.x, e.y * YS, ri, ri * YS, 0, 0, TAU, true); } }, e.t / ECHO_T, .3); ctx.restore(); } }
 function addStones(m) {
   for (const s of m.list) G.stones.push({ sx: s.sx ?? m.sx, sy: s.sy ?? m.sy, x: s.x, y: s.y, t: -s.d, land: m.land || (m.low ? .55 : m.fire ? .9 : 1.15), fire: m.fire, low: m.low, orb: m.orb, venom: m.venom });
 }
@@ -1265,7 +1270,8 @@ function choose(d, toP) {
 }
 // ---------- ゴーレム(2.06: 技を2倍、上級は3倍+必殺を2つ追加) ----------
 // 上級クエストかどうか(クエスト名の【上級】。questHp と同じ見分け方)
-const HARD = () => /【上級】/.test(G.quest && G.quest.name || '');
+const HARD = () => /【上級】|【超級】/.test(G.quest && G.quest.name || ''); // 超級も上級の技をぜんぶ使う
+const EXQ = () => /【超級】/.test(G.quest && G.quest.name || '');
 // 重みつきで1つ選ぶ(同じ技を2回続けにくくする)
 function pickW(list) { const ls = list.filter(e => e[1] > 0).map(e => [e[0], e[0] === M.lastK ? e[1] * .35 : e[1]]), sum = ls.reduce((a, e) => a + e[1], 0); let x = Math.random() * sum; for (const e of ls) if ((x -= e[1]) < 0) return e[0]; return ls[0] ? ls[0][0] : null; }
 function mPick(list) { const k = pickW(list); if (!k || k === 'move') { M.mode = 'move'; M.t = 1.1; return; } M.lastK = k; matk(k); }
@@ -1282,6 +1288,7 @@ function chooseGolem(d, toP) {
 }
 // 見た目だけのエフェクトを仲間の画面にも出す(ホストが出して 'mfx' で配る)
 const MFX = {
+  echo: d => { G.echoes.push({ x: d.x, y: d.y, r: d.r, t: 0 }); },
   spike: d => { G.spikes.push({ x: d.x, y: d.y, t: 0, l: 1.1, w: d.w || 150 }); impact(d.x, d.y, .9); sfx('break'); }, // 地面から突き出る岩の柱
   crack: d => { const n = 7; for (let i = 0; i <= n; i++) { const u = i / n; fxs('crack', d.x + (d.x2 - d.x) * u, d.y + (d.y2 - d.y) * u, 0, 120, 1.3, { g: 1, add: 0, hold: .55, alpha: .9, rot: Math.random() * TAU }); if (i % 2) fxs('dust2', d.x + (d.x2 - d.x) * u, d.y + (d.y2 - d.y) * u, 20, 120, .7, { add: 0, grow: .5, hold: .2, alpha: .7 }); } },
   scoop: d => { for (let i = 0; i < 12; i++) { const a = d.a + (Math.random() - .5) * 1.0, v = 500 + Math.random() * 380; fxs(i % 3 ? 'r:frag2' : 'r:frag1', d.x, d.y, 60, 30 + Math.random() * 26, .6, { vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 120, hold: .4 }); } for (let i = 0; i < 4; i++) fxs(i % 2 ? 'dust1' : 'dust2', d.x + Math.cos(d.a) * (90 + i * 80), d.y + Math.sin(d.a) * (90 + i * 80), 30, 150 + i * 30, .8, { add: 0, grow: .5, hold: .25, alpha: .75 }); },
@@ -2824,6 +2831,7 @@ export function stepHunt(dt) {
   stepProj(dt);
   for (const b of G.bolts) b.t += dt; G.bolts = G.bolts.filter(b => b.t < .35);
   for (const k of G.spikes) k.t += dt; G.spikes = G.spikes.filter(k => k.t < k.l);
+  echoStep(dt);
   for (const d of G.drops) if (!d.got && P.hp > 0 && P.zone !== 'camp' && Math.hypot(P.x - d.x, P.y - d.y) < 45) { d.got = 1; G.carved.push(d.item); hlog('回収: ' + d.item, d.item); burst(d.x, d.y, 10, 12, '#ffd35a', 90); }
   tagFX('me');
   stepFX(dt);
@@ -3075,7 +3083,7 @@ export function drawHunt() {
     tele(ovl(s.x, s.y, 54 * AR), p, .5); // 波紋が縁に届いたら落ちてくる
   }
   drawFXGround(); drawUlt('ground');
-  if (!camp) drawTelegraph(now);
+  if (!camp) { drawTelegraph(now); drawEchoes(); }
   if (P.aim != null && P.hp > 0) { // 向きの目印
     const ax = P.x + Math.cos(P.aim) * 46, ay = (P.y + Math.sin(P.aim) * 46) * YS;
     ctx.save(); ctx.translate(ax, ay); ctx.scale(1, YS); ctx.rotate(P.aim); ctx.fillStyle = 'rgba(255,230,160,.55)';
@@ -3121,7 +3129,7 @@ export function drawHunt() {
   if (M.air && M.atk && (M.atk.k === 'meteor' || M.atk.k === 'dsky')) { // 跳び上がっている間は、上へ消えていく/落ちてくる
     const t = M.atk.t, z = t < .8 ? (t / .8) * 700 : t < 4.6 ? 9999 : Math.max(0, (4.8 - t) / .2 * 700), x = t >= 4.6 && M.atk.lx != null ? M.atk.lx : M.x, y = t >= 4.6 && M.atk.ly != null ? M.atk.ly : M.y;
     if (z < 2000) list.push({ y, d: () => { setEdge(settings.edge.foe); ctx.save(); ctx.translate(0, -z); MD().draw(x, y * YS, M, now); ctx.restore(); } });
-  } else list.push({ y: M.y, d: () => { setEdge(settings.edge.foe); if (M.jz) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(M.x, M.y * YS, 110, 26); } if (dusting()) { drawDust(now); return; } setTint(monTint()); MD().draw(M.x, M.y * YS - (M.jz || 0), M, M.mode === 'frz' ? (M.fzNow || (M.fzNow = now)) : (M.fzNow = 0, now)); /* 凍っている間は動きを止める */ setTint(null); monStatusFx(now); } }); // jz: 飛びかかりの高さ。状態異常は体に色を重ねる
+  } else list.push({ y: M.y, d: () => { setEdge(settings.edge.foe); if (M.jz) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(M.x, M.y * YS, 110, 26); } if (dusting()) { drawDust(now); return; } setTint(monTint()); setVar(G.quest && G.quest.tint); MD().draw(M.x, M.y * YS - (M.jz || 0), M, M.mode === 'frz' ? (M.fzNow || (M.fzNow = now)) : (M.fzNow = 0, now)); /* 凍っている間は動きを止める */ setVar(null); setTint(null); monStatusFx(now); } }); // jz: 飛びかかりの高さ。状態異常は体に色を重ねる
   for (const b of G.bolts) list.push({ y: b.y + 1, d: () => { // 雷・流星
     const y = b.y * YS, a = 1 - b.t / .35;
     if (spr('bolt', b.x, y + 20, 230 * (b.s || 1), { h: 460 * (b.s || 1), ay: 1, a, add: 1, tint: b.tint })) return; ctx.strokeStyle = b.c || '#fff6a0'; ctx.globalAlpha = a; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(b.x + 30, y - 420);
@@ -3375,7 +3383,7 @@ function demoReset(st) {
   st.P = { zone: 'field', x: st.px, y: BY, r: 15, a: 0, face: 1, hp: 999, maxHp: 999, red: 0, st: 100, pot: 0, potG: 0, pouch: {}, act: null, inv: 0, buf: null, walk: 0, moving: false, atk: 1, def: 0, sk: {}, name: '', look: st.look,
     wt: st.wt, gauge: 0, skillCD: 0, buffs: {}, sel: '', elem: null, stat: null, mp: 100, stock: 3, bwc: 0, bwcT: 0, comboI: -1, comboT: 0, spOut: 0, spT: 0, jbuf: 0 };
   st.M = { x: BX, y: BY, r: 40, a: Math.PI, face: -1, hp: 1e9, max: 1e9, mode: 'idle', t: 1, atk: null, atkId: 0, fl: 0, stun: 0, enr: 0, calm: 0, limp: 0, seen: 1, legT: 0, wa: Math.PI, moving: false, hitT: 0, deadT: 0, dmg: {}, broken: {}, sb: {}, sthr: {}, poisonT: 0, demo: 1 };
-  st.G = { proj: [], bolts: [], spikes: [], state: 'play', time: 0, limit: 1e9, quest: { dmgMul: 0 }, carts: 0, stones: [], drops: [], dodge: 0, carved: [], endT: 0, ult: null, sendT: 0, mTarget: null, struck: -1, result: null, demo: 1, toss: null };
+  st.G = { proj: [], bolts: [], spikes: [], echoes: [], state: 'play', time: 0, limit: 1e9, quest: { dmgMul: 0 }, carts: 0, stones: [], drops: [], dodge: 0, carved: [], endT: 0, ult: null, sendT: 0, mTarget: null, struck: -1, result: null, demo: 1, toss: null };
   st.i = -1; st.t = 0; st.thrown = 0; st.wait = .35; st.fx = { p: [], arcs: [], rings: [], nums: [], lines: [], spr: [], shake: 0, flash: 0, hitstop: 0, zoom: 1 };
 }
 export function demoStop() { DEMO.st = null; }
