@@ -2,7 +2,7 @@
 // プレイヤー: ポーズ画像(assets/hunters/<見た目ID>/<ポーズ>.png)があればそれを使い、無ければ仮の絵で描く。
 // 敵: パーツごとに関節で動かす。部位破壊したパーツは壊れた絵に差し替える。
 import { GRIP, FIT } from './fit.js';
-import { ctx, TAU, ell, cl, gfx, spr, cachedImg, outlined } from './core.js';
+import { ctx, TAU, ell, cl, gfx, spr, cachedImg, hasImg, outlined } from './core.js';
 
 // ---------- プレイヤー: パーツ組み立て式 ----------
 // 頭(キャラ)・鎧のパーツ・武器を別々に描き、関節の角度で動かす。
@@ -349,7 +349,7 @@ function shoulderOf(aid) {
 }
 // 胴は「後ろ側(背中と襟の奥)」と「前側(胸と襟の手前)」の2枚があれば、首をはさんで描く(首が襟の中に入る)
 function drawTorsoPart(aid, part) { const im = img('assets/armor/' + aid + '/' + part + '.png'); if (!im) return false; const H = 34, W = im.width * H / im.height; ctx.drawImage(im, -W / 2, SHOULDER - 4, W, H); return true; }
-const hasSplit = aid => !!img('assets/armor/' + aid + '/torso_back.png') && !!img('assets/armor/' + aid + '/torso_front.png');
+const hasSplit = aid => hasImg('assets/armor/' + aid + '/torso_back.png') && !!img('assets/armor/' + aid + '/torso_back.png') && !!img('assets/armor/' + aid + '/torso_front.png');
 function drawTorso(look, aid) {
   const im = img('assets/armor/' + aid + '/torso.png');
   if (im) { const H = 34, W = im.width * H / im.height; ctx.save(); fitT(aid + '/torso', H, SHOULDER - 4); ctx.drawImage(im, -W / 2, SHOULDER - 4, W, H); ctx.restore(); return; }

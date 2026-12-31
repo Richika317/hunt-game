@@ -3328,6 +3328,7 @@ export const debugHunt = () => ({ hp: M && Math.round(M.hp), mx: M && Math.round
 // 今の手持ち(リタイアしたときに、使った分を記録する)
 // ボタンの状態を消す(狩りの始まりなど)
 export function resetButtons() { for (const b of [BTN.L, BTN.R]) Object.assign(b, { down: 0, used: 0, hold: 0 }); BTN.both = null; }
+export const huntSel = () => P && P.sel;
 export const pouchNow = () => P && { ...P.pouch, 'ポーション': P.pot, 'ハイポーション': P.potG };
 export const debugP = () => P && { pot: P.pot, potG: P.potG, act: P.act && P.act.k, wt: P.wt };
 export const debugSetGauge = () => { if (P) P.gauge = 100; };

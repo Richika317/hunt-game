@@ -131,13 +131,15 @@ export function clearLog() { logs.length = 0; renderLog(); }
 // ---- 画像の置き場(全部ここで読む)。ゲーム開始前に preloadAll で全部読み込む ----
 const IMC = new Map();
 // 読み終わっていれば画像、まだなら null(最初に全部読むので、ふだんは必ず画像が返る)
+let KNOWN = null; // manifest.json にある画像の一覧
+export const hasImg = src => !KNOWN || KNOWN.has(src); // その絵があるか(無い絵を読みに行かないため)
 export function cachedImg(src) {
   let e = IMC.get(src); if (!e) { e = { im: new Image(), ok: false }; IMC.set(src, e); e.im.onload = () => { e.ok = true; }; e.im.src = src; }
   return e.ok ? e.im : null;
 }
 // manifest.json の画像を全部読み、描ける状態(decode)にしてから終わる。onp(読んだ数, 全部の数)
 export function preloadImages(list, onp) {
-  let n = 0; const step = () => onp && onp(++n, list.length);
+  KNOWN = new Set(list); let n = 0; const step = () => onp && onp(++n, list.length);
   return Promise.all(list.map(src => new Promise(res => {
     let e = IMC.get(src); if (!e) { e = { im: new Image(), ok: false }; IMC.set(src, e); }
     if (e.ok) { step(); return res(); }

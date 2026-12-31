@@ -186,9 +186,9 @@ SERIES.forEach((s, i) => SLOTS.forEach(sl => {
   if (i === 3 && sl.k === 'b') cost[MAT.gem] = 1; // 地脈の鎧(体)だけ宝玉が必要
   if (i === 4 && sl.k === 'b') cost[MAT.dOrb] = 1; // 紅蓮の鎧(体)は竜玉が必要
   if (i === 4 && sl.k === 'k') cost[MAT.dTail] = 1;
-  if (i === 5 && sl.k === 'b') cost[MAT.oNeck] = 1; // 豪牙の鎧(体)は首飾り、腰は戦化粧
+  if (i === 5 && sl.k === 'b') cost[MAT.oMedal] = 1; // 豪牙の鎧(体)は金勲章(2.24。前は首飾りになっていて、金勲章の使い道がなかった)、腰は戦化粧
   if (i === 5 && sl.k === 'k') cost[MAT.oPaint] = 1;
-  if (i === 6 && sl.k === 'b') cost[MAT.wEye] = 1; // 影牙の鎧(体)は紫眼、腰は尾
+  if (i === 6 && sl.k === 'b') cost[MAT.wOrb] = 1; // 影牙の鎧(体)は宝玉(2.24。前は紫眼になっていて、宝玉の使い道がなかった)、腰は尾
   if (i === 6 && sl.k === 'k') cost[MAT.wTail] = 1;
   if (i === 7 && sl.k === 'b') cost[MAT.kSoul] = 1; // 黒騎の鎧(体)は紋章、腰は黒鉄の塊
   if (i === 7 && sl.k === 'k') cost[MAT.kCloth] = 1;

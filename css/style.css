@@ -891,3 +891,4 @@ img{-webkit-user-drag:none;user-drag:none}
 @media (max-height:480px){.card .list.quests{gap:5px}.card .list.quests li.qcard{min-height:70px;padding-top:3px;padding-bottom:3px}.qpic{height:60px}}
 /* 2.23 */
 .shopft{align-items:center;justify-content:center;gap:16px}.shopft .note{margin:0}
+.list.craft .cinfo small{margin-left:0}
