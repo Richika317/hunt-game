@@ -2,7 +2,7 @@
 // (胴・スカートのすそ・頭・光の輪・髪2節・杖・杖の腕(上・下)・空いた腕(上・下)・脚は2本×もも/すね/足)を js/rig.js で描く。
 // いつも少し宙に浮いている。ポーズの項目(絵は左向き): float 浮く高さ / torso 前かがみ / head / aArm・aElb 杖の腕(+ 前・上へ) / staff 杖の傾き
 //   sArm・sElb 空いた手 / lN・lF 脚 / hair 髪のなびき / skirt すそ / spin くるりと回る(0〜1) / glow 杖の光 / fade 雪になって消える(0〜1) / dx・dy
-import { ctx, ell, cl, spr } from './core.js';
+import { ctx, ell, cl, spr, soft } from './core.js';
 import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig, rigPoint } from './rig.js';
 import RIG from '../assets/iceq/rig.js';
@@ -90,8 +90,8 @@ export function iceqStaffTip(m, now) { const p = iceqPose(m, now), q = rigPoint(
 export function drawIceq(x, y, m, now) {
   const p = iceqPose(m, now), enr = m.enr > 0, dead = m.mode === 'dead', B = m.broken || {};
   ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,' + (.28 * (1 - p.fade * .8)) + ')'; ell(x, y, 90, 22);
-  if (enr && !dead) { ctx.fillStyle = 'rgba(140,210,255,' + (.18 + .06 * Math.sin(now / 100)) + ')'; ell(x, y, 130, 30); }
+  soft(x, y, 90, 22, '0,0,0', (.28 * (1 - p.fade * .8)));
+  if (enr && !dead) { soft(x, y, 130, 30, '140,210,255', (.18 + .06 * Math.sin(now / 100))); }
   ctx.translate(x, y - p.float); ctx.scale((m.face > 0 ? -1 : 1) * (Math.cos(p.spin * Math.PI * 2) >= 0 ? 1 : -1), 1); ctx.translate(p.dx, p.dy);
   if (p.rot) ctx.rotate(p.rot);
   ctx.globalAlpha = 1 - p.fade * .97;

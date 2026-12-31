@@ -88,6 +88,13 @@ export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const fmt = t => { t = Math.max(0, t); return Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'); };
 export function seeded(s) { return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+// ふんわりした円(影・足元の光・小さな光の粒)。ふちがぼけた丸を色ごとに1枚だけ作って、のばして使う。c は 'r,g,b'(2.25)
+const SOFT = new Map();
+export function soft(x, y, rx, ry, c, a) {
+  if (!(rx > 0) || !(ry > 0) || !(a > 0)) return; let s = SOFT.get(c);
+  if (!s) { s = document.createElement('canvas'); s.width = s.height = 96; const g = s.getContext('2d'), gr = g.createRadialGradient(48, 48, 0, 48, 48, 48); for (const [k, v] of [[0, 1], [.45, .92], [.7, .55], [.88, .16], [1, 0]]) gr.addColorStop(k, 'rgba(' + c + ',' + v + ')'); g.fillStyle = gr; g.fillRect(0, 0, 96, 96); SOFT.set(c, s); }
+  const o = ctx.globalAlpha; ctx.globalAlpha = o * Math.min(1, a); ctx.drawImage(s, x - rx * 1.15, y - ry * 1.15, rx * 2.3, ry * 2.3); ctx.globalAlpha = o;
+}
 export function ell(x, y, rx, ry) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.fill(); }
 
 // ---- 入力 ----

@@ -3,7 +3,7 @@
 //   torso + で前かがみ、head + でうなずく(下を向く)、nArm/nElb(手前の腕・ひじ)+ で前へ振り上げる、
 //   cArm/cElb(棍棒を持つ奥の腕・ひじ)+ で前へ振り上げる(2.5 くらいで頭の上)、club + で棍棒の先を前へ、
 //   fLeg/bLeg(前脚・後ろ脚)+ で脚を前へ、cape + でマントがなびく。dx + は後ろ、dy + は下(体が下がるとひざを曲げる)。
-import { ctx, ell, cl, spr, TAU } from './core.js';
+import { ctx, ell, cl, spr, TAU, soft } from './core.js';
 import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig, rigPoint } from './rig.js';
 import RIG from '../assets/orc/rig.js';
@@ -131,8 +131,8 @@ export function orcClubTip(m, now) {
 export function drawOrc(x, y, m, now) {
   const p = orcPose(m, now), enr = m.enr > 0, dead = m.mode === 'dead', B = m.broken || {};
   ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,.3)'; ell(x, y, 105 * OS, 26 * OS);
-  if (enr && !dead) { ctx.fillStyle = 'rgba(255,60,20,' + (.14 + .06 * Math.sin(now / 100)) + ')'; ell(x, y, 135 * OS, 34 * OS); }
+  soft(x, y, 105 * OS, 26 * OS, '0,0,0', .3);
+  if (enr && !dead) { soft(x, y, 135 * OS, 34 * OS, '255,60,20', (.14 + .06 * Math.sin(now / 100))); }
   ctx.translate(x, y); ctx.scale((m.face > 0 ? -1 : 1) * p.flip * OS, OS); ctx.translate(p.dx, p.dy);
   if (p.rot) ctx.rotate(p.rot);
   if (dead) ctx.globalAlpha = Math.max(0, 1 - Math.max(0, (m.deadT || 0) - 1.6) * .8);

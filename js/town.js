@@ -1,6 +1,7 @@
 // 村とギルド酒場。歩き回って施設や人に話しかける。ギルド酒場では他のハンターと同じ部屋にいる。
 import { settings } from './controls.js';
-import { ctx, TAU, YS, cl, ell, seeded, inp, running, follow, beginWorld, view, nameTag, rankTag, bubble, outlined, warpFx, stepFX, drawFXAir, cachedImg, setEdge, questMark } from './core.js';
+import { drawAmbient } from './ambient.js';
+import { ctx, TAU, YS, cl, ell, seeded, inp, running, follow, beginWorld, view, nameTag, rankTag, bubble, outlined, warpFx, stepFX, drawFXAir, cachedImg, setEdge, questMark, soft } from './core.js';
 import { drawHunter } from './sprites.js';
 // 村の建物と人の絵(assets/town, assets/npc。持ち主が描いた絵)
 function tImg(p) { return cachedImg('assets/' + p + '.png'); }
@@ -40,7 +41,7 @@ function road(x0, y0, x1, y1, w) {
 for (const n of ['npc_smith', 'npc_guild', 'npc_shop', 'npc_gem', 'npc_farm']) tImg('npc/' + n);
 // 絵を足元(下の真ん中)を基準に描く。w は横幅
 function foot(p, x, y, w, flip) { const im = tImg(p); if (!im) return false; const h = w * im.height / im.width; ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); return true; }
-import { lookOf, CROPS, PLOTS } from './data.js';
+import { lookOf, CROPS, PLOTS, itemInfo } from './data.js';
 import { scatterDeco, drawDeco } from './deco.js';
 
 let map = null, T = null, net = null, remotes = new Map(), bubbles = new Map(), sendT = 0, near = null;
@@ -240,7 +241,7 @@ export function remoteAt(wx, wy) { let best = null, bd = 1e9; for (const r of re
 function drawBuilding(b) {
   const x0 = b.x - b.w / 2, yb = b.y * YS, yt = (b.y - b.d) * YS;
   if (b.img && tImg('town/' + b.img)) { // 持ち主の建物の絵。名前の札は屋根の上に
-    ctx.fillStyle = 'rgba(0,0,0,.22)'; ell(b.x + 10, yb - 4, b.iw * .45, 18);
+    soft(b.x + 10, yb - 4, b.iw * .45, 18, '0,0,0', .22);
     const im = tImg('town/' + b.img), h = b.iw * im.height / im.width; foot('town/' + b.img, b.x, yb + 14, b.iw, b.flip);
     ctx.font = '700 15px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center'; const tw = ctx.measureText(b.label).width + 34, ty = yb + 14 - h - 10;
     nameTag(b.x, ty + 8, b.label, '#ffe2a8'); return; }
@@ -288,7 +289,7 @@ function drawProp(p) {
   if (p.k === 'tree' && foot('town/tree', p.x, y + 8, p.r * 2.6)) return;
   if (p.k === 'well' && foot('town/well', p.x, y + 8, 85)) return;
   if (p.k === 'tree') {
-    ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(p.x + 5, y + 2, p.r * .8, p.r * .28);
+    soft(p.x + 5, y + 2, p.r * .8, p.r * .28, '0,0,0', .25);
     ctx.fillStyle = '#4a3420'; ctx.fillRect(p.x - 6, y - 30, 12, 30);
     ctx.fillStyle = '#2c4a1e'; ell(p.x, y - 40 - p.r * .5, p.r, p.r * .85); ctx.fillStyle = '#3f6626'; ell(p.x - 4, y - 46 - p.r * .5, p.r * .82, p.r * .66); ctx.fillStyle = '#5a8a32'; ell(p.x - p.r * .3, y - 54 - p.r * .55, p.r * .42, p.r * .32);
   } else if (p.k === 'barrel' && foot('town/barrel', p.x, y + 4, 32)) { /* 樽の絵 */
@@ -298,7 +299,7 @@ function drawProp(p) {
   } else if (p.k === 'ltable' && foot('town/long_table', p.x, y + 12, 160)) { /* 長テーブル */
   } else if (p.k === 'img') { foot('town/' + p.p, p.x, y + (p.dy || 0), p.w, p.flip);
   } else if (p.k === 'barrel') {
-    ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(p.x + 3, y + 2, 16, 6);
+    soft(p.x + 3, y + 2, 16, 6, '0,0,0', .25);
     ctx.fillStyle = '#8a5a2a'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(p.x - 13, y - 34, 26, 34, 6); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#5a5a5a'; ctx.fillRect(p.x - 13, y - 26, 26, 3); ctx.fillRect(p.x - 13, y - 10, 26, 3);
   } else if (p.k === 'lamp') {
@@ -308,7 +309,7 @@ function drawProp(p) {
     ctx.fillStyle = '#7a7266'; ctx.strokeStyle = '#3a342c'; ctx.lineWidth = 2; ell(p.x, y - 10, 38, 18); ctx.stroke(); ctx.fillStyle = '#26323a'; ell(p.x, y - 14, 28, 11);
     ctx.fillStyle = '#5a3e22'; ctx.fillRect(p.x - 34, y - 70, 6, 60); ctx.fillRect(p.x + 28, y - 70, 6, 60); ctx.fillStyle = '#7a3a24'; ctx.fillRect(p.x - 42, y - 80, 84, 12);
   } else if (p.k === 'table') {
-    ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(p.x + 4, y + 4, 60, 16);
+    soft(p.x + 4, y + 4, 60, 16, '0,0,0', .25);
     ctx.fillStyle = '#6a4424'; ctx.fillRect(p.x - 50, y - 26, 8, 26); ctx.fillRect(p.x + 42, y - 26, 8, 26);
     ctx.fillStyle = '#8a5c30'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2; ell(p.x, y - 28, 62, 22); ctx.stroke();
     ctx.fillStyle = '#d8c080'; ell(p.x - 18, y - 32, 8, 5); ctx.fillStyle = '#c8a060'; ell(p.x + 16, y - 30, 7, 4);
@@ -325,11 +326,12 @@ function drawNPC(s) {
     ctx.strokeStyle = '#4a3218'; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(s.x - 54, y - 22 + k * 14); ctx.lineTo(s.x + 54, y - 22 + k * 14); ctx.stroke(); } }
     if (c) {
       const p = Math.min(1, (Date.now() - f.at) / (c.min * 60000));
-      for (let k = 0; k < 6; k++) { const px = s.x - 45 + (k % 3) * 45, py = y - 20 + Math.floor(k / 3) * 22, h = 4 + p * 18;
+      const cp = tImg(c.yield === 'ハチミツ' ? 'town/deco_farm_sunflower' : 'items/' + itemInfo(c.yield).key); // 作物の絵(持ち主の絵)を、育つほど大きく(2.25)
+      if (cp) for (let k = 0; k < 6; k++) { const w = 13 + p * 17, hh = w * cp.height / cp.width, px = s.x - 41 + (k % 3) * 40 + (k > 2 ? -5 : 5), py = y - 9 + Math.floor(k / 3) * 22; ctx.save(); if (p < 1) ctx.globalAlpha *= .75 + p * .25; ctx.drawImage(cp, px - w / 2, py - hh, w, hh); ctx.restore(); }
+      else for (let k = 0; k < 6; k++) { const px = s.x - 45 + (k % 3) * 45, py = y - 20 + Math.floor(k / 3) * 22, h = 4 + p * 18;
         ctx.strokeStyle = '#3a8a2a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py - h); ctx.stroke();
         ctx.fillStyle = '#5ac44a'; ell(px - 4, py - h * .7, 4, 2); ell(px + 4, py - h * .8, 4, 2);
         if (p >= 1) { ctx.fillStyle = c.color; ell(px, py - h - 3, 5, 5); } }
-      if (p >= 1) { ctx.fillStyle = '#ffe28a'; ctx.font = '700 13px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center'; ctx.fillText('収穫できる!', s.x, y - 62); }
     }
     return;
   }
@@ -342,9 +344,9 @@ function drawNPC(s) {
     ctx.fillText(s.id === 'tofarm' ? '農場' : long ? '農場の管理' : '村', s.x + (left ? -1 : 1) * w * .1, y + 6 - h * .68); return; }
   if (s.sign) { ctx.fillStyle = '#5a3e22'; ctx.fillRect(s.x - 3, y - 50, 6, 50); ctx.fillStyle = '#8a5c30'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2; ctx.fillRect(s.x - 34, y - 62, 68, 22); ctx.strokeRect(s.x - 34, y - 62, 68, 22);
     ctx.fillStyle = '#ffe2a8'; ctx.font = '700 12px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center'; ctx.fillText(s.id === 'tofarm' ? '農場 →' : s.id === 'farmmgr' ? '農場の管理' : '← 村', s.x, y - 46); return; }
-  if (s.chest && tImg('town/chest')) { const op = near === s; if (!NOSH) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(s.x + 3, y + 2, 32, 9); } foot(op ? 'town/chest_open' : 'town/chest', s.x, y + 6, op ? 66 : 64, s.flip); return; } // 宝箱の絵(近づくと開く)
+  if (s.chest && tImg('town/chest')) { const op = near === s; if (!NOSH) { soft(s.x + 3, y + 2, 32, 9, '0,0,0', .25); } foot(op ? 'town/chest_open' : 'town/chest', s.x, y + 6, op ? 66 : 64, s.flip); return; } // 宝箱の絵(近づくと開く)
   if (s.chest) { // 宝箱
-    ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(s.x + 4, y + 2, 34, 9);
+    soft(s.x + 4, y + 2, 34, 9, '0,0,0', .25);
     ctx.fillStyle = '#7a4a22'; ctx.strokeStyle = '#2a1608'; ctx.lineWidth = 2; ctx.fillRect(s.x - 30, y - 30, 60, 30); ctx.strokeRect(s.x - 30, y - 30, 60, 30);
     ctx.fillStyle = '#9a5e2a'; ctx.beginPath(); ctx.moveTo(s.x - 32, y - 30); ctx.quadraticCurveTo(s.x, y - 54, s.x + 32, y - 30); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#e0c060'; ctx.fillRect(s.x - 32, y - 32, 64, 4); ctx.fillRect(s.x - 4, y - 34, 8, 12); ctx.fillRect(s.x - 30, y - 12, 60, 3);
@@ -398,7 +400,7 @@ export function drawTown() {
   // 話せる人・調べられる物は細い白いふちで描く(人の絵は drawHunter が自分でふちをつける)
   for (const s of map.spots) if (s.npc || s.deco || s.board || s.chest || s.plot || s.table || s.sign) list.push({ y: s.plot ? -1e9 : s.y, d: () => { // 畑はいつも人より下(地面と同じ)
     if (s.npc && !(s.pic && tImg('npc/' + s.pic))) { drawNPC(s); return; }
-    const y = s.y * YS; if (s.chest) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(s.x + 3, y + 2, 32, 9); } // 影はふちの外
+    const y = s.y * YS; if (s.chest) { soft(s.x + 3, y + 2, 32, 9, '0,0,0', .25); } // 影はふちの外
     setEdge('white'); NOSH = true; try { outlined(() => drawNPC(s), s.x - 170, y - 240, s.x + 260, y + 50, 1.1, 0, s.plot ? null : map.id + ':' + s.id + ':' + (s.chest && near === s ? 1 : 0) + ':' + (s.pic && tImg('npc/' + s.pic) ? 1 : 0)); } finally { NOSH = false; } } }); // 畑は育つので毎回、ほかはしまった絵を使う
   for (const r of remotes.values()) list.push({ y: r.y, d: () => { setEdge(settings.edge.ally); drawHunter(r.x, r.y * YS, r, r.look); rankTag(r.x, r.y * YS - 104, r.name, r.hr, String(r.look.w || 'gs').slice(0, 2)); { const q = town.qmark(r.id); if (q != null) questMark(r.x, r.y * YS - 130, q); } const b = bubbles.get(r.id); if (b && b.until > now) bubble(r.x, r.y * YS - 122, b.text); } });
   list.push({ y: T.y, d: () => { setEdge(settings.edge.me); drawHunter(T.x, T.y * YS, T, T.look); if (net) rankTag(T.x, T.y * YS - 104, T.name, town.hr(), String(T.look.w || 'gs').slice(0, 2), '#ffd98a'); { const q = net && town.qmark(net.myId); if (q != null && q !== false) questMark(T.x, T.y * YS - 130, q); } const b = net && bubbles.get(net.myId); if (b && b.until > now) bubble(T.x, T.y * YS - 122, b.text); } });
@@ -408,9 +410,14 @@ export function drawTown() {
     const y = s.y * YS, hx = s.x + (s.npc && s.board ? 80 : 0), top = s.pic ? (s.pic === 'npc_farm' ? 84 : s.pic === 'npc_smith' ? 110 : 104) : s.table ? 92 : s.chest ? 62 : s.board ? (map === HALL ? 150 : 128) : 110;
     let ty = y - top - 8; { const sx = (hx - vw.x) / vw.w, lim = vw.y + vw.h * .1; if ((sx < .24 || sx > .84) && ty < lim && lim - ty < 60) ty = lim; } // 画面の上のはしの表示(場所とお金・メニュー)の下にかくれないように下げる(2.23)
     roleTag(hx, ty, s.label); }
+  // 畑: 収穫できる物は絵と言葉、育っている物は近づくと残り時間(前はふちの中に書いていて、字がつぶれて読めなかった: 2.25)
+  if (map === FARM) for (const s of map.spots) { if (!s.plot) continue; const f = town.farm()[s.i], c = f && CROPS[f.s]; if (!c) continue; const left = c.min * 60000 - (Date.now() - f.at), y = s.y * YS;
+    if (left > 0 && near !== s) continue; const t = left > 0 ? c.yield + ' あと' + Math.ceil(left / 60000) + '分' : '収穫できる!', b = left > 0 ? 0 : 3 * Math.sin(now / 260 + s.i);
+    ctx.save(); ctx.font = '700 14px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 4.5; ctx.strokeStyle = '#2a1608'; ctx.fillStyle = left > 0 ? '#f3e6c8' : '#ffe28a'; ctx.strokeText(t, s.x, y - 52 + b); ctx.fillText(t, s.x, y - 52 + b); ctx.restore(); }
   drawGuide(vw, now);
   if (near) { const y = (near.y + 30) * YS; ctx.strokeStyle = 'rgba(255,220,140,' + (.5 + .3 * Math.sin(now / 200)) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(near.x + (near.npc && near.board ? 80 : 0), near.y * YS + 4, 40, 14, 0, 0, TAU); ctx.stroke(); }
   if (T.goto && !T.goto.spot) { ctx.strokeStyle = 'rgba(255,230,160,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(T.goto.x, T.goto.y * YS, 14, 6, 0, 0, TAU); ctx.stroke(); }
+  if (!map.indoor) drawAmbient(map.id, view(), now); // 花びら・綿毛(2.25)
   drawFXAir();
   ctx.restore();
 }

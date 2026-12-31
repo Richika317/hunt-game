@@ -3,7 +3,7 @@
 // 根元は地面に近い節(s6)。そこから頭へ向かって親子でつながる。ポーズの項目(絵は左向き):
 //   lift + で体を起こす(頭が上がる) / reach + で体を前へ伸ばす / head + でうつむく / wave 体のうねりの大きさ / ph うねりの位相
 //   tail + でしっぽを持ち上げる / sink 0〜1 で砂に潜る(地面から下は見えない) / dx + 後ろ・dy + 下
-import { ctx, ell, cl, spr } from './core.js';
+import { ctx, ell, cl, spr, soft } from './core.js';
 import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig, rigPoint } from './rig.js';
 import RIG from '../assets/worm/rig.js';
@@ -95,9 +95,9 @@ export function wormMouth(m, now) { const p = wormPose(m, now), q = rigPoint(R, 
 export function drawWorm(x, y, m, now) {
   const p = wormPose(m, now), enr = m.enr > 0, dead = m.mode === 'dead', B = m.broken || {};
   ctx.save();
-  if (p.sink < .95) { ctx.fillStyle = 'rgba(0,0,0,.3)'; ell(x, y, 170 * (1 - p.sink), 34 * (1 - p.sink)); }
-  if (p.sink > .02) { ctx.fillStyle = 'rgba(120,90,50,' + (.35 * Math.min(1, p.sink * 2)) + ')'; ell(x, y, 120, 30); for (let i = 0; i < 5; i++) { const a = now / 300 + i * 1.3; ctx.fillStyle = 'rgba(200,170,110,.5)'; ell(x + Math.cos(a) * 80, y + Math.sin(a) * 16, 14, 6); } } // 砂の渦
-  if (enr && !dead) { ctx.fillStyle = 'rgba(255,170,60,' + (.12 + .06 * Math.sin(now / 100)) + ')'; ell(x, y, 200, 40); }
+  if (p.sink < .95) { soft(x, y, 170 * (1 - p.sink), 34 * (1 - p.sink), '0,0,0', .3); }
+  if (p.sink > .02) { soft(x, y, 120, 30, '120,90,50', (.35 * Math.min(1, p.sink * 2))); for (let i = 0; i < 5; i++) { const a = now / 300 + i * 1.3; soft(x + Math.cos(a) * 80, y + Math.sin(a) * 16, 14, 6, '200,170,110', .5); } } // 砂の渦
+  if (enr && !dead) { soft(x, y, 200, 40, '255,170,60', (.12 + .06 * Math.sin(now / 100))); }
   if (p.sink > .01) { ctx.beginPath(); ctx.rect(x - 2000, y - 2000, 4000, 2000 + 6); ctx.clip(); } // 地面より下は見せない(砂に潜る)
   ctx.translate(x, y); ctx.scale((m.face > 0 ? -1 : 1) * p.flip, 1); ctx.translate(p.dx, p.dy + p.sink * 420);
   if (dead) ctx.globalAlpha = Math.max(0, 1 - Math.max(0, (m.deadT || 0) - 1.6) * .8);

@@ -27,12 +27,13 @@ async def main():
     HP=lambda g:g.evaluate(L%"return [Math.round(P.hp),P.act&&P.act.k,G.state]")
     async def down(g): await g.evaluate(L%"const D=h.debugLive();P.inv=0;P.act=null;D.hurt(9999,0,P.x+50,P.y)"); await g.wait_for_timeout(700)
     async def res(g,name,who): # 近くに見えるまで待って起こし、起きるまで待つ(最大40秒)
-      k=None; h=await HP(who); info=None
+      p0=await who.evaluate(L%"return [P.x,P.y]"); await g.evaluate(L%f"P.x={p0[0]}+30;P.y={p0[1]}+20"); await g.wait_for_timeout(400) # 岩に押されて届かなくならないよう、すぐそばに立つ
+      k=None; h=await HP(who); d=await who.evaluate(L%"return [P.x,P.y]"); a=await g.evaluate(L%"return [P.x,P.y]"); dist=round(((d[0]-a[0])**2+(d[1]-a[1])**2)**.5)
       for i in range(80):
         if k!='revive': await g.evaluate(L%"h.huntPress('interact')")
         await g.wait_for_timeout(500); k=(await HP(g))[1]; h=await HP(who)
         if h[0]>0: break
-      ok(name,h[0]>0,[i*.5,k,h])
+      ok(name,h[0]>0,[i*.5,k,h,'はなれ',dist])
     await down(C); ok('Cがダウン',(await HP(C))[0]==0,await HP(C)); await res(A,'仲間AがCを起こす',C)
     await down(A); await res(B,'リーダーBがAを起こす',A)
     await down(B); await res(C,'仲間CがリーダーBを起こす',B)

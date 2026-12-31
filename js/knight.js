@@ -3,7 +3,7 @@
 //   torso + で前かがみ、head + でうつむく、aArm/aElb(剣の腕)+ で前へ振り上げる、sword + で剣先を上へ起こす、
 //   sArm/sElb(盾の腕。絵では後ろへ下げている)+ で前へ、shield + で盾を起こす、fLeg/bLeg + で脚を前へ、cape + でマントが持ち上がる。
 //   dx + は後ろ、dy + は下(体が下がるとひざを曲げる)。glow 0〜1 で剣に黒い力がたまる。
-import { ctx, ell, cl, spr, TAU } from './core.js';
+import { ctx, ell, cl, spr, TAU, soft } from './core.js';
 import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig, rigPoint } from './rig.js';
 import RIG from '../assets/knight/rig.js';
@@ -126,8 +126,8 @@ export function knightSwordTip(m, now) {
 export function drawKnight(x, y, m, now) {
   const p = knightPose(m, now), enr = m.enr > 0, dead = m.mode === 'dead', B = m.broken || {};
   ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,.32)'; ell(x, y, 120, 28);
-  if (enr && !dead) { ctx.fillStyle = 'rgba(200,30,40,' + (.14 + .06 * Math.sin(now / 100)) + ')'; ell(x, y, 150, 34); }
+  soft(x, y, 120, 28, '0,0,0', .32);
+  if (enr && !dead) { soft(x, y, 150, 34, '200,30,40', (.14 + .06 * Math.sin(now / 100))); }
   ctx.translate(x, y); ctx.scale((m.face > 0 ? -1 : 1) * p.flip, 1); ctx.translate(p.dx, p.dy);
   if (p.rot) ctx.rotate(p.rot);
   if (dead) ctx.globalAlpha = Math.max(0, 1 - Math.max(0, (m.deadT || 0) - 1.6) * .8);

@@ -94,6 +94,7 @@ export function scatterDeco(rnd, n, x0, y0, x1, y1, ok = () => true, sets = ['me
 }
 
 // 1つ描く(y は画面の上の足元。地面の絵は足元基準)。描けたら true
+export function decoSize(o) { const im = cachedImg(imgOf(o.d)), w = o.d.w * o.s; return [w, im ? w * im.height / im.width : 0]; } // 絵の大きさ [幅, 高さ]
 export function drawDeco(o, sy = o.y * YS) {
   let im = cachedImg(imgOf(o.d)), w = o.d.w * o.s;
   if (!im && o.d.alt) { im = cachedImg('assets/' + o.d.alt + '.png'); w *= .9; }

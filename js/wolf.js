@@ -3,7 +3,7 @@
 //   pitch + で前かがみ(鼻先が下がる)/ − で後ろ足立ち、neck・head + でうつむく、jaw + で口を開く、
 //   tail + でしっぽを上げる、tw しっぽのうねり、fN/fF(手前・奥の前脚)・bN/bF(後ろ脚)+ で脚を前へ。
 //   dx + は後ろ、dy + は下(体が下がるとひざを曲げる)。fade 0〜1 で影に溶ける(影走りなど)。
-import { ctx, ell, cl, spr, TAU } from './core.js';
+import { ctx, ell, cl, spr, TAU, soft } from './core.js';
 import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig, rigPoint } from './rig.js';
 import RIG from '../assets/wolf/rig.js';
@@ -116,8 +116,8 @@ export function wolfMouth(m, now) {
 export function drawWolf(x, y, m, now) {
   const p = wolfPose(m, now), enr = m.enr > 0, dead = m.mode === 'dead', B = m.broken || {};
   ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,' + (.3 + p.fade * .25) + ')'; ell(x, y, 145 * (1 + p.fade * .3), 28);
-  if (enr && !dead) { ctx.fillStyle = 'rgba(150,60,255,' + (.14 + .06 * Math.sin(now / 100)) + ')'; ell(x, y, 150, 34); }
+  soft(x, y, 145 * (1 + p.fade * .3), 28, '0,0,0', (.3 + p.fade * .25));
+  if (enr && !dead) { soft(x, y, 150, 34, '150,60,255', (.14 + .06 * Math.sin(now / 100))); }
   ctx.translate(x, y); ctx.scale((m.face > 0 ? -1 : 1) * p.flip, 1); ctx.translate(p.dx, p.dy);
   if (p.rot) ctx.rotate(p.rot);
   let a = 1 - p.fade; if (dead) a *= Math.max(0, 1 - Math.max(0, (m.deadT || 0) - 1.6) * .8);

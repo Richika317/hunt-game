@@ -2,7 +2,7 @@
 // プレイヤー: ポーズ画像(assets/hunters/<見た目ID>/<ポーズ>.png)があればそれを使い、無ければ仮の絵で描く。
 // 敵: パーツごとに関節で動かす。部位破壊したパーツは壊れた絵に差し替える。
 import { GRIP, FIT } from './fit.js';
-import { ctx, TAU, ell, cl, gfx, spr, cachedImg, hasImg, outlined } from './core.js';
+import { ctx, TAU, ell, cl, gfx, spr, cachedImg, hasImg, outlined, soft } from './core.js';
 
 // ---------- プレイヤー: パーツ組み立て式 ----------
 // 頭(キャラ)・鎧のパーツ・武器を別々に描き、関節の角度で動かす。
@@ -517,7 +517,7 @@ export function drawHunter(x, y, h, look) {
   const G = look.g || 'g0', B = look.b || 'b0', Kw = look.k || 'k0', F = look.f || 'f0';
   const lg = lookA(G), lb = lookA(B), lk = lookA(Kw), lf = lookA(F), sh = shoulderOf(B);
   ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,.3)'; ell(x, y, 18, 7);
+  soft(x, y, 18, 7, '0,0,0', .3);
   const anM = A && (A.anim || (ACTS[k] && ACTS[k].anim));
   if ((look.w || '').startsWith('mg') && ['cast', 'castF', 'castUp', 'breath'].includes(anM)) magicCircle(x, y, k === 'mgH' ? '#7aff9a' : k === 'mgT' || k === 'mgB' ? '#ffe46a' : k === 'mgI' ? '#8ad8ff' : '#c89aff', A.t); // 魔法を使っている間は足元に魔法陣
   outlined(() => hunterBody(x, y, h, look, A, k, p, ap, wl, G, B, Kw, F, lg, lb, lk, lf, sh, anM), x - 230, y - 260, x + 230, y + 40, 1.3, h.inv > 0 && !(h.hp <= 0) ? .3 + .08 * Math.sin(performance.now() / 60) : 0); // 細い白いふち(持ち主の希望)。無敵のあいだは少し白く
@@ -902,8 +902,8 @@ export function drawGolem(x, y, m, now) {
   const p = golemPose(m, now), enr = m.enr > 0, dead = m.mode === 'dead';
   const glow = dead ? 0 : enr ? .6 + .3 * Math.sin(now / 120) : .3;
   ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,.3)'; ell(x, y, 80, 20);
-  if (enr && !dead) { ctx.fillStyle = 'rgba(255,60,20,' + (.12 + .06 * Math.sin(now / 100)) + ')'; ell(x, y, 110, 30); }
+  soft(x, y, 80, 20, '0,0,0', .3);
+  if (enr && !dead) { soft(x, y, 110, 30, '255,60,20', (.12 + .06 * Math.sin(now / 100))); }
   ctx.translate(x, y);
   ctx.scale((m.face > 0 ? -1 : 1) * p.flipX, 1);
   ctx.translate(p.dx, p.dy); ctx.rotate(p.rot);

@@ -2,7 +2,7 @@
 // tools/cuts/bear.json で切った16部品(胴・頭・あご・しっぽ・脚は4本×もも/すね/足)を js/rig.js で描く。
 // ポーズの項目(絵は左向き): rise 後ろ足で立ち上がる角度(後ろ足を中心に体ごと起こす) / pitch 前かがみ / head・jaw / tail
 //   fN・fF・bN・bF 脚の振り(+ 前へ) / paw 前脚を頭の上へ振り上げる量 / dx + 後ろ・dy + 下 / low 腹ばい(0〜1)
-import { ctx, ell, cl, spr } from './core.js';
+import { ctx, ell, cl, spr, soft } from './core.js';
 import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig } from './rig.js';
 import RIG from '../assets/bear/rig.js';
@@ -98,8 +98,8 @@ function angles(p) {
 export function drawBear(x, y, m, now) {
   const p = bearPose(m, now), enr = m.enr > 0, dead = m.mode === 'dead', B = m.broken || {};
   ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,.32)'; ell(x, y, 190, 40);
-  if (enr && !dead) { ctx.fillStyle = 'rgba(120,200,255,' + (.16 + .06 * Math.sin(now / 100)) + ')'; ell(x, y, 220, 48); }
+  soft(x, y, 190, 40, '0,0,0', .32);
+  if (enr && !dead) { soft(x, y, 220, 48, '120,200,255', (.16 + .06 * Math.sin(now / 100))); }
   ctx.translate(x, y); ctx.scale((m.face > 0 ? -1 : 1) * (p.flip || 1), 1); ctx.translate(p.dx, p.dy - Math.max(0, p.rise) * 75); if (p.rot) { ctx.translate(0, -90); ctx.rotate(p.rot); ctx.translate(0, 90); } // 転がる
   const hx = HIND * SC; ctx.translate(hx, 0); ctx.rotate(p.rise + (p.roll || 0)); ctx.translate(-hx, 0); // 後ろ足を中心に起こす
   if (dead) ctx.globalAlpha = Math.max(0, 1 - Math.max(0, (m.deadT || 0) - 1.6) * .8);

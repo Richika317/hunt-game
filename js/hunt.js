@@ -2,7 +2,7 @@
 // マルチでは部屋主(ホスト)がモンスターを計算し、他の人にはその状態を送る。
 // 自分のハンターの当たり判定は各自のブラウザで行う。
 import { $, ctx, TAU, YS, V, cl, ad, ell, fmt, seeded, inp, running, K, say as sayCore, clearLog, FX, resetFX, burst, num as numCore, stepFX,
-  drawFXGround, drawFXAir, drawFXLines, setEdge, follow, beginWorld, view, nameTag, bubble, gfx, spr, fxs, fxImg, FXA, fxAlpha, tagFX, cachedImg, cam, outlined, warpFx, useCtx, setTint, setVar, ST_COL } from './core.js';
+  drawFXGround, drawFXAir, drawFXLines, setEdge, follow, beginWorld, view, nameTag, bubble, gfx, spr, fxs, fxImg, FXA, fxAlpha, tagFX, cachedImg, cam, outlined, warpFx, useCtx, setTint, setVar, ST_COL, soft } from './core.js';
 import { drawSkel, skelHitParts, SKEL_PARTS, skelStaffTip } from './skel.js';
 import { drawSpider, spiderHitParts, SPIDER_PARTS, spiderMouth } from './spider.js';
 import { drawDknight, dknightHitParts, DKNIGHT_PARTS } from './dknight.js';
@@ -37,7 +37,8 @@ import { gear, MAT, atkOf, totalDef, lookOf, gearOf, itemInfo } from './data.js'
 import { ACTS, MOVES, isHold, typeOf } from './weapons.js';
 import { skillsOf, UNKNOWN } from './gems.js';
 import { MONSTERS, DMG_OF, STATUS_THR, rollRewards, rollOne } from './monsters.js';
-import { scatterDeco, drawDeco, DECO_SETS } from './deco.js';
+import { scatterDeco, drawDeco, DECO_SETS, decoSize } from './deco.js';
+import { drawAmbient } from './ambient.js';
 // 属性と状態異常の、1回あたりの効き方(手数の多い武器は1回が小さい)
 const EMOT = { gs: 1.6, ax: 1.4, kt: 1, sp: 1, rp: .8, db: .55, bw: .8, mg: 1.2 };
 
@@ -2908,7 +2909,7 @@ for (const n of ['hold1', 'fall1', 'fall2', 'small', 'crag1', 'crag2', 'crag3', 
 function rockAt(n, x, y, w, rot, a) { const im = rockImg(n); if (!im) return false; const h = w * im.height / im.width; ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); if (a != null) ctx.globalAlpha *= a; ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore(); return true; }
 function drawRock(o) {
   const y = o.y * YS, n = ['crag1', 'crag2', 'crag3'][o.c || 0], im = rockImg(n);
-  if (im) { const w = o.r * (o.c === 2 ? 3 : 2.6), hh = w * im.height / im.width; ctx.fillStyle = 'rgba(0,0,0,.22)'; ell(o.x + 6, y + 4, o.r * 1.1, o.r * .45); ctx.drawImage(im, o.x - w / 2, y + o.r * .35 - hh, w, hh); return; }
+  if (im) { const w = o.r * (o.c === 2 ? 3 : 2.6), hh = w * im.height / im.width; soft(o.x + 6, y + 4, o.r * 1.1, o.r * .45, '0,0,0', .22); ctx.drawImage(im, o.x - w / 2, y + o.r * .35 - hh, w, hh); return; }
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(o.x + 6, y + 4, o.r * 1.05, o.r * .45);
   const cy = y - o.r * .55, g = ctx.createLinearGradient(0, cy - o.r, 0, cy + o.r);
   g.addColorStop(0, '#b4ab9a'); g.addColorStop(1, '#5f584c');
@@ -3078,6 +3079,20 @@ function drawTelegraph(now) {
   // 「!」マーク(予備動作が始まったとき)
   if (A.k !== 'jab' && A.k !== 'roar' && A.t < .5) { const y = M.y * YS - 230 - (M.air ? 999 : 0); ctx.font = '400 34px "Dela Gothic One",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = '#5a0a04'; ctx.fillStyle = ULT_NAME[A.k] ? '#ffd35a' : '#ff4a2a'; ctx.strokeText('!', M.x, y); ctx.fillText('!', M.x, y); }
 }
+// 手前にある背の高い物(木・柱・岩など)に、ハンターやモンスターが隠れるときは、その物を透けさせる(2.25)
+// o: 物(透け具合 o.fa を覚えておく) / sy: 並べる順 / 四角は画面の座標で x 中心・下 y・幅 w・高さ h
+let thruT = 0, thruDt = 0, bodies = [];
+function thruSet(now) { thruDt = Math.min(.1, (now - thruT) / 1000); thruT = now; bodies = [];
+  if (P.zone === 'camp') return;
+  bodies.push([P.y, P.x - 20, P.y * YS - 100 - (P.z || 0), 40, 100]);
+  for (const r of remotes.values()) if (!r.zn) bodies.push([r.y, r.x - 20, r.y * YS - 100, 40, 100]);
+  if (M.mode !== 'dead' && !M.air) { const r = M.r || 80; bodies.push([M.y, M.x - r, M.y * YS - r * 1.9 - (M.jz || 0), r * 2, r * 1.9]); } }
+function thru(o, sy, x, y, w, h, fn) {
+  let to = 1; if (h > 62) for (const [by, bx, bt, bw, bh] of bodies) { if (sy <= by) continue;
+    const ox = Math.min(x + w * .42, bx + bw) - Math.max(x - w * .42, bx), oy = Math.min(y, bt + bh) - Math.max(y - h * .95, bt); if (ox > 0 && oy > 0 && ox * oy > .16 * Math.min(bw * bh, w * h * .8)) { to = .38; break; } }
+  o.fa = o.fa == null ? to : o.fa + (to - o.fa) * Math.min(1, thruDt * 9);
+  if (o.fa > .985) { fn(); return; } ctx.save(); ctx.globalAlpha *= o.fa; fn(); ctx.restore();
+}
 export function drawHunt() {
   const now = performance.now(); const fa = settings.fxa || {}; FXA.me = DEMO.on ? 1 : (fa.me ?? 100) / 100; FXA.ally = DEMO.on ? 1 : (fa.ally ?? 100) / 100; // エフェクトの濃さ(設定)
   beginWorld('#1f2b16');
@@ -3097,12 +3112,12 @@ export function drawHunt() {
     ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -8); ctx.lineTo(-2, 0); ctx.lineTo(-6, 8); ctx.closePath(); ctx.fill(); ctx.restore();
   }
   // 奥から手前へ並べて描く
-  const list = [];
+  const list = []; thruSet(now);
   if (camp) { campProps(list, now); for (const o of campDeco) list.push({ y: o.d.flat ? -1e5 : o.y - 30, d: () => drawDeco(o) }); }
   else {
-  for (const o of fieldDeco) if (!o.gone && o.x > vw.x - 80 && o.x < vw.x + vw.w + 80) list.push({ y: o.d.flat ? -1e5 : o.y - 30, d: () => drawDeco(o) }); // 花や草は足元より奥に描く(人が上に重なる)
-  for (const o of rocks) list.push({ y: o.y, d: () => drawRock(o) });
-  for (const t of trees) if (t.x > vw.x - 120 && t.x < vw.x + vw.w + 120) list.push({ y: t.y, d: () => t.fence ? drawFence(t) : STG.border === 'gen' ? drawGenBorder(t) : STG.border === 'crag' ? drawCrag(t) : STG.border === 'pine' ? drawPine(t) : STG.border === 'wolfwood' ? drawWolfTree(t) : STG.border === 'ruin' ? drawRuin(t) : drawTree(t) }); // 火山は黒い岩山
+  for (const o of fieldDeco) if (!o.gone && o.x > vw.x - 80 && o.x < vw.x + vw.w + 80) list.push({ y: o.d.flat ? -1e5 : o.y - 30, d: () => { if (o.d.flat) { drawDeco(o); return; } const [w, h] = decoSize(o); thru(o, o.y - 30, o.x, o.y * YS + 4, w, h, () => drawDeco(o)); } }); // 花や草は足元より奥に描く(人が上に重なる)
+  for (const o of rocks) list.push({ y: o.y, d: () => thru(o, o.y, o.x, o.y * YS + o.r * .35, o.r * 2.6, o.r * 2.4, () => drawRock(o)) });
+  for (const t of trees) if (t.x > vw.x - 120 && t.x < vw.x + vw.w + 120) list.push({ y: t.y, d: () => thru(t, t.y, t.x, t.y * YS + 8, t.r * 2.6, t.r * (t.y > H - 160 ? 2 : 3.6), () => t.fence ? drawFence(t) : STG.border === 'gen' ? drawGenBorder(t) : STG.border === 'crag' ? drawCrag(t) : STG.border === 'pine' ? drawPine(t) : STG.border === 'wolfwood' ? drawWolfTree(t) : STG.border === 'ruin' ? drawRuin(t) : drawTree(t)) }); // 火山は黒い岩山
   for (const d of G.drops) if (!d.got) list.push({ y: d.y, d: () => { const b = Math.sin(now / 250) * 3, y = d.y * YS;
     { const ic = cachedImg('assets/items/' + itemInfo(d.item).key + '.png'); if (ic) { // 壊した部位の素材の絵が光りながら落ちている
       ctx.fillStyle = 'rgba(255,220,90,' + (.25 + .2 * Math.sin(now / 200)) + ')'; ell(d.x, y, 30, 12); const w = 46, hh = w * ic.height / ic.width; ctx.drawImage(ic, d.x - w / 2, y - 14 - hh / 2 + b - 10, w, hh); return; } } ctx.fillStyle = '#8d8473'; ctx.strokeStyle = '#2f2a22'; ctx.lineWidth = 2; ell(d.x, y - 10 + b, 18, 11); ctx.stroke(); ctx.fillStyle = 'rgba(255,220,90,' + (.5 + .5 * Math.sin(now / 160)) + ')'; ell(d.x + 10, y - 24 + b, 3, 3); } });
@@ -3117,7 +3132,7 @@ export function drawHunt() {
   if (M.atk && M.mode === 'atk' && SK[M.atk.k] && SK[M.atk.k].draw) { const A = M.atk; list.push({ y: M.y + 2, d: () => SK[A.k].draw(A, now) }); }
   if (MON.id === 'golem' && M.atk && M.mode === 'atk') { const A = M.atk, w = M.enr > 0 ? .72 : 1;
     if (A.k === 'grocket') { const u = rocketU(A.t, w); if (u > 0) { const r = 60 + G_ROCKET.L * u, x = M.x + Math.cos(M.a) * r, y = M.y + Math.sin(M.a) * r; // 飛んでいく前腕(回さない。向きは飛ぶ方向で固定)
-      list.push({ y, d: () => { ctx.fillStyle = 'rgba(0,0,0,.22)'; ell(x, y * YS, 40, 12); setEdge(settings.edge.foe); drawGolemFist(x, y * YS - 95, Math.atan2(Math.sin(M.a) * YS, Math.cos(M.a)), A.t); } }); } }
+      list.push({ y, d: () => { soft(x, y * YS, 40, 12, '0,0,0', .22); setEdge(settings.edge.foe); drawGolemFist(x, y * YS - 95, Math.atan2(Math.sin(M.a) * YS, Math.cos(M.a)), A.t); } }); } }
     const beams = A.k === 'gbeam' && A.t >= 1.1 * w && A.t < 1.1 * w + 1.1 ? [beamA(A.t, w)] : A.k === 'gprism' && A.t >= 1.8 && A.t < 5.0 ? [0, 1, 2, 3].map(i => prismA(A.t, i)) : null;
     if (beams) list.push({ y: M.y + 1, d: () => { for (const a of beams) { const L = A.k === 'gprism' ? 900 : 820, ex = M.x + Math.cos(a) * L, ey = (M.y + Math.sin(a) * L) * YS, ox = M.x, oy = M.y * YS - 130, an = Math.atan2(ey - oy, ex - ox), Ls = Math.hypot(ex - ox, ey - oy), fl = .85 + .15 * Math.sin(now / 30); // 結晶の光線: 背中の結晶から斜めに地面へ(杖の雷光の絵を紫にして使う)
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(210,140,255,.22)'; ctx.lineWidth = 34 * AR * YS; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(M.x + Math.cos(a) * 60, (M.y + Math.sin(a) * 60) * YS); ctx.lineTo(ex, ey); ctx.stroke(); ctx.restore(); // 地面の焼け跡(当たる所)
@@ -3136,7 +3151,7 @@ export function drawHunt() {
   if (M.air && M.atk && (M.atk.k === 'meteor' || M.atk.k === 'dsky')) { // 跳び上がっている間は、上へ消えていく/落ちてくる
     const t = M.atk.t, z = t < .8 ? (t / .8) * 700 : t < 4.6 ? 9999 : Math.max(0, (4.8 - t) / .2 * 700), x = t >= 4.6 && M.atk.lx != null ? M.atk.lx : M.x, y = t >= 4.6 && M.atk.ly != null ? M.atk.ly : M.y;
     if (z < 2000) list.push({ y, d: () => { setEdge(settings.edge.foe); ctx.save(); ctx.translate(0, -z); MD().draw(x, y * YS, M, now); ctx.restore(); } });
-  } else list.push({ y: M.y, d: () => { setEdge(settings.edge.foe); if (M.jz) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ell(M.x, M.y * YS, 110, 26); } if (dusting()) { drawDust(now); return; } setTint(monTint()); setVar(G.quest && G.quest.tint); MD().draw(M.x, M.y * YS - (M.jz || 0), M, M.mode === 'frz' ? (M.fzNow || (M.fzNow = now)) : (M.fzNow = 0, now)); /* 凍っている間は動きを止める */ setVar(null); setTint(null); monStatusFx(now); } }); // jz: 飛びかかりの高さ。状態異常は体に色を重ねる
+  } else list.push({ y: M.y, d: () => { setEdge(settings.edge.foe); if (M.jz) { soft(M.x, M.y * YS, 110, 26, '0,0,0', .25); } if (dusting()) { drawDust(now); return; } setTint(monTint()); setVar(G.quest && G.quest.tint); MD().draw(M.x, M.y * YS - (M.jz || 0), M, M.mode === 'frz' ? (M.fzNow || (M.fzNow = now)) : (M.fzNow = 0, now)); /* 凍っている間は動きを止める */ setVar(null); setTint(null); monStatusFx(now); } }); // jz: 飛びかかりの高さ。状態異常は体に色を重ねる
   for (const b of G.bolts) list.push({ y: b.y + 1, d: () => { // 雷・流星
     const y = b.y * YS, a = 1 - b.t / .35;
     if (spr('bolt', b.x, y + 20, 230 * (b.s || 1), { h: 460 * (b.s || 1), ay: 1, a, add: 1, tint: b.tint })) return; ctx.strokeStyle = b.c || '#fff6a0'; ctx.globalAlpha = a; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(b.x + 30, y - 420);
@@ -3144,12 +3159,13 @@ export function drawHunt() {
   }
   for (const r of remotes.values()) if ((r.zn || 0) === (camp ? 1 : 0)) list.push({ y: r.y, d: () => { setEdge(settings.edge.ally); drawHunter(r.x, r.y * YS, { ...r, alpha: r.hp <= 0 ? .5 : 1 }, r.look); nameTag(r.x, r.y * YS - 104, r.name); drawBubble(r.id, r.x, r.y * YS - 122); } });
   if (P.pz > 0 && P.hp > 0) list.push({ y: P.y + .1, d: () => { const t = (performance.now() / 900) % 1; spr('st_poison', P.x, P.y * YS - 120 - (P.z || 0) - t * 30, 30, { a: 1 - t * t }); } }); // 毒を受けている印
-  list.push({ y: P.y, d: () => { setEdge(settings.edge.me); if (P.z > 0) { ctx.fillStyle = 'rgba(0,0,0,.3)'; ell(P.x, P.y * YS, 18 * Math.max(.3, 1 - P.z / 900), 7 * Math.max(.3, 1 - P.z / 900)); } { const hh = { ...P, alpha: P.inv > 0 && P.act?.k !== 'dead' && Math.floor(P.inv * 16) % 2 ? .6 : 1, tip: null }; const st = P.act && P.act.k === 'ears' && P.act.st; if (st) setTint(ST_COL[st], .5); drawHunter(P.x, P.y * YS - (P.z || 0), hh, P.look); setTint(null); P.tip = hh.tip; if (st === 'frz') spr('ice', P.x, P.y * YS - 50, 70, { a: .55, add: 1 }); if (st === 'para' && Math.random() < .5) spr('st_para', P.x + (Math.random() - .5) * 50, P.y * YS - 40 - Math.random() * 60, 46, { a: .9, add: 1 }); }{ const A = P.act; if (A && ['gsC', 'axC', 'bwC', 'spC', 'mgT'].includes(A.k)) { const mx = { gsC: 1.65, axC: 2.5, bwC: 1.35, spC: 1.5, mgT: 1.1 }[A.k], q = Math.min(1, A.t / mx); spr('charge', P.x, P.y * YS - 45, 25 + 95 * q * q, { a: .5 + .45 * q, add: 1, tint: CH_TINT(A.k, A.lv || 0) }); // 溜めは全部: 回さず、小さい光がどんどん大きくなる。段階で色が変わる
+  list.push({ y: P.y, d: () => { setEdge(settings.edge.me); if (P.z > 0) { soft(P.x, P.y * YS, 18 * Math.max(.3, 1 - P.z / 900), 7 * Math.max(.3, 1 - P.z / 900), '0,0,0', .3); } { const hh = { ...P, alpha: P.inv > 0 && P.act?.k !== 'dead' && Math.floor(P.inv * 16) % 2 ? .6 : 1, tip: null }; const st = P.act && P.act.k === 'ears' && P.act.st; if (st) setTint(ST_COL[st], .5); drawHunter(P.x, P.y * YS - (P.z || 0), hh, P.look); setTint(null); P.tip = hh.tip; if (st === 'frz') spr('ice', P.x, P.y * YS - 50, 70, { a: .55, add: 1 }); if (st === 'para' && Math.random() < .5) spr('st_para', P.x + (Math.random() - .5) * 50, P.y * YS - 40 - Math.random() * 60, 46, { a: .9, add: 1 }); }{ const A = P.act; if (A && ['gsC', 'axC', 'bwC', 'spC', 'mgT'].includes(A.k)) { const mx = { gsC: 1.65, axC: 2.5, bwC: 1.35, spC: 1.5, mgT: 1.1 }[A.k], q = Math.min(1, A.t / mx); spr('charge', P.x, P.y * YS - 45, 25 + 95 * q * q, { a: .5 + .45 * q, add: 1, tint: CH_TINT(A.k, A.lv || 0) }); // 溜めは全部: 回さず、小さい光がどんどん大きくなる。段階で色が変わる
       } } // 溜めの光(だんだん大きく)
  if (P.act && P.act.k === 'tired') spr('st_tired', P.x + (P.face > 0 ? 18 : -18), P.y * YS - 108 + Math.sin(performance.now() / 200) * 3, 46, { flip: P.face < 0 }); if (net) { nameTag(P.x, P.y * YS - 104, P.name, '#ffd98a'); drawBubble(net.myId, P.x, P.y * YS - 122); } reviveMarks(); teleMark(); } });
   list.sort((a, b) => a.y - b.y); for (const o of list) o.d();
   if (G.toss && G.toss.t >= 0 && G.toss.t < G.toss.land) { const s = G.toss, p = s.t / s.land, x = s.sx + (s.tx - s.sx) * p, y = (s.sy + (s.ty - s.sy) * p) * YS - Math.sin(p * Math.PI) * 120 - 30, im = cachedImg('assets/town/barrel.png'); // 投げてきた小さな樽(操作方法の映像)
     if (im) { ctx.save(); ctx.translate(x, y); ctx.drawImage(im, -20, -24, 40, 40 * im.height / im.width); ctx.restore(); } }
+  if (!DEMO.on) drawAmbient(camp ? 'field' : STG.k, vw, now); // 雪・火の粉・木の葉など(2.25)
   drawFXLines(); drawFXAir(); drawUlt('air'); drawJustWorld();
   ctx.restore();
   drawUltScreen(); drawJustScreen();
@@ -3166,9 +3182,10 @@ export function drawHunt() {
   ctx.fillStyle = '#c8501a'; for (const l of lavas) ctx.fillRect(mx + (l.x - l.rx) * s, my + (l.y - l.ry) * s, l.rx * 2 * s, l.ry * 2 * s);
   ctx.fillStyle = '#9a9182'; for (const o of rocks) ctx.fillRect(mx + o.x * s - 2, my + o.y * s - 2, 4, 4);
   ctx.fillStyle = '#c9a76a'; ctx.fillRect(mx + FIELD_IN.x * s - 3, my + FIELD_IN.y * s - 3, 6, 6); // キャンプへの道
-  if (M.seen || !auth()) { ctx.fillStyle = M.enr > 0 ? '#ff4a2a' : '#ff9a2a'; ctx.beginPath(); ctx.arc(mx + M.x * s, my + M.y * s, 4, 0, TAU); ctx.fill(); }
-  ctx.fillStyle = '#9ad0ff'; for (const r of remotes.values()) { ctx.beginPath(); ctx.arc(mx + r.x * s, my + r.y * s, 2.5, 0, TAU); ctx.fill(); }
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(mx + P.x * s, my + P.y * s, 3, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(20,12,6,.85)'; ctx.lineWidth = 1.6; // 点は少し大きく、黒いふちつきで(明るい土地でも見えるように: 2.25)
+  if (M.seen || !auth()) { ctx.fillStyle = M.enr > 0 ? '#ff4a2a' : '#ff9a2a'; ctx.beginPath(); ctx.arc(mx + M.x * s, my + M.y * s, 5, 0, TAU); ctx.fill(); ctx.stroke(); }
+  ctx.fillStyle = '#9ad0ff'; for (const r of remotes.values()) { ctx.beginPath(); ctx.arc(mx + r.x * s, my + r.y * s, 3.4, 0, TAU); ctx.fill(); ctx.stroke(); }
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(mx + P.x * s, my + P.y * s, 3.8, 0, TAU); ctx.fill(); ctx.stroke();
   ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 2; ctx.strokeRect(mx - 1, my - 1, mw + 2, mh + 2); ctx.strokeStyle = 'rgba(255,240,210,.22)'; ctx.lineWidth = 1; ctx.strokeRect(mx - .5, my - .5, mw + 1, mh + 1); // ミニマップの縁(控えめに。持ち主の希望)
   ctx.restore();
 }
@@ -3234,7 +3251,7 @@ const CRAGS = ['v_crag1', 'v_crag2', 'v_wall'];
 function drawCrag(t) {
   const y = t.y * YS, r = t.r, n = CRAGS[Math.floor(Math.abs(t.x * 7 + t.y * 13)) % 3], im = cachedImg('assets/town/' + n + '.png');
   if (im) { const w = r * (n === 'v_wall' ? 3.6 : 2.4), h = w * im.height / im.width; ctx.save(); ctx.translate(t.x, y + 8); if ((t.x + t.y) % 2 < 1) ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); return; }
-  ctx.fillStyle = 'rgba(0,0,0,.3)'; ell(t.x + 6, y + 2, r, r * .3);
+  soft(t.x + 6, y + 2, r, r * .3, '0,0,0', .3);
   ctx.fillStyle = '#1e1714'; ctx.beginPath(); ctx.moveTo(t.x - r, y); ctx.lineTo(t.x - r * .35, y - r * 1.9); ctx.lineTo(t.x + r * .1, y - r * 1.3); ctx.lineTo(t.x + r * .45, y - r * 2.2); ctx.lineTo(t.x + r, y); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#3a2c26'; ctx.beginPath(); ctx.moveTo(t.x - r * .35, y - r * 1.9); ctx.lineTo(t.x - r * .1, y); ctx.lineTo(t.x - r * .6, y); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = 'rgba(255,110,30,.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(t.x + r * .45, y - r * 1.6); ctx.lineTo(t.x + r * .3, y - r * .9); ctx.lineTo(t.x + r * .5, y - r * .3); ctx.stroke();
@@ -3360,7 +3377,7 @@ export const debugDrop = item => { if (G && P) G.drops.push({ x: P.x + 10, y: P.
 // 的は動かない樽。ジャスト系の技は、樽が小さな樽を投げてきて、本物の当たり判定で受ける。
 // 狩りの途中(一時停止中)に開いても狩りの状態を壊さないよう、毎フレーム状態を入れ替えてから動かす。
 const BARREL_PARTS = { body: { label: '樽', mult: 1, pr: 1 } };
-MDEF.barrel = { draw: (x, y, m) => { const im = cachedImg('assets/town/barrel.png'), sh = m.hitT > 0 ? (Math.random() - .5) * 8 : 0; ctx.fillStyle = 'rgba(0,0,0,.3)'; ell(x, y, 40, 12);
+MDEF.barrel = { draw: (x, y, m) => { const im = cachedImg('assets/town/barrel.png'), sh = m.hitT > 0 ? (Math.random() - .5) * 8 : 0; soft(x, y, 40, 12, '0,0,0', .3);
     if (im) { const w = 92, h = w * im.height / im.width; ctx.drawImage(im, x - w / 2 + sh, y - h + 6, w, h); } else { ctx.fillStyle = '#8a5a30'; ctx.fillRect(x - 36 + sh, y - 96, 72, 96); } },
   hit: m => [{ x: m.x, y: m.y, r: 46, k: 'body' }], parts: BARREL_PARTS, name: '樽', r: 40, tailR: [0, 0], ult: {} };
 const DEMO = { on: false, st: null, sv: null };

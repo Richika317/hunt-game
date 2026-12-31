@@ -3,7 +3,7 @@
 // ポーズの項目(絵は左向き。+ は前へ・上へ):
 //   torso 前かがみ / head うつむく / nArm・nElb 杖の腕(手前) / staff 杖を前へ倒す / aArm・aElb 剣の腕(奥) / sword 剣先を前へ起こす
 //   fLeg・bLeg 脚を前へ / cape マントが持ち上がる / dx + 後ろ・dy + 下 / glow 0〜1 杖と目に紫の力がたまる / spin 回転(1 で一回り)
-import { ctx, ell, cl, spr } from './core.js';
+import { ctx, ell, cl, spr, soft } from './core.js';
 import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig, rigPoint } from './rig.js';
 import RIG from '../assets/skel/rig.js';
@@ -117,8 +117,8 @@ export function drawSkel(x, y, m, now) {
   const p = skelPose(m, now), enr = m.enr > 0, dead = m.mode === 'dead', B = m.broken || {};
   const sp = Math.cos(p.spin * Math.PI), sx = (sp < 0 ? -1 : 1) * Math.max(.5, Math.abs(sp)); // 回転: 横向きの瞬間も細くしすぎない
   ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,.3)'; ell(x, y, 95, 24);
-  if (enr && !dead) { ctx.fillStyle = 'rgba(160,60,255,' + (.14 + .06 * Math.sin(now / 100)) + ')'; ell(x, y, 125, 30); }
+  soft(x, y, 95, 24, '0,0,0', .3);
+  if (enr && !dead) { soft(x, y, 125, 30, '160,60,255', (.14 + .06 * Math.sin(now / 100))); }
   ctx.translate(x, y); ctx.scale((m.face > 0 ? -1 : 1) * p.flip * sx, 1); ctx.translate(p.dx, p.dy);
   if (p.rot) ctx.rotate(p.rot);
   if (dead) ctx.globalAlpha = Math.max(0, 1 - Math.max(0, (m.deadT || 0) - 1.6) * .8);

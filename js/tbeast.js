@@ -2,7 +2,7 @@
 // tools/cuts/tbeast.json で切った18部品(胴・たてがみ・頭・あご・しっぽ2節・脚は4本×もも/すね/足)を js/rig.js で描く。
 // ポーズの項目(絵は左向き): pitch 前かがみ(− で後ろ足立ち) / mane たてがみ(首)を起こす / head・jaw / tail・tw しっぽ
 //   fN・fF・bN・bF 脚の振り(+ 前へ) / dy + 下(体を沈める) / dx + 後ろ / spin 体ごと回る(0〜1) / volt 体の雷(0〜1) / fade 雷になって消える(0〜1)
-import { ctx, ell, cl, spr } from './core.js';
+import { ctx, ell, cl, spr, soft } from './core.js';
 import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig } from './rig.js';
 import RIG from '../assets/tbeast/rig.js';
@@ -99,8 +99,8 @@ function angles(p) {
 export function drawTbeast(x, y, m, now) {
   const p = tbeastPose(m, now), enr = m.enr > 0, dead = m.mode === 'dead', B = m.broken || {};
   ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,' + (.32 * (1 - p.fade * .6)) + ')'; ell(x, y, 160, 34);
-  if (enr && !dead) { ctx.fillStyle = 'rgba(200,120,255,' + (.16 + .06 * Math.sin(now / 90)) + ')'; ell(x, y, 190, 40); }
+  soft(x, y, 160, 34, '0,0,0', (.32 * (1 - p.fade * .6)));
+  if (enr && !dead) { soft(x, y, 190, 40, '200,120,255', (.16 + .06 * Math.sin(now / 90))); }
   const sp = p.spin * Math.PI * 2;
   ctx.translate(x, y); ctx.scale((m.face > 0 ? -1 : 1) * (Math.abs(Math.cos(sp)) < .2 ? .2 : Math.cos(sp)), 1); ctx.translate(p.dx, p.dy); // 回る: 横の幅を縮めて一回転に見せる
   if (p.rot) ctx.rotate(p.rot);

@@ -2,7 +2,7 @@
 // tools/cuts/eagle.json で切った12部品(胴・頭・翼は手前と奥で内と外・尾羽2節・脚は2本×すねと足)を js/rig.js で描く。
 // ポーズの項目(絵は左向き): wing 翼の打ち下ろし(+ 下へ、− 上へ) / tip 翼の先 / far 奥の翼のずれ / pitch 前かがみ(+ 頭が下)
 //   head・tail / lA・lB 脚の振り(+ 前へ) / tuck 脚をたたむ(0〜1) / claw 爪を前へ突き出す(0〜1) / dx + 後ろ・dy + 下 / flap 自動の羽ばたきの強さ
-import { ctx, ell, cl, spr } from './core.js';
+import { ctx, ell, cl, spr, soft } from './core.js';
 import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig } from './rig.js';
 import RIG from '../assets/eagle/rig.js';
@@ -96,8 +96,8 @@ function angles(p) {
 export function drawEagle(x, y, m, now) {
   const p = eaglePose(m, now), enr = m.enr > 0, dead = m.mode === 'dead', B = m.broken || {}, z = m.jz || 0;
   ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,' + (.3 * Math.max(.3, 1 - z / 600)) + ')'; ell(x, y + z, 160 * Math.max(.5, 1 - z / 900), 34 * Math.max(.5, 1 - z / 900));
-  if (enr && !dead) { ctx.fillStyle = 'rgba(255,230,90,' + (.15 + .06 * Math.sin(now / 100)) + ')'; ell(x, y + z, 190, 40); }
+  soft(x, y + z, 160 * Math.max(.5, 1 - z / 900), 34 * Math.max(.5, 1 - z / 900), '0,0,0', (.3 * Math.max(.3, 1 - z / 600)));
+  if (enr && !dead) { soft(x, y + z, 190, 40, '255,230,90', (.15 + .06 * Math.sin(now / 100))); }
   ctx.translate(x, y); ctx.scale(m.face > 0 ? -1 : 1, 1); ctx.translate(p.dx, p.dy);
   if (p.rot) ctx.rotate(p.rot);
   if (dead) ctx.globalAlpha = Math.max(0, 1 - Math.max(0, (m.deadT || 0) - 1.6) * .8);

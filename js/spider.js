@@ -2,7 +2,7 @@
 // tools/cuts/spider.json で切った部品(胴・腹・頭・牙・脚8本×2〜3節。脚は「いちばん近い骨の線」で切り分け)を js/rig.js で描く。
 // ポーズの項目(絵は左向き): pitch + で前のめり(− で前を持ち上げる) / abd + で腹を持ち上げる / head + でうつむく / fang 0〜1 牙を開く
 //   front + で前の4本の脚を振り上げる / reach + で前脚を前へ伸ばす / crouch 0〜1 で8本の脚を曲げて低く / gait 歩きの位相(秒) / dx + 後ろ・dy + 下
-import { ctx, ell, cl, spr, TAU } from './core.js';
+import { ctx, ell, cl, spr, TAU, soft } from './core.js';
 import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig, rigPoint } from './rig.js';
 import RIG from '../assets/spider/rig.js';
@@ -107,8 +107,8 @@ export function spiderMouth(m, now) { const p = spiderPose(m, now), q = rigPoint
 export function drawSpider(x, y, m, now) {
   const p = spiderPose(m, now), enr = m.enr > 0, dead = m.mode === 'dead', B = m.broken || {};
   ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,.32)'; ell(x, y, 170, 34);
-  if (enr && !dead) { ctx.fillStyle = 'rgba(160,240,60,' + (.12 + .06 * Math.sin(now / 100)) + ')'; ell(x, y, 200, 40); }
+  soft(x, y, 170, 34, '0,0,0', .32);
+  if (enr && !dead) { soft(x, y, 200, 40, '160,240,60', (.12 + .06 * Math.sin(now / 100))); }
   ctx.translate(x, y); ctx.scale((m.face > 0 ? -1 : 1) * p.flip, 1); ctx.translate(p.dx, p.dy);
   if (p.rot) { ctx.translate(0, -60); ctx.rotate(p.rot); ctx.translate(0, 60); }
   if (dead) ctx.globalAlpha = Math.max(0, 1 - Math.max(0, (m.deadT || 0) - 1.6) * .8);

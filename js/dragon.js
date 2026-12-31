@@ -3,7 +3,7 @@
 //   torso + で前かがみ(頭が下がる)、neck + で首を前・下へ振る(3節と頭に分けて曲げる)、wingN/wingF + で翼を上へ広げる、
 //   tail + でしっぽを上げる(4節。先ほど遅れて揺れる)、flN/flF/hlN/hlF(前脚・後脚、N=手前 F=奥)+ で脚を前へ、
 //   rear + で後脚を軸に前を持ち上げる(立ち上がる)、jaw + で口を開ける。dx + は後ろ、dy + は下。
-import { ctx, ell, cl, spr, TAU } from './core.js';
+import { ctx, ell, cl, spr, TAU, soft } from './core.js';
 import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig, rigPoint } from './rig.js';
 import RIG from '../assets/dragon3/rig.js';
@@ -159,8 +159,8 @@ export function dragonMouth(m, now) {
 export function drawDragon(x, y, m, now) {
   const p = dragonPose(m, now), enr = m.enr > 0, dead = m.mode === 'dead', B = m.broken || {};
   ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,.3)'; ell(x, y, 150 * DS, 34 * DS);
-  if (enr && !dead) { ctx.fillStyle = 'rgba(255,60,20,' + (.14 + .06 * Math.sin(now / 100)) + ')'; ell(x, y, 190 * DS, 44 * DS); }
+  soft(x, y, 150 * DS, 34 * DS, '0,0,0', .3);
+  if (enr && !dead) { soft(x, y, 190 * DS, 44 * DS, '255,60,20', (.14 + .06 * Math.sin(now / 100))); }
   ctx.translate(x, y); ctx.scale((m.face > 0 ? -1 : 1) * p.flipX * DS, DS); ctx.translate(p.dx, p.dy);
   if (p.rot) { if (p.spin) ctx.translate(0, -130); ctx.rotate(p.rot); if (p.spin) ctx.translate(0, 130); } // 宙返りは体の真ん中で回る
   if (dead) ctx.globalAlpha = Math.max(0, 1 - Math.max(0, (m.deadT || 0) - 1.6) * .8);

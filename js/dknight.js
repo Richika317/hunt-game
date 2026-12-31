@@ -2,7 +2,7 @@
 // tools/cuts/dknight.json で切った部品(胴・兜・マント2節・剣の腕(上・下・大剣)・空いた腕・脚は各3つ)を js/rig.js で描く。
 // ポーズの項目(絵は左向き。+ は前へ・上へ): torso 前かがみ / head うつむく / aArm・aElb 剣の腕 / sword 剣先を前へ起こす
 //   sArm・sElb 空いた手 / fLeg・bLeg 脚 / cape マント / glow 0〜1 剣に紅い力 / fade 0〜1 闇に消える / dx + 後ろ・dy + 下
-import { ctx, ell, cl, spr, TAU } from './core.js';
+import { ctx, ell, cl, spr, TAU, soft } from './core.js';
 import { poseKF, shake, sleepPose } from './mpose.js';
 import { prepRig, drawRig } from './rig.js';
 import RIG from '../assets/dknight/rig.js';
@@ -103,8 +103,8 @@ function angles(p) {
 export function drawDknight(x, y, m, now) {
   const p = dknightPose(m, now), enr = m.enr > 0, dead = m.mode === 'dead', B = m.broken || {};
   ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,' + (.32 * (1 - p.fade * .7)) + ')'; ell(x, y, 110, 26);
-  if (enr && !dead) { ctx.fillStyle = 'rgba(230,30,50,' + (.15 + .06 * Math.sin(now / 100)) + ')'; ell(x, y, 140, 32); }
+  soft(x, y, 110, 26, '0,0,0', (.32 * (1 - p.fade * .7)));
+  if (enr && !dead) { soft(x, y, 140, 32, '230,30,50', (.15 + .06 * Math.sin(now / 100))); }
   ctx.translate(x, y); ctx.scale((m.face > 0 ? -1 : 1) * p.flip, 1); ctx.translate(p.dx, p.dy);
   if (p.rot) ctx.rotate(p.rot);
   ctx.globalAlpha = 1 - p.fade * .95;
