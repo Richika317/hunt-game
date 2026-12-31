@@ -60,6 +60,7 @@ export function appraise() {
 }
 export const gemLv = g => RARITY[g.r - 1].lv;
 export const gemName = g => RARITY[g.r - 1].gem + '【' + skill(g.s).name + '】';
+export const GEM_MAX = 1000; // 持てる宝石の数(前は300で、こえると開き直したときに新しい宝石から消えていた: 2.22で直した)
 export const MERGE_N = 5; // いらない宝石5個 → 未鑑定の宝石1個
 
 // スロットの数(武器は段階、防具はシリーズと部位で違う)
@@ -86,7 +87,7 @@ export function cleanGems(st) {
   if (Array.isArray(st.gems)) for (const g of st.gems) if (g && OLD[g.s]) g.s = OLD[g.s];
   // 前の4段階(★4=レジェンド)を6段階に直す: 古い★4 → レジェンド(5)
   if (Array.isArray(st.gems)) for (const g of st.gems) if (g && !g.v) { if (g.r === 4) g.r = 5; g.v = 2; }
-  const gems = Array.isArray(st.gems) ? st.gems.filter(g => g && typeof g.u === 'string' && g.u.length < 20 && skill(g.s) && g.r >= 1 && g.r <= 6).slice(0, 300) : [];
+  const gems = Array.isArray(st.gems) ? st.gems.filter(g => g && typeof g.u === 'string' && g.u.length < 20 && skill(g.s) && g.r >= 1 && g.r <= 6).slice(0, GEM_MAX) : [];
   const sock = {}, used = new Set();
   if (st.sock && typeof st.sock === 'object') for (const [id, arr] of Object.entries(st.sock)) {
     const n = slotsOf(id); if (!n || !Array.isArray(arr)) continue;

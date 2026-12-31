@@ -1,4 +1,4 @@
-{
+{ "finish": 1,
  "src": "worm_A.png",
  "broken": "worm_B.png",
  "out": "assets/worm",

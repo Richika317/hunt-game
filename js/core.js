@@ -143,7 +143,8 @@ export function preloadImages(list, onp) {
     if (e.ok) { step(); return res(); }
     const done = () => { step(); res(); };
     e.im.onload = () => { e.ok = true; (e.im.decode ? e.im.decode().catch(() => {}) : Promise.resolve()).then(done); };
-    e.im.onerror = done; if (!e.im.getAttribute('src')) e.im.src = src; else if (e.im.complete) { e.ok = !!e.im.naturalWidth; done(); }
+    let tries = 0; e.im.onerror = () => { if (++tries > 2) return done(); setTimeout(() => { e.im.src = src + '?r=' + tries; }, 400 * tries); }; // 電波が途切れて読めなかった絵は、2回まで取り直す(前は消えたままになっていた)
+    if (!e.im.getAttribute('src')) e.im.src = src; else if (e.im.complete) { e.ok = !!e.im.naturalWidth; done(); }
   })));
 }
 
@@ -189,7 +190,8 @@ export function burst(x, y, z, n, c, s) {
 }
 export function num(x, y, z, v, weak, big) { FX.nums.push({ x: x + (Math.random() - .5) * 24, y, z, v, t: 0, w: weak, big }); }
 export function stepFX(dt) {
-  for (const p of FX.p) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z = Math.max(0, p.z + p.vz * dt); p.vz -= 500 * (p.g ?? 1) * dt; p.vx *= .94; p.vy *= .94; } // g: 重さ(粉は軽く、ふわっと)
+  const drag = Math.pow(.94, dt * 60); // 画面の速さ(60Hz・144Hzなど)がちがっても同じ飛び方にする
+  for (const p of FX.p) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z = Math.max(0, p.z + p.vz * dt); p.vz -= 500 * (p.g ?? 1) * dt; p.vx *= drag; p.vy *= drag; } // g: 重さ(粉は軽く、ふわっと)
   FX.p = FX.p.filter(p => p.t < p.l);
   for (const a of FX.arcs) a.t += dt; FX.arcs = FX.arcs.filter(a => a.t < .2);
   for (const r of FX.rings) r.t += dt; FX.rings = FX.rings.filter(r => r.t < (r.l || .9));
@@ -264,11 +266,11 @@ export function drawFXAir() {
 
 // ---- カメラ(投影後の座標で持つ) ----
 export const cam = { x: 0, y: 0 };
-export function follow(x, y, W, H, snap) {
+export function follow(x, y, W, H, snap, dt = 1 / 60) {
   const tw = V.w / V.zoom, th = V.h / V.zoom, H2 = H * YS;
   const tx = W < tw ? (W - tw) / 2 : cl(x - tw / 2, -60, W - tw + 60);
   const ty = H2 < th ? (H2 - th) / 2 - 40 : cl(y * YS - th / 2 - 40, -140, H2 - th + 60);
-  if (snap) { cam.x = tx; cam.y = ty; } else { cam.x += (tx - cam.x) * .15; cam.y += (ty - cam.y) * .15; }
+  if (snap) { cam.x = tx; cam.y = ty; } else { const k = 1 - Math.pow(.85, dt * 60); cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; } // 画面の速さに関係なく同じ追いかけ方
 }
 // ワールド描画を始める(呼んだら最後に ctx.restore())
 export function beginWorld(bg) {

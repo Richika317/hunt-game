@@ -1,4 +1,4 @@
-{
+{ "finish": 1,
  "src": "wolf_A.png",
  "broken": "wolf_B.png",
  "out": "assets/wolf",

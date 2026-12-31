@@ -2,7 +2,7 @@
 import * as S from './save.js';
 import { preloadImages } from './core.js';
 import { preloadAudio } from './audio.js';
-import { setEdge, EDGE_COLORS } from './core.js';
+import { setEdge, setTint, setVar, EDGE_COLORS } from './core.js';
 import { cachedImg, spr } from './core.js';
 import { $, stage, cv, useCtx, gfx, resize, input, keys, vdown, vup, joy, say, tickLog, clearLog, esc, fmt, V, cam, YS } from './core.js';
 import { VERSION } from './version.js';
@@ -14,10 +14,10 @@ import { drawTitle } from './title.js';
 import { startUpdateCheck } from './update.js';
 import { setupDebug } from './debug.js';
 import { TYPES, typeOf, ACTS } from './weapons.js';
-import { UNKNOWN, APPRAISE_COST, MERGE_N, SKILLS, RARITY, skillTotal, appraise, gemName, gemLv, skill, slotsOf, skillsOf } from './gems.js';
+import { UNKNOWN, APPRAISE_COST, MERGE_N, GEM_MAX, SKILLS, RARITY, skillTotal, appraise, gemName, gemLv, skill, slotsOf, skillsOf } from './gems.js';
 import { ACTIONS, settings, saveSettings, resetBinds, actionsOf, codeName, waitInput, isWaiting, mouse, mouseWorld, pollPad, pad, DEF_PHRASES } from './controls.js';
 import { sfx, playBgm, applyVolume } from './audio.js';
-import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease, huntButton, resetButtons, pouchNow, huntRebind, huntChat, huntReload, inCamp, remoteAt as huntRemoteAt, huntRollTo } from './hunt.js';
+import { startHunt, stepHunt, drawHunt, huntHud, huntPress, huntRelease, huntButton, resetButtons, pouchNow, huntRebind, huntChat, huntReload, inCamp, huntState, remoteAt as huntRemoteAt, huntRollTo } from './hunt.js';
 import { enterTown, leaveTown, stepTown, drawTown, townPress, townClick, spotAt, town, nearSpot, sendChat, setTownLook, showBubble, remoteAt as townRemoteAt } from './town.js';
 import { Net, MAX_PLAYERS, QuestNet, bindRelay } from './net.js';
 import { CROPS, RECIPES, PLOTS, ITEMS, itemInfo, POUCH_SLOTS, SEXES, HAIRS, HAIR_COLORS, WEAPONS, ARMORS, SLOTS, SHOP, QUESTS, URGENT_NEED, RANK_BOSS, MAX_LV, MAT, quest, gear, upgradeCost, atkOf, defOf, totalDef, gearOf, lookOf } from './data.js';
@@ -37,7 +37,17 @@ function setScene(s) {
   last = performance.now();
   playBgm(s === 'farm' ? 'village' : s);
 }
-function show(h) { ov.classList.remove('fail'); ovc.innerHTML = h; ov.hidden = false; const b = ovc.querySelector('button,input'); if (b) b.focus(); fitNames(); }
+// 同じ画面を描き直したときは、スクロールの位置と選んでいるボタンをそのまま残す(2.22)
+const SCRS = '.smlist,.pvbot,.glist,.list,.eqlist,.skbox';
+const btnKey = e => e && e.dataset ? e.tagName + JSON.stringify(e.dataset) + (e.id || '') : '';
+const panelKey = () => { const h = ovc.querySelector('h2'); return ov.hidden || !h ? '' : h.textContent + '|' + [...ovc.querySelectorAll('.tab.on')].filter(t => !t.closest('.pvbtns')).map(t => t.textContent).join(','); };
+function show(h) {
+  const was = panelKey(), fk = ovc.contains(document.activeElement) ? btnKey(document.activeElement) : '', pos = [ovc, ...ovc.querySelectorAll(SCRS)].map(e => e.scrollTop);
+  ov.classList.remove('fail'); ovc.innerHTML = h; ov.hidden = false; const same = was && panelKey() === was;
+  const all = [...ovc.querySelectorAll('button:not([disabled]),input')], b = all.find(e => fk && btnKey(e) === fk) || (was && ovc.querySelector('.scard.sel')) || ovc.querySelector('.tab.on') || all[0];
+  if (b) b.focus({ preventScroll: true }); fitNames();
+  if (same) [ovc, ...ovc.querySelectorAll(SCRS)].forEach((e, i) => { if (pos[i]) e.scrollTop = pos[i]; }); else ovc.scrollTop = 0;
+}
 // 武器・防具の名前は必ず1行(改行しない: 持ち主の希望)。入りきらないときは字を小さくする
 function fitNames() { for (const e of ovc.querySelectorAll('.ghead .gtx>b, .scard .eqtx>b, .eqhead>b, .gcard b, .eqtx>b')) { e.style.whiteSpace = 'nowrap'; let f = parseFloat(getComputedStyle(e).fontSize) || 14; while (e.scrollWidth > e.clientWidth + 1 && f > 8) { f -= .5; e.style.fontSize = f + 'px'; } } }
 function hide() { ov.hidden = true; closeCamp(); }
@@ -45,13 +55,16 @@ keys.block = () => !ov.hidden;
 
 // ---------- タイトル ----------
 // 操作方法(今の割り当てから作る)
+const isTouch = () => stage.classList.contains('touch');
 function helpHTML() {
+  const more = '<div class="row"><button class="btn sub2" data-act="ctrl">武器ごとの技を見る</button></div>';
+  if (isTouch()) return '<dl class="keys">' + [['移動', '画面の左側をなぞる'], ['ダッシュ', '大きくなぞる'], ['回避', '画面の右側をすばやくなぞる'], ['攻撃 / サブ攻撃', '右下のボタン(長押しで武器ごとの大技)'], ['奥義', '奥義ボタン(技ゲージが満タンのとき光る)'], ['ポーション', '攻撃ボタンの左'], ['ほかのアイテム', '画面の下の真ん中'], ['村・ギルド酒場', '行きたい所を押すと歩く/人や建物を押すと話しかける'], ['説明を見る', '装備のスキルや宝石を長押し']].map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>').join('') + '</dl>' + more;
   const row = (name, ids) => '<dt>' + name + '</dt><dd>' + ids.map(id => { const b = settings.bind[id]; return [b.key, b.alt].filter(Boolean).map(codeName).join(' / '); }).join(' ') + '</dd>';
   return '<dl class="keys">' + row('移動', ['up', 'left', 'down', 'right']) + row('ダッシュ', ['run']) + row('攻撃', ['attack']) + row('サブ攻撃', ['sub']) + row('回避', ['roll']) +
     row('ポーション', ['potion']) + row('ハイポーション', ['hipotion']) + row('アイテム使用/切替', ['item', 'itemNext', 'itemPrev']) + row('話す・調べる', ['interact']) + row('メニュー', ['menu']) +
-    '<dt>左長押し / 右長押し</dt><dd>武器ごとの大技(鍛冶屋の武器の説明を見てね)</dd><dt>左右同時長押し</dt><dd>奥義(技ゲージが満タンのとき)</dd>' +
+    '<dt>左長押し / 右長押し</dt><dd>武器ごとの大技(下のボタンで動きを見られます)</dd><dt>左右同時長押し</dt><dd>奥義(技ゲージが満タンのとき)</dd>' +
     '<dt>マウス</dt><dd>' + (settings.mouseAim ? 'キャラがマウスの方を向く' : '向きは移動の方向') + '</dd><dt>村・ギルド酒場</dt><dd>クリックした場所へ歩く/人や建物をクリックで話しかける</dd></dl>' +
-    '<p class="note">割り当ては「設定」で変えられます。コントローラーも使えます</p>';
+    '<p class="note">割り当ては「設定」で変えられます。コントローラーも使えます</p>' + more;
 }
 function renderTitle() {
   const st = S.state(), d = st.data;
@@ -62,7 +75,8 @@ function renderTitle() {
 function openMenu() { $('press').hidden = true; $('tmenu').hidden = false; setTimeout(() => { const b = $('tmenu').querySelector('button'); if (b && scene === 'title') b.focus(); }, 250); } // すぐにフォーカスすると押したキーで決定されてしまう
 function recordsPanel() {
   const d = data();
-  show('<h2>ハンター記録</h2><p class="sub">' + esc(hname()) + ' / 所持金 ' + d.stats.zenny + ' G</p><dl><dt>討伐数</dt><dd>' + d.stats.clears + '</dd><dt>失敗</dt><dd>' + d.stats.fails + '</dd><dt>最速タイム</dt><dd>' + (d.stats.best != null ? fmt(d.stats.best) : '—') + '</dd></dl><button class="btn" data-act="close">閉じる</button>');
+  const bk = d.stats.book, rows = MON_ORDER.filter(id => bk[id] && bk[id].seen).map(id => '<li><img src="' + monPic(id) + '" alt=""><b>' + esc(MONSTERS[id].name) + '</b><span>討伐 ' + bk[id].hunts + '</span><span>失敗 ' + bk[id].fails + '</span><span>最速 ' + (bk[id].best != null ? fmt(bk[id].best) : '—') + '</span></li>').join('');
+  show('<h2>ハンター記録</h2><p class="sub">' + esc(hname()) + ' / 所持金 ' + d.stats.zenny + ' G</p><dl><dt>討伐数</dt><dd>' + d.stats.clears + '</dd><dt>失敗</dt><dd>' + d.stats.fails + '</dd><dt>最速タイム</dt><dd>' + (d.stats.best != null ? fmt(d.stats.best) : '—') + '</dd><dt>ハンターランク</dt><dd>' + (d.stats.hr || 1) + '</dd><dt>持っている装備</dt><dd>' + d.stats.owned.length + ' / ' + (WEAPONS.length + ARMORS.length) + '</dd></dl>' + (rows ? '<ul class="recl">' + rows + '</ul>' : '') + '<button class="btn" data-act="close">閉じる</button>');
 }
 function goVillage(from) {
   leaveTown(); setScene('village');
@@ -176,7 +190,7 @@ let chestSel = null, chestTab = 'use';
 // チェストから開ける画面の切り替え(アイテム・装備・宝石・見た目・錬金)
 // チェスト・装備・見た目・錬金の見出し: どの画面も同じ形(見出し・タブ・閉じる を1行に)にして、タブの位置がずれないように
 // チェストのタブは アイテム・装備・重ね着 だけ(錬金は錬金台、見た目は自宅で。持ち主の希望)
-const soloHead = title => '<div class="shd"><h2>' + title + '</h2><div class="tabs hub"></div><button class="btn sub2" data-act="close">閉じる</button></div>';
+const soloHead = title => '<div class="shd"><h2 class="wide">' + title + '</h2><div class="tabs hub"></div><button class="btn sub2" data-act="close">閉じる</button></div>';
 // 武器の種類を変えたら武器の重ね着は消える(持ち主の希望)
 const dropLayerW = st => { if (st.layer && st.layer.w && typeOf(st.layer.w) !== typeOf(st.equip.w)) delete st.layer.w; };
 const hubHead = (title, cur) => '<div class="shd"><h2>' + title + '</h2>' + hubTabs(cur) + '<button class="btn sub2" data-act="close">閉じる</button></div>';
@@ -253,7 +267,7 @@ function equipPanel() {
     '<p class="note">右の装備を押すと、くわしい情報が見られます。もう一度押すと装備します</p></div>';
   info = '<button class="sbtn skbtn" data-skpop="1">スキル</button>' + info; // スキルボタンは左下の欄の左上
   // スキルのボタン: 発動中のスキルと、今の武器の技を一覧で見せる
-  const mv = (CTRL[gear(st.equip.w).type] || []).map(([k, d]) => '<li><b>' + esc(k) + '</b><span>' + esc(d) + '</span></li>').join('');
+  const mv = (CTRL[gear(st.equip.w).type] || []).map(([k, d]) => '<li><b>' + esc(cname(k)) + '</b><span>' + esc(d) + '</span></li>').join('');
   const pop = eqSkPop ? '<div class="skpop"><div class="skbox"><div class="shd"><h3>スキルと技</h3><button class="btn sub2" data-skpop="0">閉じる</button></div><h4>発動中のスキル</h4>' + (skills ? '<ul class="chips">' + skills + '</ul>' : '<p class="note">まだありません(宝石をはめると発動します)</p>') +
     '<h4>装備している技(' + esc(TYPES.find(t => t.id === gear(st.equip.w).type).name) + ')</h4><ul class="mvlist">' + mv + '</ul></div></div>' : '';
   const trial = it && st.equip[isW(it) ? 'w' : it.slot] !== it.id;
@@ -366,14 +380,15 @@ const qKind = q => /【超級】/.test(q.name || '') ? 'x' : /【上級】/.test
 function qTabs(list) { const ks = [['n', '通常'], ['h', '上級'], ['x', '超級']].filter(([k]) => list.some(q => qKind(q) === k)); if (!ks.some(([k]) => k === qTab)) qTab = 'n';
   return { html: ks.length > 1 ? '<div class="tabs">' + ks.map(([k, n]) => '<button class="tab' + (qTab === k ? ' on' : '') + '" data-qtab="' + k + '">' + n + '</button>').join('') + '</div>' : '', list: list.filter(q => qKind(q) === qTab) }; }
 const questOpen = (q, st) => q.rank <= st.hr && (!q.urgent || q.rank === st.hr && st.hn >= URGENT_NEED);
+// クエストのカード: 左にモンスターの絵、名前・ランク・★・報酬、説明(依頼受付と掲示板で同じ形: 2.22)
+const questCard = (q, btn) => '<li class="gear qcard' + (q.urgent ? ' urgent' : '') + '">' + (q.monster ? '<img class="qpic" src="' + monPic(q.monster, q.tint) + '" alt="">' : '') + '<div class="qtx"><b>' + (q.urgent ? '<span class="utag">緊急</span>' : '') + esc(q.name.replace(/^【(緊急|上級|超級)】/, '')) + '</b><small>HR' + q.rank + ' <i>★' + q.stars + '</i>' + (q.monster ? ' 報酬 ' + q.reward + ' G' + (data().stats.book[q.monster] && data().stats.book[q.monster].hunts ? '' : ' <em>未討伐</em>') : '') + '</small><span class="qd">' + esc(q.desc) + '</span></div>' + btn + '</li>';
+const questHead = (title, sub, tabs, board) => '<div class="shd"><h2 class="wide"' + (board ? ' data-board="1"' : '') + '>' + title + '</h2>' + tabs.replace('class="tabs"', 'class="tabs hub"') + '<p class="sub">' + sub + '</p><button class="btn sub2" data-act="close">閉じる</button></div>';
 function questPanel(multi) {
   if (multi && net) return boardPanel();
   const st = data().stats, need = Math.max(0, URGENT_NEED - st.hn), list = QUESTS.filter(q => questOpen(q, st)).sort((a, b) => (b.urgent | 0) - (a.urgent | 0) || b.rank - a.rank);
-  const qli = q => '<li class="gear' + (q.urgent ? ' urgent' : '') + '"><div><b>' + (q.urgent ? '<span class="utag">緊急</span>' : '') + esc(q.name) + '</b> <small>HR' + q.rank + ' ' + '★'.repeat(q.stars) + '</small><div class="cost"><span>' + esc(q.desc) + '</span>' + (q.monster ? '<span>報酬 ' + q.reward + ' G</span>' : '') + '</div></div>' +
-    (q.monster ? '<button class="sbtn" data-quest="' + q.id + '">出発</button>' : '<span class="tag">準備中</span>') + '</li>';
+  const qli = q => questCard(q, q.monster ? '<button class="sbtn" data-quest="' + q.id + '">出発</button>' : '<span class="tag">準備中</span>');
   const rk = '<div class="hrbar"><b>ハンターランク ' + st.hr + '</b><span>' + (QUESTS.some(q => q.urgent && q.rank === st.hr) ? (need ? 'HR' + st.hr + 'のクエストをあと ' + need + ' 回クリアすると、緊急クエスト(' + esc(RANK_BOSS[st.hr] || '') + ')が出ます' : '緊急クエストが出ています! クリアするとランクが上がります') : 'いちばん上のランクです') + '</span><i style="--p:' + Math.min(1, st.hn / URGENT_NEED) + '"></i></div>';
-  show('<h2>' + (multi ? '依頼掲示板' : '依頼受付') + '</h2><p class="sub">' + (multi ? '部屋の全員で出発します(' + net.players.size + '人)' : '「どのクエストに行きますか?」') + '</p>' + rk + qTabs(list).html + '<ul class="list">' + qTabs(list).list.map(qli).join('') +
-    '</ul><button class="btn sub2" data-act="close">閉じる</button>');
+  const qt = qTabs(list); show(questHead(multi ? '依頼掲示板' : '依頼受付', '「どのクエストに行きますか?」', qt.html) + rk + '<ul class="list quests">' + qt.list.map(qli).join('') + '</ul>');
 }
 function hallMenu() {
   show('<h2>ギルド酒場</h2><p class="sub">仲間と集まって一緒に狩りへ(最大' + MAX_PLAYERS + '人)</p>' +
@@ -402,14 +417,17 @@ const CTRL = {
 };
 // どの武器でも使う操作(押すと動きを見せる)
 const CTRL_COMMON = [['回避', '回避(出始めは無敵。合わせるとジャスト回避)', [['roll', .55]]], ['左右を同時に長押し', '奥義(技ゲージが満タンのとき。スマホは奥義ボタン、コントローラーは LB)', [['ult', 2.6]]]];
+// スマホでは、ボタンの名前で書く
+const CTRL_TOUCH = { '左クリック': '攻撃ボタン', '左長押し': '攻撃を長押し', '左長押し → 離す': '攻撃を長押し → 離す', '右クリック': 'サブボタン', '右長押し': 'サブを長押し', '右長押し → 離す': 'サブを長押し → 離す', '右を押したまま左': 'サブを押したまま攻撃', '構え中に右': '構え中にサブ', '構え中に左': '構え中に攻撃', '右の最大溜め中に左': 'サブの最大溜め中に攻撃', '左右を同時に長押し': '奥義ボタン', '回避': '右側をすばやくなぞる' };
+const cname = k => isTouch() && CTRL_TOUCH[k] || k;
 let ctrlType = 'gs', ctrlSel = 0, ctrlRAF = 0;
 function ctrlPanel() {
   const ty = TYPES.find(t => t.id === ctrlType), list = CTRL[ctrlType], all = [...list, ...CTRL_COMMON], cur = all[ctrlSel] || list[0];
   const bk = (id) => { const b = settings.bind[id]; return b ? [b.key, b.alt].filter(Boolean).map(codeName).join(' / ') : ''; };
   show('<div class="shd"><h2>操作方法</h2><div class="tabs hub">' + TYPES.map(t => '<button class="tab' + (t.id === ctrlType ? ' on' : '') + '" data-ctype="' + t.id + '">' + wti(t.id) + t.name + '</button>').join('') + '</div><button class="btn sub2" data-act="close">閉じる</button></div>' +
-    '<div class="smwrap cwide"><div class="pvcol"><canvas id="cpv" class="pv big" width="600" height="460" aria-label="技の動き"></canvas><p class="trial">' + esc(cur[0]) + ' : ' + esc(cur[1]) + '</p><p class="note">' + esc(ty.tip) + '</p></div>' +
-    '<div class="smlist"><p class="note">技を押すと、左でその動きをくり返し見られます</p><ul class="list ctrl">' + list.map(([k, n], i) => '<li class="gear' + (i === ctrlSel ? ' sel' : '') + '"><button class="cmv" data-cmove="' + i + '"><b>' + esc(k) + '</b><span>' + esc(n) + '</span></button></li>').join('') +
-    '</ul><h3>どの武器でも</h3><ul class="list ctrl">' + CTRL_COMMON.map(([k, n], i) => '<li class="gear' + (list.length + i === ctrlSel ? ' sel' : '') + '"><button class="cmv" data-cmove="' + (list.length + i) + '"><b>' + esc(i === 0 ? bk('roll') || 'スペース' : k) + '</b><span>' + esc(n) + '</span></button></li>').join('') + '</ul></div></div>');
+    '<div class="smwrap cwide"><div class="pvcol"><canvas id="cpv" class="pv big" width="600" height="460" aria-label="技の動き"></canvas><p class="trial">' + esc(cname(cur[0])) + ' : ' + esc(cur[1]) + '</p><p class="note">' + esc(ty.tip) + '</p></div>' +
+    '<div class="smlist"><p class="note">技を押すと、左でその動きをくり返し見られます</p><ul class="list ctrl">' + list.map(([k, n], i) => '<li class="gear' + (i === ctrlSel ? ' sel' : '') + '"><button class="cmv" data-cmove="' + i + '"><b>' + esc(cname(k)) + '</b><span>' + esc(n) + '</span></button></li>').join('') +
+    '</ul><h3>どの武器でも</h3><ul class="list ctrl">' + CTRL_COMMON.map(([k, n], i) => '<li class="gear' + (list.length + i === ctrlSel ? ' sel' : '') + '"><button class="cmv" data-cmove="' + (list.length + i) + '"><b>' + esc(isTouch() ? cname(k) : i === 0 ? bk('roll') || 'スペース' : k) + '</b><span>' + esc(n) + '</span></button></li>').join('') + '</ul></div></div>');
   ctrlAnim(cur[2]);
 }
 // 操作方法の動き: 樽を敵に見立てて、技が当たるところを見せる(当たるとエフェクト。守りの技は樽が小さな樽を投げてきて、それをジャストで受ける)
@@ -509,13 +527,13 @@ function boardPanel() {
   const st = data().stats, L = LOBBY, me = net.myId;
   if (!L.q) { // まだ注文がない: 受けられるクエストを注文
     const list = QUESTS.filter(q => questOpen(q, st) && q.monster).sort((a, b) => (b.urgent | 0) - (a.urgent | 0) || b.rank - a.rank);
-    show('<h2 data-board="1">依頼掲示板</h2><p class="sub">クエストを注文すると、ほかの人が掲示板から参加できます</p>' + qTabs(list).html + '<ul class="list">' + qTabs(list).list.map(q => '<li class="gear' + (q.urgent ? ' urgent' : '') + '"><div><b>' + (q.urgent ? '<span class="utag">緊急</span>' : '') + esc(q.name) + '</b> <small>HR' + q.rank + ' ' + '★'.repeat(q.stars) + '</small><div class="cost"><span>' + esc(q.desc) + '</span><span>報酬 ' + q.reward + ' G</span></div></div><button class="sbtn" data-lorder="' + q.id + '">注文する</button></li>').join('') + '</ul><button class="btn sub2" data-act="close">閉じる</button>');
+    const qt = qTabs(list); show(questHead('依頼掲示板', '注文すると、ほかの人が掲示板から参加できます', qt.html, true) + '<ul class="list quests">' + qt.list.map(q => questCard(q, '<button class="sbtn" data-lorder="' + q.id + '">注文する</button>')).join('') + '</ul>');
     return;
   }
   const q = quest(L.q), inq = L.mem[me] != null, low = st.hr < q.rank;
   const mem = '<ul class="lmem">' + Object.entries(L.mem).map(([id, r]) => '<li class="' + (r ? 'rd' : '') + '">' + (id === L.by ? '注文 ' : '') + pname(id) + (r ? ' ✓準備完了' : ' …準備中') + '</li>').join('') + '</ul>';
   const btn = L.by === me ? '<button class="sbtn warn" data-lleave="1">注文を取り消す</button>' : inq ? '<button class="sbtn" data-lleave="1">参加をやめる</button>' : low ? '<span class="tag">HR' + q.rank + ' から参加できます</span>' : '<button class="sbtn key" data-ljoin="1">参加する</button>';
-  show('<h2 data-board="1">依頼掲示板</h2><p class="sub">' + pname(L.by) + ' さんが注文したクエスト</p><ul class="list"><li class="gear' + (q.urgent ? ' urgent' : '') + '"><div><b>' + (q.urgent ? '<span class="utag">緊急</span>' : '') + esc(q.name) + '</b> <small>HR' + q.rank + ' ' + '★'.repeat(q.stars) + '</small><div class="cost"><span>' + esc(q.desc) + '</span><span>報酬 ' + q.reward + ' G</span></div></div>' + btn + '</li></ul>' +
+  show('<h2 data-board="1">依頼掲示板</h2><p class="sub">' + pname(L.by) + ' さんが注文したクエスト</p><ul class="list quests">' + questCard(q, btn) + '</ul>' +
     '<h3>参加している人</h3>' + mem + '<p class="note">参加したら、右下の「準備完了」を押してください。全員がそろうと、注文した人が出発できます</p><button class="btn sub2" data-act="close">閉じる</button>');
 }
 function renderLobby() {
@@ -608,17 +626,20 @@ function showResult(r) {
     // マルチは、ほかの人が注文したクエストでも数える(自分のランク以下なら。持ち主の希望)。緊急は自分のランクと同じときだけランクが上がる
     if (r.clear && q && (q.rank === st.hr || net && q.rank <= st.hr)) { if (q.urgent && q.rank === st.hr) { st.hr = Math.min(10, st.hr + 1); st.hn = 0; setTimeout(refreshLook, 0); rkMsg = 'ハンターランクが ' + st.hr + ' に上がった! 新しいクエストを受けられます'; }
       else if (st.hn < URGENT_NEED) { st.hn++; if (st.hn >= URGENT_NEED && QUESTS.some(x => x.urgent && x.rank === st.hr)) rkMsg = '緊急クエストが出ました!(' + (RANK_BOSS[st.hr] || '') + ')'; else rkMsg = 'HR' + st.hr + 'のクエスト ' + st.hn + ' / ' + URGENT_NEED; } } }
+  const pb = r.clear && r.mon ? (data().stats.book[r.mon] || {}).best : null, best = r.clear && (pb == null || Math.round(r.time * 10) / 10 < pb); // 自己ベスト
   const stats = '<dl><dt>経過時間</dt><dd>' + fmt(r.time) + '</dd>' + Object.entries((MONSTERS[r.mon] || MONSTERS.golem).parts).filter(([, pt]) => pt.brk).map(([k, pt]) => '<dt>' + esc(pt.name) + '破壊</dt><dd>' + ((r.broken || {})[k] ? '成功' : '—') + '</dd>').join('') + '<dt>倒れた回数</dt><dd>' + r.carts + ' / 3</dd><dt>回避成功</dt><dd>' + r.dodge + '回</dd></dl>';
   // マルチの貢献率(与えたダメージの割合。持ち主の希望)
   const cb = r.contrib && r.contrib.length ? '<h3 class="cbh">貢献率</h3><ul class="contrib">' + r.contrib.map((c, i) => '<li' + (i === 0 ? ' class="top"' : '') + '><span class="cn">' + (i === 0 ? '👑 ' : '') + esc(c.n) + '</span><span class="cbar"><i style="width:' + c.p + '%"></i></span><b>' + c.p + '%</b></li>').join('') + '</ul>' : '';
   const back = '<button class="btn" data-act="back">' + (net ? 'ギルド酒場へ戻る' : '村へ戻る') + '</button>';
-  if (r.clear) show('<img class="qimg qclear" src="assets/ui/quest_clear.png" alt="QUEST CLEAR"><p class="sub">討伐タイム ' + fmt(r.time) + ' / 報酬 ' + r.zenny + ' G</p>' + (rkMsg ? '<p class="rkup">' + esc(rkMsg) + '</p>' : '') + stats + cb + '<ul class="chips">' + r.items.map(([k, n]) => '<li' + (k === '地脈の宝玉' ? ' class="rare"' : '') + '>' + esc(k) + ' ×' + n + '</li>').join('') + '</ul><p class="sv" id="sv">セーブ中…</p>' + back);
+  if (r.clear) show('<img class="qimg qclear" src="assets/ui/quest_clear.png" alt="QUEST CLEAR"><p class="sub">討伐タイム ' + fmt(r.time) + (best ? ' <span class="pbt">自己ベスト!</span>' : '') + ' / 報酬 ' + r.zenny + ' G</p>' + (rkMsg ? '<p class="rkup">' + esc(rkMsg) + '</p>' : '') + stats + cb + '<ul class="chips">' + r.items.map(([k, n]) => '<li class="got' + (/宝玉|魔晶石|の核|未鑑定/.test(k) ? ' rare' : '') + '">' + iconHTML(k) + esc(k) + ' ×' + n + '</li>').join('') + '</ul><p class="sv" id="sv">セーブ中…</p>' + back);
   else { show('<div class="qfail"><img class="qft qimg" src="assets/ui/quest_failed.png" alt="QUEST FAILED"><p class="qfs">' + esc(r.why) + '</p>' + cb + back + '<p class="sv" id="sv">セーブ中…</p></div>'); ov.classList.add('fail'); } // 失敗: 後ろが見えるくらいの暗転にカタカナの大きな文字。戻るボタンはそれぞれが押す
   S.recordHunt({ ...r, broken: r.broken }).then(() => { const e = $('sv'); if (e) e.textContent = S.state().status.text; }); // 帰還後に自動セーブ
 }
 function backFromHunt() {
   qnet = null; if (net) { net.clear('hunt'); enterHall(); } else goVillage();
 }
+// ほかのタブやアプリに移ったら、ひとりの狩りは自動で一時停止する(戻った瞬間にやられないように)
+document.addEventListener('visibilitychange', () => { if (document.hidden && scene === 'hunt' && !net && !paused && ov.hidden && huntState() === 'play') { resetButtons(); togglePause(); } });
 function togglePause() {
   if (net) { say('マルチプレイ中は一時停止できません'); return; }
   if (!paused) { paused = true; show('<h2>メニュー</h2><div class="mbig"><button class="btn" data-act="resume">狩りに戻る</button><button class="btn sub2" data-act="settings">設定</button><button class="btn sub2" data-act="ctrl">操作方法</button><button class="btn sub2 warn" data-act="retire">クエストリタイア</button></div>'); }
@@ -689,11 +710,26 @@ function layerPanel() {
 
 // ---------- モンスター図鑑 ----------
 const stars = n => n ? '<span class="st">' + '★'.repeat(n) + '</span><span class="st0">' + '★'.repeat(3 - n) + '</span>' : '<span class="x">×</span>';
+// モンスターの小さな絵(図鑑・依頼受付・記録)。ゲームの絵をそのまま1回だけ描いて取っておく。tint: 超級の色
+const BKD = { golem: [drawGolem, 1.1, 0], dragon: [drawDragon, .84, 10], orc: [drawOrc, .9, 0], wolf: [drawWolf, .85, 0], knight: [drawKnight, .8, 0], skel: [drawSkel, .78, 0], spider: [drawSpider, .62, 0], worm: [drawWorm, .6, 0], dknight: [drawDknight, .8, 0], bear: [drawBear, .55, 0], eagle: [drawEagle, .6, 0], iceq: [drawIceq, .62, 0], tbeast: [drawTbeast, .6, 0] };
+const IDLE = () => ({ mode: 'idle', atk: null, enr: 0, face: -1, broken: {}, moving: false, legT: 0, hitT: 0, deadT: 0 });
+const MON_ORDER = [...new Set([...QUESTS.filter(q => MONSTERS[q.monster] && !q.urgent).sort((a, b) => a.rank - b.rank).map(q => q.monster), ...Object.keys(MONSTERS)])]; // 出会う順(ランクの低い順)
+const PICS = {};
+function monPic(id, tint) {
+  const k = id + (tint || ''); if (PICS[k]) return PICS[k];
+  const c = document.createElement('canvas'); c.width = 360; c.height = 260; const g = c.getContext('2d'), back = useCtx(g), [f, s, dx] = BKD[id] || BKD.golem;
+  try { setEdge('white'); if (tint) setVar(tint); g.translate(180 + dx, 245); g.scale(s, s); f(0, 0, IDLE(), 0); } catch (e) { console.error(e); } finally { setVar(null); back(); }
+  // 絵のある所だけを切り取って小さくする
+  const d = g.getImageData(0, 0, 360, 260).data; let x0 = 360, y0 = 260, x1 = 0, y1 = 0;
+  for (let y = 0; y < 260; y += 2) for (let x = 0; x < 360; x += 2) if (d[(y * 360 + x) * 4 + 3] > 120) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 <= x0) return ''; const w = x1 - x0 + 8, h = y1 - y0 + 8, z = Math.min(1, 220 / w, 170 / h), o = document.createElement('canvas'); o.width = Math.round(w * z); o.height = Math.round(h * z);
+  const og = o.getContext('2d'); og.imageSmoothingQuality = 'high'; og.drawImage(c, x0 - 4, y0 - 4, w, h, 0, 0, o.width, o.height); return PICS[k] = o.toDataURL();
+}
 function bookPanel() {
   const bk = data().stats.book;
-  const known = Object.values(MONSTERS), unknown = QUESTS.filter(q => !q.monster);
+  const known = MON_ORDER.map(id => MONSTERS[id]), unknown = QUESTS.filter(q => !q.monster);
   show('<h2>モンスター図鑑</h2><p class="sub">狩ったモンスターの情報がここにたまっていく</p><div class="book">' +
-    known.map(m => { const r = bk[m.id]; return '<button class="bk" data-book="' + m.id + '"' + (r && r.seen ? '' : ' disabled') + '><b>' + (r && r.seen ? esc(m.name) : '???') + '</b><small>' + (r && r.seen ? esc(m.kind) + ' / 討伐 ' + r.hunts : '未発見') + '</small></button>'; }).join('') +
+    known.map(m => { const r = bk[m.id]; return '<button class="bk" data-book="' + m.id + '"' + (r && r.seen ? '' : ' disabled') + '><img class="bkpic' + (r && r.seen ? '' : ' dark') + '" src="' + monPic(m.id) + '" alt=""><b>' + (r && r.seen ? esc(m.name) : '???') + '</b><small>' + (r && r.seen ? esc(m.kind) + ' / 討伐 ' + r.hunts : '未発見') + '</small></button>'; }).join('') +
     unknown.map(q => '<button class="bk" disabled><b>???</b><small>準備中</small></button>').join('') +
     '</div><button class="btn sub2" data-act="close">閉じる</button>');
 }
@@ -717,7 +753,7 @@ function bookDetail(id) {
       '<h3>攻撃</h3><ul class="chips">' + m.attacks.map(a => '<li>' + esc(a) + '</li>').join('') + '</ul><h3>狩りのヒント</h3><p class="bdesc">' + esc(m.tips) + '</p>';
   }
   show('<h2>' + esc(m.name) + '</h2>' + body + '<div class="row"><button class="btn sub2" data-act="book">一覧へ</button><button class="btn sub2" data-act="close">閉じる</button></div>');
-  const c = $('bkpv'); if (c) { const g = c.getContext('2d'), back = useCtx(g); try { g.save(); g.translate(180, 245); const BK = { dragon: [drawDragon, .84, 10], orc: [drawOrc, .9, 0], wolf: [drawWolf, .85, 0], knight: [drawKnight, .8, 0], skel: [drawSkel, .78, 0], spider: [drawSpider, .62, 0], worm: [drawWorm, .6, 0], dknight: [drawDknight, .8, 0], bear: [drawBear, .55, 0], eagle: [drawEagle, .6, 0], iceq: [drawIceq, .62, 0], tbeast: [drawTbeast, .6, 0] }[id] || [drawGolem, 1.1, 0]; g.translate(BK[2], 0); g.scale(BK[1], BK[1]); BK[0](0, 0, { mode: 'idle', atk: null, enr: 0, face: -1, broken: {}, moving: false, legT: 0, hitT: 0, deadT: 0 }, performance.now()); g.restore(); } finally { back(); } }
+  const c = $('bkpv'); if (c) { const g = c.getContext('2d'), back = useCtx(g); try { g.save(); g.translate(180, 245); const BK = BKD[id] || BKD.golem; g.translate(BK[2], 0); g.scale(BK[1], BK[1]); setEdge(settings.edge.foe); BK[0](0, 0, IDLE(), performance.now()); g.restore(); } finally { back(); } }
 }
 
 // ---------- 宝石 ----------
@@ -752,7 +788,7 @@ async function doMerge() {
   mergeSel = []; sfx('craft'); say('未鑑定の宝石が1個できた!'); gemShop();
 }
 async function doAppraise(n) {
-  const st = data().stats; n = Math.min(n, have(UNKNOWN), Math.floor(st.zenny / APPRAISE_COST)); if (n < 1) return;
+  const st = data().stats; if (st.gems.length >= GEM_MAX) { say('宝石がいっぱいです(' + GEM_MAX + '個)。いらない宝石を合成してください'); sfx('no'); return; } n = Math.min(n, have(UNKNOWN), Math.floor(st.zenny / APPRAISE_COST), GEM_MAX - st.gems.length); if (n < 1) return;
   const got = Array.from({ length: n }, appraise);
   await S.update(d => { d.items[UNKNOWN] -= n; if (d.items[UNKNOWN] <= 0) delete d.items[UNKNOWN]; d.stats.zenny -= n * APPRAISE_COST; d.stats.gems.push(...got); });
   const top = Math.max(...got.map(g => g.r)), topT = top >= 5 ? 4 : top >= 3 ? 3 : top; // 演出の段階(.gacha.r1〜r4 の見た目)
@@ -967,7 +1003,7 @@ async function onButton(e) {
   else if (b.dataset.wtype) { smithType = b.dataset.wtype; smithPanel(); }
   else if (b.dataset.try) { const eb = smithSel === b.dataset.try && document.querySelector('[data-equip="' + b.dataset.try + '"]'); if (eb) eb.click(); else { smithSel = b.dataset.try; smithMade = null; smithPanel(); } } // 持っている装備は、選んでいるカードをもう一度押すと装備
   else if (b.dataset.craft) {
-    const it = gear(b.dataset.craft); if (!it || !canPay(it)) return;
+    const it = gear(b.dataset.craft); if (!it || !canPay(it) || data().stats.owned.includes(it.id)) return;
     await S.update(d => { pay(d, it); d.stats.owned.push(it.id); });
     say(it.name + ' を作った!'); sfx('craft'); smithMade = it.id; smithPanel(); // 作ったあと「装備する / ボックスに送る」を聞く
   } else if (b.dataset.tobox) { smithMade = null; say('ボックスに送りました'); smithPanel();
@@ -1035,13 +1071,19 @@ function padNav(c) {
   const items = [...box.querySelectorAll('button:not([disabled]),input')].filter(e => e.offsetParent);
   const i = items.indexOf(document.activeElement), cur = document.activeElement;
   if ((c === 'Pad14' || c === 'Pad15') && cur && cur.type === 'range') { cur.value = +cur.value + (c === 'Pad15' ? 5 : -5); cur.dispatchEvent(new Event('input')); cur.dispatchEvent(new Event('change')); return true; }
-  if (c === 'Pad12' || c === 'Pad14') { (items[(i - 1 + items.length) % items.length] || items[0])?.focus(); return true; }
-  if (c === 'Pad13' || c === 'Pad15') { (items[(i + 1) % items.length] || items[0])?.focus(); return true; }
+  const dir = { Pad12: [0, -1], Pad13: [0, 1], Pad14: [-1, 0], Pad15: [1, 0] }[c];
+  if (dir) { // 押した向きで、いちばん近いボタンへ(2.22: 前は1つずつ順番に進むだけだった)
+    let to = null; if (i >= 0) { const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let bs = 1e9;
+      for (const e of items) { if (e === cur) continue; const q = e.getBoundingClientRect(), dx = Math.max(q.left - cx, 0, cx - q.right) * Math.sign(q.left + q.width / 2 - cx), dy = Math.max(q.top - cy, 0, cy - q.bottom) * Math.sign(q.top + q.height / 2 - cy);
+        const f = dx * dir[0] + dy * dir[1], s = Math.abs(dx * dir[1]) + Math.abs(dy * dir[0]); if (f <= 1) continue; if (f + s * 2.5 < bs) { bs = f + s * 2.5; to = e; } } }
+    else to = items[0];
+    if (to) { to.focus({ preventScroll: true }); to.scrollIntoView({ block: 'nearest' }); sfx('tick'); } return true; }
   if (c === 'Pad0') { if (i >= 0) cur.click(); else items[0]?.focus(); return true; }
   if (c === 'Pad1' || c === 'Pad9') { if (!ov.hidden) { if (scene === 'hunt' && paused) togglePause(); else hide(); } return true; }
   return true;
 }
 input.onDown = c => {
+  if (/^(Pad|Arrow|Tab|Enter)/.test(c)) document.documentElement.classList.add('kbd'); // 選んでいる印の白い枠は、キーやコントローラーで動かしているときだけ出す
   if (isWaiting()) return;
   if (padNav(c)) return;
   const acts = actionsOf(c);
@@ -1111,7 +1153,13 @@ function townHud() {
   const n = nearSpot(), p = $('prompt'), t = n && ov.hidden ? (stage.classList.contains('touch') ? '調べる: ' : 'F: ') + n.label : '';
   if (p.textContent !== t) { p.textContent = t; p.classList.toggle('on', !!t); }
 }
+// 1コマの中でエラーが出ても、ゲームが固まらないように次のコマへ進む
 function frame(now) {
+  requestAnimationFrame(frame);
+  try { tick(now); }
+  catch (e) { setTint(null); setVar(null); resize(); if (!(now - frame.err < 5000)) { frame.err = now; console.error(e); } } // resize で描く設定も元に戻る
+}
+function tick(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   pollPad();
   stage.classList.toggle('mp', !!net);
@@ -1120,7 +1168,6 @@ function frame(now) {
   else if (isTown()) { if (ov.hidden) stepTown(dt); drawTown(); townHud(); }
   else drawTitle(now);
   tickLog();
-  requestAnimationFrame(frame);
 }
 setScene('title'); renderTitle(); S.init();
 // 画像と音をしまう入れ物(sw.js)。手元の試験(localhost)でも動く。使えないブラウザではふつうに読む
@@ -1188,3 +1235,6 @@ if (new URLSearchParams(location.search).has('local')) window.__hg = { hostRoom,
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
     show('<h2>アプリにする</h2><p class="sub">' + (ios ? 'Safari の下(または上)の「共有」ボタン(四角から矢印)を押して、「ホーム画面に追加」を選んでください。' : 'ブラウザのメニュー(右上の「︙」など)から「アプリをインストール」または「ホーム画面に追加」を選んでください。') + '</p><p class="note">ホーム画面のアイコンから開くと、画面いっぱいのアプリとして遊べます</p><button class="btn" data-act="close">閉じる</button>'); });
 }
+
+addEventListener('pointerdown', () => document.documentElement.classList.remove('kbd'), true);
+addEventListener('keydown', e => { if (e.key === 'Tab') document.documentElement.classList.add('kbd'); }, true);

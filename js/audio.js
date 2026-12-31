@@ -124,8 +124,16 @@ export function playBgm(name, force, once) { // once: 1回だけ流す(ゲーム
   curBgm = name; clearInterval(seqTimer); seqTimer = 0;
   if (bgmEl) { bgmEl.pause(); bgmEl = null; }
   const el = new Audio('assets/audio/bgm_' + name + '.mp3'); el.loop = !once; el.volume = Math.min(1, settings.bgm * settings.bgm);
-  el.play().then(() => { if (curBgm === name) bgmEl = el; else el.pause(); }).catch(() => {
-    if (curBgm !== name || once) return; // ファイルが無い → 合成の曲
+  bgmEl = el; // すぐ覚えておく(場面が続けて切り替わっても、曲が二重に流れないように)
+  el.play().then(() => { if (bgmEl !== el || document.hidden) el.pause(); }).catch(() => {
+    if (bgmEl !== el || once || document.hidden) return; bgmEl = null; // ファイルが無い → 合成の曲
     nextT = ac.currentTime + .1; step = 0; seqTimer = setInterval(schedule, 100);
   });
 }
+
+// ほかのアプリやタブに移っている間は曲を止め、戻ってきたら続きから流す(効果音は、酒場の知らせがあるのでそのまま)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (bgmEl) bgmEl.pause(); return; }
+  if (ac && ac.state !== 'running') ac.resume().catch(() => {});
+  if (bgmEl && bgmEl.paused && !bgmEl.ended) bgmEl.play().catch(() => {});
+});

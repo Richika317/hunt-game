@@ -10,6 +10,7 @@
 #                      "broken": true(壊れた姿の絵からも同じ形で切る), "grp": "head"(部位破壊の部位。壊れたらこの部位の部品が壊れた絵になる) } , … },
 #   "copies": [ { "from": ["flN_u", …], "to": ["flF_u", …], "shift": [dx, dy], "scale": .92 } ](奥の脚・奥の翼は手前の部品を少し小さく暗くして使う),
 #   "order": [描く順(奥から手前)], "scale": .5(部品を縮めて保存。座標は元絵の px のまま書く)
+#   "finish": 1 でかけらと関節のすき間の仕上げをする(関数 finish の説明)。部品の "minus": [形, …] で、入りこんだほかの部品の絵を抜く
 #   部品に "dark": true で、前もって少し暗くした絵で描く(奥の脚など)。copies に "dark": 0 で写しを暗くしない(持ち替えた盾など)
 # }
 # 部品はすべて元絵の座標のまま使うので、角度を全部 0 にすると元絵とぴったり同じになる(check.png で確かめる)。
@@ -56,6 +57,60 @@ def crop(src, mask, name, outdir):
   return int(x0), int(y0), int(x1 - x0), int(y1 - y0)
 
 
+# 仕上げ(2.22。json に "finish": 1 を書いた物だけ):
+#  1. 本体から離れた小さなかけらを、くっついている正しい部品へ移す(動いたときに宙に浮かないように)
+#  2. 関節のすき間を防ぐ: 親子の境目で、下に描く方の部品へ、上の部品の絵を少しだけ写して下に敷く。
+#     どの角度まで開いてもよいかは "open"(ラジアン。全体、または部品ごと)。止まっている姿は元絵と同じまま
+def finish(S, src, M, k):
+  import cv2
+  al = src[..., 3] > 30; R = {n: m > 0 for n, m in M.items()}; ell = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
+  for n in list(R):
+    if S['parts'][n].get('keep'): continue
+    c, lab, st, _ = cv2.connectedComponentsWithStats((R[n] & al).astype(np.uint8), connectivity=8)
+    if c <= 2: continue
+    big = 1 + int(np.argmax(st[1:, 4]))
+    near = cv2.dilate((lab == big).astype(np.uint8), ell(2)) > 0
+    for i in range(1, c):
+      if i == big or st[i, 4] > max(60, .12 * st[big, 4]) and st[i, 4] > 700 * k * k: continue
+      bit = lab == i; R[n] &= ~(cv2.dilate(bit.astype(np.uint8), ell(2)) > 0) | near  # いったん外す
+      rim = cv2.dilate(bit.astype(np.uint8), ell(3)) > 0; score = {m: int((R[m] & al & rim & ~bit).sum()) for m in R if m != n}
+      if any((R[m] & bit).sum() > .8 * bit.sum() for m in R if m != n): continue  # もうほかの部品にも入っている
+      to = max(score, key=score.get)
+      if score[to]: R[to] = R[to] | bit
+      else: R[min((m for m in R if (R[m] & al).any()), key=lambda m: cv2.distanceTransform((~(R[m] & al)).astype(np.uint8), cv2.DIST_L2, 5)[bit].min())] |= bit
+  out = {n: m.copy() for n, m in R.items()}; order = S['order']; yy, xx = np.mgrid[0:al.shape[0], 0:al.shape[1]].astype(np.float32)
+  for n, P in S['parts'].items():
+    p = P.get('parent')
+    if not p or p not in R or n not in order or p not in order: continue
+    lo, hi = (n, p) if order.index(n) < order.index(p) else (p, n)
+    A, B = R[lo] & al, R[hi] & al
+    if not A.any() or not B.any(): continue
+    seam = B & (cv2.dilate(A.astype(np.uint8), ell(2)) > 0)
+    if not seam.any(): continue
+    px, py = P['pivot']; r = np.hypot(xx - px, yy - py); th = P.get('open', S.get('open', .6))
+    if not th: continue
+    d = cv2.distanceTransform((~A).astype(np.uint8), cv2.DIST_L2, 5); rm = min(r[seam].max(), P.get('reach', S.get('reach', 200)) * k) + 4
+    ext = B & ~A & (d < th * r + 3) & (r < rm)
+    c, lab = cv2.connectedComponents((ext | A).astype(np.uint8), connectivity=4)  # 下の部品とつながっている所だけ
+    keep = np.unique(lab[A]); out[lo] |= ext & np.isin(lab, keep)
+  return {n: (np.where(m, 255, 0)).astype(np.uint8) for n, m in out.items()}
+
+
+# "fill": [{ "part": 部品, "area": [[x,y]…], "from": [dx, dy] }]: となりの部品の絵が重なって写っている所を、同じ部品の (dx,dy) ずらした所の絵でうめる(from がなければまわりの色でうめる)
+def patch(src, n, fill, k):
+  a = src
+  for F in fill:
+    if n not in F['part'].split(): continue
+    if a is src: a = src.copy()
+    h, w = a.shape[:2]; m = mask_of([[q * k for q in c] for c in F['area']], w, h) > 0; ys, xs = np.nonzero(m)
+    if 'from' not in F:  # "from" がないとき: まわりの色でなめらかにうめる
+      import cv2
+      a[..., :3] = np.where(m[..., None], cv2.inpaint(np.ascontiguousarray(a[..., :3]), cv2.dilate(m.astype(np.uint8), np.ones((5, 5))), 9, cv2.INPAINT_TELEA), a[..., :3]); continue
+    dx, dy = F['from']
+    a[ys, xs] = src[np.clip(ys + round(dy * k), 0, h - 1), np.clip(xs + round(dx * k), 0, w - 1)]
+  return a
+
+
 def cut(spec_path):
   S = json.load(open(spec_path)); base = os.path.dirname(os.path.abspath(spec_path))
   rp = lambda p: p if os.path.isabs(p) or os.path.exists(p) else os.path.join(base, p)
@@ -88,16 +143,33 @@ def cut(spec_path):
     inbody = np.zeros((h, w), bool)
     for n, P in S['parts'].items():
       if not P.get('seg'): inbody |= np.array(mask_of(P['poly'], w, h)) > 0
+  M = {}  # 部品ごとの切り取る形
   for n, P in S['parts'].items():
     if P.get('seg'):
       i = [q[0] for q in SEG].index(n); mm = (who == i) & (best < P.get('segw', 90)) & (~inbody | (best < P.get('core', 26)))
-      m = (mm * 255).astype(np.uint8)
-    else: m = mask_of(P['poly'], w, h)
-    x, y, pw, ph = crop(src, m, n, outdir)
+      M[n] = (mm * 255).astype(np.uint8)
+    else: M[n] = mask_of(P['poly'], w, h)
+  lost = np.zeros((h, w), bool)
+  for n, P in S['parts'].items():
+    for q in P.get('minus', []):  # ほかの部品の絵が入りこんだ所を抜く
+      m = (mask_of([[a * k for a in c] for c in q], w, h) > 0) & (M[n] > 0); M[n][m] = 0; lost |= m
+  lost &= src[..., 3] > 0  # 抜いた所がどの部品にもなくなったら、くっついている部品へ渡す
+  for m in M.values(): lost &= m == 0
+  if lost.any():
+    import cv2
+    c, lab = cv2.connectedComponents(lost.astype(np.uint8))
+    for i in range(1, c):
+      bit = lab == i; rim = cv2.dilate(bit.astype(np.uint8), np.ones((5, 5))) > 0
+      to = max((n for n in M), key=lambda n: int(((M[n] > 0) & (src[..., 3] > 30) & rim).sum()) if not any(mask_of([[a * k for a in e] for e in q], w, h)[bit].any() for q in S['parts'][n].get('minus', [])) else -1); M[to][bit] = 255
+  fill = S.get('fill', [])
+  FA, FB = (finish(S, src, M, k), finish(S, brk, M, k) if brk is not None else None) if S.get('finish') else (M, M)
+  for n, P in S['parts'].items():
+    im, bm = patch(src, n, fill, k), patch(brk, n, fill, k) if brk is not None else None
+    x, y, pw, ph = crop(im, FA[n], n, outdir)
     e = {'img': n, 'x': x, 'y': y, 'w': pw, 'h': ph, 'pivot': P['pivot'], 'parent': P.get('parent'), 'grp': P.get('grp')}
     if P.get('dark'): e['dark'] = 1
     if P.get('broken') and brk is not None:
-      bx, by, bw, bh = crop(brk, m, n + '_b', outdir); e['b'] = {'img': n + '_b', 'x': bx, 'y': by, 'w': bw, 'h': bh}
+      bx, by, bw, bh = crop(bm, FB[n], n + '_b', outdir); e['b'] = {'img': n + '_b', 'x': bx, 'y': by, 'w': bw, 'h': bh}
     rig['parts'][n] = e
   for C in S.get('copies', []):  # 奥の部品: 手前の部品の絵を、ずらして少し小さく暗くして使う
     s, (dx, dy) = C.get('scale', 1), C.get('shift', [0, 0])

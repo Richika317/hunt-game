@@ -1,4 +1,4 @@
-{
+{ "finish": 1,
  "src": "spider_A.png",
  "broken": "spider_B.png",
  "out": "assets/spider",

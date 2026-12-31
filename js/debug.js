@@ -17,7 +17,7 @@ const ACTS = [
   ['HR 1 に戻す', '', d => { d.stats.hr = 1; d.stats.hn = 0; }],
   ['緊急クエストを出す', '今のランクのクリア回数を5回にする', d => { d.stats.hn = 5; }],
   ['未鑑定の宝石 +50', '', d => { d.items[UNKNOWN] = (d.items[UNKNOWN] || 0) + 50; }],
-  ['全スキルの宝石', '全部のスキルのインフィニティ宝石を1個ずつ', d => { for (const s of SKILLS) d.stats.gems.push(gem(s.id, 6)); d.stats.gems = d.stats.gems.slice(-300); }],
+  ['全スキルの宝石', '全部のスキルのインフィニティ宝石を1個ずつ', d => { for (const s of SKILLS) d.stats.gems.push(gem(s.id, 6)); d.stats.gems = d.stats.gems.slice(-1000); }],
   ['宝石を全部消す', 'はめている物も外して消す', d => { d.stats.gems = []; d.stats.sock = {}; }],
   ['図鑑を全部開く', '全部のモンスターを見て1回倒したことにする', d => { for (const id of Object.keys(MONSTERS)) { const b = d.stats.book[id] = d.stats.book[id] || { seen: 1, hunts: 0, fails: 0, br: {}, best: null }; b.seen = 1; b.hunts = Math.max(1, b.hunts); } }],
 ];

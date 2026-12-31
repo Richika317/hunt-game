@@ -71,7 +71,7 @@ function norm(d) {
   const nm = v => typeof v === 'string' ? v.slice(0, 16) : '';
   if (Array.isArray(s.presets)) b.stats.presets = s.presets.slice(0, 100).map(p => {
     if (!p || typeof p !== 'object' || !p.e) return null; const e = {}; for (const k of ['w', 'g', 'b', 'k', 'f']) if (typeof p.e[k] === 'string' && p.e[k].length < 8) e[k] = p.e[k];
-    const sk = {}; if (p.sk && typeof p.sk === 'object') for (const [id, arr] of Object.entries(p.sk)) if (id.length < 8 && Array.isArray(arr)) sk[id] = arr.slice(0, 3).map(u => typeof u === 'string' ? u.slice(0, 24) : null);
+    const sk = {}; if (p.sk && typeof p.sk === 'object') for (const [id, arr] of Object.entries(p.sk)) if (id.length < 8 && Array.isArray(arr)) sk[id] = arr.slice(0, 5).map(u => typeof u === 'string' ? u.slice(0, 24) : null);
     const ly = {}; if (p.ly && typeof p.ly === 'object') for (const k of ['w', 'g', 'b', 'k', 'f']) if (typeof p.ly[k] === 'string' && p.ly[k].length < 8) ly[k] = p.ly[k];
     return { n: nm(p.n), e, sk, ly }; });
   // 重ね着(見た目だけ別の装備)
@@ -112,17 +112,27 @@ export const state = () => ({
 async function pushCloud() {
   if (!user || !fb) return;
   if (loadErr) throw new Error('クラウドのデータを読めていないため保存を中止しました');
-  await fb.F.setDoc(fb.F.doc(fb.db, 'users', user.uid), {
+  clearTimeout(pushT); const rev = data.stats.rev, who = user.uid;
+  await fb.F.setDoc(fb.F.doc(fb.db, 'users', who), {
     name: (user.displayName || 'ハンター').slice(0, 40),
     items: data.items,
     stats: data.stats,
     updatedAt: fb.F.serverTimestamp(),
   });
-  cloudPending = false;
+  if (user && user.uid === who && data.stats.rev === rev) cloudPending = false; // 送っている間に変わっていたら、まだ送る物が残っている
 }
 
-// セーブする。保存できたら true
-export async function save() {
+// クラウドへは少し待ってからまとめて送る(2.22)。買い物や強化を続けて押しても、画面は待たずにすぐ変わる。
+// 送る前に閉じても端末の控えは残っていて、次に開いたときに送り直す
+let pushT = 0;
+function queuePush(ms = 1200) {
+  clearTimeout(pushT);
+  pushT = setTimeout(() => { if (!cloudPending || !user) return; pushCloud().catch(e => { console.error(e); setStatus('端末にだけ保存しました(次回クラウドへ送ります)', 'err'); if (!loadErr) queuePush(30000); }); }, ms);
+}
+if (typeof addEventListener === 'function') addEventListener('online', () => { if (cloudPending) queuePush(500); });
+
+// セーブする。保存できたら true。wait: クラウドに届くまで待つ(狩りの結果など。電波がないときは8秒であきらめて後で送る)
+export async function save(wait) {
   data.stats.rev++;
   data.stats.savedAt = Date.now();
   dirty = false;
@@ -132,14 +142,16 @@ export async function save() {
     return localOk;
   }
   cloudPending = true;
+  if (!wait) { if (!localOk) setStatus('この端末に保存できませんでした', 'err'); queuePush(); return localOk; }
   setStatus('セーブ中…', 'busy');
   try {
-    await pushCloud();
+    await Promise.race([pushCloud(), new Promise((_, no) => setTimeout(() => no(new Error('クラウドの返事がありません')), 8000))]);
     setStatus('セーブしました ' + hhmm(data.stats.savedAt), 'ok');
     return true;
   } catch (e) {
     console.error(e);
     setStatus(localOk ? '端末にだけ保存しました(次回クラウドへ送ります)' : 'セーブに失敗しました', 'err');
+    if (!loadErr) queuePush(30000);
     return false;
   }
 }
@@ -149,7 +161,7 @@ export function markDirty() { dirty = true; }
 
 // ページを閉じる・裏に回るときに呼ぶ。必要なときだけセーブする
 export function flush() {
-  if (dirty) { save(); return; }
+  if (dirty) save();
   if (cloudPending && user) pushCloud().catch(() => {});
 }
 
@@ -167,7 +179,7 @@ export async function init() {
     auth.onAuthStateChanged(fb.auth, async u => {
       user = u;
       loadErr = false;
-      cloudPending = false;
+      cloudPending = false; clearTimeout(pushT);
       dirty = false;
       if (u) {
         ready = false; emit();
@@ -177,7 +189,7 @@ export async function init() {
           if (!snap.exists()) {
             // 初ログイン: この端末で遊んでいた進行を引き継ぐ
             data = cache.stats.rev ? cache : readLocal(KEY);
-            await save();
+            await save(true);
           } else {
             const cloud = norm(snap.data());
             if (cache.stats.rev > cloud.stats.rev) {
@@ -224,7 +236,7 @@ export async function login() {
 }
 
 export async function logout() {
-  flush();
+  if (dirty || cloudPending) await save(true); // 送り終わってからログアウトする
   if (fb) await fb.A.signOut(fb.auth);
 }
 
@@ -236,7 +248,7 @@ export async function update(fn) {
 }
 
 // デバッグ用: データを初めの状態に戻す(保存回数だけは引き継ぐ。クラウドの古い控えに負けないように)
-export async function resetAll() { const rev = data.stats.rev; data = blank(); data.stats.rev = rev; emit(); return save(); }
+export async function resetAll() { const rev = data.stats.rev; data = blank(); data.stats.rev = rev; emit(); return save(true); }
 
 // 狩りの結果を記録してセーブする。保存できたら true
 export async function recordHunt({ clear, time, items, zenny, pouch, mon, broken }) {
@@ -254,5 +266,5 @@ export async function recordHunt({ clear, time, items, zenny, pouch, mon, broken
   } else {
     data.stats.fails++;
   }
-  return save();
+  return save(true);
 }

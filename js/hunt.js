@@ -2840,7 +2840,7 @@ export function stepHunt(dt) {
     if (G.endT > 0) { G.endT -= dt; if (G.endT <= 0) endQuest(true); }
     else if (G.time >= G.limit) endQuest(false, '時間切れです');
   }
-  follow(P.x, P.y, P.zone === 'camp' ? CW : W, P.zone === 'camp' ? CH : H);
+  follow(P.x, P.y, P.zone === 'camp' ? CW : W, P.zone === 'camp' ? CH : H, false, dt);
 }
 // 火山の結晶と枯れ木: ぶつかる。モンスターの攻撃(当たる範囲・落ちてくる岩や火の玉・体当たり)で砕けてなくなる
 const WOODC = ['#4a3220', '#9a6a3a', '#6a4a2a'], BREAKS = { vc: ['#ff5a4a', '#ffb0a0', '#ff6a5a'], vt: ['#3a2a20', '#8a5a3a', '#5a4030'], of_pine1: ['#2e4a22', '#6a4a2a', '#3e5a2a'], of_pine2: ['#2e4a22', '#6a4a2a', '#3e5a2a'], of_stump: WOODC, of_totem: WOODC, of_tower: WOODC, kn_pillar1: ['#8a8a8c', '#c8c8c8', '#6a6a6c'], kn_pillar2: ['#8a8a8c', '#c8c8c8', '#6a6a6c'], kn_brazier: ['#7a8aff', '#c8d0ff', '#5a5a5c'], kn_banner: ['#2a2a2c', '#6a6a6c', '#4a4a4c'], kn_grave: ['#8a8a8c', '#c8c8c8', '#6a5a4a'], kn_rubble: ['#8a8a8c', '#c8c8c8', '#6a6a6c'], kn_statue: ['#9a9a9c', '#d8d8d8', '#6a6a6c'], knight_bricks: ['#a85a3a', '#d88a6a', '#7a3a2a'], knight_grave: ['#8a8a8c', '#c8c8c8', '#6a6a6c'], wf_tree1: WOODC, wf_tree2: WOODC, wf_bluetree: ['#3a4a8a', '#6a7ac8', '#4a3a3a'], of_fire: ['#ff8a2a', '#ffd060', '#8a8478'], volcano_obsidian: ['#2a2230', '#6a5a7a', '#3a3040'], volcano_sulfur: ['#e8d020', '#fff27a', '#c8b010'], volcano_glowrock: ['#3a2a24', '#ff7a2a', '#5a3a2a'] }; // 鉱石(結晶・黒曜石・硫黄・溶岩石)はぶつからないが、攻撃で壊れる
@@ -3151,7 +3151,7 @@ export function drawHunt() {
   if (G.zf > 0) { ctx.fillStyle = 'rgba(0,0,0,' + Math.min(1, G.zf / .5) + ')'; ctx.fillRect(0, 0, V.w, V.h); } // 場所を移ったときの暗転
   if (camp || G.demo) return; // キャンプと操作方法の映像ではミニマップを出さない
   // ミニマップ
-  const mw = V.w < 600 ? 96 : 130, mh = mw * H / W, mx = V.w - mw - 16, my = V.w < 600 ? 150 : 162, s = mw / W; // 時間の枠とダウン数の下
+  const mw = V.w < 600 ? 96 : V.h < 480 ? 100 : 130, mh = mw * H / W, mx = V.w - mw - 16, my = V.w < 600 ? 150 : 162, s = mw / W; // 時間の枠とダウン数の下
   { const k = V.zoom, sx = (M.x - cam.x) * k, sy = (M.y * YS - cam.y) * k, r = M.r * k, hit = M.hp > 0 && sx + r * 2.6 > mx && sx - r * 2.6 < mx + mw && sy + r * .8 > my && sy - r * 4.4 < my + mh;
     G.mapA = (G.mapA ?? 1) + ((hit ? .45 : 1) - (G.mapA ?? 1)) * .2; } // モンスターと重なったら地図を薄く
   ctx.save(); ctx.globalAlpha = G.mapA;
@@ -3270,7 +3270,7 @@ export function huntHud() {
   if (el.mpw.hidden === isMg) { el.mpw.hidden = !isMg; document.documentElement.style.setProperty('--hpn', isMg ? 3 : 2); }
   if (isMg) el.mpf.style.width = Math.max(0, P.mp) + '%';
   el.tm.textContent = fmt(G.limit - G.time); el.ct.textContent = '';
-  el.pot.textContent = ''; el.potb = el.potb || document.querySelector('.potb.pot'); el.hipb = el.hipb || document.querySelector('.potb.hip'); if (el.potb) el.potb.classList.toggle('none', !(P.pot > 0)); if (el.hipb) el.hipb.classList.toggle('none', !(P.potG > 0));
+  el.pot.textContent = ''; el.potb = el.potb || document.querySelector('.potb.pot'); el.hipb = el.hipb || document.querySelector('.potb.hip'); for (const [b, n] of [[el.potb, P.pot], [el.hipb, P.potG]]) if (b && b.dataset.n !== '' + n) { b.dataset.n = n; b.lastElementChild.textContent = n; } if (el.potb) el.potb.classList.toggle('none', !(P.pot > 0)); if (el.hipb) el.hipb.classList.toggle('none', !(P.potG > 0));
   // 右下のアイテム欄: 真ん中が今のアイテム、左右に前と次
   el.ibar = el.ibar || $('ibar');
   if (document.querySelector('.touch')) { // スマホ: ポーション以外の持っている物(強化の飲み物・テレポートなど)を画面の下の真ん中に並べる。ポーションは右下のボタン
