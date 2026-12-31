@@ -35,7 +35,7 @@ async def run(w):
     await pg.click('[data-act=village]');await pg.wait_for_timeout(300)
     await pg.evaluate(f"import('/js/save.js').then(S=>S.update(d=>{{d.stats.equip.w='{w}2'; if(!d.stats.owned.includes('{w}2')) d.stats.owned.push('{w}2'); d.stats.lv['{w}2']=3; Object.assign(d.stats.equip,{{g:'g3',b:'b3',k:'k3',f:'f3'}}); for(const a of ['g3','b3','k3','f3']) if(!d.stats.owned.includes(a)) d.stats.owned.push(a); d.stats.ap={{s:'f',h:'pony',c:'#c84a3a'}};}}))")
     await pg.evaluate("import('/js/town.js').then(m=>m.town.onInteract('quest'))");await pg.wait_for_timeout(200)
-    await pg.click('[data-quest=q_golem]');await pg.wait_for_timeout(1600)
+    await pg.evaluate("window.__hg.departFromBoard('q_golem')");await pg.wait_for_timeout(1600)
     await asyncio.sleep(1.0); await pg.evaluate(H%"h.debugStage();h.debugFill();h.debugSet({stock:0})")
     t0=time.time(); ts=[]; labels=[]; stop=False
     async def cap():

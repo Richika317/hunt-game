@@ -44,7 +44,7 @@ import { lookOf, CROPS, PLOTS } from './data.js';
 import { scatterDeco, drawDeco } from './deco.js';
 
 let map = null, T = null, net = null, remotes = new Map(), bubbles = new Map(), sendT = 0, near = null;
-export const town = { onInteract: () => {}, farm: () => [], hr: () => 1, qmark: () => null }; // qmark(id): クエストを受けている人は 0(準備中)/1(準備完了)、受けていなければ null // farm: 畑の状態(main.js が入れる)
+export const town = { onInteract: () => {}, farm: () => [], hr: () => 1, qmark: () => null, guide: null }; // guide: はじめての人への道案内 { id, t }(main.js が入れる) // qmark(id): クエストを受けている人は 0(準備中)/1(準備完了)、受けていなければ null // farm: 畑の状態(main.js が入れる)
 
 // ---------- 地図 ----------
 const rnd = seeded(5);
@@ -266,6 +266,15 @@ function drawBuilding(b) {
   ctx.fillStyle = '#3a2814'; ctx.beginPath(); ctx.roundRect(b.x - tw / 2, ry - rh - 6, tw, 24, 6); ctx.fill();
   ctx.fillStyle = '#ffe2a8'; ctx.fillText(b.label, b.x, ry - rh + 11);
 }
+// はじめての人への道案内: 行き先の上でゆれる矢印と短い言葉。画面の外にあるときは、画面のはしでその方向を指す(2.23)
+function drawGuide(vw, now) {
+  const g = town.guide, s = g && map.spots.find(q => q.id === g.id); if (!s || near === s) return;
+  const gx = s.x + (s.npc && s.board ? 80 : 0), low = s.y * YS - 150 < vw.y + vw.h * .2 && s.y * YS > vw.y + 40, gy = low ? s.y * YS + 42 : s.y * YS - 150, /* 画面の上のはしに近い人は、顔に重ならないよう足元に出す */ x = cl(gx, vw.x + 90, vw.x + vw.w - 90), y = cl(gy, vw.y + vw.h * .2, vw.y + vw.h * .8), off = Math.hypot(gx - x, gy - y) > 4;
+  const a = off ? Math.atan2(gy - y, gx - x) : low ? -Math.PI / 2 : Math.PI / 2, b = 5 * Math.sin(now / 180);
+  ctx.save(); ctx.translate(x + Math.cos(a) * (off ? 34 : 14) + Math.cos(a) * b, y + Math.sin(a) * (off ? 26 : 14) + Math.sin(a) * b); ctx.rotate(a);
+  ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(-9, -13); ctx.lineTo(-3, 0); ctx.lineTo(-9, 13); ctx.closePath(); ctx.fillStyle = '#ffcf4a'; ctx.strokeStyle = '#2a1608'; ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.font = '700 15px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.strokeStyle = '#2a1608'; ctx.fillStyle = '#ffe7a0'; const ty = !off && low ? y + 14 : y - (off ? 24 : 12); ctx.strokeText(g.t, x, ty); ctx.fillText(g.t, x, ty); ctx.restore();
+}
 function roleTag(x, y, t) {
   ctx.font = '700 12px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const w = ctx.measureText(t).width + 14; ctx.fillStyle = 'rgba(30,20,12,.85)'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
@@ -397,7 +406,9 @@ export function drawTown() {
   // 頭の上に役割(白いふちの札。持ち主の希望)
   for (const s of map.spots) { if (!s.label || s.plot || s.sign || WARPS.includes(s.id) || !(s.npc || s.pic || s.table || s.chest || s.board)) continue;
     const y = s.y * YS, hx = s.x + (s.npc && s.board ? 80 : 0), top = s.pic ? (s.pic === 'npc_farm' ? 84 : s.pic === 'npc_smith' ? 110 : 104) : s.table ? 92 : s.chest ? 62 : s.board ? (map === HALL ? 150 : 128) : 110;
-    roleTag(hx, y - top - 8, s.board && !s.npc ? s.label : s.label); }
+    let ty = y - top - 8; { const sx = (hx - vw.x) / vw.w, lim = vw.y + vw.h * .1; if ((sx < .24 || sx > .84) && ty < lim && lim - ty < 60) ty = lim; } // 画面の上のはしの表示(場所とお金・メニュー)の下にかくれないように下げる(2.23)
+    roleTag(hx, ty, s.label); }
+  drawGuide(vw, now);
   if (near) { const y = (near.y + 30) * YS; ctx.strokeStyle = 'rgba(255,220,140,' + (.5 + .3 * Math.sin(now / 200)) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(near.x + (near.npc && near.board ? 80 : 0), near.y * YS + 4, 40, 14, 0, 0, TAU); ctx.stroke(); }
   if (T.goto && !T.goto.spot) { ctx.strokeStyle = 'rgba(255,230,160,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(T.goto.x, T.goto.y * YS, 14, 6, 0, 0, TAU); ctx.stroke(); }
   drawFXAir();

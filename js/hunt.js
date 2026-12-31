@@ -185,7 +185,7 @@ function drawBubble(id, x, y) { const b = bubbles.get(id); if (b && b.until > pe
 // 部屋主が替わった: 新しい接続に付け替える。自分が新しい部屋主なら、モンスターの計算を引き継ぐ
 export function huntRebind(n) {
   net = n; net.clear('hunt'); bindNet();
-  if (net.isHost) { M.hp = Math.max(1, (M.hpR ?? 1) * M.max); M.seen = 1; if (M.tx != null) { M.x = M.tx; M.y = M.ty; } remotes = new Map(); if (!M.atk && M.mode === 'atk') M.mode = 'idle'; M.t = .5; }
+  if (net.isHost) { M.hp = Math.max(1, (M.hpR ?? 1) * M.max); M.seen = 1; if (M.tx != null) { M.x = M.tx; M.y = M.ty; } remotes = new Map(); G.reb = G.time; if (!M.atk && M.mode === 'atk') M.mode = 'idle'; M.t = .5; }
 }
 
 // ---------- 入力 ----------
@@ -338,9 +338,9 @@ export function huntPress(k) {
     else if (A && A.k === 'tele') { P.act = null; say('テレポートをやめた'); }
     else if (A && !free(A)) { if (ATK(A.k) || A.cut) P.buf = 'roll'; return; }
     if (A && A.ult) return;
+    if (mv.blink && P.blinkCD > 0) return; // 瞬間移動は続けて使えない(使えないときはスタミナも減らさない: 2.23)
     const cost = mv.rollCost || 20; if (P.st < cost * .75) return; if (!P.buffs.stam) P.st -= stFix(cost);
     const a = v.l > .2 ? Math.atan2(v.y, v.x) : P.a; P.a = a; P.buf = null; sfx('roll');
-    if (mv.blink && P.blinkCD > 0) return; // 瞬間移動は続けて使えない
     if (mv.blink) { // 魔法: 瞬間移動
       P.blinkCD = .75;
       burst(P.x, P.y, 40, 14, '#b48cff', 160); fxs('mg_out', P.x, P.y, 50, 120, .45, { hold: .3 }); P.x += Math.cos(a) * 150; P.y += Math.sin(a) * 150; pushOut(P, 40);
@@ -356,6 +356,8 @@ export function huntPress(k) {
   }
   if (k === 'itemNext' || k === 'itemPrev') { const L = itemList(), i = L.indexOf(P.sel); P.sel = L[((i < 0 ? 0 : i) + (k === 'itemNext' ? 1 : -1) + L.length) % L.length]; G.ibT = performance.now(); sfx('tick'); return; } // アイテムの切り替え(いつでも)
   if (A) return;
+  const full = () => P.hp >= P.maxHp - .5 && !(P.pz > 0) && !(net && SL('wide')); // 体力が満タンのときは、まちがって飲んでもへらない(広域で仲間を回復するときは飲める)
+  if ((k === 'drink' && P.pot > 0 || k === 'drinkG' && P.potG > 0) && full()) { say('体力は満タンです'); return; }
   if (k === 'drink') { if (P.pot <= 0) { say('ポーションがない!'); return; } P.pot--; act('drink', { dur: DRINK_T.pot, heal: 40, ic: 'potion' }); }
   else if (k === 'drinkG') { if (P.potG <= 0) { say('ハイポーションがない!'); return; } P.potG--; act('drink', { dur: DRINK_T.hi, heal: 75, ic: 'hipotion' }); }
   else if (k === 'item') { // 右下のアイテム欄で選んでいる物を使う
@@ -363,7 +365,7 @@ export function huntPress(k) {
     if (n === 'ポーション') huntPress('drink'); else if (n === 'ハイポーション') huntPress('drinkG');
     else if (!(P.pouch[n] > 0)) say(n + 'がない!');
     else if (itemInfo(n).tele) { if (P.zone === 'camp') { say('キャンプでは使えない'); return; } if (A && !free(A)) return; P.act = { k: 'tele', t: 0, dur: 999, need: itemInfo(n).tele, item: n }; P.buf = null; sfx('cast'); say('テレポートの詠唱…(回避でやめる)'); }
-    else { const it = itemInfo(n); if (it.heal) act('drink', { dur: DRINK_T.full, heal: it.heal >= 999 ? 9999 : it.heal, item: n, ic: it.key }); else { act('drink', { dur: 1.1, item: n, ic: it.key }); sfx('drink'); } P.pouch[n]--; }
+    else { const it = itemInfo(n); if (it.heal && full()) { say('体力は満タンです'); return; } if (it.heal) act('drink', { dur: DRINK_T.full, heal: it.heal >= 999 ? 9999 : it.heal, item: n, ic: it.key }); else { act('drink', { dur: 1.1, item: n, ic: it.key }); sfx('drink'); } P.pouch[n]--; }
   }
 }
 // 技の名前を画面に大きく出す
@@ -881,7 +883,8 @@ function superArmor(A) { return !!A && (A.k === 'ktU' || A.k === 'dbR' || A.k ==
 function hurt(d, kb, sx, sy, tick) { // tick: 続けて当たるブレス(よろけず、少しずつ減る)
   const A = P.act;
   if (P.inv > 0 || P.hp <= 0 || G.state !== 'play' || M.mode === 'dead' || P.zone === 'camp') return; // キャンプでは攻撃を受けない
-  const front = Math.abs(ad(Math.atan2(sy - P.y, sx - P.x), P.a)) < 1.2;
+  // 足元に落ちてくる攻撃は中心がほぼ自分なので向きが決まらない。そのときはモンスターの方を向いていれば正面とみなす(2.23)
+  const near0 = Math.hypot(sx - P.x, sy - P.y) < 60, front = Math.abs(ad(Math.atan2(sy - P.y, sx - P.x), P.a)) < 1.2 || near0 && Math.abs(ad(Math.atan2(M.y - P.y, M.x - P.x), P.a)) < 1.2;
   const stockUp = () => { if (MOVES[P.wt].stock === '回避') { P.stock = Math.min(STOCK_MAX, P.stock + (A && A.k === 'rpE' ? 2 : 1) + stB()); FX.nums.push({ x: P.x, y: P.y, z: 110, v: '回避ストック ' + P.stock, t: 0, w: 1 }); } }; // レイピアの右長押し(戻り突き)・弓の右(飛び退き撃ち)でのジャスト回避は2個
   // ジャスト回避: 回避の出始め(短剣・弓・レイピアは回避ストックが1つたまる)、飛び退き撃ち・戻り突きの出始め
   const justEv = A && !A.spam && (A.k === 'roll' && A.t < .12 * JWF && ['db', 'bw', 'rp', 'kt'].includes(P.wt) || jIn(A.t, A.just));
@@ -896,12 +899,12 @@ function hurt(d, kb, sx, sy, tick) { // tick: 続けて当たるブレス(よろ
   if (A && !A.spam && jIn(A.t, A.counter)) {
     P.stock = Math.min(STOCK_MAX, P.stock + 1 + stB()); clang('カウンター! (ストック ' + P.stock + ')'); P.inv = Math.max(P.inv, JUST_INV); justBuf(); startMove('ktCs'); P.defT = G.time; return;
   }
-  if (tick && A && A.k === 'jg' && front) { P.st -= stFix(2); return; } // ブレスをガード: スタミナが少し減るだけ
+  if (tick && A && A.k === 'jg' && front) { P.st = Math.max(0, P.st - stFix(2)); return; } // ブレスをガード: スタミナが少し減るだけ
   // ガード(大剣・斧): 押した直後に受けるとジャストガード(ノーダメージで強化)
   if (A && A.k === 'jg' && front) {
     if (A.t < .2 * JWF && !A.spam) { justOK('ジャストガード!'); clang(); A.t = .26; A.brace = .5; A.dur = Math.max(A.dur, A.t + .5); P.inv = Math.max(P.inv, JUST_INV); const a = Math.atan2(P.y - sy, P.x - sx); P.x += Math.cos(a) * 16; P.y += Math.sin(a) * 16; return; } // モンスターはのけぞらせない(止めない) // 踏ん張って受け止めた姿のまま
     A.brace = .4; A.dur = Math.max(A.dur, A.t + .4);
-    P.st -= stFix(20); P.hp -= Math.round(d * .3 * (1 - P.def) * (1 - .05 * SL('guard'))); /* 鉄壁 */ P.inv = .5; sfx('hit'); FX.shake = Math.max(FX.shake, 5); const a = Math.atan2(P.y - sy, P.x - sx); P.x += Math.cos(a) * 40; P.y += Math.sin(a) * 40; return;
+    P.st -= stFix(20); P.hp -= Math.round(d * .3 * (1 - P.def) * (1 - .05 * SL('guard'))); /* 鉄壁 */ P.st = Math.max(0, P.st); P.inv = .5; sfx('hit'); FX.shake = Math.max(FX.shake, 5); if (P.hp <= 0) { die(); return; } /* ガードの上から削られて0になったときも倒れる(2.23。前は倒れずに動けなくなっていた) */ const a = Math.atan2(P.y - sy, P.x - sx); P.x += Math.cos(a) * 40; P.y += Math.sin(a) * 40; return;
   }
   d = Math.round(d * (M.enr > 0 ? 1.15 : 1) * (G.quest.dmgMul || 1) * (1 + .08 * Math.max(0, (G.quest.stars || 1) - 1)) /* ★1つごとに8%痛く(2.02) */ * (1 - P.def) * (P.buffs.def ? .85 : 1) * (M.atk && ULT_NAME[M.atk.k] ? 1.5 : 1) * (P.mot > 0 ? 1 - .01 * SL('motiv') : 1) * (A && A.k === 'revive' ? 1 - .05 * SL('revarmor') : 1)); // 必殺は1.5倍。モチベーション・蘇生硬化で減る
   if (tick) { // 続けて当たるブレス: よろけ・吹き飛びなし、無敵時間もなし(浴びている間ずっと少しずつ減る)
@@ -976,6 +979,7 @@ function addCart() {
 // マルチ: 全員ダウンしたら失敗(部屋主が調べる)
 function wipeCheck() {
   if (!net || !net.isHost || G.state !== 'play' || P.hp > 0) return;
+  if (G.reb != null && G.time - G.reb < 6) return; // 計算を引き継いだ直後は、仲間の様子が届くまで待つ(前はすぐ「全員ダウン」になっていた: 2.23)
   for (const r of remotes.values()) if (r.hp > 0) return;
   endQuest(false, '全員ダウンしてしまった');
 }
@@ -1012,9 +1016,9 @@ const CH_TINT = (k, lv) => k === 'gsC' || k === 'bwC' || k === 'spC' ? GS_TINT[l
 // ボスの攻撃範囲の倍率(約2倍)。当たり判定と赤い予告の範囲は必ずこれでそろえる
 const AR = 1.8;
 function checkStrike(m) {
-  const hp0 = P.hp; checkStrike0(m);
+  const hp0 = P.hp, grd = P.act && P.act.k === 'jg'; checkStrike0(m);
   // 氷のモンスターの攻撃は凍らせ、雷のモンスターの攻撃は麻痺させることがある(持ち主の希望)。同じものは15秒はかからない
-  if (P.hp < hp0 && P.hp > 0 && m.kind !== 'roar' && m.kind !== 'cold' && m.kind !== 'gas' && m.kind !== 'breath' && m.kind !== 'freeze') {
+  if (P.hp < hp0 && P.hp > 0 && !grd && m.kind !== 'roar' && m.kind !== 'cold' && m.kind !== 'gas' && m.kind !== 'breath' && m.kind !== 'freeze') {
     if (ICE_MON[MON.id] && Math.random() < .35) playerLock('frz', 3, '凍りついた!(3秒動けない)');
     else if (THUNDER_MON[MON.id] && Math.random() < .3) playerLock('para', 5, '麻痺した!(5秒動けない)');
   }
@@ -1024,6 +1028,8 @@ function playerLock(st, dur, msg) {
   const pa = P.act; if (P.hp <= 0 || (P.stImm || {})[st] > G.time || pa && (pa.k === 'roll' || pa.k === 'dead' || pa.k === 'down' || pa.ult || pa.k === 'ult' || superArmor(pa))) return;
   P.stImm = P.stImm || {}; P.stImm[st] = G.time + 15; P.act = { k: 'ears', t: 0, dur, st }; P.buf = null; say(msg); sfx(st === 'frz' ? 'ice' : 'thunder');
 }
+// 攻撃を受けて体力が減ったら true(よけた・ジャスト・弾いた・ガードしたときは false)。毒・糸・凍結はこのときだけ付く(2.23)
+function hurtOK(...a) { const h = P.hp, g = P.act && P.act.k === 'jg'; hurt(...a); return P.hp < h && P.hp > 0 && !g; }
 function checkStrike0(m) {
   crystalHit(m.kind === 'roar' ? 0 : m.r || 64 * AR, m.x, m.y, m.a, m.kind === 'tailsw' ? 1.35 : m.kind === 'breath' ? 1.35 : m.kind === 'gust' ? .65 : 0);
   // ジャスト回避の出始めなら、動き出す前の位置で当たったかを見る(避けた瞬間に届いていた攻撃をジャストにする)
@@ -1037,17 +1043,17 @@ function checkStrike0(m) {
   else if (m.kind === 'breath') { const da = Math.abs(ad(Math.atan2(py - m.y, px - m.x), m.a)); if (d < m.r && d > 30 && da < .55) hurt(4, 0, m.x, m.y, 1); } // ブレスはよろけず、浴びている間ずっと少しずつ減る(持ち主の希望)
   else if (m.kind === 'tailsw') { const da = Math.abs(ad(Math.atan2(py - m.y, px - m.x), m.a)); if (d < m.r && da < 1.35) hurt(26, 360, m.x, m.y); }
   else if (m.kind === 'gust') { const da = Math.abs(ad(Math.atan2(py - m.y, px - m.x), m.a)); if (d < m.r && da < .65) hurt(6, 560, m.x, m.y); }
-  else if (m.kind === 'venom') { if (d < m.r) { hurt(16, 220, m.x, m.y); P.pz = Math.max(P.pz || 0, 6); } } // 毒(しばらく体力が減る)
-  else if (m.kind === 'web') { if (d < m.r && P.hp > 0 && P.inv <= 0) { hurt(6, 0, m.x, m.y); const pa = P.act; if (!(pa && (pa.k === 'roll' || pa.k === 'dead' || pa.ult || pa.k === 'ult' || superArmor(pa)))) { P.act = { k: 'ears', t: 0, dur: 1.5 }; P.buf = null; say('糸にからまった!'); } } } // 蜘蛛の糸: 少しの間動けない
+  else if (m.kind === 'venom') { if (d < m.r) { if (hurtOK(16, 220, m.x, m.y)) P.pz = Math.max(P.pz || 0, 6); } } // 毒(しばらく体力が減る)
+  else if (m.kind === 'web') { if (d < m.r && P.hp > 0 && P.inv <= 0) { const ok = hurtOK(6, 0, m.x, m.y), pa = P.act; if (ok && !(pa && (pa.k === 'roll' || pa.k === 'dead' || pa.ult || pa.k === 'ult' || superArmor(pa)))) { P.act = { k: 'ears', t: 0, dur: 1.5 }; P.buf = null; say('糸にからまった!'); } } } // 蜘蛛の糸: 少しの間動けない
   else if (m.kind === 'cold') { if (d > m.r) hurt(2, 0, m.x, m.y, 1); } // 吹雪: 範囲の外側で浴びている間少しずつ
-  else if (m.kind === 'freeze') { if (d < m.r && P.hp > 0 && P.inv <= 0) { hurt(14, 0, m.x, m.y); const pa = P.act; if (P.hp > 0 && !(pa && (pa.k === 'roll' || pa.k === 'dead' || pa.ult || pa.k === 'ult' || superArmor(pa)))) { P.act = { k: 'ears', t: 0, dur: 3, st: 'frz' }; P.buf = null; say('凍りついた!(3秒動けない)'); } } } // 凍結: 少しの間動けない
+  else if (m.kind === 'freeze') { if (d < m.r && P.hp > 0 && P.inv <= 0) { const ok = hurtOK(14, 0, m.x, m.y), pa = P.act; if (ok && !(pa && (pa.k === 'roll' || pa.k === 'dead' || pa.ult || pa.k === 'ult' || superArmor(pa)))) { P.act = { k: 'ears', t: 0, dur: 3, st: 'frz' }; P.buf = null; say('凍りついた!(3秒動けない)'); } } } // 凍結: 少しの間動けない
   else if (m.kind === 'zero') { if (!(m.sp || []).some(q => Math.hypot(px - q.x, py - q.y) < m.r)) hurt(75, 300, M.x, M.y); } // 絶対零度: 雪の結晶の印の上だけ無事
-  else if (m.kind === 'gas') { if (d < m.r) { hurt(3, 0, m.x, m.y, 1); P.pz = Math.max(P.pz || 0, 4); } } // 毒の霧(浴びている間少しずつ)
+  else if (m.kind === 'gas') { if (d < m.r) { if (hurtOK(3, 0, m.x, m.y, 1)) P.pz = Math.max(P.pz || 0, 4); } } // 毒の霧(浴びている間少しずつ)
   // 2.06〜: どのモンスターでも使える当たり(dm=ダメージ、kb=吹き飛ばし)。hit=円、seg=線(x,y→x2,y2、太さ r)、cone=扇(向き a、半分の開き arc)
-  else if (m.kind === 'hit') { if (d < m.r) { hurt(m.dm || 30, m.kb ?? 380, m.x, m.y); if (m.pz) P.pz = Math.max(P.pz || 0, m.pz); } } // pz: 当たると毒(秒)
-  else if (m.kind === 'seg') { const vx = m.x2 - m.x, vy = m.y2 - m.y, L2 = vx * vx + vy * vy || 1, u0 = ((px - m.x) * vx + (py - m.y) * vy) / L2, u = cl(u0, 0, 1); if (!(m.flat && (u0 < 0 || u0 > 1)) && Math.hypot(px - m.x - vx * u, py - m.y - vy * u) < m.r) { hurt(m.dm || 30, m.kb ?? 380, m.x + vx * u, m.y + vy * u); if (m.pz) P.pz = Math.max(P.pz || 0, m.pz); } }
-  else if (m.kind === 'cone') { const da = Math.abs(ad(Math.atan2(py - m.y, px - m.x), m.a)); if (d < m.r && da < (m.arc || .6)) { hurt(m.dm || 30, m.kb ?? 380, m.x, m.y); if (m.pz) P.pz = Math.max(P.pz || 0, m.pz); } }
-  else if (m.kind === 'ring') { if (Math.abs(d - m.r) < 70) { hurt(m.dm || 40, m.kb ?? 420, m.x, m.y); if (m.pz) P.pz = Math.max(P.pz || 0, m.pz); } }
+  else if (m.kind === 'hit') { if (d < m.r) { if (hurtOK(m.dm || 30, m.kb ?? 380, m.x, m.y) && m.pz) P.pz = Math.max(P.pz || 0, m.pz); } } // pz: 当たると毒(秒)
+  else if (m.kind === 'seg') { const vx = m.x2 - m.x, vy = m.y2 - m.y, L2 = vx * vx + vy * vy || 1, u0 = ((px - m.x) * vx + (py - m.y) * vy) / L2, u = cl(u0, 0, 1); if (!(m.flat && (u0 < 0 || u0 > 1)) && Math.hypot(px - m.x - vx * u, py - m.y - vy * u) < m.r) { if (hurtOK(m.dm || 30, m.kb ?? 380, m.x + vx * u, m.y + vy * u) && m.pz) P.pz = Math.max(P.pz || 0, m.pz); } }
+  else if (m.kind === 'cone') { const da = Math.abs(ad(Math.atan2(py - m.y, px - m.x), m.a)); if (d < m.r && da < (m.arc || .6)) { if (hurtOK(m.dm || 30, m.kb ?? 380, m.x, m.y) && m.pz) P.pz = Math.max(P.pz || 0, m.pz); } }
+  else if (m.kind === 'ring') { if (Math.abs(d - m.r) < 70) { if (hurtOK(m.dm || 40, m.kb ?? 420, m.x, m.y) && m.pz) P.pz = Math.max(P.pz || 0, m.pz); } }
   else if (m.kind === 'roar') { sfx('roar'); const pa = P.act; if (d < 430 * AR && P.hp > 0 && P.inv <= 0) {
       // 咆哮もジャストできる: 波紋が縁に届く瞬間に回避・ガード・カウンター
       if (pa && !pa.spam && (pa.k === 'roll' && pa.t < .2 * JWF && ['db', 'bw', 'rp', 'kt'].includes(P.wt) || pa.k === 'jg' && pa.t < .2 * JWF || jIn(pa.t, pa.just) || jIn(pa.t, pa.counter) || jIn(pa.t, pa.parry))) {
@@ -1108,6 +1114,7 @@ function upP(dt) {
   if (!P.act || P.act.k !== 'ult' && P.act.k !== 'axR' && P.act.k !== 'rpE') P.z = 0;
   const v = inp(), A = P.act, mv = MOVES[P.wt], spd = mv.speed || 1;
   if (P.comboT > 0) P.comboT -= dt;
+  if (P.tired && !(P.act && P.act.k === 'tired')) P.tired = 0; // 息切れの途中で咆哮・凍結・ダウンなどになったら、息切れは終わり(前は走れないままになっていた: 2.23)
   if (P.blinkCD > 0) P.blinkCD -= dt;
   if (P.spOut) { P.spT += dt; if (P.spT > 3) { P.spOut = 0; G.proj = G.proj.filter(p => p.k !== 'spear'); } }
   if (P.inv > 0) P.inv -= dt;
@@ -1194,7 +1201,7 @@ function upP(dt) {
       turnTo(k === 'gsC' ? 3 : 8);
       const ms = k === 'axC' ? 90 : k === 'gsC' ? 0 : 55; P.x += v.x * ms * dt; P.y += v.y * ms * dt;
       if (k === 'axC' && v.l > .1) { P.walk += dt * .8; A.mv = 1; } else A.mv = 0;
-      if (A.t > (k === 'gsC' ? 2.6 : k === 'axC' ? 5 : 6)) { BTN.L.hold = 0; BTN.L.used = 1; wHoldEnd(k === 'mgT' || k === 'spC' ? 'R' : 'L'); }
+      if (A.t > (k === 'gsC' ? 2.6 : k === 'axC' ? 5 : 6)) { const bi = k === 'mgT' || k === 'spC' ? 'R' : 'L'; BTN[bi].hold = 0; BTN[bi].used = 1; wHoldEnd(bi); }
     } else if (k === 'jg') { if (A.brace > 0) A.brace -= dt; else turnTo(6); P.st = Math.max(0, P.st - stCont(6) * dt); if (P.st <= 0) P.act = null; }
     else if (k === 'ktK') turnTo(6); // 構え: その場で待つ
     else if (k === 'ult') { /* 奥義の動きは ultStep で */ }
@@ -1223,7 +1230,7 @@ function upP(dt) {
     else if (k === 'dead' && A.t >= A.dur) {
       if (G.state !== 'play') return;
       if (net) { A.t = A.dur; return; } // マルチ: その場でダウンしたまま、仲間を待つ
-      Object.assign(P, { zone: 'camp', x: CAMP_SPAWN.x, y: CAMP_SPAWN.y, hp: P.maxHp, red: 0, st: 100, inv: 2, act: null, buf: null }); say('ベースキャンプから再出発');
+      Object.assign(P, { zone: 'camp', x: CAMP_SPAWN.x, y: CAMP_SPAWN.y, hp: P.maxHp, red: 0, st: 100, pz: 0, inv: 2, act: null, buf: null }); say('ベースキャンプから再出発');
     }
     if (P.act === A && A.t >= A.dur) {
       P.act = null; if (MOVES[P.wt].combo.includes(k)) P.comboT = .35;
@@ -2741,8 +2748,8 @@ function snapshot() {
 function applySnap(s) {
   G.time = s.time; G.carts = s.carts;
   const m = s.m;
+  if (m.mode === 'flinch' && M.mode !== 'flinch') sfx('flinch'); // 仲間の画面でもひるみの声を出す(前は順番がまちがっていて鳴らなかった)
   M.tx = m.x; M.ty = m.y; M.ta = m.a; M.face = m.f; M.mode = m.mode; M.enr = m.enr; M.broken = m.br; M.pz = m.pz; M.drz = m.dz || 0; M.moving = !!m.mv; M.deadT = m.dt;
-  if (m.mode === 'flinch' && M.mode !== 'flinch') sfx('flinch');
   M.air = m.air; M.jz = m.jz || 0; M.hpR = m.hr;
   if (m.ak) { if (!M.atk || M.atkId !== m.id) { M.atk = { k: m.ak, t: m.at }; monSound(m.ak); } else M.atk.t = Math.max(M.atk.t, m.at); M.atkId = m.id; if (m.lx != null) { M.atk.lx = m.lx; M.atk.ly = m.ly; } } else M.atk = null;
   if (!m.hp && M.mode !== 'dead') M.mode = 'dead';
@@ -3331,7 +3338,7 @@ export const debugK = () => M.atk ? M.atk.k : '';
 export const debugStage = (d = 190) => { if (!P || !M) return; P.zone = 'field'; P.x = M.x - d; P.y = M.y; P.a = 0; P.face = 1; P.act = null; M.mode = 'idle'; M.t = 99; M.atk = null; M.seen = 1; M.a = Math.PI; M.face = -1; M.x = 1400; M.y = 800; P.x = M.x - d; P.y = M.y; };
 export const debugBot = () => P && M && { px: P.x, py: P.y, mx: M.x, my: M.y, atk: M.atk && M.atk.k, at: M.atk && M.atk.t, act: P.act && P.act.k, hp: M.hp, ph: P.hp };
 // 確認用(スキルのテスト): 狩りの中身をそのまま渡す
-export const debugLive = () => ({ P, M, G, act, hurt, hitPart, justOK, finish, startRevive, wideHeal, ultStart, setNet: n => { net = n; } });
+export const debugLive = () => ({ P, M, G, act, hurt, checkStrike, hitPart, justOK, finish, startRevive, wideHeal, ultStart, setNet: n => { net = n; } });
 export const debugFill = () => { if (P) { P.mp = 100; P.stock = 5; P.spOut = 0; G.proj = []; P.st = 100; P.hp = P.maxHp || 100; } if (M) { M.hp = M.max; M.enr = 0; } if (G) G.carts = 0; };
 export const debugMe = () => P && { act: P.act && P.act.k, at: P.act && +P.act.t.toFixed(2), stock: P.stock, mp: Math.round(P.mp), st: Math.round(P.st), spOut: P.spOut, x: Math.round(P.x), y: Math.round(P.y), hp: Math.round(P.hp), bwc: P.bwc, mhp: M && Math.round(M.hp) };
 export const debugSet = o => { if (P) Object.assign(P, o); };

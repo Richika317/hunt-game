@@ -624,7 +624,7 @@ img{-webkit-user-drag:none;user-drag:none}
 .sbtn:disabled{opacity:.45;filter:grayscale(.6);pointer-events:none}
 /* 自宅の見た目: 左のハンターの枠は上下いっぱい */
 .homepv{align-self:stretch;display:flex;align-items:stretch}
-.homepv .pv.big{width:auto;height:min(78vh,600px);max-width:100%;object-fit:contain}
+.homepv .pv.big{width:auto;height:min(calc(74vh / (var(--ui) * .8)),620px);max-width:100%;object-fit:contain}
 .sbtn.key:disabled,.sbtn:disabled{background:#3a3228!important;color:#7a6e5a!important;box-shadow:none!important}
 /* 装備・鍛冶屋の左の列: 上半分にハンター、下半分に情報(高さは半分ずつで固定) */
 .card .smwrap>.pvcol.split{display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:8px;overflow:hidden;height:100%;align-self:stretch}
@@ -889,3 +889,5 @@ img{-webkit-user-drag:none;user-drag:none}
 .qpic{height:66px}
 @media (min-height:600px){.qtx .qd{-webkit-line-clamp:3}}
 @media (max-height:480px){.card .list.quests{gap:5px}.card .list.quests li.qcard{min-height:70px;padding-top:3px;padding-bottom:3px}.qpic{height:60px}}
+/* 2.23 */
+.shopft{align-items:center;justify-content:center;gap:16px}.shopft .note{margin:0}

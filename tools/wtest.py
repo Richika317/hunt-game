@@ -22,7 +22,7 @@ async def run(w):
     await pg.click('[data-act=village]');await pg.wait_for_timeout(300)
     await pg.evaluate(f"import('/js/save.js').then(S=>S.update(d=>{{d.stats.equip.w='{w}2'; if(!d.stats.owned.includes('{w}2')) d.stats.owned.push('{w}2'); d.stats.lv['{w}2']=3;}}))")
     await pg.evaluate("import('/js/town.js').then(m=>m.town.onInteract('quest'))");await pg.wait_for_timeout(200)
-    await pg.click('[data-quest=q_golem]');await pg.wait_for_timeout(1600)
+    await pg.evaluate("window.__hg.departFromBoard('q_golem')");await pg.wait_for_timeout(1600)
     await pg.evaluate(H%"h.debugStage();h.debugFill();")
     async def B(id,d): await pg.evaluate(H%f"h.huntButton('{id}',{str(d).lower()})")
     for op,wait in SEQ[w]:

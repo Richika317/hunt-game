@@ -251,7 +251,8 @@ export async function update(fn) {
 export async function resetAll() { const rev = data.stats.rev; data = blank(); data.stats.rev = rev; emit(); return save(true); }
 
 // 狩りの結果を記録してセーブする。保存できたら true
-export async function recordHunt({ clear, time, items, zenny, pouch, mon, broken }) {
+export async function recordHunt({ clear, time, items, zenny, pouch, mon, broken, sel }) {
+  if (typeof sel === 'string' && sel) data.stats.sel = sel; // 選んでいたアイテムを次の狩りでも選んだままにする
   if (mon) { const b = data.stats.book[mon] = data.stats.book[mon] || { seen: 1, hunts: 0, fails: 0, br: {}, best: null }; b.seen = 1;
     if (clear) { b.hunts++; if (b.best == null || time < b.best) b.best = Math.round(time * 10) / 10; } else b.fails++;
     for (const [k, v] of Object.entries(broken || {})) if (v) b.br[k] = (b.br[k] || 0) + 1; }

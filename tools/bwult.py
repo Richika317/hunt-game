@@ -13,7 +13,7 @@ async def main():
     await pg.click('[data-act=village]');await pg.wait_for_timeout(300)
     await pg.evaluate("import('/js/save.js').then(S=>S.update(d=>{d.stats.equip.w='bw2'; if(!d.stats.owned.includes('bw2')) d.stats.owned.push('bw2');}))")
     await pg.evaluate("import('/js/town.js').then(m=>m.town.onInteract('quest'))");await pg.wait_for_timeout(200)
-    await pg.click('[data-quest=q_golem]');await pg.wait_for_timeout(2500)
+    await pg.evaluate("window.__hg.departFromBoard('q_golem')");await pg.wait_for_timeout(2500)
     await pg.evaluate(H%"h.debugStage(260);h.debugFill();h.debugSetGauge();h.huntButton('L',true);h.huntButton('R',true)"); await asyncio.sleep(.6); await pg.evaluate(H%"h.huntButton('L',false);h.huntButton('R',false)")
     ims=[]
     for i in range(10):

@@ -157,8 +157,8 @@ function shopPanel() {
   else { const ks = Object.keys(items).filter(n => items[n] > 0 && sellPrice(n) > 0);
     body = '<ul class="list">' + (ks.length ? ks.map(n => '<li class="gear"><div class="irow">' + iconHTML(n) + '<div><b>' + esc(n) + '</b> <small>1個 ' + sellPrice(n) + ' G</small><div class="cost"><span>チェスト ' + items[n] + '</span></div></div></div>' +
       '<div class="bcol"><button class="sbtn" data-sell="' + esc(n) + '" data-n="1">1個</button><button class="sbtn" data-sell="' + esc(n) + '" data-n="' + items[n] + '">全部</button></div></li>').join('') : '<li class="note">売れる物がチェストにありません</li>') + '</ul>'; }
-  show('<h2>アイテム屋</h2><p class="sub">「いらっしゃい! 買った物はチェストに届けておくよ」 所持金 ' + st.zenny + ' G</p>' + tabs + body +
-    '<p class="note">狩りに持っていくには、チェストから手持ちに移してください</p><div class="row"><button class="btn sub2" data-act="chest">チェストを開く</button><button class="btn sub2" data-act="close">閉じる</button></div>');
+  show('<div class="shd"><h2 class="wide">アイテム屋</h2>' + tabs.replace('class="tabs sub"', 'class="tabs hub"') + '<p class="sub">「いらっしゃい! 買った物はチェストに届けておくよ」 所持金 ' + st.zenny + ' G</p><button class="btn sub2" data-act="close">閉じる</button></div>' + body +
+    '<div class="row shopft"><p class="note">狩りに持っていくには、チェストから手持ちに移してください</p><button class="btn sub2" data-act="chest">チェストを開く</button></div>'); // ほかの画面と同じ見出しの形(2.23)
 }
 // ---------- アイテムチェストと手持ち ----------
 // 説明の吹き出し(data-tip): パソコンはマウスを乗せると出る。スマホは長押しで出る(そのときは押した扱いにしない)
@@ -627,7 +627,7 @@ function showResult(r) {
     if (r.clear && q && (q.rank === st.hr || net && q.rank <= st.hr)) { if (q.urgent && q.rank === st.hr) { st.hr = Math.min(10, st.hr + 1); st.hn = 0; setTimeout(refreshLook, 0); rkMsg = 'ハンターランクが ' + st.hr + ' に上がった! 新しいクエストを受けられます'; }
       else if (st.hn < URGENT_NEED) { st.hn++; if (st.hn >= URGENT_NEED && QUESTS.some(x => x.urgent && x.rank === st.hr)) rkMsg = '緊急クエストが出ました!(' + (RANK_BOSS[st.hr] || '') + ')'; else rkMsg = 'HR' + st.hr + 'のクエスト ' + st.hn + ' / ' + URGENT_NEED; } } }
   const pb = r.clear && r.mon ? (data().stats.book[r.mon] || {}).best : null, best = r.clear && (pb == null || Math.round(r.time * 10) / 10 < pb); // 自己ベスト
-  const stats = '<dl><dt>経過時間</dt><dd>' + fmt(r.time) + '</dd>' + Object.entries((MONSTERS[r.mon] || MONSTERS.golem).parts).filter(([, pt]) => pt.brk).map(([k, pt]) => '<dt>' + esc(pt.name) + '破壊</dt><dd>' + ((r.broken || {})[k] ? '成功' : '—') + '</dd>').join('') + '<dt>倒れた回数</dt><dd>' + r.carts + ' / 3</dd><dt>回避成功</dt><dd>' + r.dodge + '回</dd></dl>';
+  const stats = '<dl>' + (r.clear ? '' : '<dt>経過時間</dt><dd>' + fmt(r.time) + '</dd>') + Object.entries((MONSTERS[r.mon] || MONSTERS.golem).parts).filter(([, pt]) => pt.brk).map(([k, pt]) => '<dt>' + esc(pt.name) + '破壊</dt><dd>' + ((r.broken || {})[k] ? '成功' : '—') + '</dd>').join('') + (net ? '' : '<dt>倒れた回数</dt><dd>' + r.carts + ' / 3</dd>') + '<dt>回避成功</dt><dd>' + r.dodge + '回</dd></dl>';
   // マルチの貢献率(与えたダメージの割合。持ち主の希望)
   const cb = r.contrib && r.contrib.length ? '<h3 class="cbh">貢献率</h3><ul class="contrib">' + r.contrib.map((c, i) => '<li' + (i === 0 ? ' class="top"' : '') + '><span class="cn">' + (i === 0 ? '👑 ' : '') + esc(c.n) + '</span><span class="cbar"><i style="width:' + c.p + '%"></i></span><b>' + c.p + '%</b></li>').join('') + '</ul>' : '';
   const back = '<button class="btn" data-act="back">' + (net ? 'ギルド酒場へ戻る' : '村へ戻る') + '</button>';
@@ -1148,9 +1148,18 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 addEventListener('pagehide', () => { if (scene !== 'hunt') S.flush(); if (net) net.leave(); });
 
 // ---------- ループ ----------
+// はじめての人への道案内(2.23): 最初は依頼受付、初めて倒して素材が手に入ったら鍛冶屋。村だけ。どちらも1回すませたら、もう出ない
+function guideTo() {
+  if (scene !== 'village' || net) return null; const st = data().stats;
+  if (!st.clears && !st.fails) return { id: 'quest', t: 'クエストを受けよう' };
+  if (st.clears >= 1 && st.clears <= 3 && !st.owned.some(id => !firstGear.has(id)) && !Object.values(st.lv).some(v => v > 0) && [...WEAPONS, ...ARMORS].some(it => !st.owned.includes(it.id) && canPay(it))) return { id: 'smith', t: '新しい装備を作れる!' };
+  return null;
+}
+const firstGear = new Set([...WEAPONS, ...ARMORS].filter(it => !Object.keys(it.cost || {}).length).map(it => it.id));
 function townHud() {
   $('zen').textContent = data().stats.zenny + ' G';
-  const n = nearSpot(), p = $('prompt'), t = n && ov.hidden ? (stage.classList.contains('touch') ? '調べる: ' : 'F: ') + n.label : '';
+  const n = nearSpot(), p = $('prompt'), t = n && ov.hidden ? (stage.classList.contains('touch') ? '調べる' : codeName((pad.on && settings.bind.interact.pad) || settings.bind.interact.key || settings.bind.interact.alt || '')) + ': ' + n.label : '';
+  town.guide = ov.hidden ? guideTo() : null;
   if (p.textContent !== t) { p.textContent = t; p.classList.toggle('on', !!t); }
 }
 // 1コマの中でエラーが出ても、ゲームが固まらないように次のコマへ進む
